@@ -161,6 +161,10 @@ pub(crate) enum RefContextAction {
     /// The section menu's "Hide all ..." (`true`) / "Show all ..." (`false`)
     /// of a LOCAL, REMOTE or TAGS section: the per-ref eye, in bulk.
     SetSectionRefsHidden(bool),
+    /// The section menu's "Move up" (`true`) / "Move down" (`false`).
+    MoveSection(bool),
+    /// The section menu's "Reset section order".
+    ResetSectionOrder,
 }
 
 /// The context menu of a WORKTREES row: Open in a new tab, the Open in
@@ -331,11 +335,19 @@ pub(crate) struct SectionMenuState {
     /// For a LOCAL / REMOTE / TAGS section: `(every ref hidden, some ref
     /// hidden)`; `None` for a section with no refs to hide.
     pub(crate) hidden: Option<(bool, bool)>,
+    /// Whether the section can move up / down among the sections shown (not
+    /// at that end): the Move rows are grayed out otherwise.
+    pub(crate) can_move_up: bool,
+    pub(crate) can_move_down: bool,
+    /// The sections are not in their default order: "Reset section order"
+    /// has something to do.
+    pub(crate) order_custom: bool,
 }
 
 /// The menu of a refs section's header or empty area, in groups: fold every
 /// folder of the section (when it has folders), maximize / restore, hide or
-/// show all its refs in the graph (LOCAL, REMOTE, TAGS), then the way on to
+/// show all its refs in the graph (LOCAL, REMOTE, TAGS), move it up or down or
+/// put the default order back, then the way on to
 /// the show/hide checklist of sections.
 pub(crate) fn section_menu_entries(
     section: SidebarSection,
@@ -378,6 +390,41 @@ pub(crate) fn section_menu_entries(
             Entry::disabled(show, sb::WHY_NONE_HIDDEN.get())
         });
     }
+    // Reorder: grayed out at the ends, and the reset only once moved.
+    out.push(Entry::Separator);
+    out.push(if state.can_move_up {
+        Entry::action(
+            sb::SECTION_MOVE_UP.get(),
+            RefContextAction::MoveSection(true),
+        )
+    } else {
+        Entry::disabled(
+            sb::SECTION_MOVE_UP.get(),
+            gitpoulpi_i18n::msg::palette::WHY_SECTION_ALREADY_FIRST.get(),
+        )
+    });
+    out.push(if state.can_move_down {
+        Entry::action(
+            sb::SECTION_MOVE_DOWN.get(),
+            RefContextAction::MoveSection(false),
+        )
+    } else {
+        Entry::disabled(
+            sb::SECTION_MOVE_DOWN.get(),
+            gitpoulpi_i18n::msg::palette::WHY_SECTION_ALREADY_LAST.get(),
+        )
+    });
+    out.push(if state.order_custom {
+        Entry::action(
+            sb::SECTION_ORDER_RESET.get(),
+            RefContextAction::ResetSectionOrder,
+        )
+    } else {
+        Entry::disabled(
+            sb::SECTION_ORDER_RESET.get(),
+            gitpoulpi_i18n::msg::palette::WHY_SECTION_ORDER_DEFAULT.get(),
+        )
+    });
     out.push(Entry::Separator);
     out.push(Entry::action(
         gitpoulpi_i18n::msg::tree_fold::SECTIONS_MENU.get(),

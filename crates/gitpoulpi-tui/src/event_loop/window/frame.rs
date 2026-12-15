@@ -337,6 +337,7 @@ impl WindowState {
                         pane_notice: &pane_notice,
                         sidebar_heights: &self.sidebar_heights,
                         hidden_sidebar_sections: &self.hidden_sidebar_sections,
+                        sidebar_order: &self.sidebar_order,
                         hosting: &self.hosting,
                         frame_hits: &mut frame_hits,
                         field_editor: &mut self.field_editor,
@@ -821,6 +822,11 @@ impl WindowState {
                 // popup (the tab picker's rows can be the thing dragged).
                 if let Some(drag) = self.tab_drag.as_ref() {
                     crate::tab_drag::paint(frame.buffer_mut(), drag);
+                }
+                // A carried Refs section header: its dimmed source and the
+                // line it would land on.
+                if let Some(drag) = self.section_drag.as_ref() {
+                    crate::section_drag::paint(frame.buffer_mut(), drag);
                 }
 
                 // The author popup's real avatars, over the badges it just

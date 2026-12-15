@@ -335,6 +335,22 @@ impl BitbucketClient {
         Ok(comment_of(&response.json::<Value>()?, discussion))
     }
 
+    /// `PUT /pullrequests/{id}` with the new `description` (only open
+    /// requests can be changed; the host says so otherwise).
+    pub(crate) async fn conv_edit_description(
+        &self,
+        project: &str,
+        number: u64,
+        body: &str,
+    ) -> Result<()> {
+        let url = self.conv_url(project, &ItemKey::pull_request(number), "")?;
+        let response = self
+            .transport
+            .send(self.authed(HttpRequest::put_json(url, &json!({ "description": body }))))
+            .await?;
+        response.error_for_status("editing a Bitbucket pull request description")
+    }
+
     pub(crate) async fn conv_edit(
         &self,
         project: &str,

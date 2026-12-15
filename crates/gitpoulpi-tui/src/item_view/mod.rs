@@ -510,6 +510,8 @@ impl ItemView {
                 .as_ref()
                 .is_some_and(|e| e.area().width >= crate::md_editor::SPLIT_MIN_WIDTH),
             composer: self.composer_available(),
+            task: self.conv.focused_task_reason(),
+            has_tasks: self.conv.focused_task().is_some(),
         }
     }
 
@@ -596,6 +598,9 @@ impl ItemView {
     fn on_write_done(&mut self, done: cu::write::WriteDone) {
         use gitpoulpi_i18n::msg::item_view as m;
         match (&done.op, done.result) {
+            // A tick is outward: the same tick again is the way back.
+            (WriteOp::Task(_), Ok(())) => crate::undo_ui::note_outward_task(),
+            (WriteOp::Task(_), Err(why)) => self.message = Some(m::task_failed(why)),
             (WriteOp::Delete { .. }, Ok(())) => {
                 crate::undo_ui::note_outward_comment();
             }

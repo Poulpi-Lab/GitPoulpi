@@ -2582,6 +2582,8 @@ nav_prefix_change_graph_color_theme = "Zmień motyw kolorów grafu"
 nav_prefix_toggle_graph_row_tints = "Przełącz zabarwienie wierszy grafu"
 nav_prefix_grow_section = "Powiększ sekcję Refs"
 nav_prefix_shrink_section = "Pomniejsz sekcję Refs"
+nav_prefix_move_section_up = "Przesuń sekcję Refs w górę"
+nav_prefix_move_section_down = "Przesuń sekcję Refs w dół"
 nav_prefix_refs_wider = "Poszerz panel Refs"
 nav_prefix_refs_narrower = "Zwęź panel Refs"
 nav_prefix_status_wider = "Poszerz panel Status"
@@ -3163,6 +3165,12 @@ commit_go_to_parent = { git = "Commit: Przejdź do rodzica", local = "Zatwierdze
 refs_maximize_section = "Refs: Maksymalizuj sekcję"
 refs_hide_all_in_section = "Refs: Ukryj wszystko w sekcji"
 refs_show_all_in_section = "Refs: Pokaż wszystko w sekcji"
+refs_move_section_up = "Refs: Przesuń sekcję w górę"
+refs_move_section_down = "Refs: Przesuń sekcję w dół"
+refs_reset_section_order = "Refs: Przywróć kolejność sekcji"
+why_section_already_first = "ta sekcja jest już pierwsza"
+why_section_already_last = "ta sekcja jest już ostatnia"
+why_section_order_default = "sekcje są już w domyślnej kolejności"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sekwencja: Anuluj"
 # context: palette row: continue the paused sequence
@@ -4080,6 +4088,7 @@ navigation_prefix_then_13 = "wybierz język z listy - wpisz, aby filtrować, Ent
 navigation_prefix_then_14 = "`Aplikacja: Zmień motyw kolorów grafu...`"
 navigation_prefix_then_15 = "`Aplikacja: Przełącz zabarwienie wierszy grafu`"
 navigation_prefix_then_19 = "ustaw otwarte okno z klawiatury: strzałki je przesuwają, Shift+strzałki zmieniają rozmiar, 0 przywraca stan domyślny, Enter kończy (odpowiednik przeciągania paska tytułu i krawędzi; także `Okno: Przesuń lub zmień rozmiar` w palecie)"
+navigation_prefix_then_20 = "przesuń aktywną sekcję Refs o jedno miejsce w górę lub w dół; przeciągnięcie nagłówka sekcji robi to samo, a kolejność jest zapamiętywana dla tego repozytorium"
 git_actions_then_1 = { git = "stage zaznaczony plik unstaged (panel Status)", local = "dodaj zaznaczony plik spoza poczekalni (panel Status)" }
 git_actions_then_2 = { git = "unstage zaznaczony plik staged (panel Status)", local = "usuń zaznaczony plik z poczekalni (panel Status)" }
 git_actions_then_3 = { git = "stage wszystkie zmiany", local = "dodaj wszystkie zmiany do poczekalni" }
@@ -4601,8 +4610,8 @@ esc_cancel = "(Esc anuluje)"
 [sidebar]
 section_maximize = "Maksymalizuj tę sekcję"
 section_restore = "Przywróć sekcje"
-section_move_up = "Przenieś w górę"
-section_move_down = "Przenieś w dół"
+section_move_up = "Przesuń w górę"
+section_move_down = "Przesuń w dół"
 why_first_section = "to już pierwsza sekcja"
 why_last_section = "to już ostatnia sekcja"
 section_order_reset = "Przywróć kolejność sekcji"
@@ -5016,6 +5025,10 @@ layout_reset = "układ wrócił do domyślnego"
 message_auto_height = { git = "opis commita wrócił do automatycznej wysokości", local = "opis zatwierdzenia wrócił do automatycznej wysokości" }
 section_rows = { one = "sekcja {section}: {n} wiersz", few = "sekcja {section}: {n} wiersze", many = "sekcja {section}: {n} wierszy", other = "sekcja {section}: {n} wiersza" }
 section_not_expanded = "sekcja {section} nie jest rozwinięta"
+section_fills_pane = "sekcja {section} zajmuje już całe pozostałe miejsce"
+section_moved = "przeniesiono sekcję {section}"
+section_not_shown = "sekcja {section} nie jest wyświetlana"
+section_order_reset = "sekcje Refs wróciły do domyślnej kolejności"
 message_rows = { one = { git = "opis commita: {n} wiersz", local = "opis zatwierdzenia: {n} wiersz" }, few = { git = "opis commita: {n} wiersze", local = "opis zatwierdzenia: {n} wiersze" }, many = { git = "opis commita: {n} wierszy", local = "opis zatwierdzenia: {n} wierszy" }, other = { git = "opis commita: {n} wiersza", local = "opis zatwierdzenia: {n} wiersza" } }
 files_sorted_desc = "zmienione pliki posortowane Z do A"
 files_sorted_asc = "zmienione pliki posortowane A do Z"
@@ -5079,6 +5092,8 @@ undo_label_key = "Cofnij: {label} · {key}"
 redo_label_key = "Ponów: {label} · {key}"
 nothing_to_undo_comment = "nic do cofnięcia (komentarza opublikowanego na hoście nie da się tu cofnąć: edytuj go lub usuń)"
 tip_nothing_to_undo_comment = "Nic do cofnięcia (komentarza opublikowanego na hoście nie da się tu cofnąć: edytuj go lub usuń)"
+nothing_to_undo_task = "nic do cofnięcia (punktu zadania zaznaczonego na hoście nie da się tu cofnąć: przełącz go ponownie)"
+tip_nothing_to_undo_task = "Nic do cofnięcia (punktu zadania zaznaczonego na hoście nie da się tu cofnąć: przełącz go ponownie)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "najnowsze akcje nie są jednym uruchomieniem sekwencji"
 # context: status line while a sequence run is being undone
@@ -10762,6 +10777,17 @@ noun_text = "tekst"
 why_no_text = "nie ma tu tekstu do skopiowania"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Rozmowa: Kopiuj tekst"
+palette_toggle_task = "Rozmowa: Zaznacz lub odznacz punkt zadania"
+palette_next_task = "Rozmowa: Następny punkt zadania"
+why_no_task = "wybrany wpis nie ma punktów zadań"
+why_task_not_request = "tylko {$prs} mają tu punkty zadań do zaznaczenia"
+why_task_description = "ten host nie pozwala edytować opisu"
+why_task_comments = "ten host nie pozwala edytować tego tekstu"
+why_task_permission = "nie możesz edytować tego tekstu"
+why_task_markup = "ten tekst nie jest w Markdown"
+task_gone = "tego punktu zadania nie ma już w tekście: nic nie zapisano"
+task_changed = "ten punkt zadania zmienił się na hoście: nic nie zapisano"
+task_failed = "nie zaznaczono: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

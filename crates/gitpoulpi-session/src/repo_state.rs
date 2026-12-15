@@ -297,8 +297,8 @@ pub struct RepoState {
     pub sidebar_sections_hidden: Option<Vec<String>>,
     /// The left-pane sections in the order the user arranged them, by
     /// title (`TAGS`, `LOCAL`, ...); empty is the built-in order, and a
-    /// title missing here keeps its built-in place. Written by the desktop
-    /// frontend only so far.
+    /// title missing here keeps its built-in place. Shared by both
+    /// frontends.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sidebar_sections_order: Vec<String>,
     /// Which folders of the Refs sidebar's LOCAL section the user has

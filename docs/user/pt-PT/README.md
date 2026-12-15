@@ -48,7 +48,7 @@ poucas funcionalidades do terminal que deixa de fora.
 | Acompanhar ficheiros grandes com Git LFS | [Git LFS](lfs.md) | Paleta **LFS: acompanhar padrão...**, **LFS: inicializar neste repositório** |
 | Encontrar uma branch, um commit, um pull request ou uma issue em vários repositórios | [Pesquisa](search.md) | `Ctrl+Alt+F`, ou o botão Pesquisa global da barra de título; `f` pesquisa o grafo de commits do repositório atual |
 | Ver tudo o que precisa de mim numa só lista | [O Radar](radar.md) | `Alt+R`; paleta **Radar: abrir** |
-| Agrupar repositórios e fazer fetch ou pull deles em conjunto | [Áreas de trabalho](workspaces.md) | `Alt+W` muda, `Alt+J` abre o separador Áreas de trabalho; paleta **Área de trabalho: gerir...** |
+| Agrupar repositórios e fazer fetch ou pull deles em conjunto | [Áreas de trabalho](workspaces.md) | `Alt+W` muda, `Alt+Shift+W` abre o separador Áreas de trabalho; paleta **Área de trabalho: gerir...** |
 | Obter ajuda de IA (mensagens de commit, explicações, descrições) | [Assistência de IA](ai.md) | `Ctrl+,` > **IA** > **Ativar IA**, depois `Ctrl+G i` escreve uma mensagem de commit; paleta **IA: ...** |
 | Encontrar qualquer comando ou tecla | [Atalhos de teclado](keybindings.md) | `?` na aplicação lista as teclas, `Ctrl+P` encontra qualquer comando |
 

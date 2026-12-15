@@ -48,7 +48,7 @@ ou pela paleta.
 
 ## A aba Espaços de trabalho
 
-Abra-a pelo menu do `+`, com `Alt+J` ou com `Espaço de trabalho: gerenciar...` na paleta; o seu `x` (ou `Ctrl+W`) a fecha, e ela continua aberta entre as sessões até você fechá-la. Cada espaço de
+Abra-a pelo menu do `+`, com `Alt+Shift+W` ou com `Espaço de trabalho: gerenciar...` na paleta; o seu `x` (ou `Ctrl+W`) a fecha, e ela continua aberta entre as sessões até você fechá-la. Cada espaço de
 trabalho é uma linha com seu ponto colorido, nome, quantos repositórios lista (e
 quantos estão ausentes), seu perfil padrão e "ativo" quando a janela está nele.
 `Direita`, `Espaço` ou um clique o abre até seus repositórios.
@@ -139,7 +139,7 @@ existe mais simplesmente deixa de se aplicar. Na CLI, `commit --workspace <id>` 
 | Tecla | Ação |
 |---|---|
 | `Alt+W` | Abre a lista suspensa de espaços de trabalho |
-| `Alt+J` | Abrir a aba Espaços de trabalho |
+| `Alt+Shift+W` | Abrir a aba Espaços de trabalho |
 | `n`, `a` | Novo espaço de trabalho, novo a partir das abas abertas |
 | `e` | Editar o espaço de trabalho |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch tudo, Pull tudo, Clonar os ausentes, Localizar |

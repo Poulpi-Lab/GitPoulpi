@@ -48,7 +48,7 @@ birkaç terminal özelliği.
 | Büyük dosyaları Git LFS ile izlemek | [Git LFS](lfs.md) | Palet **LFS: Deseni İzle...**, **LFS: Bu Depo İçin Başlat** |
 | Depolar arasında bir dalı, commit'i, pull request'i veya issue'yu bulmak | [Arama](search.md) | `Ctrl+Alt+F` veya başlık çubuğundaki Genel arama düğmesi; `f` geçerli deponun commit grafiğinde arar |
 | Beni bekleyen her şeyi tek listede görmek | [Radar](radar.md) | `Alt+R`; palet **Radar: Aç** |
-| Depoları gruplamak ve birlikte fetch veya pull etmek | [Çalışma alanları](workspaces.md) | `Alt+W` değiştirir, `Alt+J` Çalışma alanları sekmesini açar; palet **Çalışma Alanı: Yönet...** |
+| Depoları gruplamak ve birlikte fetch veya pull etmek | [Çalışma alanları](workspaces.md) | `Alt+W` değiştirir, `Alt+Shift+W` Çalışma alanları sekmesini açar; palet **Çalışma Alanı: Yönet...** |
 | YZ yardımı almak (commit mesajları, açıklamalar, tanımlar) | [YZ desteği](ai.md) | `Ctrl+,` > **YZ** > **YZ'yi etkinleştir**, sonra `Ctrl+G i` bir commit mesajı yazar; palet **YZ: ...** |
 | Herhangi bir komutu veya tuşu bulmak | [Klavye kısayolları](keybindings.md) | Uygulamada `?` tuşları listeler, `Ctrl+P` her komutu bulur |
 

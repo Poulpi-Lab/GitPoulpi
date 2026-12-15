@@ -73,7 +73,7 @@ vollständig zurück, sobald Sie das Fenster vergrößern.
 Der **Home**-Tab (das Haus-Symbol) steht am linken Ende, gefolgt vom
 [Workspace-Chip](workspaces.md) (sobald Sie einen Workspace haben), dem angehefteten
 **Radar**-Tab (er schließt wie jeder andere Tab; siehe [das Radar](radar.md)) und dem Tab
-**Workspaces**, sobald Sie ihn geöffnet haben (`Alt+J`; er schließt wie jeder andere Tab). Dann
+**Workspaces**, sobald Sie ihn geöffnet haben (`Alt+Shift+W`; er schließt wie jeder andere Tab). Dann
 folgt ein Tab pro geöffnetem Repository. Das `x`, das einen Tab schließt, erscheint nur auf dem
 aktiven Tab und auf dem Tab unter dem Mauszeiger. Die Tab-Leiste trägt nur Tabs (die
 Schaltfläche der [globalen Suche](search.md) steht in der Titelleiste).
@@ -84,7 +84,7 @@ Passen die Repository-Tabs nicht in die Zeile, scrollt sie, statt sie zu verklei
 
 - Das **+** direkt hinter dem letzten Tab öffnet ein kleines Menü: **Neuer Tab** (`Alt+T`,
   Palette **Tab: Neuer Tab**) und, solange ihre Tabs geschlossen sind, **Radar** und
-  **Workspaces** (`Alt+J`), die diese Tabs öffnen; die Palette **Tab: Neu...** öffnet
+  **Workspaces** (`Alt+Shift+W`), die diese Tabs öffnen; die Palette **Tab: Neu...** öffnet
   dasselbe Menü. Ein **Neuer Tab** ist die Home-Ansicht mit bereitem Suchfeld, sodass Tippen
   sofort Ihre Repositories filtert. Wählen Sie eines (oder Durchsuchen, Klonen,
   Init), und sein Tab erscheint am Ende der Leiste; ein bereits geöffnetes
@@ -146,7 +146,7 @@ Tasten: `Enter` öffnen, `f` Favorit, `x` schließen oder entfernen, `y` den Pfa
 Suche, `Space` einen Abschnitt falten, `Esc` zurück zu Ihrem Tab.
 `Ctrl+N` zeigt ein Badge am Suchfeld, an jedem Abschnitt und an jeder Schaltfläche: Drücken Sie das Zeichen eines Badges, um es zu fokussieren oder auszulösen (siehe [Badges](keybindings.md#badges)).
 
-Ein einziges Suchfeld filtert alles darunter, auch die Favoriten: Ein Repository bleibt sichtbar, wenn sein Name, sein Branch oder sein Pfad den Text enthält. Die Workspaces haben einen eigenen Tab und sind keine Seite des Home-Tabs: Öffnen Sie ihn über das Menü des `+`, mit `Alt+J` oder über die Palette, und schließen Sie ihn mit seinem `x`: siehe [Workspaces](workspaces.md).
+Ein einziges Suchfeld filtert alles darunter, auch die Favoriten: Ein Repository bleibt sichtbar, wenn sein Name, sein Branch oder sein Pfad den Text enthält. Die Workspaces haben einen eigenen Tab und sind keine Seite des Home-Tabs: Öffnen Sie ihn über das Menü des `+`, mit `Alt+Shift+W` oder über die Palette, und schließen Sie ihn mit seinem `x`: siehe [Workspaces](workspaces.md).
 
 **Klonen** listet für jedes verbundene Profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) die Repositorys auf, auf die Sie Zugriff haben, ein Abschnitt pro Eigentümer: zuerst Ihre eigenen, dann je einer pro Organisation oder Gruppe (alphabetisch), jeder unter einer Überschrift. Ein Schloss kennzeichnet ein privates Repository. Das Suchfeld filtert alle Abschnitte; ein Abschnitt ohne Treffer verschwindet. `Up` und `Down` überspringen die Überschriften, und `Home`, `End`, `PgUp` und `PgDn` funktionieren in der Liste.
 

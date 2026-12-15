@@ -34,7 +34,7 @@ GitPoulpi 是一个终端 Git 客户端，拥有可点击的 commit 图、命令
 | 用 Git LFS 跟踪大文件 | [Git LFS](lfs.md) | 命令面板 **LFS：跟踪模式…**、**LFS：为此仓库初始化** |
 | 跨仓库查找分支、commit、pull request 或议题 | [搜索](search.md) | `Ctrl+Alt+F`，或标题栏中的全局搜索按钮；`f` 搜索当前仓库的 commit 图 |
 | 在一个列表中看到所有需要我处理的事 | [Radar](radar.md) | `Alt+R`；命令面板 **Radar：打开** |
-| 把仓库分组并一起 fetch 或 pull | [工作空间](workspaces.md) | `Alt+W` 切换，`Alt+J` 打开“工作空间”标签页；命令面板 **工作空间：管理…** |
+| 把仓库分组并一起 fetch 或 pull | [工作空间](workspaces.md) | `Alt+W` 切换，`Alt+Shift+W` 打开“工作空间”标签页；命令面板 **工作空间：管理…** |
 | 获得 AI 帮助（commit 消息、解释、描述） | [AI 辅助](ai.md) | `Ctrl+,` > **AI** > **启用 AI**，然后 `Ctrl+G i` 撰写 commit 消息；命令面板 **AI：…** |
 | 查找任何命令或按键 | [快捷键](keybindings.md) | 在应用中按 `?` 列出按键，`Ctrl+P` 查找任意命令 |
 

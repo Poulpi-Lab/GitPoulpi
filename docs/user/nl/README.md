@@ -48,7 +48,7 @@ paar terminalfuncties het weglaat.
 | Grote bestanden volgen met Git LFS | [Git LFS](lfs.md) | Palet **LFS: Patroon volgen...**, **LFS: Initialiseren voor deze repository** |
 | Een branch, commit, pull request of issue vinden in alle repositories | [Zoeken](search.md) | `Ctrl+Alt+F`, of de knop Globaal zoeken in de titelbalk; `f` zoekt in de commit-grafiek van de huidige repository |
 | Alles zien wat mij nodig heeft, in één lijst | [De Radar](radar.md) | `Alt+R`; palet **Radar: Openen** |
-| Repositories groeperen en samen fetchen of pullen | [Werkruimtes](workspaces.md) | `Alt+W` wisselt, `Alt+J` opent het tabblad Werkruimtes; palet **Werkruimte: Beheren...** |
+| Repositories groeperen en samen fetchen of pullen | [Werkruimtes](workspaces.md) | `Alt+W` wisselt, `Alt+Shift+W` opent het tabblad Werkruimtes; palet **Werkruimte: Beheren...** |
 | AI-hulp krijgen (commit-berichten, uitleg, beschrijvingen) | [AI-ondersteuning](ai.md) | `Ctrl+,` > **AI** > **AI inschakelen**, dan schrijft `Ctrl+G i` een commit-bericht; palet **AI: ...** |
 | Elke opdracht of toets vinden | [Sneltoetsen](keybindings.md) | `?` in de app toont de toetsen, `Ctrl+P` vindt elke opdracht |
 

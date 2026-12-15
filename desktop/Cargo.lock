@@ -2534,6 +2534,7 @@ dependencies = [
  "async-trait",
  "encoding_rs",
  "imara-diff",
+ "pulldown-cmark",
  "regex",
  "serde",
  "sha2 0.10.9",

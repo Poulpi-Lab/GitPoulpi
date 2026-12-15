@@ -2583,6 +2583,8 @@ nav_prefix_change_graph_color_theme = "Změnit barevný motiv grafu"
 nav_prefix_toggle_graph_row_tints = "Přepnout zbarvení řádků grafu"
 nav_prefix_grow_section = "Zvětšit sekci Refs"
 nav_prefix_shrink_section = "Zmenšit sekci Refs"
+nav_prefix_move_section_up = "Posunout sekci Refs nahoru"
+nav_prefix_move_section_down = "Posunout sekci Refs dolů"
 nav_prefix_refs_wider = "Rozšířit panel Refs"
 nav_prefix_refs_narrower = "Zúžit panel Refs"
 nav_prefix_status_wider = "Rozšířit panel Stav"
@@ -3164,6 +3166,12 @@ commit_go_to_parent = "Commit: Přejít na rodiče"
 refs_maximize_section = "Refs: Maximalizovat sekci"
 refs_hide_all_in_section = "Refs: Skrýt vše v sekci"
 refs_show_all_in_section = "Refs: Zobrazit vše v sekci"
+refs_move_section_up = "Refs: Posunout sekci nahoru"
+refs_move_section_down = "Refs: Posunout sekci dolů"
+refs_reset_section_order = "Refs: Obnovit pořadí sekcí"
+why_section_already_first = "tato sekce už je první"
+why_section_already_last = "tato sekce už je poslední"
+why_section_order_default = "sekce už jsou ve výchozím pořadí"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sekvence: Zrušit"
 # context: palette row: continue the paused sequence
@@ -4081,6 +4089,7 @@ navigation_prefix_then_13 = "vyberte jazyk ze seznamu - psaním filtrujte, Enter
 navigation_prefix_then_14 = "`Aplikace: Změnit barevný motiv grafu...`"
 navigation_prefix_then_15 = "`Aplikace: Přepnout zbarvení řádků grafu`"
 navigation_prefix_then_19 = "uspořádá otevřený dialog z klávesnice: šipky ho přesouvají, Shift+šipky mění velikost, 0 ho vrátí zpět, Enter režim opustí (obdoba tažení za záhlaví a okraje; také `Dialog: Přesunout nebo změnit velikost` v paletě)"
+navigation_prefix_then_20 = "posune aktivní sekci Refs o jedno místo nahoru nebo dolů; totéž udělá tažení záhlaví sekce a pořadí se pro tento repozitář zapamatuje"
 git_actions_then_1 = { git = "stage vybraného souboru unstaged (panel Stav)", local = "přidá vybraný soubor mimo index do indexu (panel Stav)" }
 git_actions_then_2 = { git = "unstage vybraného souboru staged (panel Stav)", local = "odebere vybraný soubor z indexu (panel Stav)" }
 git_actions_then_3 = { git = "stage všech změn", local = "přidá všechny změny do indexu" }
@@ -5014,6 +5023,10 @@ layout_reset = "rozvržení zpět na výchozí"
 message_auto_height = "zpráva commitu zpět na automatickou výšku"
 section_rows = { one = "sekce {section}: {n} řádek", few = "sekce {section}: {n} řádky", other = "sekce {section}: {n} řádků" }
 section_not_expanded = "sekce {section} není rozbalena"
+section_fills_pane = "sekce {section} už zabírá všechno zbývající místo"
+section_moved = "sekce {section} přesunuta"
+section_not_shown = "sekce {section} není zobrazena"
+section_order_reset = "Sekce Refs zpět ve výchozím pořadí"
 message_rows = { one = "zpráva commitu: {n} řádek", few = "zpráva commitu: {n} řádky", other = "zpráva commitu: {n} řádků" }
 files_sorted_desc = "změněné soubory seřazeny Z až A"
 files_sorted_asc = "změněné soubory seřazeny A až Z"
@@ -5076,6 +5089,8 @@ undo_label_key = "Zpět: {label} · {key}"
 redo_label_key = "Znovu: {label} · {key}"
 nothing_to_undo_comment = "není co vracet (komentář odeslaný hostiteli odsud vrátit nelze: upravte nebo smažte ho)"
 tip_nothing_to_undo_comment = "Není co vracet (komentář odeslaný hostiteli odsud vrátit nelze: upravte nebo smažte ho)"
+nothing_to_undo_task = "není co vracet (položku úkolu zaškrtnutou u hostitele odsud vrátit nelze: přepněte ji znovu)"
+tip_nothing_to_undo_task = "Není co vracet (položku úkolu zaškrtnutou u hostitele odsud vrátit nelze: přepněte ji znovu)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "nejnovější akce nejsou jedna sekvence"
 # context: status line while a sequence run is being undone
@@ -10899,6 +10914,17 @@ noun_text = "text"
 why_no_text = "tady není žádný text ke zkopírování"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Konverzace: Kopírovat text"
+palette_toggle_task = "Konverzace: Zaškrtnout nebo odškrtnout položku úkolu"
+palette_next_task = "Konverzace: Další položka úkolu"
+why_no_task = "vybraný záznam nemá položky úkolů"
+why_task_not_request = "jen {$prs} tu mají položky úkolů k zaškrtnutí"
+why_task_description = "tento hostitel nedovoluje upravit popis"
+why_task_comments = "tento hostitel nedovoluje upravit tento text"
+why_task_permission = "tento text nemůžete upravit"
+why_task_markup = "tento text není v Markdownu"
+task_gone = "tato položka úkolu už v textu není: nic se nezapsalo"
+task_changed = "tato položka úkolu se u hostitele změnila: nic se nezapsalo"
+task_failed = "nezaškrtnuto: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

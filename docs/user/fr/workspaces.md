@@ -53,7 +53,7 @@ l'onglet Espaces de travail ou la palette.
 
 ## L'onglet Espaces de travail
 
-Ouvrez-le depuis le menu du `+`, avec `Alt+J` ou avec `Espace de travail : Gérer...` dans la palette ; son `x` (ou `Ctrl+W`) le ferme, et il reste ouvert d'un lancement à l'autre jusqu'à ce que vous le fermiez.
+Ouvrez-le depuis le menu du `+`, avec `Alt+Shift+W` ou avec `Espace de travail : Gérer...` dans la palette ; son `x` (ou `Ctrl+W`) le ferme, et il reste ouvert d'un lancement à l'autre jusqu'à ce que vous le fermiez.
 Chaque espace de travail est une ligne avec son point coloré, son nom, le nombre
 de dépôts qu'il liste (et combien sont absents), son profil par défaut, et
 « actif » quand la fenêtre est dedans. `Right`, `Space` ou un clic le déplie
@@ -146,7 +146,7 @@ dont le profil n'existe plus cesse simplement de s'appliquer. En CLI,
 | Touche | Action |
 |---|---|
 | `Alt+W` | Ouvrir la liste déroulante des espaces de travail |
-| `Alt+J` | Ouvrir l'onglet Espaces de travail |
+| `Alt+Shift+W` | Ouvrir l'onglet Espaces de travail |
 | `n`, `a` | Nouvel espace de travail, nouveau depuis les onglets ouverts |
 | `e` | Modifier l'espace de travail |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch tout, Pull tout, Cloner les absents, Localiser |

@@ -107,7 +107,7 @@ pub struct NewTabSlot {
     /// The Radar tab after the house; `None` = this build has none.
     pub radar: Option<RadarSlot>,
     /// The Workspaces tab after the Radar; `Some` only while it is open
-    /// (the `+` menu, `Alt+J` and the palette open it, its `x` closes it).
+    /// (the `+` menu, `Alt+Shift+W` and the palette open it, its `x` closes it).
     pub workspaces: Option<RadarSlot>,
     /// The Release notes tab after the Radar; `Some` only while it is
     /// open (it is transient, like the New tab, and always the selected one).

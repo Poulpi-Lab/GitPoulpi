@@ -27,35 +27,39 @@ pub(in crate::event_loop) fn resize_sidebar_section(cx: &mut CommandCtx<'_>, how
             *cx.last_message = Some(msg::input::SECTIONS_AUTO_HEIGHT.get().into());
         }
         Resize::By(delta) => {
+            // The rows come from (or go to) the next open section, or for the
+            // last one the one above: the pane stays filled
+            // (`sidebar_layout::step_section`).
             let section = *cx.active_ref_section;
-            match cx
-                .sidebar_section_areas
-                .iter()
-                .position(|(s, _)| *s == section)
-            {
-                Some(index)
-                    if cx
-                        .sidebar_layout_specs
-                        .get(index)
-                        .is_some_and(|s| s.expanded) =>
-                {
-                    let current = cx.sidebar_section_areas[index].1.height as i32;
-                    let height = sidebar_layout::clamp_section_height(
-                        (current + delta).max(0) as u16,
-                        *cx.sidebar_layout_avail,
-                        &*cx.sidebar_layout_specs,
-                        index,
-                    );
-                    sidebar_layout::store_height(&mut *cx.sidebar_heights, section.index(), height);
+            match sidebar_layout::step_section(
+                section,
+                delta,
+                &*cx.sidebar_section_areas,
+                &*cx.sidebar_layout_specs,
+            ) {
+                Some(heights) => {
+                    let height = heights
+                        .iter()
+                        .find(|(s, _)| *s == section)
+                        .map_or(sidebar_layout::MIN_SECTION_HEIGHT, |(_, h)| *h);
+                    sidebar_layout::store_all(&mut *cx.sidebar_heights, &heights);
                     session_store::save_sidebar_heights(cx.session, &*cx.sidebar_heights);
                     *cx.last_message = Some(msg::input::section_rows(
-                        (height - 2) as u64,
+                        height.saturating_sub(2) as u64,
                         section.display_title(),
                     ));
                 }
-                _ => {
-                    *cx.last_message =
-                        Some(msg::input::section_not_expanded(section.display_title()));
+                None => {
+                    let open = cx
+                        .sidebar_section_areas
+                        .iter()
+                        .zip(cx.sidebar_layout_specs.iter())
+                        .any(|((s, _), spec)| *s == section && spec.flexible());
+                    *cx.last_message = Some(if open {
+                        msg::input::section_fills_pane(section.display_title())
+                    } else {
+                        msg::input::section_not_expanded(section.display_title())
+                    });
                 }
             }
         }

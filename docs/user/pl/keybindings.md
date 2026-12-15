@@ -63,7 +63,7 @@ prefiksem (`Ctrl+G s`).
 | `global` | `new_tab` | Nowa karta | `Alt+T` |
 | `global` | `workspace_switch` | Zmień obszar roboczy | `Alt+W` |
 | `global` | `radar` | Otwórz Radar | `Alt+R` |
-| `global` | `workspaces` | Otwórz obszary robocze | `Alt+J` |
+| `global` | `workspaces` | Otwórz obszary robocze | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu karty | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Otwórz w (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Otwórz w domyślnym | `Ctrl+Alt+O` |
@@ -135,6 +135,8 @@ prefiksem (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Przełącz zabarwienie wierszy grafu | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Powiększ sekcję Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Pomniejsz sekcję Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Przesuń sekcję Refs w górę | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Przesuń sekcję Refs w dół | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Powiększ blok opisu commita | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Pomniejsz blok opisu commita | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Poszerz panel Refs | `Ctrl+N Right` |
@@ -510,6 +512,9 @@ Ustawienia mają własne wiersze, których tu nie wymieniono: jeden wiersz `Usta
 | Nawigacja: Przejdź do Refs > Tags | `Ctrl+N <badge>` |
 | Panel boczny: Pokaż/ukryj sekcje... |  |
 | Refs: Maksymalizuj sekcję |  |
+| Refs: Przesuń sekcję w górę | `Ctrl+N Shift+Up` |
+| Refs: Przesuń sekcję w dół | `Ctrl+N Shift+Down` |
+| Refs: Przywróć kolejność sekcji |  |
 | Refs: Ukryj wszystko w sekcji |  |
 | Refs: Pokaż wszystko w sekcji |  |
 | Panel boczny: Przywróć domyślne sekcje |  |
@@ -854,7 +859,7 @@ Ustawienia mają własne wiersze, których tu nie wymieniono: jeden wiersz `Usta
 | Obszar roboczy: Przełącz... | `Alt+W` |
 | Obszar roboczy: Edytuj... | `e` |
 | Obszar roboczy: Zamknij (brak obszaru roboczego) |  |
-| Obszar roboczy: Zarządzaj... | `Alt+J` |
+| Obszar roboczy: Zarządzaj... | `Alt+Shift+W` |
 | Obszar roboczy: Zamknij kartę |  |
 | Obszar roboczy: Wskaż brakujące repozytorium... | `l` |
 | Obszar roboczy: Usuń... |  |
@@ -1041,6 +1046,8 @@ Ustawienia mają własne wiersze, których tu nie wymieniono: jeden wiersz `Usta
 | Rozmowa: Otwórz kod wątku | `G` |
 | Rozmowa: Kopiuj link wpisu | `y` |
 | Rozmowa: Kopiuj tekst | `Ctrl+C` |
+| Rozmowa: Zaznacz lub odznacz punkt zadania | `Space` |
+| Rozmowa: Następny punkt zadania | `T` |
 | Rozmowa: Otwórz w przeglądarce | `o` |
 | Rozmowa: Edytuj komentarz | `e` |
 | Rozmowa: Usuń komentarz | `d` |
@@ -1993,7 +2000,7 @@ Każdy przycisk ma odpowiednik na klawiaturze:
 | Plakietka obszaru roboczego w rzędzie kart | `Alt+W` |
 | `+` za ostatnią kartą | `Alt+T` |
 | Karta **Radar** | `Alt+R` |
-| Karta **Obszary robocze** | `Alt+J` |
+| Karta **Obszary robocze** | `Alt+Shift+W` |
 | **Aktywność** na pasku stanu | `Ctrl+N Shift+A` |
 | Pasek narzędzi: **Cofnij**, **Ponów** | `Ctrl+Z`, `Ctrl+Y` |
 | Pasek narzędzi: **Pull** / jego `▾` | `Ctrl+G p` / `Git: Opcje pull...` |

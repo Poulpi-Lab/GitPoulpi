@@ -1280,3 +1280,16 @@ repo-auth = "Под какой учётной записью этот репоз
 "cherry-pick --autostash" = 'Прячет локальные изменения, мешающие операции, выполняет её, затем делает pop stash (то же, что `general.auto_stash = "always"`)'
 "revert --autostash" = 'Прячет локальные изменения, мешающие операции, выполняет её, затем делает pop stash (то же, что `general.auto_stash = "always"`)'
 "hosting checkout-pr --autostash" = 'Прячет локальные изменения, мешающие операции, выполняет её, затем делает pop stash (то же, что `general.auto_stash = "always"`)'
+"hosting review task-toggle" = "Отмечает или снимает отметку с пункта задачи в описании pull/merge request (или в комментарии с `--comment`) через API хостинга. Сначала текст перечитывается, и ничего не записывается, если пункт тем временем изменился. Внешнее действие, не попадает в журнал отмены: повторное переключение того же пункта возвращает всё назад"
+"hosting review task-toggle --check" = "Отметить (ничего не отправляется, если пункт уже отмечен)"
+"hosting review task-toggle --comment" = "Пункт находится в этом комментарии (его id, как его выводит `tasks`), а не в описании"
+"hosting review task-toggle --expect" = "Текст пункта, как вы его прочитали: если пункт с этим индексом теперь говорит другое, ничего не записывается"
+"hosting review task-toggle --id" = "Какая интеграция (см. `hosting prs`)"
+"hosting review task-toggle --index" = "Индекс пункта в его тексте, с 0, как его выводит `tasks`"
+"hosting review task-toggle --project" = "Проект, если это не текущий репозиторий"
+"hosting review task-toggle --reference" = "Pull/merge request (см. `conversation`)"
+"hosting review task-toggle --uncheck" = "Снять отметку (ничего не отправляется, если пункт не отмечен)"
+"hosting review tasks" = "Пункты задач (`- [ ]` / `- [x]`) описания и комментариев pull/merge request, с индексом для `task-toggle` и тем, можно ли редактировать каждый текст здесь. Только чтение"
+"hosting review tasks --id" = "Какая интеграция (см. `hosting prs`)"
+"hosting review tasks --project" = "Проект, если это не текущий репозиторий"
+"hosting review tasks --reference" = "Pull/merge request (см. `conversation`)"

@@ -301,6 +301,11 @@ pub enum PaletteCommand {
     /// Maximizes the focused Refs section (the others fold to their header
     /// line), or puts the sections back when one is already maximized.
     RefsMaximizeSection,
+    /// Moves the focused Refs section one place up (`false`: down) among the
+    /// sections shown (`sections_order`); the header menu's Move up / down.
+    RefsMoveSection(bool),
+    /// Puts the Refs sections back in their default order.
+    RefsResetSectionOrder,
     /// Hides every ref of the focused LOCAL / REMOTE / TAGS section from the
     /// graph (the per-ref eye, in bulk).
     RefsHideAllInSection,

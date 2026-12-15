@@ -2584,6 +2584,8 @@ nav_prefix_change_graph_color_theme = "Grafik Renk Temasını Değiştir"
 nav_prefix_toggle_graph_row_tints = "Grafik Satır Tonunu Aç/Kapat"
 nav_prefix_grow_section = "Refs Bölümünü Büyüt"
 nav_prefix_shrink_section = "Refs Bölümünü Küçült"
+nav_prefix_move_section_up = "Refs Bölümünü Yukarı Taşı"
+nav_prefix_move_section_down = "Refs Bölümünü Aşağı Taşı"
 nav_prefix_refs_wider = "Refs Panelini Genişlet"
 nav_prefix_refs_narrower = "Refs Panelini Daralt"
 nav_prefix_status_wider = "Durum Panelini Genişlet"
@@ -3165,6 +3167,12 @@ commit_go_to_parent = "Commit: Üst Commit'e Git"
 refs_maximize_section = "Refs: Bölümü Büyüt"
 refs_hide_all_in_section = "Refs: Bölümdekilerin Tümünü Gizle"
 refs_show_all_in_section = "Refs: Bölümdekilerin Tümünü Göster"
+refs_move_section_up = "Refs: Bölümü Yukarı Taşı"
+refs_move_section_down = "Refs: Bölümü Aşağı Taşı"
+refs_reset_section_order = "Refs: Bölüm Sırasını Sıfırla"
+why_section_already_first = "bu bölüm zaten ilk bölüm"
+why_section_already_last = "bu bölüm zaten son bölüm"
+why_section_order_default = "bölümler zaten varsayılan sırada"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Dizi: İptal"
 # context: palette row: continue the paused sequence
@@ -4082,6 +4090,7 @@ navigation_prefix_then_13 = "listeden bir dil seç - filtrelemek için yazın, E
 navigation_prefix_then_14 = "`Uygulama: Grafik Renk Temasını Değiştir...`"
 navigation_prefix_then_15 = "`Uygulama: Grafik Satır Tonunu Aç/Kapat`"
 navigation_prefix_then_19 = "açık pencereyi klavyeden düzenler: oklar taşır, Shift+oklar boyutlandırır, 0 eski yerine koyar, Enter çıkar (başlık çubuğunu ve kenarlarını sürüklemenin eşi; paletteki `Pencere: Taşı veya Boyutlandır` de aynısını yapar)"
+navigation_prefix_then_20 = "etkin Refs bölümünü bir sıra yukarı veya aşağı taşı; bir bölümün başlığını sürüklemek aynısını yapar ve sıra bu depo için hatırlanır"
 git_actions_then_1 = { git = "seçili unstaged dosyayı stage'le (Durum paneli)", local = "seçili hazırlanmamış dosyayı hazırla (Durum paneli)" }
 git_actions_then_2 = { git = "seçili staged dosyayı unstage'le (Durum paneli)", local = "seçili hazırlanmış dosyayı hazırlıktan çıkar (Durum paneli)" }
 git_actions_then_3 = { git = "tüm değişiklikleri stage'le", local = "tüm değişiklikleri hazırla" }
@@ -5018,6 +5027,10 @@ layout_reset = "yerleşim varsayılanlara döndü"
 message_auto_height = "commit mesajı otomatik yüksekliğine döndü"
 section_rows = { one = "{section} bölümü: {n} satır", other = "{section} bölümü: {n} satır" }
 section_not_expanded = "{section} bölümü genişletilmemiş"
+section_fills_pane = "{section} bölümü zaten kalan tüm alanı kaplıyor"
+section_moved = "{section} bölümü taşındı"
+section_not_shown = "{section} bölümü gösterilmiyor"
+section_order_reset = "Refs bölümleri varsayılan sıraya döndü"
 message_rows = { one = "commit mesajı: {n} satır", other = "commit mesajı: {n} satır" }
 files_sorted_desc = "değişen dosyalar Z'den A'ya sıralandı"
 files_sorted_asc = "değişen dosyalar A'dan Z'ye sıralandı"
@@ -5081,6 +5094,8 @@ undo_label_key = "Geri al: {label} · {key}"
 redo_label_key = "Yinele: {label} · {key}"
 nothing_to_undo_comment = "geri alınacak bir şey yok (sunucuya gönderilmiş bir yorum buradan geri alınamaz: bunun yerine düzenleyin veya silin)"
 tip_nothing_to_undo_comment = "Geri alınacak bir şey yok (sunucuya gönderilmiş bir yorum buradan geri alınamaz: bunun yerine düzenleyin veya silin)"
+nothing_to_undo_task = "geri alınacak bir şey yok (sunucuda işaretlenen bir görev maddesi buradan geri alınamaz: bunun yerine yeniden değiştirin)"
+tip_nothing_to_undo_task = "Geri alınacak bir şey yok (sunucuda işaretlenen bir görev maddesi buradan geri alınamaz: bunun yerine yeniden değiştirin)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "en yeni eylemler tek bir dizi çalıştırması değil"
 # context: status line while a sequence run is being undone
@@ -10778,6 +10793,17 @@ noun_text = "metin"
 why_no_text = "burada kopyalanacak metin yok"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Konuşma: Metni Kopyala"
+palette_toggle_task = "Konuşma: Görev Maddesini İşaretle veya Kaldır"
+palette_next_task = "Konuşma: Sonraki Görev Maddesi"
+why_no_task = "seçili girdide görev maddesi yok"
+why_task_not_request = "görev maddeleri yalnızca şurada işaretlenir: {$prs}"
+why_task_description = "bu sunucu açıklamayı düzenlemenize izin vermiyor"
+why_task_comments = "bu sunucu bu metni düzenlemenize izin vermiyor"
+why_task_permission = "bu metni düzenleyemezsiniz"
+why_task_markup = "bu metin Markdown değil"
+task_gone = "bu görev maddesi artık metinde yok: hiçbir şey yazılmadı"
+task_changed = "bu görev maddesi sunucuda değişti: hiçbir şey yazılmadı"
+task_failed = "işaretlenmedi: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

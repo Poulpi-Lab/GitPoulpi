@@ -66,7 +66,7 @@ préfixe (`Ctrl+G s`).
 | `global` | `new_tab` | Nouvel onglet | `Alt+T` |
 | `global` | `workspace_switch` | Changer d'espace de travail | `Alt+W` |
 | `global` | `radar` | Ouvrir le Radar | `Alt+R` |
-| `global` | `workspaces` | Ouvrir les espaces de travail | `Alt+J` |
+| `global` | `workspaces` | Ouvrir les espaces de travail | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu de l'onglet | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Ouvrir dans (liste) | `Alt+O` |
 | `global` | `tab_open_in_default` | Ouvrir dans l'entrée par défaut | `Ctrl+Alt+O` |
@@ -138,6 +138,8 @@ préfixe (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Basculer la teinte de ligne du graphe | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Agrandir la section Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Réduire la section Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Monter la section Refs | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Descendre la section Refs | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Agrandir le bloc du message de commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Réduire le bloc du message de commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Élargir le volet Refs | `Ctrl+N Right` |
@@ -514,6 +516,9 @@ Les Paramètres ont leurs propres lignes, qui ne sont pas listées ici : une li
 | Navigation : Aller à Refs > Tags | `Ctrl+N <badge>` |
 | Volet gauche : Afficher/masquer les sections... |  |
 | Refs : Maximiser la section |  |
+| Refs : Monter la section | `Ctrl+N Shift+Up` |
+| Refs : Descendre la section | `Ctrl+N Shift+Down` |
+| Refs : Rétablir l'ordre des sections |  |
 | Refs : Masquer tout dans la section |  |
 | Refs : Afficher tout dans la section |  |
 | Volet gauche : Réinitialiser les sections |  |
@@ -858,7 +863,7 @@ Les Paramètres ont leurs propres lignes, qui ne sont pas listées ici : une li
 | Espace de travail : Changer... | `Alt+W` |
 | Espace de travail : Modifier... | `e` |
 | Espace de travail : Fermer (aucun espace de travail) |  |
-| Espace de travail : Gérer... | `Alt+J` |
+| Espace de travail : Gérer... | `Alt+Shift+W` |
 | Espace de travail : Fermer l'onglet |  |
 | Espace de travail : Localiser le dépôt absent... | `l` |
 | Espace de travail : Supprimer... |  |
@@ -1045,6 +1050,8 @@ Les Paramètres ont leurs propres lignes, qui ne sont pas listées ici : une li
 | Conversation : Ouvrir le code du fil de discussion | `G` |
 | Conversation : Copier le lien de l'entrée | `y` |
 | Conversation : Copier le texte | `Ctrl+C` |
+| Conversation : Cocher ou décocher l'élément de tâche | `Space` |
+| Conversation : Élément de tâche suivant | `T` |
 | Conversation : Ouvrir dans le navigateur | `o` |
 | Conversation : Modifier le commentaire | `e` |
 | Conversation : Supprimer le commentaire | `d` |
@@ -1995,7 +2002,7 @@ Chaque bouton a son jumeau au clavier :
 | La pastille d'espace de travail dans la barre d'onglets | `Alt+W` |
 | `+` après le dernier onglet | `Alt+T` |
 | L'onglet **Radar** | `Alt+R` |
-| L'onglet **Espaces de travail** | `Alt+J` |
+| L'onglet **Espaces de travail** | `Alt+Shift+W` |
 | **Activité** dans la ligne d'état | `Ctrl+N Shift+A` |
 | Barre d'outils : **Annuler**, **Rétablir** | `Ctrl+Z`, `Ctrl+Y` |
 | Barre d'outils : **Pull** / son `▾` | `Ctrl+G p` / `Git : Options de pull...` |

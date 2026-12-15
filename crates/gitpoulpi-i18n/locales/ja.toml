@@ -2582,6 +2582,8 @@ nav_prefix_change_graph_color_theme = "グラフのカラーテーマを変更"
 nav_prefix_toggle_graph_row_tints = "グラフの行の色付けを切り替え"
 nav_prefix_grow_section = "Refs のセクションを拡大"
 nav_prefix_shrink_section = "Refs のセクションを縮小"
+nav_prefix_move_section_up = "Refs のセクションを上へ移動"
+nav_prefix_move_section_down = "Refs のセクションを下へ移動"
 nav_prefix_refs_wider = "Refs ペインを広げる"
 nav_prefix_refs_narrower = "Refs ペインを狭める"
 nav_prefix_status_wider = "Status ペインを広げる"
@@ -3165,6 +3167,12 @@ commit_go_to_parent = "{$Commit}: 親へ移動"
 refs_maximize_section = "Refs: セクションを最大化"
 refs_hide_all_in_section = "Refs: セクション内をすべて非表示"
 refs_show_all_in_section = "Refs: セクション内をすべて表示"
+refs_move_section_up = "Refs: セクションを上へ移動"
+refs_move_section_down = "Refs: セクションを下へ移動"
+refs_reset_section_order = "Refs: セクションの順序をリセット"
+why_section_already_first = "このセクションはすでに先頭です"
+why_section_already_last = "このセクションはすでに末尾です"
+why_section_order_default = "セクションはすでに既定の順序です"
 # context: palette row: cancel the running sequence
 sequence_cancel = "シーケンス: キャンセル"
 # context: palette row: continue the paused sequence
@@ -4082,6 +4090,7 @@ navigation_prefix_then_13 = "一覧から言語を選択 - 入力で絞り込み
 navigation_prefix_then_14 = "`アプリ: グラフのカラーテーマを変更...`"
 navigation_prefix_then_15 = "`アプリ: グラフの行の色付けを切り替え`"
 navigation_prefix_then_19 = "開いているダイアログをキーボードで調整：矢印で移動、Shift+矢印でサイズ変更、0 で元に戻す、Enter で終了（タイトルバーと枠線のドラッグと同じ操作。パレットの `ダイアログ: 移動 / サイズ変更` でも可）"
+navigation_prefix_then_20 = "現在の Refs セクションを 1 つ上または下へ移動する。セクションの見出しをドラッグしても同じで、順序はこのリポジトリについて記憶されます"
 git_actions_then_1 = { git = "選択中の{$unstaged}のファイルを{$stage}（Status ペイン）", local = "選択中の未ステージのファイルをステージ（Status ペイン）" }
 git_actions_then_2 = { git = "選択中の{$staged}のファイルを{$unstage}（Status ペイン）", local = "選択中のステージ済みのファイルをステージ解除（Status ペイン）" }
 git_actions_then_3 = { git = "すべての変更を{$stage}", local = "すべての変更をステージ" }
@@ -5015,6 +5024,10 @@ layout_reset = "レイアウトを既定に戻しました"
 message_auto_height = { git = "{$commit}メッセージを自動の高さに戻しました", local = "{$commit}メッセージを自動の高さに戻しました" }
 section_rows = { one = "{section} セクション：{n} 行", other = "{section} セクション：{n} 行" }
 section_not_expanded = "{section} セクションは展開されていません"
+section_fills_pane = "{section} セクションはすでに残りの領域をすべて使っています"
+section_moved = "{section} セクションを移動しました"
+section_not_shown = "{section} セクションは表示されていません"
+section_order_reset = "Refs のセクションを既定の順序に戻しました"
 message_rows = { one = { git = "{$commit}メッセージ：{n} 行", local = "{$commit}メッセージ：{n} 行" }, other = { git = "{$commit}メッセージ：{n} 行", local = "{$commit}メッセージ：{n} 行" } }
 files_sorted_desc = "変更されたファイルを Z から A の順に並べました"
 files_sorted_asc = "変更されたファイルを A から Z の順に並べました"
@@ -5077,6 +5090,8 @@ undo_label_key = "{label} を元に戻す · {key}"
 redo_label_key = "{label} をやり直す · {key}"
 nothing_to_undo_comment = "元に戻すものがありません（ホストに投稿したコメントはここでは取り消せません。編集または削除してください）"
 tip_nothing_to_undo_comment = "元に戻すものがありません（ホストに投稿したコメントはここでは取り消せません。編集または削除してください）"
+nothing_to_undo_task = "元に戻すものがありません（ホストでチェックしたタスク項目はここでは取り消せません。もう一度切り替えてください）"
+tip_nothing_to_undo_task = "元に戻すものがありません（ホストでチェックしたタスク項目はここでは取り消せません。もう一度切り替えてください）"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "直近の操作は 1 つのシーケンス実行ではありません"
 # context: status line while a sequence run is being undone
@@ -10775,6 +10790,17 @@ noun_text = "テキスト"
 why_no_text = "ここにはコピーできるテキストがありません"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "会話: テキストをコピー"
+palette_toggle_task = "会話: タスク項目のチェックを切り替え"
+palette_next_task = "会話: 次のタスク項目"
+why_no_task = "選択中の項目にタスク項目はありません"
+why_task_not_request = "タスク項目にチェックを付けられるのは{$pr}だけです"
+why_task_description = "このホストでは説明を編集できません"
+why_task_comments = "このホストではこのテキストを編集できません"
+why_task_permission = "このテキストは編集できません"
+why_task_markup = "このテキストは Markdown ではありません"
+task_gone = "そのタスク項目はもうテキストにありません。何も書き込んでいません"
+task_changed = "そのタスク項目はホスト上で変更されました。何も書き込んでいません"
+task_failed = "チェックできませんでした: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

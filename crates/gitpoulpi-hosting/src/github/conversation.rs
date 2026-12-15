@@ -731,6 +731,24 @@ impl GitHubClient {
         ))
     }
 
+    /// `PATCH /pulls/{n}` with the new `body` (a task list tick).
+    pub(super) async fn conv_edit_description(
+        &self,
+        project: &str,
+        number: u64,
+        body: &str,
+    ) -> Result<()> {
+        let url = format!(
+            "{}/repos/{project}/pulls/{number}",
+            self.integration.api_base()
+        );
+        let response = self
+            .transport
+            .send(self.authed(HttpRequest::patch_json(url, &json!({ "body": body }))))
+            .await?;
+        response.error_for_status("editing a GitHub pull request description")
+    }
+
     pub(super) async fn conv_delete(
         &self,
         project: &str,

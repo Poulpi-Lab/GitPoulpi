@@ -369,6 +369,7 @@ mod review_cmd;
 mod review_view;
 mod reword_ui;
 mod rewrite_view;
+mod section_drag;
 mod sections_menu;
 mod sent_pane;
 mod split_ui;

@@ -51,7 +51,7 @@ Palette einen an.
 
 ## Der Tab Workspaces
 
-Öffnen Sie ihn über das Menü des `+`, mit `Alt+J` oder mit `Workspace: Verwalten...` in der Palette; sein `x` (oder `Ctrl+W`) schließt ihn, und er bleibt über Neustarts hinweg offen, bis Sie ihn schließen.
+Öffnen Sie ihn über das Menü des `+`, mit `Alt+Shift+W` oder mit `Workspace: Verwalten...` in der Palette; sein `x` (oder `Ctrl+W`) schließt ihn, und er bleibt über Neustarts hinweg offen, bis Sie ihn schließen.
 Jeder Workspace ist eine Zeile mit seinem Farbpunkt, Namen, der Zahl seiner
 Repositories (und wie viele fehlen), seinem Standardprofil und „aktiv“, wenn das
 Fenster in ihm ist. `Rechts`, `Leertaste` oder ein Klick klappt ihn zu seinen
@@ -141,7 +141,7 @@ der CLI löst `commit --workspace <id>` (oder `GITPOULPI_WORKSPACE`) genauso auf
 | Taste | Aktion |
 |---|---|
 | `Alt+W` | Die Workspace-Auswahl öffnen |
-| `Alt+J` | Tab Workspaces öffnen |
+| `Alt+Shift+W` | Tab Workspaces öffnen |
 | `n`, `a` | Neuer Workspace, neu aus den offenen Tabs |
 | `e` | Den Workspace bearbeiten |
 | `Shift+F`, `Shift+P`, `m`, `l` | Alle abrufen, Alle holen, Fehlende klonen, Suchen |

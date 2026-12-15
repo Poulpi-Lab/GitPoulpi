@@ -63,7 +63,7 @@ einem Präfix werden mit dem Präfix gezeigt (`Ctrl+G s`).
 | `global` | `new_tab` | Neuer Tab | `Alt+T` |
 | `global` | `workspace_switch` | Workspace wechseln | `Alt+W` |
 | `global` | `radar` | Radar öffnen | `Alt+R` |
-| `global` | `workspaces` | Workspaces öffnen | `Alt+J` |
+| `global` | `workspaces` | Workspaces öffnen | `Alt+Shift+W` |
 | `global` | `tab_menu` | Tab-Menü | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Öffnen in (Liste) | `Alt+O` |
 | `global` | `tab_open_in_default` | Im Standardeintrag öffnen | `Ctrl+Alt+O` |
@@ -135,6 +135,8 @@ einem Präfix werden mit dem Präfix gezeigt (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Zeilenfärbung des Graphen umschalten | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs-Abschnitt vergrößern | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs-Abschnitt verkleinern | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs-Abschnitt nach oben verschieben | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs-Abschnitt nach unten verschieben | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit-Nachrichtenblock vergrößern | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit-Nachrichtenblock verkleinern | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs-Bereich verbreitern | `Ctrl+N Right` |
@@ -508,6 +510,9 @@ Die Einstellungen haben eigene Zeilen, die hier nicht aufgeführt sind: eine Zei
 | Navigation: Refs > Tags fokussieren | `Ctrl+N <badge>` |
 | Seitenleiste: Abschnitte ein-/ausblenden... |  |
 | Refs: Bereich maximieren |  |
+| Refs: Bereich nach oben verschieben | `Ctrl+N Shift+Up` |
+| Refs: Bereich nach unten verschieben | `Ctrl+N Shift+Down` |
+| Refs: Reihenfolge der Bereiche zurücksetzen |  |
 | Refs: Alle im Bereich ausblenden |  |
 | Refs: Alle im Bereich einblenden |  |
 | Seitenleiste: Abschnitte auf Standard zurücksetzen |  |
@@ -852,7 +857,7 @@ Die Einstellungen haben eigene Zeilen, die hier nicht aufgeführt sind: eine Zei
 | Workspace: Wechseln... | `Alt+W` |
 | Workspace: Bearbeiten... | `e` |
 | Workspace: Schließen (kein Workspace) |  |
-| Workspace: Verwalten... | `Alt+J` |
+| Workspace: Verwalten... | `Alt+Shift+W` |
 | Workspace: Tab schließen |  |
 | Workspace: Fehlendes Repository suchen... | `l` |
 | Workspace: Löschen... |  |
@@ -1039,6 +1044,8 @@ Die Einstellungen haben eigene Zeilen, die hier nicht aufgeführt sind: eine Zei
 | Unterhaltung: Code des Threads öffnen | `G` |
 | Unterhaltung: Link des Eintrags kopieren | `y` |
 | Unterhaltung: Text kopieren | `Ctrl+C` |
+| Unterhaltung: Aufgabenpunkt umschalten | `Space` |
+| Unterhaltung: Nächster Aufgabenpunkt | `T` |
 | Unterhaltung: Im Browser öffnen | `o` |
 | Unterhaltung: Kommentar bearbeiten | `e` |
 | Unterhaltung: Kommentar löschen | `d` |
@@ -1986,7 +1993,7 @@ Jede Schaltfläche hat ein Tastatur-Gegenstück:
 | Der Workspace-Chip in der Tab-Leiste | `Alt+W` |
 | `+` hinter dem letzten Tab | `Alt+T` |
 | Der Tab **Radar** | `Alt+R` |
-| Der Tab **Workspaces** | `Alt+J` |
+| Der Tab **Workspaces** | `Alt+Shift+W` |
 | **Aktivität** in der Statuszeile | `Ctrl+N Shift+A` |
 | Symbolleiste: **Rückgängig**, **Wiederholen** | `Ctrl+Z`, `Ctrl+Y` |
 | Symbolleiste: **Pull** / sein `▾` | `Ctrl+G p` / `Git: Pull-Optionen...` |

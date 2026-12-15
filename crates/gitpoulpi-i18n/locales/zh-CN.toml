@@ -2581,6 +2581,8 @@ nav_prefix_change_graph_color_theme = "更改图配色主题"
 nav_prefix_toggle_graph_row_tints = "切换图行着色"
 nav_prefix_grow_section = "增大引用分区"
 nav_prefix_shrink_section = "缩小引用分区"
+nav_prefix_move_section_up = "上移引用分区"
+nav_prefix_move_section_down = "下移引用分区"
 nav_prefix_refs_wider = "加宽引用窗格"
 nav_prefix_refs_narrower = "收窄引用窗格"
 nav_prefix_status_wider = "加宽状态窗格"
@@ -3164,6 +3166,12 @@ commit_go_to_parent = { git = "{$Commit}：转到父 {$commit}", local = "{$Comm
 refs_maximize_section = "引用：最大化分区"
 refs_hide_all_in_section = "引用：隐藏分区内全部项"
 refs_show_all_in_section = "引用：显示分区内全部项"
+refs_move_section_up = "引用：上移分区"
+refs_move_section_down = "引用：下移分区"
+refs_reset_section_order = "引用：重置分区顺序"
+why_section_already_first = "此分区已经是第一个"
+why_section_already_last = "此分区已经是最后一个"
+why_section_order_default = "各分区已是默认顺序"
 # context: palette row: cancel the running sequence
 sequence_cancel = "序列：取消"
 # context: palette row: continue the paused sequence
@@ -4081,6 +4089,7 @@ navigation_prefix_then_13 = "从列表中选择语言 - 输入以筛选，Enter 
 navigation_prefix_then_14 = "`应用：更改图配色主题…`"
 navigation_prefix_then_15 = "`应用：切换图行着色`"
 navigation_prefix_then_19 = "用键盘调整当前对话框：方向键移动，Shift+方向键改变大小，0 恢复原状，Enter 退出（相当于拖动标题栏和边框；也可在命令面板中用 `对话框：移动或调整大小`）"
+navigation_prefix_then_20 = "将活动引用分区上移或下移一位；拖动分区的标题效果相同，顺序会针对此仓库记住"
 git_actions_then_1 = { git = "{$stage} 所选的 {$unstaged} 文件（状态窗格）", local = "暂存所选的未暂存文件（状态窗格）" }
 git_actions_then_2 = { git = "{$unstage} 所选的 {$staged} 文件（状态窗格）", local = "取消暂存所选的已暂存文件（状态窗格）" }
 git_actions_then_3 = { git = "{$stage} 所有更改", local = "暂存所有更改" }
@@ -5016,6 +5025,10 @@ layout_reset = "布局已恢复默认"
 message_auto_height = { git = "{$commit} 消息已恢复为自动高度", local = "{$commit}消息已恢复为自动高度" }
 section_rows = { one = "{section} 分区：{n} 行", other = "{section} 分区：{n} 行" }
 section_not_expanded = "{section} 分区未展开"
+section_fills_pane = "{section} 分区已占满剩余空间"
+section_moved = "已移动 {section} 分区"
+section_not_shown = "{section} 分区未显示"
+section_order_reset = "引用分区已恢复为默认顺序"
 message_rows = { one = { git = "{$commit} 消息：{n} 行", local = "{$commit}消息：{n} 行" }, other = { git = "{$commit} 消息：{n} 行", local = "{$commit}消息：{n} 行" } }
 files_sorted_desc = "已更改的文件按 Z 到 A 排序"
 files_sorted_asc = "已更改的文件按 A 到 Z 排序"
@@ -5078,6 +5091,8 @@ undo_label_key = "撤销 {label} · {key}"
 redo_label_key = "重做 {label} · {key}"
 nothing_to_undo_comment = "没有可撤销的操作（发布到托管平台的评论无法在此撤销：请改为编辑或删除它）"
 tip_nothing_to_undo_comment = "没有可撤销的操作（发布到托管平台的评论无法在此撤销：请改为编辑或删除它）"
+nothing_to_undo_task = "没有可撤销的操作（在托管平台上勾选的任务项无法在此撤销：请改为再次切换它）"
+tip_nothing_to_undo_task = "没有可撤销的操作（在托管平台上勾选的任务项无法在此撤销：请改为再次切换它）"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "最新的操作不属于同一次序列运行"
 # context: status line while a sequence run is being undone
@@ -10775,6 +10790,17 @@ noun_text = "文本"
 why_no_text = "此处没有可复制的文本"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "对话：复制文本"
+palette_toggle_task = "对话：切换任务项勾选"
+palette_next_task = "对话：下一个任务项"
+why_no_task = "所选条目没有任务项"
+why_task_not_request = "只能在{$pr}中勾选任务项"
+why_task_description = "此托管平台不允许编辑描述"
+why_task_comments = "此托管平台不允许编辑此文本"
+why_task_permission = "你无法编辑此文本"
+why_task_markup = "此文本不是 Markdown"
+task_gone = "该任务项已不在文本中：未写入任何内容"
+task_changed = "该任务项已在托管平台上被更改：未写入任何内容"
+task_failed = "未勾选：{why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

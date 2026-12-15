@@ -305,6 +305,8 @@ async fn run_review_with(
         ReviewAction::Conversation(a) => a.id.clone(),
         ReviewAction::CommentEdit(a) => a.id.clone(),
         ReviewAction::CommentDelete(a) => a.id.clone(),
+        ReviewAction::Tasks(a) => a.id.clone(),
+        ReviewAction::TaskToggle(a) => a.id.clone(),
     };
     let target = match (action.project(), ipc.as_deref_mut()) {
         (Some(project), _) => review_api::project_target(env, id.as_deref(), project)?,
@@ -348,6 +350,40 @@ async fn run_review_with(
                 comment_id: a.comment_id,
             };
             conversation::run(env, ipc, &target, key, op).await
+        }
+        ReviewAction::Tasks(a) => {
+            let key = conversation::parse_item(
+                ItemKind::PullRequest,
+                target.integration.kind.family(),
+                &a.reference,
+            )?;
+            conversation::tasks(env, &target, key).await
+        }
+        ReviewAction::TaskToggle(a) => {
+            let key = conversation::parse_item(
+                ItemKind::PullRequest,
+                target.integration.kind.family(),
+                &a.reference,
+            )?;
+            let request = gitpoulpi_hosting::conversation::tasks::TaskToggle {
+                target: match a.comment {
+                    Some(id) => gitpoulpi_hosting::conversation::tasks::TaskTarget::Comment { id },
+                    None => gitpoulpi_hosting::conversation::tasks::TaskTarget::Description,
+                },
+                index: a.index,
+                expect: a
+                    .expect
+                    .map(|text| gitpoulpi_hosting::conversation::tasks::TaskExpect {
+                        text,
+                        checked: None,
+                    }),
+                to: match (a.check, a.uncheck) {
+                    (true, _) => Some(true),
+                    (_, true) => Some(false),
+                    _ => None,
+                },
+            };
+            conversation::task_toggle(env, ipc, &target, key, request).await
         }
         ReviewAction::Show {
             number,

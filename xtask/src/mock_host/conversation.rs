@@ -97,7 +97,7 @@ fn github(request: &Request, rest: &str, port: u16) -> Reply {
         json!({
             "number": n, "state": "open",
             "title": if pull { "Add moons to the planet table" } else { "Crash when the planet list is empty" },
-            "body": if pull { "Adds the **moons** column, see #7." } else { "Starts with `planets()` returning nothing.\n\nRelated: #9" },
+            "body": if pull { "Adds the **moons** column, see #7.\n\n- [ ] sorted by planet\n- [x] tested" } else { "Starts with `planets()` returning nothing.\n\nRelated: #9" },
             "user": {"login": "ines", "type": "User"},
             "created_at": "2026-10-10T09:00:00Z",
             "html_url": format!("http://127.0.0.1:{port}/{owner_repo}/{}/{n}", if pull { "pull" } else { "issues" }),

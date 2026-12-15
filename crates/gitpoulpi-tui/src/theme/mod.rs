@@ -233,6 +233,22 @@ pub(crate) const ISSUE_ICON: &str = "\u{1F41B}"; // bug - Emoji_Presentation=Yes
 pub(crate) const FOLDER_CLOSED_ICON: &str = "\u{1F4C1}"; // 📁 file folder
 pub(crate) const FOLDER_OPEN_ICON: &str = "\u{1F4C2}"; // 📂 open file folder
 
+/// The small kind icon before a branch row's name in the Refs pane (LOCAL and
+/// REMOTE; never a folder, which keeps its folder): ALTERNATIVE KEY SYMBOL,
+/// the branch glyph the toolbar's Branch button, the status line and the ref
+/// drag already use. Not an emoji (no `Emoji` property, so no VS15/VS16
+/// question) and one cell for `unicode-width`. Few monospace fonts carry it
+/// (not Cascadia, JetBrains Mono, Noto Sans Mono); terminals draw it from the
+/// symbol fallback (Segoe UI Symbol, Noto Sans Symbols, Apple Symbols), so
+/// the row keeps a blank cell after it, as the Log's pills do.
+pub(crate) const BRANCH_ROW_ICON: &str = "\u{2387}";
+/// The same for a tag row: LOZENGE, part of the WGL4 set every Windows
+/// console font carries (Consolas, Lucida Console, Courier New), and found
+/// in the cmaps of Cascadia Code, JetBrains Mono, Noto Sans Mono and
+/// Liberation Mono; East Asian width neutral (one cell in CJK terminals too)
+/// and never emoji. The TAGS header keeps its bookmark emoji.
+pub(crate) const TAG_ROW_ICON: &str = "\u{25CA}";
+
 /// A lane color, blended toward the app's dark panel background, used as a
 /// ref pill's own background chip: the raw `LANE_PALETTE` value stays
 /// full-strength for graph lines/nodes, while a full-saturation block would

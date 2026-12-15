@@ -105,7 +105,7 @@ close it, and it comes back whole when you enlarge the window.
 The **Home** tab (the house icon) is at the left end, followed by the
 [workspace chip](workspaces.md) (once you have a workspace), the pinned
 **Radar** tab (it closes like any tab; see [the Radar](radar.md)) and the
-**Workspaces** tab once you have opened it (`Alt+J`; it closes like any tab). Then
+**Workspaces** tab once you have opened it (`Alt+Shift+W`; it closes like any tab). Then
 comes one tab per open repository. The `x` that closes a tab shows only on the tab
 you are on and on the one under the pointer. The tab row only
 carries tabs (the [global search](search.md) button is in the title bar).
@@ -126,7 +126,7 @@ past the tabs on screen. `Ctrl+N` puts a badge on each live arrow.
 
 - The **+** right after the last tab opens a small menu: **New tab** (`Alt+T`,
   palette **Tab: New Tab**) and, while their tabs are closed, **Radar** and
-  **Workspaces** (`Alt+J`), which open those tabs; the palette's **Tab: New...**
+  **Workspaces** (`Alt+Shift+W`), which open those tabs; the palette's **Tab: New...**
   opens the same menu. A **New tab** is: the Home view with the search field ready, so typing
   filters your repositories at once. Pick one (or Browse, Clone, Init) and its
   tab appears at the end of the bar; a repository that is already open is just
@@ -187,7 +187,7 @@ Keys: `Enter` open, `f` favorite, `x` close or remove, `y` copy the path, `o` op
 search box, each section, and each button: press a badge's
 character to focus it or press it (see [Badges](keybindings.md#badges)).
 
-One search box filters everything below it, Favorites included: a repository stays if its name, branch or path contains the text. Workspaces are a tab of their own, not a page of Home: open it from the `+` menu, with `Alt+J` or from the palette, and close it with its `x`: see [Workspaces](workspaces.md).
+One search box filters everything below it, Favorites included: a repository stays if its name, branch or path contains the text. Workspaces are a tab of their own, not a page of Home: open it from the `+` menu, with `Alt+Shift+W` or from the palette, and close it with its `x`: see [Workspaces](workspaces.md).
 
 **Clone** lists, for each connected profile (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), the repositories
 you can access, one section per owner: your own first, then one per

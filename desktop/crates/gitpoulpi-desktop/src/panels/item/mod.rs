@@ -603,6 +603,8 @@ impl ItemView {
             has_events: caps.is_some_and(|c| c.events),
             split_fits: true,
             composer,
+            task: Some(msg::item_view::WHY_NO_TASK.get()),
+            has_tasks: false,
         }
     }
 
@@ -632,6 +634,7 @@ impl ItemView {
             ItemCmd::OpenCode => self.open_code(cx),
             ItemCmd::TogglePreview => self.toggle_preview(cx),
             ItemCmd::ToggleSplit => self.toggle_split(cx),
+            ItemCmd::ToggleTask | ItemCmd::NextTask => return false,
         }
         true
     }

@@ -66,7 +66,7 @@ se muestran con el prefijo (`Ctrl+G s`).
 | `global` | `new_tab` | Nueva pestaña | `Alt+T` |
 | `global` | `workspace_switch` | Cambiar de espacio de trabajo | `Alt+W` |
 | `global` | `radar` | Abrir Radar | `Alt+R` |
-| `global` | `workspaces` | Abrir espacios de trabajo | `Alt+J` |
+| `global` | `workspaces` | Abrir espacios de trabajo | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menú de pestaña | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Abrir en (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Abrir en el predeterminado | `Ctrl+Alt+O` |
@@ -138,6 +138,8 @@ se muestran con el prefijo (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Alternar tinte de filas del grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Agrandar la sección de Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Reducir la sección de Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Subir la sección de Refs | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Bajar la sección de Refs | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Agrandar el bloque de mensaje del commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Reducir el bloque de mensaje del commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Ensanchar el panel Refs | `Ctrl+N Right` |
@@ -516,6 +518,9 @@ Ajustes tiene filas propias que no aparecen aquí: una fila `Ajustes: Alternar <
 | Navegación: Ir a Refs > Tags | `Ctrl+N <badge>` |
 | Panel izquierdo: Mostrar u ocultar secciones... |  |
 | Refs: Maximizar sección |  |
+| Refs: Subir sección | `Ctrl+N Shift+Up` |
+| Refs: Bajar sección | `Ctrl+N Shift+Down` |
+| Refs: Restablecer el orden de las secciones |  |
 | Refs: Ocultar todas las de la sección |  |
 | Refs: Mostrar todas las de la sección |  |
 | Panel izquierdo: Restablecer las secciones |  |
@@ -860,7 +865,7 @@ Ajustes tiene filas propias que no aparecen aquí: una fila `Ajustes: Alternar <
 | Espacio de trabajo: Cambiar... | `Alt+W` |
 | Espacio de trabajo: Editar... | `e` |
 | Espacio de trabajo: Cerrar (sin espacio de trabajo) |  |
-| Espacio de trabajo: Gestionar... | `Alt+J` |
+| Espacio de trabajo: Gestionar... | `Alt+Shift+W` |
 | Espacio de trabajo: Cerrar pestaña |  |
 | Espacio de trabajo: Localizar el repositorio ausente... | `l` |
 | Espacio de trabajo: Eliminar... |  |
@@ -1047,6 +1052,8 @@ Ajustes tiene filas propias que no aparecen aquí: una fila `Ajustes: Alternar <
 | Conversación: Abrir el código del hilo | `G` |
 | Conversación: Copiar el enlace de la entrada | `y` |
 | Conversación: Copiar texto | `Ctrl+C` |
+| Conversación: Marcar o desmarcar elemento de tarea | `Space` |
+| Conversación: Siguiente elemento de tarea | `T` |
 | Conversación: Abrir en el navegador | `o` |
 | Conversación: Editar comentario | `e` |
 | Conversación: Eliminar comentario | `d` |
@@ -2008,7 +2015,7 @@ Cada botón tiene su equivalente de teclado:
 | El chip del espacio de trabajo en la fila de pestañas | `Alt+W` |
 | `+` tras la última pestaña | `Alt+T` |
 | La pestaña **Radar** | `Alt+R` |
-| La pestaña **Espacios de trabajo** | `Alt+J` |
+| La pestaña **Espacios de trabajo** | `Alt+Shift+W` |
 | **Actividad** en la barra de estado | `Ctrl+N Shift+A` |
 | Barra de herramientas: **Deshacer**, **Rehacer** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra de herramientas: **Pull** / su `▾` | `Ctrl+G p` / `Git: Opciones de pull...` |

@@ -203,6 +203,11 @@ impl Conversation {
         let content_x = body.x + 1;
         let content_max = body.width.saturating_sub(2);
         let pointer_mark = crate::pointer_map::mark();
+        // The box the keyboard ticks (on the selected entry only).
+        let task_focus = self
+            .focused_task()
+            .filter(|_| focused)
+            .map(|t| (t.text, t.index));
         for line in 0..usize::from(body.height) {
             let index = self.top + line;
             let Some(row) = layout.rows.get(index) else {
@@ -268,17 +273,43 @@ impl Conversation {
                     );
                 }
                 Row::Sub(i, ci) => self.paint_sub(buf, content_x, y, content_max, *i, *ci, bg),
-                Row::Body(_, doc, n, indent) => {
+                Row::Body(i, doc, n, indent, text) => {
                     if let Some(md) = doc.lines.get(*n) {
+                        let (x, max) = (content_x + indent, content_max.saturating_sub(*indent));
                         let hits = md_render::paint(
                             buf,
-                            content_x + indent,
+                            x,
                             y,
-                            content_max.saturating_sub(*indent),
+                            max,
                             md,
                             Style::default().fg(th().ui.text).bg(bg),
                             false,
                         );
+                        let boxes = md_render::task_boxes(x, y, max, md);
+                        if !boxes.is_empty() {
+                            let why = self.task_reason(*i, *text);
+                            for (rect, index, _) in boxes {
+                                let hit = Hit::Task {
+                                    item: *i,
+                                    text: *text,
+                                    index,
+                                };
+                                let keyboard = *i == self.sel && task_focus == Some((*text, index));
+                                paint_task_box(
+                                    buf,
+                                    rect,
+                                    why.is_none(),
+                                    self.hover == Some(hit),
+                                    keyboard,
+                                );
+                                // A read-only box still answers a click with
+                                // its reason; only a live one is a hand.
+                                if why.is_none() {
+                                    crate::pointer_map::hand(rect);
+                                }
+                                row_hits.push((rect, hit));
+                            }
+                        }
                         for (rect, id) in hits {
                             if let Some(target) = doc.links.get(id) {
                                 crate::pointer_map::hand(rect);
@@ -689,4 +720,21 @@ fn verdict(state: ReviewState) -> (&'static str, ratatui::style::Color) {
 /// How wide `text` paints (the buttons' room check).
 pub(super) fn width(text: &str) -> usize {
     display_width(text)
+}
+
+/// A task box over what `md_render::paint` wrote (dim marks): live boxes in
+/// the accent, a hovered one underlined, the keyboard's one reversed. A
+/// read-only box keeps the dim look (its click says why).
+fn paint_task_box(buf: &mut Buffer, rect: Rect, live: bool, hovered: bool, keyboard: bool) {
+    let mut style = Style::default();
+    if live {
+        style = style.fg(th().ui.accent).add_modifier(Modifier::BOLD);
+        if hovered {
+            style = style.add_modifier(Modifier::UNDERLINED);
+        }
+    }
+    if keyboard {
+        style = style.add_modifier(Modifier::REVERSED);
+    }
+    buf.set_style(rect.intersection(buf.area), style);
 }

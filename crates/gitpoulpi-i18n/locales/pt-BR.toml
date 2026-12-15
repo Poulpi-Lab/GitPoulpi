@@ -2585,6 +2585,8 @@ nav_prefix_change_graph_color_theme = "Mudar tema de cores do grafo"
 nav_prefix_toggle_graph_row_tints = "Alternar tom das linhas do grafo"
 nav_prefix_grow_section = "Aumentar a seção Refs"
 nav_prefix_shrink_section = "Diminuir a seção Refs"
+nav_prefix_move_section_up = "Mover a seção Refs para cima"
+nav_prefix_move_section_down = "Mover a seção Refs para baixo"
 nav_prefix_refs_wider = "Alargar o painel Refs"
 nav_prefix_refs_narrower = "Estreitar o painel Refs"
 nav_prefix_status_wider = "Alargar o painel Status"
@@ -3180,6 +3182,12 @@ commit_go_to_parent = "Commit: Ir para o pai"
 refs_maximize_section = "Refs: Maximizar a seção"
 refs_hide_all_in_section = "Refs: Ocultar tudo na seção"
 refs_show_all_in_section = "Refs: Mostrar tudo na seção"
+refs_move_section_up = "Refs: Mover a seção para cima"
+refs_move_section_down = "Refs: Mover a seção para baixo"
+refs_reset_section_order = "Refs: Restaurar a ordem das seções"
+why_section_already_first = "esta seção já é a primeira"
+why_section_already_last = "esta seção já é a última"
+why_section_order_default = "as seções já estão na ordem padrão"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sequência: cancelar"
 # context: palette row: continue the paused sequence
@@ -4098,6 +4106,7 @@ navigation_prefix_then_13 = "escolher um idioma na lista - digite para filtrar, 
 navigation_prefix_then_14 = "`App: Mudar tema de cores do grafo...`"
 navigation_prefix_then_15 = "`App: Alternar tom das linhas do grafo`"
 navigation_prefix_then_19 = "organizar o diálogo aberto pelo teclado: as setas o movem, Shift+setas o redimensionam, 0 o restaura, Enter sai (o equivalente a arrastar a barra de título e as bordas; também `Diálogo: mover ou redimensionar` na paleta)"
+navigation_prefix_then_20 = "mover a seção ativa de Refs uma posição para cima ou para baixo; arrastar o cabeçalho de uma seção faz o mesmo, e a ordem é lembrada para este repositório"
 git_actions_then_1 = { git = "stage do arquivo unstaged selecionado (painel Status)", local = "preparar o arquivo não preparado selecionado (painel Status)" }
 git_actions_then_2 = { git = "unstage do arquivo staged selecionado (painel Status)", local = "remover da preparação o arquivo preparado selecionado (painel Status)" }
 git_actions_then_3 = { git = "stage de todas as alterações", local = "preparar todas as alterações" }
@@ -4627,7 +4636,7 @@ section_move_up = "Mover para cima"
 section_move_down = "Mover para baixo"
 why_first_section = "já é a primeira seção"
 why_last_section = "já é a última seção"
-section_order_reset = "Redefinir a ordem das seções"
+section_order_reset = "Restaurar a ordem das seções"
 section_order_reset_done = "As seções voltaram à ordem padrão"
 palette_move_section_up = "Refs: mover seção para cima"
 palette_move_section_down = "Refs: mover seção para baixo"
@@ -5035,6 +5044,10 @@ layout_reset = "layout redefinido para o padrão"
 message_auto_height = "mensagem do commit de volta à altura automática"
 section_rows = { one = "seção {section}: {n} linha", other = "seção {section}: {n} linhas" }
 section_not_expanded = "a seção {section} não está expandida"
+section_fills_pane = "a seção {section} já ocupa todo o espaço restante"
+section_moved = "seção {section} movida"
+section_not_shown = "a seção {section} não está visível"
+section_order_reset = "seções de Refs de volta à ordem padrão"
 message_rows = { one = "mensagem do commit: {n} linha", other = "mensagem do commit: {n} linhas" }
 files_sorted_desc = "arquivos alterados ordenados de Z a A"
 files_sorted_asc = "arquivos alterados ordenados de A a Z"
@@ -5099,6 +5112,8 @@ redo_label_key = "Refazer {label} · {key}"
 nothing_to_undo_comment = "nada a desfazer (um comentário publicado em um host não pode ser desfeito aqui: edite-o ou exclua-o)"
 # context: tooltip of Undo after a comment was posted to a host
 tip_nothing_to_undo_comment = "Nada a desfazer (um comentário publicado em um host não pode ser desfeito aqui: edite-o ou exclua-o)"
+nothing_to_undo_task = "nada a desfazer (um item de tarefa marcado em um host não pode ser desfeito aqui: alterne-o de novo)"
+tip_nothing_to_undo_task = "Nada a desfazer (um item de tarefa marcado em um host não pode ser desfeito aqui: alterne-o de novo)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "as ações mais recentes não são uma execução de sequência"
 # context: status line while a sequence run is being undone
@@ -11035,6 +11050,17 @@ noun_text = "texto"
 why_no_text = "não há texto para copiar aqui"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Conversa: copiar texto"
+palette_toggle_task = "Conversa: marcar ou desmarcar item de tarefa"
+palette_next_task = "Conversa: próximo item de tarefa"
+why_no_task = "a entrada selecionada não tem itens de tarefa"
+why_task_not_request = "itens de tarefa só são marcados em {$prs}"
+why_task_description = "este host não permite editar a descrição"
+why_task_comments = "este host não permite editar este texto"
+why_task_permission = "você não pode editar este texto"
+why_task_markup = "este texto não está em Markdown"
+task_gone = "esse item de tarefa não está mais no texto: nada foi gravado"
+task_changed = "esse item de tarefa mudou no host: nada foi gravado"
+task_failed = "não marcado: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

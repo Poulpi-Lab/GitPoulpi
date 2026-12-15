@@ -48,7 +48,7 @@ liegen und welche wenigen Terminal-Funktionen es auslässt.
 | Große Dateien mit Git LFS verfolgen | [Git LFS](lfs.md) | Palette **LFS: Muster verfolgen...**, **LFS: Für dieses Repository initialisieren** |
 | Einen Branch, Commit, Pull Request oder ein Issue über Repositories hinweg finden | [Suche](search.md) | `Ctrl+Alt+F` oder die Schaltfläche Globale Suche in der Titelleiste; `f` durchsucht den Commit-Graphen des aktuellen Repositorys |
 | Alles, was mich braucht, in einer Liste sehen | [Das Radar](radar.md) | `Alt+R`; Palette **Radar: Öffnen** |
-| Repositories gruppieren und gemeinsam abrufen oder holen | [Workspaces](workspaces.md) | `Alt+W` wechselt, `Alt+J` öffnet den Tab Workspaces; Palette **Workspace: Verwalten...** |
+| Repositories gruppieren und gemeinsam abrufen oder holen | [Workspaces](workspaces.md) | `Alt+W` wechselt, `Alt+Shift+W` öffnet den Tab Workspaces; Palette **Workspace: Verwalten...** |
 | KI-Hilfe bekommen (Commit-Nachrichten, Erklärungen, Beschreibungen) | [KI-Unterstützung](ai.md) | `Ctrl+,` > **KI** > **KI aktivieren**, dann schreibt `Ctrl+G i` eine Commit-Nachricht; Palette **KI: ...** |
 | Einen beliebigen Befehl oder eine Taste finden | [Tastenkürzel](keybindings.md) | `?` in der App listet die Tasten, `Ctrl+P` findet jeden Befehl |
 

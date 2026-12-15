@@ -69,6 +69,7 @@ A full-window view: the header (state, who opened it and when, the labels, the n
 | `l`, `Enter` | The links of the entry: `Enter` follows the only one, or opens the menu of them |
 | `y`, `o` | Copy the entry's address, open it in the browser |
 | `n` | Next unread entry |
+| `Space`, `T` | Tick or untick the entry's task box the keyboard is on, move to its next box (see [Task items](#task-items)) |
 | `v`, `m`, `F5` | Show or hide events, Load older, Refresh |
 | `Alt+Left`, `Backspace` | Back along the Back stack |
 | `q`, `Esc` | Close (asks first when the box holds text) |
@@ -102,6 +103,39 @@ comment's author, compared without regard to case; an App bot's comments must al
 login of a GitHub App bot is not known, only comments this install posted count (the repository keeps their ids):
 nothing is guessed from a name. In a thread **Edit** and **Delete** act on the last comment of it that is yours. A host
 that cannot edit or delete (see [the table](#what-each-host-cannot-do)) shows the buttons grayed with the reason.
+
+### Task items
+
+The task boxes of a pull/merge request (`- [ ]` and `- [x]` lines, with `*` or `+` bullets too, nested or in a quote)
+can be ticked from the view, in its description and in its comments. A click on a box ticks or unticks it; on the
+selected entry `Space` does it for the box the keyboard is on (shown reversed, the entry's first at the start) and `T`
+moves to its next box. The palette has *Conversation: Toggle Task Item* and *Conversation: Next Task Item*. A box in
+a code block is text, not a box.
+
+- The tick edits the text on the host: the description (or the comment) is sent back with only that box changed, so
+  the host's own checklist count follows. Before it writes, GitPoulpi reads the text again and finds the item by its
+  place and its words: when someone changed it meanwhile (or removed it), **nothing is written**, the message says so
+  and the view reads the item again. Another window of the repository refreshes after a tick.
+- The box changes at once and goes back when the host refuses, with the host's reason.
+- A box that cannot be ticked keeps the plain dim look; clicking it, or `Space`, says why: an issue (only requests'
+  boxes are ticked), a host that does not edit this text (below), a comment the host says you cannot edit, a text that
+  is not Markdown, a review summary, or no connection.
+- A tick is an outward action like a comment: it is **not in the undo journal**. Ticking the same box again is the way
+  back, and gives the text back exactly; Undo says so when it has nothing else to offer.
+
+| Host | Description | Comments |
+|---|---|---|
+| GitHub, GitHub Enterprise | yes | yes |
+| GitLab (incl. self-managed) | yes | yes |
+| Gitea, Forgejo | yes | yes |
+| Azure DevOps | yes (up to 4,000 characters, the host's limit) | yes |
+| Bitbucket (Cloud, Data Center) | yes | yes |
+| Gerrit | no (the description is the commit message: a new text is a new patch set) | no (comments cannot be edited) |
+| Issue trackers | no (issues only, no requests) | no |
+
+On the command line `gitpoulpi hosting review tasks <n>` lists the items with their index and whether each text can
+be edited, and `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+ticks one (see [the CLI reference](cli-reference.md)).
 
 ### Posting as
 
@@ -200,5 +234,5 @@ text is kept. A local note keeps its comments in a final `## Comments` section o
 `### author - time` entry each, so Obsidian and a shell see them too.
 
 On the command line the same conversations are `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit`
-and `comment-delete`, and `hosting review conversation` (see [the CLI reference](cli-reference.md)); for agents they
+and `comment-delete`, `hosting review conversation`, and `hosting review tasks` / `task-toggle` (see [the CLI reference](cli-reference.md)); for agents they
 are MCP tools of the same names (see [MCP and agents](mcp-and-agents.md)).

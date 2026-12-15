@@ -175,7 +175,10 @@ What this means in practice:
   (`hosting_*_comment_edit`) are plain mutations marked open world: they go to
   the host at once, as the identity the token has (`posted_as` in the answer; a
   bot token posts as the bot), so `allow_mutations` and `mutation_allowlist`
-  decide whether an agent may. Deleting a comment (`hosting_*_comment_delete`) is
+  decide whether an agent may. Ticking a task item (`hosting_review_task_toggle`,
+  after `hosting_review_tasks` lists them) is a plain mutation too: the text is
+  read again and nothing is written when the item changed, and the same toggle
+  again is the way back. Deleting a comment (`hosting_*_comment_delete`) is
   destructive. After a post, edit or delete the daemon is told, and an open
   window of the repository refreshes that item. `ui_show_pr` / `ui_show_issue`
   take `--view conversation` to open the conversation instead of the row.
@@ -364,6 +367,8 @@ confirm.
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

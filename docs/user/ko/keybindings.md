@@ -60,7 +60,7 @@ stage_file = "z"
 | `global` | `new_tab` | 새 탭 | `Alt+T` |
 | `global` | `workspace_switch` | 워크스페이스 전환 | `Alt+W` |
 | `global` | `radar` | Radar 열기 | `Alt+R` |
-| `global` | `workspaces` | 워크스페이스 열기 | `Alt+J` |
+| `global` | `workspaces` | 워크스페이스 열기 | `Alt+Shift+W` |
 | `global` | `tab_menu` | 탭 메뉴 | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | 열기 위치 (목록) | `Alt+O` |
 | `global` | `tab_open_in_default` | 기본 위치에서 열기 | `Ctrl+Alt+O` |
@@ -132,6 +132,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | 그래프 행 색조 전환 | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs 섹션 키우기 | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs 섹션 줄이기 | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs 섹션 위로 이동 | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs 섹션 아래로 이동 | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit 메시지 영역 키우기 | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit 메시지 영역 줄이기 | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs 창 넓히기 | `Ctrl+N Right` |
@@ -504,6 +506,9 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 탐색: Refs > Tags로 포커스 | `Ctrl+N <badge>` |
 | 왼쪽 창: 섹션 표시/숨기기... |  |
 | Refs: 섹션 최대화 |  |
+| Refs: 섹션 위로 이동 | `Ctrl+N Shift+Up` |
+| Refs: 섹션 아래로 이동 | `Ctrl+N Shift+Down` |
+| Refs: 섹션 순서 초기화 |  |
 | Refs: 섹션의 모든 항목 숨기기 |  |
 | Refs: 섹션의 모든 항목 표시 |  |
 | 왼쪽 창: 섹션을 기본값으로 초기화 |  |
@@ -848,7 +853,7 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 워크스페이스: 전환... | `Alt+W` |
 | 워크스페이스: 편집... | `e` |
 | 워크스페이스: 닫기 (워크스페이스 없음) |  |
-| 워크스페이스: 관리... | `Alt+J` |
+| 워크스페이스: 관리... | `Alt+Shift+W` |
 | 워크스페이스: 탭 닫기 |  |
 | 워크스페이스: 누락된 저장소 위치 지정... | `l` |
 | 워크스페이스: 삭제... |  |
@@ -1035,6 +1040,8 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 대화: 스레드의 코드 열기 | `G` |
 | 대화: 항목의 링크 복사 | `y` |
 | 대화: 텍스트 복사 | `Ctrl+C` |
+| 대화: 작업 항목 체크 전환 | `Space` |
+| 대화: 다음 작업 항목 | `T` |
 | 대화: 브라우저에서 열기 | `o` |
 | 대화: 댓글 편집 | `e` |
 | 대화: 댓글 삭제 | `d` |
@@ -1946,7 +1953,7 @@ LFS가 켜져 있으면 LFS 행이 있습니다. **변경 사항 버리기...**�
 | 탭 표시줄의 워크스페이스 칩 | `Alt+W` |
 | 마지막 탭 뒤의 `+` | `Alt+T` |
 | **Radar** 탭 | `Alt+R` |
-| **워크스페이스** 탭 | `Alt+J` |
+| **워크스페이스** 탭 | `Alt+Shift+W` |
 | 상태 표시줄의 **활동** | `Ctrl+N Shift+A` |
 | 도구 모음: **실행 취소**, **다시 실행** | `Ctrl+Z`, `Ctrl+Y` |
 | 도구 모음: **Pull** / 그 `▾` | `Ctrl+G p` / `Git: Pull 옵션...` |

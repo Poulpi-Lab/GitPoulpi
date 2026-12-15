@@ -66,7 +66,7 @@ Varje tangent du kan binda om, med id:t som används i
 | `global` | `new_tab` | Ny flik | `Alt+T` |
 | `global` | `workspace_switch` | Byt arbetsyta | `Alt+W` |
 | `global` | `radar` | Öppna Radar | `Alt+R` |
-| `global` | `workspaces` | Öppna arbetsytor | `Alt+J` |
+| `global` | `workspaces` | Öppna arbetsytor | `Alt+Shift+W` |
 | `global` | `tab_menu` | Flikmeny | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Öppna i (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Öppna i standard | `Ctrl+Alt+O` |
@@ -138,6 +138,8 @@ Varje tangent du kan binda om, med id:t som används i
 | `nav_prefix` | `toggle_graph_row_tints` | Växla radfärgning i grafen | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Förstora Refs-avsnitt | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Förminska Refs-avsnitt | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Flytta upp Refs-avsnitt | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Flytta ned Refs-avsnitt | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Förstora commit-meddelandets block | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Förminska commit-meddelandets block | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Bredda Refs-rutan | `Ctrl+N Right` |
@@ -515,6 +517,9 @@ Inställningar har egna rader som inte listas här: en rad `Inställningar: Väx
 | Navigering: Fokusera Refs > Tags | `Ctrl+N <badge>` |
 | Sidopanel: Visa/dölj avsnitt... |  |
 | Refs: Maximera avsnittet |  |
+| Refs: Flytta upp avsnittet | `Ctrl+N Shift+Up` |
+| Refs: Flytta ned avsnittet | `Ctrl+N Shift+Down` |
+| Refs: Återställ avsnittsordningen |  |
 | Refs: Dölj alla i avsnittet |  |
 | Refs: Visa alla i avsnittet |  |
 | Sidopanel: Återställ avsnitten till standard |  |
@@ -859,7 +864,7 @@ Inställningar har egna rader som inte listas här: en rad `Inställningar: Väx
 | Arbetsyta: Byt... | `Alt+W` |
 | Arbetsyta: Redigera... | `e` |
 | Arbetsyta: Stäng (ingen arbetsyta) |  |
-| Arbetsyta: Hantera... | `Alt+J` |
+| Arbetsyta: Hantera... | `Alt+Shift+W` |
 | Arbetsyta: Stäng fliken |  |
 | Arbetsyta: Leta upp det saknade repositoryt... | `l` |
 | Arbetsyta: Ta bort... |  |
@@ -1046,6 +1051,8 @@ Inställningar har egna rader som inte listas här: en rad `Inställningar: Väx
 | Konversation: Öppna trådens kod | `G` |
 | Konversation: Kopiera postens länk | `y` |
 | Konversation: Kopiera text | `Ctrl+C` |
+| Konversation: Bocka i eller ur uppgiftspunkt | `Space` |
+| Konversation: Nästa uppgiftspunkt | `T` |
 | Konversation: Öppna i webbläsare | `o` |
 | Konversation: Redigera kommentar | `e` |
 | Konversation: Ta bort kommentar | `d` |
@@ -1992,7 +1999,7 @@ Varje knapp har en tangentbordsmotsvarighet:
 | Arbetsytechipet i flikraden | `Alt+W` |
 | `+` efter den sista fliken | `Alt+T` |
 | Fliken **Radar** | `Alt+R` |
-| Fliken **Arbetsytor** | `Alt+J` |
+| Fliken **Arbetsytor** | `Alt+Shift+W` |
 | **Aktivitet** på statusraden | `Ctrl+N Shift+A` |
 | Verktygsfält: **Ångra**, **Gör om** | `Ctrl+Z`, `Ctrl+Y` |
 | Verktygsfält: **Pull** / dess `▾` | `Ctrl+G p` / `Git: Pull-alternativ...` |

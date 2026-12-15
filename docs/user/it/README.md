@@ -49,7 +49,7 @@ poche funzioni del terminale che lascia fuori.
 | Tracciare i file grandi con Git LFS | [Git LFS](lfs.md) | Palette **LFS: Traccia un pattern...**, **LFS: Inizializza per questo repository** |
 | Trovare un branch, un commit, una pull request o una issue tra più repository | [Ricerca](search.md) | `Ctrl+Alt+F`, oppure il pulsante Ricerca globale nella barra del titolo; `f` cerca nel grafo dei commit del repository corrente |
 | Vedere in un unico elenco tutto ciò che mi riguarda | [Il Radar](radar.md) | `Alt+R`; palette **Radar: Apri** |
-| Raggruppare i repository e fare fetch o pull insieme | [Aree di lavoro](workspaces.md) | `Alt+W` cambia, `Alt+J` apre la scheda Aree di lavoro; palette **Area di lavoro: Gestisci...** |
+| Raggruppare i repository e fare fetch o pull insieme | [Aree di lavoro](workspaces.md) | `Alt+W` cambia, `Alt+Shift+W` apre la scheda Aree di lavoro; palette **Area di lavoro: Gestisci...** |
 | Avere aiuto dall'IA (messaggi di commit, spiegazioni, descrizioni) | [Assistenza IA](ai.md) | `Ctrl+,` > **IA** > **Attiva l'IA**, poi `Ctrl+G i` scrive un messaggio di commit; palette **IA: ...** |
 | Trovare qualsiasi comando o tasto | [Scorciatoie da tastiera](keybindings.md) | `?` nell'app elenca i tasti, `Ctrl+P` trova qualsiasi comando |
 

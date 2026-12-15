@@ -132,6 +132,7 @@ göründüğü her diğer yer için `▌`. Merge düzenleyicisi her çakışmay�
 - Refs kenar çubuğu, Log ve sağ panel arasındaki **bir ayırıcıyı sürükleyin**. Klavye onları bir seferde bir adım kaydırır: `Ctrl+N Left` / `Ctrl+N Right` Refs | Log ayırıcısını, `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` Log | sağ panel ayırıcısını kaydırır (ayırıcı okun gösterdiği yöne gider).
   O paneli daraltmak için asgari genişliğin ötesine sürükleyin. Klavyedeki karşılıkları `Ctrl+N Left` / `Ctrl+N Right` (Refs paneli ile Log arasındaki ayırıcı) ve `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` (Log ile sağ panel arasındaki ayırıcı) tuşlarıdır, her biri bir adım, ayırıcı okun gösterdiği yöne gider; palette ise `Gezinme: Refs Panelini Genişlet`, `Gezinme: Refs Panelini Daralt`, `Gezinme: Durum Panelini Genişlet` ve `Gezinme: Durum Panelini Daralt` ile `Gezinme: Refs Panelini Daralt/Genişlet` ve `Gezinme: Durum Panelini Daralt/Genişlet` komutlarıdır.
 - Yüksekliğini değiştirmek için bir Refs bölümünün **alt kenarlığını
+- **Refs bölümleri panelin tüm yüksekliğini paylaşır**: daraltılmış bir bölüm yalnızca başlık satırıdır, açık olanlar kalanı satırlarına göre paylaşır; böylece sonuncunun altında boşluk kalmaz. İki bölüm arasındaki çizgiyi sürüklemek (ya da etkin bölümde `Ctrl+N +` / `Ctrl+N -`) satırları komşu bölümlerden, önce en yakınından alır. Bir bölümü taşımak için **başlığını** yukarı veya aşağı **sürükleyin** (kalın bir çizgi nereye ineceğini gösterir, `Esc` iptal eder); başlık menüsünde **Yukarı taşı** / **Aşağı taşı** (uçlarda gri) ve **Bölüm sırasını sıfırla**, klavyede `Ctrl+N Shift+Up` / `Ctrl+N Shift+Down`, palette *Ref'ler: Bölümü Yukarı / Aşağı Taşı* ve *Ref'ler: Bölüm Sırasını Sıfırla* bulunur. Sıra her depo için hatırlanır.
   sürükleyin**.
 - Sağ paneldeki commit mesajı bloğunun **alt kenarlığını sürükleyin**.
 - Bir sütunu yeniden boyutlandırmak için **iki Log başlığı arasındaki
@@ -169,7 +170,7 @@ GitPoulpi her boyutu hatırlar. Bkz.
 - Bir sekmeyi kapatmak için **orta tıklayın**, `x`'i gibi.
 - Sekmeler sığmadığında uçlarında görünen **`‹` veya `›` düğmesine tıklayın**: satır bir sekme kayar; kaydırmayı sürdürmek için düğmeyi basılı tutun ya da satırın üzerinde tekerleği kullanın. Bir sekmeyi oka sürüklemek de satırı kaydırır. Satır, geçerli sekme her değiştiğinde onu göstermek için kendiliğinden de kayar.
 - Komut paletini açmak için sekme satırının sağ ucundaki **`⌘` simgesine tıklayın** (`Ctrl+P`), sekme seçici için de yanındaki **`…` simgesine tıklayın** (`t`). İkisi de pencere genişliği ne olursa olsun her zaman oradadır.
-- Son sekmenin ardından **`+`'ya tıklayın**: bir menü açılır, Yeni sekme (`Alt+T`) ve sekmeleri kapalıyken Radar ile Çalışma alanları (`Alt+J`).
+- Son sekmenin ardından **`+`'ya tıklayın**: bir menü açılır, Yeni sekme (`Alt+T`) ve sekmeleri kapalıyken Radar ile Çalışma alanları (`Alt+Shift+W`).
 - Ana sekme için **ev simgesine tıklayın**.
 - Açmak için **Radar veya Çalışma alanları sekmesine tıklayın**; `x`'i, orta tık ya da `Ctrl+W` onu kapatır. Çalışma alanını değiştirmek için **çalışma alanı rozetine tıklayın** (`Alt+W`).
 - **Çık ve cd yap**'a tıklayın (GitPoulpi'yi `gp` kabuk sarmalayıcısıyla başlattıysanız sekmelerin sağında görünür): GitPoulpi kapanır ve kabuğunuz etkin sekmenin klasöründe kalır. Bkz. [Etkin sekmenin klasörünü izlemek](following-the-tab-folder.md).

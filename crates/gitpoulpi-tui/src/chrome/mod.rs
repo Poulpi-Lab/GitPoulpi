@@ -194,6 +194,9 @@ pub(crate) enum NavigationAction {
     GrowSection,
     /// `Ctrl+N -` - shrink the active Refs sidebar section by a row.
     ShrinkSection,
+    /// `Ctrl+N Shift+Up` / `Shift+Down` - move the active Refs section one
+    /// place up (`true`) or down, the keyboard twin of dragging its header.
+    MoveSection(bool),
     /// `Ctrl+N ]` / `Ctrl+N [` - grow / shrink the commit message block
     /// of the right panel by a row (its splitter's keyboard twin).
     GrowMessage,
@@ -253,6 +256,8 @@ pub(crate) fn navigation_key_action_mods(
         Some(Bind::NavToggleGraphRowTints) => NavigationAction::ToggleGraphRowTints,
         Some(Bind::NavGrowSection) => NavigationAction::GrowSection,
         Some(Bind::NavShrinkSection) => NavigationAction::ShrinkSection,
+        Some(Bind::NavMoveSectionUp) => NavigationAction::MoveSection(true),
+        Some(Bind::NavMoveSectionDown) => NavigationAction::MoveSection(false),
         Some(Bind::NavGrowMessage) => NavigationAction::GrowMessage,
         Some(Bind::NavShrinkMessage) => NavigationAction::ShrinkMessage,
         Some(Bind::NavRefsWider) => {

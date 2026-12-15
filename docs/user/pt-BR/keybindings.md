@@ -63,7 +63,7 @@ As teclas depois de um prefixo aparecem com o prefixo (`Ctrl+G s`).
 | `global` | `new_tab` | Nova aba | `Alt+T` |
 | `global` | `workspace_switch` | Trocar de espaço de trabalho | `Alt+W` |
 | `global` | `radar` | Abrir Radar | `Alt+R` |
-| `global` | `workspaces` | Abrir espaços de trabalho | `Alt+J` |
+| `global` | `workspaces` | Abrir espaços de trabalho | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu da aba | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Abrir em (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Abrir no padrão | `Ctrl+Alt+O` |
@@ -135,6 +135,8 @@ As teclas depois de um prefixo aparecem com o prefixo (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Alternar tom das linhas do grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Aumentar a seção Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Diminuir a seção Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Mover a seção Refs para cima | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Mover a seção Refs para baixo | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Aumentar o bloco de mensagem do commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Diminuir o bloco de mensagem do commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Alargar o painel Refs | `Ctrl+N Right` |
@@ -510,6 +512,9 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Navegação: focar Refs > Tags | `Ctrl+N <badge>` |
 | Painel esquerdo: mostrar ou ocultar seções... |  |
 | Refs: Maximizar a seção |  |
+| Refs: Mover a seção para cima | `Ctrl+N Shift+Up` |
+| Refs: Mover a seção para baixo | `Ctrl+N Shift+Down` |
+| Refs: Restaurar a ordem das seções |  |
 | Refs: Ocultar tudo na seção |  |
 | Refs: Mostrar tudo na seção |  |
 | Painel esquerdo: restaurar as seções padrão |  |
@@ -854,7 +859,7 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Espaço de trabalho: trocar... | `Alt+W` |
 | Espaço de trabalho: editar... | `e` |
 | Espaço de trabalho: fechar (sem espaço de trabalho) |  |
-| Espaço de trabalho: gerenciar... | `Alt+J` |
+| Espaço de trabalho: gerenciar... | `Alt+Shift+W` |
 | Espaço de trabalho: fechar aba |  |
 | Espaço de trabalho: localizar o repositório ausente... | `l` |
 | Espaço de trabalho: excluir... |  |
@@ -1041,6 +1046,8 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Conversa: abrir o código da thread | `G` |
 | Conversa: copiar o link da entrada | `y` |
 | Conversa: copiar texto | `Ctrl+C` |
+| Conversa: marcar ou desmarcar item de tarefa | `Space` |
+| Conversa: próximo item de tarefa | `T` |
 | Conversa: abrir no navegador | `o` |
 | Conversa: editar comentário | `e` |
 | Conversa: excluir comentário | `d` |
@@ -1991,7 +1998,7 @@ Todo botão tem um equivalente no teclado:
 | A etiqueta do espaço de trabalho na linha de abas | `Alt+W` |
 | `+` depois da última aba | `Alt+T` |
 | A aba **Radar** | `Alt+R` |
-| A aba **Espaços de trabalho** | `Alt+J` |
+| A aba **Espaços de trabalho** | `Alt+Shift+W` |
 | **Atividade** na linha de status | `Ctrl+N Shift+A` |
 | Barra de ferramentas: **Desfazer**, **Refazer** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra de ferramentas: **Pull** / seu `▾` | `Ctrl+G p` / `Git: opções de pull...` |

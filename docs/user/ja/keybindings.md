@@ -44,7 +44,7 @@ stage_file = "z"
 | `global` | `new_tab` | 新しいタブ | `Alt+T` |
 | `global` | `workspace_switch` | ワークスペースを切り替え | `Alt+W` |
 | `global` | `radar` | Radar を開く | `Alt+R` |
-| `global` | `workspaces` | ワークスペースを開く | `Alt+J` |
+| `global` | `workspaces` | ワークスペースを開く | `Alt+Shift+W` |
 | `global` | `tab_menu` | タブメニュー | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | 開く先（一覧） | `Alt+O` |
 | `global` | `tab_open_in_default` | 既定の開く先で開く | `Ctrl+Alt+O` |
@@ -116,6 +116,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | グラフの行の色付けを切り替え | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs のセクションを拡大 | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs のセクションを縮小 | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs のセクションを上へ移動 | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs のセクションを下へ移動 | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commitメッセージ欄を拡大 | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commitメッセージ欄を縮小 | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs ペインを広げる | `Ctrl+N Right` |
@@ -473,6 +475,9 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | ナビゲーション: Refs > Tagsにフォーカス | `Ctrl+N <badge>` |
 | サイドバー: セクションの表示/非表示... |  |
 | Refs: セクションを最大化 |  |
+| Refs: セクションを上へ移動 | `Ctrl+N Shift+Up` |
+| Refs: セクションを下へ移動 | `Ctrl+N Shift+Down` |
+| Refs: セクションの順序をリセット |  |
 | Refs: セクション内をすべて非表示 |  |
 | Refs: セクション内をすべて表示 |  |
 | サイドバー: セクションを既定の状態に戻す |  |
@@ -817,7 +822,7 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | ワークスペース: 切り替え... | `Alt+W` |
 | ワークスペース: 編集... | `e` |
 | ワークスペース: 閉じる（ワークスペースなし） |  |
-| ワークスペース: 管理... | `Alt+J` |
+| ワークスペース: 管理... | `Alt+Shift+W` |
 | ワークスペース: タブを閉じる |  |
 | ワークスペース: 見つからないリポジトリの場所を指定... | `l` |
 | ワークスペース: 削除... |  |
@@ -1004,6 +1009,8 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | 会話: スレッドのコードを開く | `G` |
 | 会話: 項目のリンクをコピー | `y` |
 | 会話: テキストをコピー | `Ctrl+C` |
+| 会話: タスク項目のチェックを切り替え | `Space` |
+| 会話: 次のタスク項目 | `T` |
 | 会話: ブラウザーで開く | `o` |
 | 会話: コメントを編集 | `e` |
 | 会話: コメントを削除 | `d` |
@@ -1835,7 +1842,7 @@ commit コンポーザーでは次のとおりです。
 | タブ行のワークスペースのチップ | `Alt+W` |
 | 最後のタブの後の `+` | `Alt+T` |
 | **Radar** タブ | `Alt+R` |
-| **ワークスペース** タブ | `Alt+J` |
+| **ワークスペース** タブ | `Alt+Shift+W` |
 | ステータスバーの **アクティビティ** | `Ctrl+N Shift+A` |
 | ツールバー：**元に戻す**、**やり直す** | `Ctrl+Z`、`Ctrl+Y` |
 | ツールバー：**Pull** / その `▾` | `Ctrl+G p` / `Git: Pullのオプション...` |

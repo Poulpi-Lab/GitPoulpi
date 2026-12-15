@@ -136,6 +136,21 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         }
         return Ok(Flow::Handled);
     }
+    // A Refs section header being carried: Esc leaves the order as it was.
+    if key.kind == KeyEventKind::Press
+        && key.code == KeyCode::Esc
+        && cx.section_drag.as_ref().is_some_and(|d| d.started)
+    {
+        if let Some(drag) = cx.section_drag.take() {
+            *cx.last_message = Some(msg::input::drag_canceled(drag.section.display_title()));
+        }
+        if *cx.last_cursor_shape == CursorShape::Grabbing {
+            cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Default)
+                .map_err(exit_log::io_context("setting the pointer shape"))?;
+            *cx.last_cursor_shape = CursorShape::Default;
+        }
+        return Ok(Flow::Handled);
+    }
     if key.kind == KeyEventKind::Press
         && key.code == KeyCode::Esc
         && cx.ref_drag.as_ref().is_some_and(|d| d.started)
@@ -547,6 +562,20 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         return Ok(Flow::Handled);
     }
 
+    // `Alt+Shift+W`: the Workspaces tab. Opens in place on the Home window;
+    // from a repository window the window ends and the Home window starts
+    // on it. Before `Alt+W`: a binding tolerates extra modifiers, so the
+    // switcher's arm would take the Shift twin first.
+    if km.is(Bind::GlobalWorkspaces, &key)
+        && matches!(*cx.input_mode, InputMode::Normal)
+        && !cx.repo_dialogs.is_open()
+    {
+        go_to_management(ManagementEntry::Workspaces, &mut tab_ctx!(cx));
+        *cx.should_quit |= cx.show_management.is_some();
+
+        return Ok(Flow::Handled);
+    }
+
     // `Alt+W`: the workspace combo (the tab bar's chip).
     if km.is(Bind::GlobalWorkspaceSwitch, &key)
         && matches!(*cx.input_mode, InputMode::Normal)
@@ -598,18 +627,6 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         && !cx.merge.as_ref().is_some_and(|m| !m.passes_through(&key))
     {
         go_to_management(ManagementEntry::Radar, &mut tab_ctx!(cx));
-        *cx.should_quit |= cx.show_management.is_some();
-
-        return Ok(Flow::Handled);
-    }
-
-    // `Alt+J`: the Workspaces tab. Opens in place on the Home window; from
-    // a repository window the window ends and the Home window starts on it.
-    if km.is(Bind::GlobalWorkspaces, &key)
-        && matches!(*cx.input_mode, InputMode::Normal)
-        && !cx.repo_dialogs.is_open()
-    {
-        go_to_management(ManagementEntry::Workspaces, &mut tab_ctx!(cx));
         *cx.should_quit |= cx.show_management.is_some();
 
         return Ok(Flow::Handled);

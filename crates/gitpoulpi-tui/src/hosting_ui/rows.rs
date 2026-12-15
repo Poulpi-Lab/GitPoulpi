@@ -274,7 +274,7 @@ impl HostingUi {
                     Block::default()
                         .title(Span::styled(title, title_style))
                         .border_type(BorderType::Rounded)
-                        .borders(Borders::ALL)
+                        .borders(crate::refs_sidebar::section_borders(expanded))
                         .border_style(header_style),
                 )
                 .highlight_style(if active {

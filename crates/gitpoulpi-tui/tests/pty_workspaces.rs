@@ -228,8 +228,8 @@ fn closing_the_last_tab_of_a_workspace_keeps_the_workspace_and_shows_home() {
     term.stop().unwrap();
 }
 
-/// Ctrl+O from a repository, then `Alt+J`: the tab opens on arrival (the
-/// search field is not typed into until the owner focuses it).
+/// Ctrl+O from a repository, then `Alt+Shift+W`: the tab opens on arrival
+/// (the search field is not typed into until the owner focuses it).
 #[test]
 fn the_page_keys_work_right_after_arriving_on_home() {
     let (_a, alpha) = repo("orbit", "alpha-only-commit");
@@ -244,7 +244,49 @@ fn the_page_keys_work_right_after_arriving_on_home() {
     term.send_keys("C-o").unwrap();
     term.wait_for("Home", STEP, |s| s.contains("OPEN REPOSITORIES"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // `M-W` is ESC W, the legacy Alt+Shift+W (crossterm reads ALT | SHIFT).
+    term.send_keys("M-W").unwrap();
+    term.wait_for("the Workspaces page", STEP, |s| s.contains("New workspace"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.stop().unwrap();
+}
+
+/// `Alt+Shift+W` opens the Workspaces tab from a repository window, and the
+/// former default `Alt+J` no longer does; `Alt+W` stays the switcher.
+#[test]
+fn alt_shift_w_opens_the_workspaces_tab_and_alt_j_does_not() {
+    let (_a, alpha) = repo("orbit", "alpha-only-commit");
+    let config = tempfile::tempdir().unwrap();
+    let mut term = start(
+        &alpha,
+        config.path(),
+        "pty-ws-alt-shift-w",
+        None,
+        "alpha-only-commit",
+    );
+    // Alt+J: nothing. The palette opened right after proves the key was
+    // read, and the window is still the repository's.
     term.send_keys("M-j").unwrap();
+    term.send_keys("C-p").unwrap();
+    term.send_text("Workspace: Manage").unwrap();
+    term.wait_for("the palette row", STEP, |s| {
+        s.contains("Workspace: Manage...")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The palette row shows the new key.
+    assert!(term.text().contains("Alt+Shift+W"), "{}", term.text());
+    term.send_keys("Esc").unwrap();
+    term.wait_for("the repository window", STEP, |s| {
+        s.contains("alpha-only-commit") && !s.contains("Workspace: Manage...")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    assert!(
+        !term.text().contains("New workspace") && !term.text().contains("OPEN REPOSITORIES"),
+        "Alt+J still opens the Workspaces tab:\n{}",
+        term.text()
+    );
+    // Alt+Shift+W: the Home window starts on the Workspaces tab.
+    term.send_keys("M-W").unwrap();
     term.wait_for("the Workspaces page", STEP, |s| s.contains("New workspace"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.stop().unwrap();
@@ -538,7 +580,7 @@ fn a_workspace_created_by_the_cli_appears_on_the_page_without_a_key() {
     term.send_keys("C-o").unwrap();
     term.wait_for("Home", STEP, |s| s.contains("OPEN REPOSITORIES"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    term.send_keys("M-j").unwrap();
+    term.send_keys("M-W").unwrap();
     term.wait_for("the Workspaces page", STEP, |s| s.contains("New workspace"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(!term.text().contains("Freshly"), "{}", term.text());

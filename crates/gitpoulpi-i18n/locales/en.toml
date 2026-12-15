@@ -3479,6 +3479,8 @@ nav_prefix_change_graph_color_theme = "Change Graph Color Theme"
 nav_prefix_toggle_graph_row_tints = "Toggle Graph Row Tints"
 nav_prefix_grow_section = "Grow Refs Section"
 nav_prefix_shrink_section = "Shrink Refs Section"
+nav_prefix_move_section_up = "Move Refs Section Up"
+nav_prefix_move_section_down = "Move Refs Section Down"
 nav_prefix_refs_wider = "Widen Refs Pane"
 nav_prefix_refs_narrower = "Narrow Refs Pane"
 nav_prefix_status_wider = "Widen Status Pane"
@@ -4110,6 +4112,18 @@ refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 # context: palette: show every ref of the focused Local / Remote / Tags section in the graph again
 refs_show_all_in_section = "Refs: Show All in Section"
+# context: palette: the focused Refs section moves one place up among the shown sections
+refs_move_section_up = "Refs: Move Section Up"
+# context: palette: the focused Refs section moves one place down among the shown sections
+refs_move_section_down = "Refs: Move Section Down"
+# context: palette: the Refs sections go back to their built-in order
+refs_reset_section_order = "Refs: Reset Section Order"
+# context: reason on a grayed Move up row or command: the section is at the top
+why_section_already_first = "this section is already the first one"
+# context: reason on a grayed Move down row or command: the section is at the bottom
+why_section_already_last = "this section is already the last one"
+# context: reason on a grayed Reset section order row or command: nothing was moved
+why_section_order_default = "the sections are already in their default order"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sequence: Cancel"
 # context: palette row: continue the paused sequence
@@ -5083,6 +5097,7 @@ navigation_prefix_then_13 = "pick a language from the list - type to filter, Ent
 navigation_prefix_then_14 = "`App: Change Graph Color Theme...`"
 navigation_prefix_then_15 = "`App: Toggle Graph Row Tints`"
 navigation_prefix_then_19 = "arrange the open dialog from the keyboard: the arrows move it, Shift+arrows resize it, 0 puts it back, Enter leaves (the twin of dragging its title bar and borders; also `Dialog: Move or Resize` in the palette)"
+navigation_prefix_then_20 = "move the active Refs section one place up or down; dragging a section's header does the same, and the order is remembered for this repository"
 git_actions_then_1 = "stage the selected unstaged file (Status pane)"
 git_actions_then_2 = "unstage the selected staged file (Status pane)"
 git_actions_then_3 = "stage all changes"
@@ -6149,6 +6164,14 @@ layout_reset = "layout back to the defaults"
 message_auto_height = "commit message back to its automatic height"
 section_rows = { one = "{section} section: {n} row", other = "{section} section: {n} rows" }
 section_not_expanded = "{section} section is not expanded"
+# context: status message: a section cannot grow or shrink, it is the only open one and fills the pane
+section_fills_pane = "{section} section already takes all the room left"
+# context: status message after a Refs section was moved up or down
+section_moved = "{section} section moved"
+# context: status message: the section to move is hidden
+section_not_shown = "{section} section is not shown"
+# context: status message after Reset section order
+section_order_reset = "Refs sections back to their default order"
 message_rows = { one = "commit message: {n} row", other = "commit message: {n} rows" }
 files_sorted_desc = "changed files sorted Z to A"
 files_sorted_asc = "changed files sorted A to Z"
@@ -6226,6 +6249,10 @@ redo_label_key = "Redo {label} \u00b7 {key}"
 nothing_to_undo_comment = "nothing to undo (a comment posted to a host can't be undone here: edit or delete it instead)"
 # context: tooltip of Undo after a comment was posted to a host
 tip_nothing_to_undo_comment = "Nothing to undo (a comment posted to a host can't be undone here: edit or delete it instead)"
+# context: why Undo is idle after a task item (a Markdown checkbox) was ticked on a host
+nothing_to_undo_task = "nothing to undo (a task item ticked on a host can't be undone here: tick it again instead)"
+# context: tooltip of Undo after a task item was ticked on a host
+tip_nothing_to_undo_task = "Nothing to undo (a task item ticked on a host can't be undone here: tick it again instead)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "the newest actions are not one sequence run"
 # context: status line while a sequence run is being undone
@@ -13440,6 +13467,28 @@ noun_text = "text"
 why_no_text = "there is no text to copy here"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Conversation: Copy Text"
+# context: command palette entry: ticks or unticks the task item (a Markdown checkbox) the keyboard is on
+palette_toggle_task = "Conversation: Toggle Task Item"
+# context: command palette entry: moves the keyboard to the next task item of the selected entry
+palette_next_task = "Conversation: Next Task Item"
+# context: why ticking a task item does nothing. Width budget: 50 cells
+why_no_task = "the selected entry has no task items"
+# context: why a task item cannot be ticked: only the text of a pull/merge request is edited. Width budget: 60 cells
+why_task_not_request = "task items are ticked on {$prs} only"
+# context: why a task item of the description cannot be ticked. Width budget: 60 cells
+why_task_description = "this host does not let you edit the description"
+# context: why a task item of a comment or review cannot be ticked. Width budget: 60 cells
+why_task_comments = "this host does not let you edit this text"
+# context: why a task item cannot be ticked: the host says you cannot edit the text. Width budget: 50 cells
+why_task_permission = "you cannot edit this text"
+# context: why a task item cannot be ticked: the host stores this text in another format. Width budget: 50 cells
+why_task_markup = "this text is not Markdown"
+# context: message: the task item was not found again before writing, so nothing was sent. Width budget: 80 cells
+task_gone = "that task item is no longer in the text: nothing was written"
+# context: message: someone changed the task item meanwhile, so nothing was sent. Width budget: 80 cells
+task_changed = "that task item changed on the host: nothing was written"
+# context: message when the host refused a tick; {why} is the reason. Width budget: 100 cells
+task_failed = "not ticked: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

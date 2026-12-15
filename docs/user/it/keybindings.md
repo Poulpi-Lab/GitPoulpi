@@ -66,7 +66,7 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `global` | `new_tab` | Nuova scheda | `Alt+T` |
 | `global` | `workspace_switch` | Cambia area di lavoro | `Alt+W` |
 | `global` | `radar` | Apri Radar | `Alt+R` |
-| `global` | `workspaces` | Apri aree di lavoro | `Alt+J` |
+| `global` | `workspaces` | Apri aree di lavoro | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu della scheda | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Apri in (elenco) | `Alt+O` |
 | `global` | `tab_open_in_default` | Apri nella voce predefinita | `Ctrl+Alt+O` |
@@ -138,6 +138,8 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `nav_prefix` | `toggle_graph_row_tints` | Attiva/disattiva tinta righe del grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Ingrandisci la sezione Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Riduci la sezione Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Sposta su la sezione Refs | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Sposta giù la sezione Refs | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Ingrandisci il blocco del messaggio di commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Riduci il blocco del messaggio di commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Allarga il pannello Refs | `Ctrl+N Right` |
@@ -516,6 +518,9 @@ Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Imposta
 | Navigazione: Vai a Refs > Tag | `Ctrl+N <badge>` |
 | Barra laterale: Mostra o nascondi le sezioni... |  |
 | Refs: Ingrandisci la sezione |  |
+| Refs: Sposta su la sezione | `Ctrl+N Shift+Up` |
+| Refs: Sposta giù la sezione | `Ctrl+N Shift+Down` |
+| Refs: Ripristina l'ordine delle sezioni |  |
 | Refs: Nascondi tutto nella sezione |  |
 | Refs: Mostra tutto nella sezione |  |
 | Barra laterale: Ripristina le sezioni predefinite |  |
@@ -860,7 +865,7 @@ Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Imposta
 | Area di lavoro: Cambia... | `Alt+W` |
 | Area di lavoro: Modifica... | `e` |
 | Area di lavoro: Chiudi (nessuna area di lavoro) |  |
-| Area di lavoro: Gestisci... | `Alt+J` |
+| Area di lavoro: Gestisci... | `Alt+Shift+W` |
 | Area di lavoro: Chiudi scheda |  |
 | Area di lavoro: Individua il repository mancante... | `l` |
 | Area di lavoro: Elimina... |  |
@@ -1047,6 +1052,8 @@ Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Imposta
 | Conversazione: Apri il codice della discussione | `G` |
 | Conversazione: Copia il link della voce | `y` |
 | Conversazione: Copia il testo | `Ctrl+C` |
+| Conversazione: Spunta o togli la spunta all'elemento di attività | `Space` |
+| Conversazione: Elemento di attività successivo | `T` |
 | Conversazione: Apri nel browser | `o` |
 | Conversazione: Modifica il commento | `e` |
 | Conversazione: Elimina il commento | `d` |
@@ -2008,7 +2015,7 @@ Ogni pulsante ha un gemello da tastiera:
 | Il chip dell'area di lavoro nella barra delle schede | `Alt+W` |
 | `+` dopo l'ultima scheda | `Alt+T` |
 | La scheda **Radar** | `Alt+R` |
-| La scheda **Aree di lavoro** | `Alt+J` |
+| La scheda **Aree di lavoro** | `Alt+Shift+W` |
 | **Attività** nella barra di stato | `Ctrl+N Shift+A` |
 | Barra degli strumenti: **Annulla**, **Ripeti** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra degli strumenti: **Pull** / il suo `▾` | `Ctrl+G p` / `Git: Opzioni di pull...` |

@@ -90,6 +90,7 @@ pub const HELP_TEXT: &[HelpEntry] = &[
     Item(keys!("{nav_prefix.refs_narrower} / {nav_prefix.refs_wider}"), msg::help_text::NAVIGATION_PREFIX_THEN_17),
     Item(keys!("{nav_prefix.status_wider} / {nav_prefix.status_narrower}"), msg::help_text::NAVIGATION_PREFIX_THEN_18),
     Item(keys!("{nav_prefix.grow_section}"), msg::help_text::NAVIGATION_PREFIX_THEN_3),
+    Item(keys!("{nav_prefix.move_section_up} / {nav_prefix.move_section_down}"), msg::help_text::NAVIGATION_PREFIX_THEN_20),
     Item(keys!("{nav_prefix.grow_message}"), msg::help_text::NAVIGATION_PREFIX_THEN_4),
     Item(Msg(msg::help_keys::NAVIGATION_PREFIX_THEN_5_KEYS), msg::help_text::NAVIGATION_PREFIX_THEN_5),
     Item(keys!("{nav_prefix.settings}"), msg::help_text::NAVIGATION_PREFIX_THEN_6),

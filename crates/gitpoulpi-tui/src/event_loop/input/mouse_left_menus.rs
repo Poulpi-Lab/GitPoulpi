@@ -474,7 +474,7 @@ pub(super) fn handle(
     } else if let Some(HitTarget::WorkspacesClose) = &hit {
         close_workspaces_tab(&mut tab_ctx!(cx));
     } else if let Some(HitTarget::WorkspacesTab) = &hit {
-        // The same call `Alt+J` and `Workspace: Manage...` make.
+        // The same call `Alt+Shift+W` and `Workspace: Manage...` make.
         go_to_management(ManagementEntry::Workspaces, &mut tab_ctx!(cx));
         *cx.should_quit |= cx.show_management.is_some();
     } else if let Some(HitTarget::NotesClose) = &hit {
@@ -641,6 +641,13 @@ pub(super) fn handle(
         *cx.dragging_commit_message = true;
     } else if let Some(ResizeGrab::SidebarSection(section)) = resize_grab {
         commands::restore_sections(cx);
+        // The sizes the drag starts from: the layout drawn under the pointer.
+        *cx.section_split = sidebar_layout::SplitDrag::start(
+            section,
+            row,
+            &*cx.sidebar_section_areas,
+            &*cx.sidebar_layout_specs,
+        );
         *cx.dragging_sidebar_section = Some(section);
         *cx.focus = Focus::Refs;
         *cx.active_ref_section = section;
@@ -715,16 +722,13 @@ pub(super) fn handle(
         refs_tree::submit_ref_visibility(cx.link, &*cx.hidden_from_graph, &*cx.solo_refs);
         *cx.last_message = Some(msg::input::HIDDEN_REFS_SHOWN.get().to_string());
     } else if let Some(HitTarget::RefsSectionHeader(kind)) = &hit {
-        // Mouse equivalent of Enter/Space on the
-        // active section -- clicking a header both
-        // makes that section active and toggles
-        // its collapsed state.
+        // Mouse equivalent of Enter/Space on the active section: the press
+        // makes that section active and arms a header drag (`section_drag`);
+        // a release that never became a drag is the click that toggles its
+        // collapsed state (`mouse_prelude::section_header_drag`).
         *cx.focus = Focus::Refs;
         *cx.active_ref_section = *kind;
-        let name = kind.title();
-        if !cx.collapsed_ref_sections.remove(name) {
-            cx.collapsed_ref_sections.insert(name.to_string());
-        }
+        *cx.section_drag = Some(crate::section_drag::SectionDrag::armed(*kind, col, row));
     } else {
         return Ok(Flow::Continue);
     }

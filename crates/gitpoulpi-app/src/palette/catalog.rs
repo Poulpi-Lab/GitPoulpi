@@ -93,6 +93,21 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::RefsMaximizeSection,
     ),
     entry(
+        msg::palette::REFS_MOVE_SECTION_UP,
+        "Ctrl+N Shift+Up",
+        PaletteCommand::RefsMoveSection(true),
+    ),
+    entry(
+        msg::palette::REFS_MOVE_SECTION_DOWN,
+        "Ctrl+N Shift+Down",
+        PaletteCommand::RefsMoveSection(false),
+    ),
+    entry(
+        msg::palette::REFS_RESET_SECTION_ORDER,
+        "",
+        PaletteCommand::RefsResetSectionOrder,
+    ),
+    entry(
         msg::palette::REFS_HIDE_ALL_IN_SECTION,
         "",
         PaletteCommand::RefsHideAllInSection,
@@ -2919,6 +2934,18 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         gitpoulpi_i18n::msg::item_view::PALETTE_COPY_TEXT,
         "Ctrl+C",
         PaletteCommand::Item(crate::palette::vocab::item::ItemCmd::CopyText),
+    )
+    .requires(crate::features::Feature::Conversation),
+    entry(
+        gitpoulpi_i18n::msg::item_view::PALETTE_TOGGLE_TASK,
+        "Space",
+        PaletteCommand::Item(crate::palette::vocab::item::ItemCmd::ToggleTask),
+    )
+    .requires(crate::features::Feature::Conversation),
+    entry(
+        gitpoulpi_i18n::msg::item_view::PALETTE_NEXT_TASK,
+        "T",
+        PaletteCommand::Item(crate::palette::vocab::item::ItemCmd::NextTask),
     )
     .requires(crate::features::Feature::Conversation),
     entry(

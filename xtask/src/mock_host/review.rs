@@ -23,6 +23,9 @@ pub const BASE_SHA: &str = "2222222222222222222222222222222222222222";
 pub const GITHUB_PR: u64 = 9;
 /// The merge request `iid` on the GitLab side.
 pub const GITLAB_MR: u64 = 58;
+/// The description of `!58`: two task items to tick.
+pub const TASKS_DESCRIPTION: &str =
+    "Adds the **moons** column and the data behind it.\n\n- [ ] sorted by planet\n- [x] tested";
 
 /// The commits of the request, oldest first (GitHub's order).
 pub const COMMIT_SHAS: [&str; 2] = ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", HEAD_SHA];
@@ -343,7 +346,7 @@ fn gitlab(request: &Request, rest: &str, port: u16) -> Reply {
             "author": {"username": "ines"},
             "web_url": format!("http://127.0.0.1:{port}/{path}/-/merge_requests/{GITLAB_MR}"),
             "created_at": "2026-10-10T09:00:00Z", "updated_at": "2026-10-12T16:30:00Z",
-            "description": "Adds the **moons** column and the data behind it.",
+            "description": TASKS_DESCRIPTION,
             "assignees": [], "reviewers": [{"username": "mara"}], "sha": HEAD_SHA,
             "diff_refs": {"base_sha": BASE_SHA, "start_sha": "3333333333333333333333333333333333333333", "head_sha": HEAD_SHA},
             "detailed_merge_status": "mergeable", "has_conflicts": false,

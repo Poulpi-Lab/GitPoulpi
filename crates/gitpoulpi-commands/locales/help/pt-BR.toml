@@ -1281,3 +1281,16 @@ repo-auth = "Com qual identidade este repositório se autentica (HTTPS e SSH): a
 "cherry-pick --autostash" = 'Faz stash das alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
 "revert --autostash" = 'Faz stash das alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
 "hosting checkout-pr --autostash" = 'Faz stash das alterações locais que impedem a operação, executa-a e depois aplica o stash (o que `general.auto_stash = "always"` faz)'
+"hosting review task-toggle" = "Marca ou desmarca um item de tarefa da descrição de uma pull/merge request (ou de um comentário com `--comment`) pela API do servidor. O texto é lido de novo antes e nada é gravado se o item mudou nesse meio-tempo. Ação externa, fora do histórico de desfazer: alternar o mesmo item de novo é o caminho de volta"
+"hosting review task-toggle --check" = "Marcar (nada é enviado se já estiver marcado)"
+"hosting review task-toggle --comment" = "O item está neste comentário (seu id, como `tasks` mostra) em vez da descrição"
+"hosting review task-toggle --expect" = "O texto do item como você leu: se o item nesse índice disser outra coisa agora, nada é gravado"
+"hosting review task-toggle --id" = "Qual integração (veja `hosting prs`)"
+"hosting review task-toggle --index" = "O índice do item no texto, a partir de 0, como `tasks` mostra"
+"hosting review task-toggle --project" = "O projeto, quando não é o repositório atual"
+"hosting review task-toggle --reference" = "A pull/merge request (veja `conversation`)"
+"hosting review task-toggle --uncheck" = "Desmarcar (nada é enviado se não estiver marcado)"
+"hosting review tasks" = "Os itens de tarefa (`- [ ]` / `- [x]`) da descrição e dos comentários de uma pull/merge request, com o índice que `task-toggle` recebe e se cada texto pode ser editado aqui. Somente leitura"
+"hosting review tasks --id" = "Qual integração (veja `hosting prs`)"
+"hosting review tasks --project" = "O projeto, quando não é o repositório atual"
+"hosting review tasks --reference" = "A pull/merge request (veja `conversation`)"

@@ -37,6 +37,12 @@ pub struct PaletteContext {
     /// is open).
     pub composer: Option<crate::palette::vocab::composer::ComposerAvail>,
     pub in_refs_pane: bool,
+    /// The focused Refs section can move up / down among the sections shown
+    /// (`sections_order::can_move`).
+    pub refs_section_can_move_up: bool,
+    pub refs_section_can_move_down: bool,
+    /// The Refs sections are not in their default order.
+    pub refs_order_custom: bool,
     pub in_diff_view: bool,
     /// File View / Blame / History is open in the central column.
     pub in_file_view: bool,
@@ -716,6 +722,20 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
         | C::RefsHideAllInSection
         | C::RefsShowAllInSection => (!ctx.in_refs_pane)
             .then_some(msg::palette::WHY_FOCUS_THE_REFS_PANE_FIRST_PALETTE_FOCUS_REFS_PANE.get()),
+        // Moving needs a shown neighbour on that side.
+        C::RefsMoveSection(up) => {
+            if !ctx.in_refs_pane {
+                Some(msg::palette::WHY_FOCUS_THE_REFS_PANE_FIRST_PALETTE_FOCUS_REFS_PANE.get())
+            } else if up && !ctx.refs_section_can_move_up {
+                Some(msg::palette::WHY_SECTION_ALREADY_FIRST.get())
+            } else if !up && !ctx.refs_section_can_move_down {
+                Some(msg::palette::WHY_SECTION_ALREADY_LAST.get())
+            } else {
+                None
+            }
+        }
+        C::RefsResetSectionOrder => (!ctx.refs_order_custom)
+            .then_some(msg::palette::WHY_SECTION_ORDER_DEFAULT.get()),
         C::FilterRefs
         | C::NextRefSection
         | C::PrevRefSection

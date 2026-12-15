@@ -431,6 +431,21 @@ impl GiteaClient {
         )
     }
 
+    /// `PATCH /pulls/{n}` with the new `body`.
+    pub(super) async fn conv_edit_description(
+        &self,
+        project: &str,
+        number: u64,
+        body: &str,
+    ) -> Result<()> {
+        let url = self.repo_url(project, &format!("pulls/{number}"));
+        let response = self
+            .transport
+            .send(self.authed(HttpRequest::patch_json(url, &json!({ "body": body }))))
+            .await?;
+        response.error_for_status("editing a pull request description")
+    }
+
     pub(super) async fn conv_edit(
         &self,
         project: &str,

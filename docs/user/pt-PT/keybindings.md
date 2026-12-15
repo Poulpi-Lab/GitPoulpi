@@ -63,7 +63,7 @@ As teclas depois de um prefixo são mostradas com o prefixo (`Ctrl+G s`).
 | `global` | `new_tab` | Novo separador | `Alt+T` |
 | `global` | `workspace_switch` | Mudar de área de trabalho | `Alt+W` |
 | `global` | `radar` | Abrir o Radar | `Alt+R` |
-| `global` | `workspaces` | Abrir as áreas de trabalho | `Alt+J` |
+| `global` | `workspaces` | Abrir as áreas de trabalho | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu do separador | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Abrir em (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Abrir no predefinido | `Ctrl+Alt+O` |
@@ -135,6 +135,8 @@ As teclas depois de um prefixo são mostradas com o prefixo (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Alternar tom das linhas do grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Aumentar a secção Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Diminuir a secção Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Mover a secção Refs para cima | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Mover a secção Refs para baixo | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Aumentar o bloco de mensagem do commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Diminuir o bloco de mensagem do commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Alargar o painel Refs | `Ctrl+N Right` |
@@ -510,6 +512,9 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Navegação: focar Refs > Tags | `Ctrl+N <badge>` |
 | Painel esquerdo: mostrar/ocultar secções... |  |
 | Refs: maximizar secção |  |
+| Refs: mover secção para cima | `Ctrl+N Shift+Up` |
+| Refs: mover secção para baixo | `Ctrl+N Shift+Down` |
+| Refs: repor a ordem das secções |  |
 | Refs: ocultar tudo na secção |  |
 | Refs: mostrar tudo na secção |  |
 | Painel esquerdo: repor as secções predefinidas |  |
@@ -854,7 +859,7 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Área de trabalho: mudar... | `Alt+W` |
 | Área de trabalho: editar... | `e` |
 | Área de trabalho: fechar (sem área de trabalho) |  |
-| Área de trabalho: gerir... | `Alt+J` |
+| Área de trabalho: gerir... | `Alt+Shift+W` |
 | Área de trabalho: fechar separador |  |
 | Área de trabalho: localizar o repositório em falta... | `l` |
 | Área de trabalho: eliminar... |  |
@@ -1041,6 +1046,8 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Conversa: abrir o código da discussão | `G` |
 | Conversa: copiar a ligação da entrada | `y` |
 | Conversa: copiar o texto | `Ctrl+C` |
+| Conversa: marcar ou desmarcar o item de tarefa | `Space` |
+| Conversa: item de tarefa seguinte | `T` |
 | Conversa: abrir no navegador | `o` |
 | Conversa: editar comentário | `e` |
 | Conversa: eliminar comentário | `d` |
@@ -1995,7 +2002,7 @@ Cada botão tem um equivalente de teclado:
 | A etiqueta da área de trabalho na linha de separadores | `Alt+W` |
 | `+` a seguir ao último separador | `Alt+T` |
 | O separador **Radar** | `Alt+R` |
-| O separador **Áreas de trabalho** | `Alt+J` |
+| O separador **Áreas de trabalho** | `Alt+Shift+W` |
 | **Atividade** na barra de estado | `Ctrl+N Shift+A` |
 | Barra de ferramentas: **Desfazer**, **Refazer** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra de ferramentas: **Pull** / o seu `▾` | `Ctrl+G p` / `Git: opções de pull...` |

@@ -53,6 +53,9 @@ pub fn write(
                         .await
                         .map(|_| ()),
                     Write::Delete { id } => client.delete_item_comment(project, key, id).await,
+                    Write::Task(_) => Err(gitpoulpi_hosting::Error::Unsupported(
+                        "task items".into(),
+                    )),
                 }
             })
             .map_err(|e| error_text(&e))

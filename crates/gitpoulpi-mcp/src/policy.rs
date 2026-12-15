@@ -77,6 +77,8 @@ const READ_ONLY: &[&[&str]] = &[
     // posts nothing. `markdown` only cleans text and finds its references.
     &["hosting", "issue", "comments"],
     &["hosting", "review", "conversation"],
+    // The task items of a request with their indexes: a read of the host.
+    &["hosting", "review", "tasks"],
     &["hosting", "markdown"],
     // Asks the model, prints the suggestions; posts nothing.
     &["hosting", "review", "suggest"],
@@ -427,6 +429,7 @@ mod tests {
         for name in [
             "hosting_issue_comments",
             "hosting_review_conversation",
+            "hosting_review_tasks",
             "hosting_markdown",
         ] {
             assert!(spec(name).read_only, "{name} only reads");
@@ -436,6 +439,7 @@ mod tests {
             "hosting_issue_comment",
             "hosting_issue_comment_edit",
             "hosting_review_comment_edit",
+            "hosting_review_task_toggle",
         ] {
             assert!(!spec(name).read_only, "{name} writes to the host");
             assert!(!spec(name).destructive, "{name} can be edited again");

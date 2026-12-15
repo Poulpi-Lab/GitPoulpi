@@ -92,7 +92,7 @@ gör det större** i stället för ingenting; `Esc` och `✕` stänger den, och 
 Fliken **Hem** (husikonen) ligger längst till vänster, följd av
 [arbetsytechipet](workspaces.md) (när du har en arbetsyta), den fästa fliken
 **Radar** (den stängs som vilken flik som helst; se [Radar](radar.md)) och fliken
-**Arbetsytor** när du har öppnat den (`Alt+J`; den stängs som vilken flik som
+**Arbetsytor** när du har öppnat den (`Alt+Shift+W`; den stängs som vilken flik som
 helst). Sedan kommer en flik per öppet repository. Krysset `x` som stänger en
 flik visas bara på den aktiva fliken och på fliken under pekaren. Flikraden
 bär bara flikar (knappen för den [globala sökningen](search.md) sitter i titelraden).
@@ -114,7 +114,7 @@ aktiv pil.
 
 - **+** direkt efter den sista fliken öppnar en liten meny: **Ny flik** (`Alt+T`,
   paletten **Flik: Ny flik**) och, medan deras flikar är stängda, **Radar** och
-  **Arbetsytor** (`Alt+J`), som öppnar de flikarna; paletten **Flik: Ny...**
+  **Arbetsytor** (`Alt+Shift+W`), som öppnar de flikarna; paletten **Flik: Ny...**
   öppnar samma meny. En **Ny flik** är Hem-vyn med sökfältet redo, så att det du
   skriver filtrerar dina repositories direkt. Välj ett (eller Bläddra, Klona,
   Init) så dyker dess flik upp sist i raden; ett repository som redan är öppet
@@ -173,7 +173,7 @@ Tangenter: `Enter` öppna, `f` favorit, `x` stäng eller ta bort, `y` kopiera s�
 sök, `Space` fäll ett avsnitt, `Esc` tillbaka till din flik.
 `Ctrl+N` visar ett märke på sökfältet, varje avsnitt och varje knapp: tryck på märkets tecken för att fokusera eller trycka på det (se [Märken](keybindings.md#märken)).
 
-Ett enda sökfält filtrerar allt under det, favoriterna inräknade: ett repository finns kvar om namnet, grenen eller sökvägen innehåller texten. Arbetsytorna har en egen flik och är ingen sida i fliken Hem: öppna den från menyn vid `+`, med `Alt+J` eller från paletten, och stäng den med dess `x`: se [Arbetsytor](workspaces.md).
+Ett enda sökfält filtrerar allt under det, favoriterna inräknade: ett repository finns kvar om namnet, grenen eller sökvägen innehåller texten. Arbetsytorna har en egen flik och är ingen sida i fliken Hem: öppna den från menyn vid `+`, med `Alt+Shift+W` eller från paletten, och stäng den med dess `x`: se [Arbetsytor](workspaces.md).
 
 **Klona** listar, för varje ansluten profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), de repositories du har åtkomst till, en sektion per ägare: dina egna först, sedan en per organisation eller grupp (alfabetiskt), var och en under en rubrik. Ett lås markerar ett privat repository. Sökrutan filtrerar över alla sektioner; en sektion utan träff försvinner. `Up` och `Down` hoppar över rubrikerna, och `Home`, `End`, `PgUp` och `PgDn` fungerar i listan.
 

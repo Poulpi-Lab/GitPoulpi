@@ -970,6 +970,10 @@ impl HostingClient for GiteaClient {
         self.conv_edit(project, comment_id, body).await
     }
 
+    async fn edit_pull_request_body(&self, project: &str, number: u64, body: &str) -> Result<()> {
+        self.conv_edit_description(project, number, body).await
+    }
+
     async fn delete_item_comment(
         &self,
         project: &str,

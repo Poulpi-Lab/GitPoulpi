@@ -2575,6 +2575,8 @@ nav_prefix_change_graph_color_theme = "Сменить цветовую тему 
 nav_prefix_toggle_graph_row_tints = "Переключить подсветку строк графа"
 nav_prefix_grow_section = "Увеличить раздел Refs"
 nav_prefix_shrink_section = "Уменьшить раздел Refs"
+nav_prefix_move_section_up = "Переместить раздел Refs вверх"
+nav_prefix_move_section_down = "Переместить раздел Refs вниз"
 nav_prefix_refs_wider = "Расширить панель Refs"
 nav_prefix_refs_narrower = "Сузить панель Refs"
 nav_prefix_status_wider = "Расширить панель Status"
@@ -3157,6 +3159,12 @@ commit_go_to_parent = { git = "Commit: перейти к родителю", loca
 refs_maximize_section = "Refs: развернуть раздел"
 refs_hide_all_in_section = "Refs: скрыть всё в разделе"
 refs_show_all_in_section = "Refs: показать всё в разделе"
+refs_move_section_up = "Refs: переместить раздел вверх"
+refs_move_section_down = "Refs: переместить раздел вниз"
+refs_reset_section_order = "Refs: восстановить порядок разделов"
+why_section_already_first = "этот раздел уже первый"
+why_section_already_last = "этот раздел уже последний"
+why_section_order_default = "разделы уже в порядке по умолчанию"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Последовательность: отменить"
 # context: palette row: continue the paused sequence
@@ -4075,6 +4083,7 @@ navigation_prefix_then_13 = "выбрать язык из списка - вве�
 navigation_prefix_then_14 = "`Приложение: сменить цветовую тему графа...`"
 navigation_prefix_then_15 = "`Приложение: переключить подсветку строк графа`"
 navigation_prefix_then_19 = "расположить открытый диалог с клавиатуры: стрелки перемещают его, Shift+стрелки меняют размер, 0 возвращает на место, Enter завершает (аналог перетаскивания заголовка и границ; также `Диалог: переместить или изменить размер` в палитре)"
+navigation_prefix_then_20 = "переместить активный раздел Refs на одну позицию вверх или вниз; то же делает перетаскивание заголовка раздела, порядок запоминается для этого репозитория"
 git_actions_then_1 = { git = "добавить в индекс выбранный unstaged файл (панель Status)", local = "добавить в индекс выбранный неиндексированный файл (панель Status)" }
 git_actions_then_2 = { git = "unstage выбранный файл (панель Status)", local = "убрать из индекса выбранный файл (панель Status)" }
 git_actions_then_3 = { git = "stage все изменения", local = "добавить в индекс все изменения" }
@@ -4600,7 +4609,7 @@ section_move_up = "Переместить вверх"
 section_move_down = "Переместить вниз"
 why_first_section = "уже первый раздел"
 why_last_section = "уже последний раздел"
-section_order_reset = "Сбросить порядок разделов"
+section_order_reset = "Восстановить порядок разделов"
 section_order_reset_done = "Разделы снова в порядке по умолчанию"
 palette_move_section_up = "Refs: переместить раздел вверх"
 palette_move_section_down = "Refs: переместить раздел вниз"
@@ -5009,6 +5018,10 @@ layout_reset = "раскладка возвращена к значениям п
 message_auto_height = { git = "сообщение commit'а вернулось к автоматической высоте", local = "сообщение коммита вернулось к автоматической высоте" }
 section_rows = { one = "раздел {section}: {n} строка", few = "раздел {section}: {n} строки", many = "раздел {section}: {n} строк", other = "раздел {section}: {n} строк" }
 section_not_expanded = "раздел {section} не развёрнут"
+section_fills_pane = "раздел {section} уже занимает всё оставшееся место"
+section_moved = "раздел {section} перемещён"
+section_not_shown = "раздел {section} не показан"
+section_order_reset = "разделы Refs вернулись к порядку по умолчанию"
 message_rows = { one = { git = "сообщение commit'а: {n} строка", local = "сообщение коммита: {n} строка" }, few = { git = "сообщение commit'а: {n} строки", local = "сообщение коммита: {n} строки" }, many = { git = "сообщение commit'а: {n} строк", local = "сообщение коммита: {n} строк" }, other = { git = "сообщение commit'а: {n} строк", local = "сообщение коммита: {n} строк" } }
 files_sorted_desc = "изменённые файлы отсортированы от Я к А"
 files_sorted_asc = "изменённые файлы отсортированы от А к Я"
@@ -5071,6 +5084,8 @@ undo_label_key = "Отменить {label} · {key}"
 redo_label_key = "Повторить {label} · {key}"
 nothing_to_undo_comment = "отменять нечего (опубликованный на хостинге комментарий отсюда не отменить: измените или удалите его)"
 tip_nothing_to_undo_comment = "Отменять нечего (опубликованный на хостинге комментарий отсюда не отменить: измените или удалите его)"
+nothing_to_undo_task = "отменять нечего (отметку пункта задачи на хостинге отсюда не отменить: переключите его ещё раз)"
+tip_nothing_to_undo_task = "Отменять нечего (отметку пункта задачи на хостинге отсюда не отменить: переключите его ещё раз)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "последние действия не относятся к одному запуску последовательности"
 # context: status line while a sequence run is being undone
@@ -10910,6 +10925,17 @@ noun_text = "текст"
 why_no_text = "здесь нет текста для копирования"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Обсуждение: копировать текст"
+palette_toggle_task = "Обсуждение: отметить или снять отметку с пункта задачи"
+palette_next_task = "Обсуждение: следующий пункт задачи"
+why_no_task = "в выбранной записи нет пунктов задач"
+why_task_not_request = "пункты задач здесь отмечаются только для типа «{$pr}»"
+why_task_description = "этот хостинг не позволяет изменять описание"
+why_task_comments = "этот хостинг не позволяет изменять этот текст"
+why_task_permission = "вы не можете изменить этот текст"
+why_task_markup = "этот текст не в формате Markdown"
+task_gone = "этого пункта задачи больше нет в тексте: ничего не записано"
+task_changed = "этот пункт задачи изменился на хостинге: ничего не записано"
+task_failed = "отметка не сохранена: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch

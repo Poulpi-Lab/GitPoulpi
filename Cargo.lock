@@ -1637,6 +1637,7 @@ dependencies = [
  "async-trait",
  "encoding_rs",
  "imara-diff",
+ "pulldown-cmark",
  "regex",
  "serde",
  "serde_json",

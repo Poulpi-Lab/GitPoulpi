@@ -63,7 +63,7 @@ předponou (`Ctrl+G s`).
 | `global` | `new_tab` | Nová karta | `Alt+T` |
 | `global` | `workspace_switch` | Přepnout pracovní prostor | `Alt+W` |
 | `global` | `radar` | Otevřít Radar | `Alt+R` |
-| `global` | `workspaces` | Otevřít pracovní prostory | `Alt+J` |
+| `global` | `workspaces` | Otevřít pracovní prostory | `Alt+Shift+W` |
 | `global` | `tab_menu` | Nabídka karty | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Otevřít v (seznam) | `Alt+O` |
 | `global` | `tab_open_in_default` | Otevřít ve výchozí položce | `Ctrl+Alt+O` |
@@ -135,6 +135,8 @@ předponou (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Přepnout zbarvení řádků grafu | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Zvětšit sekci Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Zmenšit sekci Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Posunout sekci Refs nahoru | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Posunout sekci Refs dolů | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Zvětšit blok zprávy commitu | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Zmenšit blok zprávy commitu | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Rozšířit panel Refs | `Ctrl+N Right` |
@@ -511,6 +513,9 @@ Nastavení má vlastní řádky, které tu nejsou uvedené: jeden řádek `Nasta
 | Navigace: Přejít na Refs > Tags | `Ctrl+N <badge>` |
 | Levý panel: Zobrazit/skrýt sekce... |  |
 | Refs: Maximalizovat sekci |  |
+| Refs: Posunout sekci nahoru | `Ctrl+N Shift+Up` |
+| Refs: Posunout sekci dolů | `Ctrl+N Shift+Down` |
+| Refs: Obnovit pořadí sekcí |  |
 | Refs: Skrýt vše v sekci |  |
 | Refs: Zobrazit vše v sekci |  |
 | Levý panel: Obnovit výchozí sekce |  |
@@ -855,7 +860,7 @@ Nastavení má vlastní řádky, které tu nejsou uvedené: jeden řádek `Nasta
 | Pracovní prostor: Přepnout... | `Alt+W` |
 | Pracovní prostor: Upravit... | `e` |
 | Pracovní prostor: Zavřít (žádný pracovní prostor) |  |
-| Pracovní prostor: Spravovat... | `Alt+J` |
+| Pracovní prostor: Spravovat... | `Alt+Shift+W` |
 | Pracovní prostor: Zavřít kartu |  |
 | Pracovní prostor: Najít chybějící repozitář... | `l` |
 | Pracovní prostor: Smazat... |  |
@@ -1042,6 +1047,8 @@ Nastavení má vlastní řádky, které tu nejsou uvedené: jeden řádek `Nasta
 | Konverzace: Otevřít kód vlákna | `G` |
 | Konverzace: Kopírovat odkaz záznamu | `y` |
 | Konverzace: Kopírovat text | `Ctrl+C` |
+| Konverzace: Zaškrtnout nebo odškrtnout položku úkolu | `Space` |
+| Konverzace: Další položka úkolu | `T` |
 | Konverzace: Otevřít v prohlížeči | `o` |
 | Konverzace: Upravit komentář | `e` |
 | Konverzace: Smazat komentář | `d` |
@@ -1987,7 +1994,7 @@ Každé tlačítko má klávesový protějšek:
 | Čip pracovního prostoru v řádku karet | `Alt+W` |
 | `+` za poslední kartou | `Alt+T` |
 | Karta **Radar** | `Alt+R` |
-| Karta **Pracovní prostory** | `Alt+J` |
+| Karta **Pracovní prostory** | `Alt+Shift+W` |
 | **Aktivita** ve stavovém řádku | `Ctrl+N Shift+A` |
 | Panel nástrojů: **Zpět**, **Znovu** | `Ctrl+Z`, `Ctrl+Y` |
 | Panel nástrojů: **Pull** / jeho `▾` | `Ctrl+G p` / `Git: Možnosti pullu...` |

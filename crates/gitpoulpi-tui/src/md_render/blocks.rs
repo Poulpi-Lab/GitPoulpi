@@ -58,6 +58,8 @@ struct Builder<'a> {
     italic: u32,
     strike: u32,
     links: Vec<Option<LinkId>>,
+    /// Task boxes met so far (the next one's index).
+    tasks: usize,
     gap: bool,
     code: Option<CodeBuf>,
     code_lines: usize,
@@ -70,11 +72,9 @@ struct Builder<'a> {
 }
 
 pub(super) fn build(text: &str, width: usize, ctx: &Context) -> Doc {
-    let opts = Options::ENABLE_TABLES
-        | Options::ENABLE_TASKLISTS
-        | Options::ENABLE_STRIKETHROUGH
-        | Options::ENABLE_FOOTNOTES
-        | Options::ENABLE_GFM;
+    // The options task items are counted with, so box N here is item N of
+    // the text the host edits.
+    let opts: Options = gitpoulpi_core::task_list::parser_options();
     let events: Vec<Event> = Parser::new_ext(text, opts).collect();
     let loose = loose_lists(&events);
     let mut b = Builder {
@@ -88,6 +88,7 @@ pub(super) fn build(text: &str, width: usize, ctx: &Context) -> Doc {
         italic: 0,
         strike: 0,
         links: Vec::new(),
+        tasks: 0,
         gap: false,
         code: None,
         code_lines: 0,
@@ -206,10 +207,15 @@ impl Builder<'_> {
                     ..
                 }) = self.stack.last_mut()
                 {
-                    let mark = if done { "[x] " } else { "[ ] " };
-                    m.push((mark.to_string(), Look::Dim));
+                    let mark = if done { "[x]" } else { "[ ]" };
+                    let index = self.tasks;
+                    m.push((mark.to_string(), Look::Task { index, done }));
+                    m.push((" ".to_string(), Look::Plain));
                     *width += 4;
                 }
+                // Counted even when no box shows, so item N stays the Nth of
+                // the text (`gitpoulpi_core::task_list`).
+                self.tasks += 1;
             }
             Event::Rule => {
                 self.flush();

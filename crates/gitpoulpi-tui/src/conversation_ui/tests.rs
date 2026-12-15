@@ -120,6 +120,16 @@ impl HostingClient for Fake {
     ) -> gitpoulpi_hosting::Result<()> {
         self.write("delete", comment_id, "").await.map(|_| ())
     }
+    async fn edit_pull_request_body(
+        &self,
+        _: &str,
+        number: u64,
+        body: &str,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.write("describe", &number.to_string(), body)
+            .await
+            .map(|_| ())
+    }
     async fn item_timeline(
         &self,
         project: &str,
@@ -460,7 +470,7 @@ fn cjk_text_is_never_cut_through_a_glyph() {
     let area = Rect::new(0, 0, 21, 24);
     let _ = paint(&mut conv, area);
     for row in &conv.layout().rows {
-        if let rows::Row::Body(_, doc, n, indent) = row {
+        if let rows::Row::Body(_, doc, n, indent, _) = row {
             let width = doc.lines[*n].width() + usize::from(*indent);
             assert!(width <= 19, "a body line of {width} cells overflows 19");
         }

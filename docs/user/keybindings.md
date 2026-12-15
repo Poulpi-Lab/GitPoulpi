@@ -62,7 +62,7 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `global` | `new_tab` | New Tab | `Alt+T` |
 | `global` | `workspace_switch` | Switch Workspace | `Alt+W` |
 | `global` | `radar` | Open Radar | `Alt+R` |
-| `global` | `workspaces` | Open Workspaces | `Alt+J` |
+| `global` | `workspaces` | Open Workspaces | `Alt+Shift+W` |
 | `global` | `tab_menu` | Tab Menu | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Open In (list) | `Alt+O` |
 | `global` | `tab_open_in_default` | Open in Default | `Ctrl+Alt+O` |
@@ -134,6 +134,8 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Toggle Graph Row Tints | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Grow Refs Section | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Shrink Refs Section | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Move Refs Section Up | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Move Refs Section Down | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Grow Commit Message Block | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Shrink Commit Message Block | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Widen Refs Pane | `Ctrl+N Right` |
@@ -509,6 +511,9 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Navigation: Focus Refs > Tags | `Ctrl+N <badge>` |
 | Left pane: Show/Hide Sections... |  |
 | Refs: Maximize Section |  |
+| Refs: Move Section Up | `Ctrl+N Shift+Up` |
+| Refs: Move Section Down | `Ctrl+N Shift+Down` |
+| Refs: Reset Section Order |  |
 | Refs: Hide All in Section |  |
 | Refs: Show All in Section |  |
 | Left pane: Reset Sections to Default |  |
@@ -853,7 +858,7 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Workspace: Switch... | `Alt+W` |
 | Workspace: Edit... | `e` |
 | Workspace: Close (No Workspace) |  |
-| Workspace: Manage... | `Alt+J` |
+| Workspace: Manage... | `Alt+Shift+W` |
 | Workspace: Close Tab |  |
 | Workspace: Locate Missing Repository... | `l` |
 | Workspace: Delete... |  |
@@ -1040,6 +1045,8 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Conversation: Open Code of Thread | `G` |
 | Conversation: Copy Link of Entry | `y` |
 | Conversation: Copy Text | `Ctrl+C` |
+| Conversation: Toggle Task Item | `Space` |
+| Conversation: Next Task Item | `T` |
 | Conversation: Open in Browser | `o` |
 | Conversation: Edit Comment | `e` |
 | Conversation: Delete Comment | `d` |
@@ -1996,7 +2003,7 @@ Every button has a keyboard twin:
 | The workspace chip in the tab row | `Alt+W` |
 | `+` after the last tab | `Alt+T` |
 | The **Radar** tab | `Alt+R` |
-| The **Workspaces** tab | `Alt+J` |
+| The **Workspaces** tab | `Alt+Shift+W` |
 | **Activity** in the status line | `Ctrl+N Shift+A` |
 | Toolbar: **Undo**, **Redo** | `Ctrl+Z`, `Ctrl+Y` |
 | Toolbar: **Pull** / its `▾` | `Ctrl+G p` / `Git: Pull Options...` |

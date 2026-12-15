@@ -67,7 +67,7 @@ prefix getoond (`Ctrl+G s`).
 | `global` | `new_tab` | Nieuw tabblad | `Alt+T` |
 | `global` | `workspace_switch` | Van werkruimte wisselen | `Alt+W` |
 | `global` | `radar` | Radar openen | `Alt+R` |
-| `global` | `workspaces` | Werkruimtes openen | `Alt+J` |
+| `global` | `workspaces` | Werkruimtes openen | `Alt+Shift+W` |
 | `global` | `tab_menu` | Tabbladmenu | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Openen in (lijst) | `Alt+O` |
 | `global` | `tab_open_in_default` | Openen in standaard | `Ctrl+Alt+O` |
@@ -139,6 +139,8 @@ prefix getoond (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Rijkleuring van de grafiek omschakelen | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs-sectie vergroten | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs-sectie verkleinen | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs-sectie omhoog verplaatsen | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs-sectie omlaag verplaatsen | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit-berichtblok vergroten | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit-berichtblok verkleinen | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs-paneel verbreden | `Ctrl+N Right` |
@@ -517,6 +519,9 @@ Instellingen heeft eigen rijen die hier niet staan: een rij `Instellingen: <inst
 | Navigatie: Focus op Refs > Tags | `Ctrl+N <badge>` |
 | Linkerpaneel: Secties tonen of verbergen... |  |
 | Refs: Sectie maximaliseren |  |
+| Refs: Sectie omhoog verplaatsen | `Ctrl+N Shift+Up` |
+| Refs: Sectie omlaag verplaatsen | `Ctrl+N Shift+Down` |
+| Refs: Volgorde van secties herstellen |  |
 | Refs: Alles in sectie verbergen |  |
 | Refs: Alles in sectie tonen |  |
 | Linkerpaneel: Secties terugzetten naar standaard |  |
@@ -861,7 +866,7 @@ Instellingen heeft eigen rijen die hier niet staan: een rij `Instellingen: <inst
 | Werkruimte: Wisselen... | `Alt+W` |
 | Werkruimte: Bewerken... | `e` |
 | Werkruimte: Sluiten (geen werkruimte) |  |
-| Werkruimte: Beheren... | `Alt+J` |
+| Werkruimte: Beheren... | `Alt+Shift+W` |
 | Werkruimte: Tabblad sluiten |  |
 | Werkruimte: Ontbrekende repository zoeken... | `l` |
 | Werkruimte: Verwijderen... |  |
@@ -1048,6 +1053,8 @@ Instellingen heeft eigen rijen die hier niet staan: een rij `Instellingen: <inst
 | Gesprek: Code van discussie openen | `G` |
 | Gesprek: Link van item kopiëren | `y` |
 | Gesprek: Tekst kopiëren | `Ctrl+C` |
+| Gesprek: Taakitem aan- of uitvinken | `Space` |
+| Gesprek: Volgend taakitem | `T` |
 | Gesprek: Openen in browser | `o` |
 | Gesprek: Opmerking bewerken | `e` |
 | Gesprek: Opmerking verwijderen | `d` |
@@ -2005,7 +2012,7 @@ Elke knop heeft een toetsenbordtegenhanger:
 | De werkruimtechip in de tabbalk | `Alt+W` |
 | `+` na het laatste tabblad | `Alt+T` |
 | Het tabblad **Radar** | `Alt+R` |
-| Het tabblad **Werkruimtes** | `Alt+J` |
+| Het tabblad **Werkruimtes** | `Alt+Shift+W` |
 | **Activiteit** in de statusbalk | `Ctrl+N Shift+A` |
 | Werkbalk: **Ongedaan**, **Opnieuw** | `Ctrl+Z`, `Ctrl+Y` |
 | Werkbalk: **Pull** / zijn `▾` | `Ctrl+G p` / `Git: Pull-opties...` |

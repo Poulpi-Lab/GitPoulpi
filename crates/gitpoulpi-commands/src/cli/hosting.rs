@@ -483,6 +483,48 @@ pub struct ConvEditArgs {
     pub id: Option<String>,
 }
 
+/// `tasks`: the task items of a pull/merge request.
+#[derive(Debug, clap::Args)]
+pub struct TasksArgs {
+    /// The pull/merge request (see `conversation`).
+    pub reference: String,
+    /// The project, when it is not the current repository.
+    #[arg(long)]
+    pub project: Option<String>,
+    /// Which integration (see `hosting prs`).
+    #[arg(long)]
+    pub id: Option<String>,
+}
+
+/// `task-toggle`: ticks or unticks one task item.
+#[derive(Debug, clap::Args)]
+pub struct TaskToggleArgs {
+    /// The pull/merge request (see `conversation`).
+    pub reference: String,
+    /// The item's index in its text, from 0, as `tasks` prints it.
+    pub index: usize,
+    /// The item is in this comment (its id, as `tasks` prints it) instead of
+    /// the description.
+    #[arg(long)]
+    pub comment: Option<String>,
+    /// The item's words as you read them: when the item at the index says
+    /// something else now, nothing is written.
+    #[arg(long)]
+    pub expect: Option<String>,
+    /// Tick it (nothing is sent when it is ticked already).
+    #[arg(long, conflicts_with = "uncheck")]
+    pub check: bool,
+    /// Untick it (nothing is sent when it is not ticked).
+    #[arg(long)]
+    pub uncheck: bool,
+    /// The project, when it is not the current repository.
+    #[arg(long)]
+    pub project: Option<String>,
+    /// Which integration (see `hosting prs`).
+    #[arg(long)]
+    pub id: Option<String>,
+}
+
 /// `comment-delete`: removes one of your own comments for good.
 #[derive(Debug, clap::Args)]
 pub struct ConvDeleteArgs {
@@ -552,6 +594,16 @@ pub enum ReviewAction {
     /// Deletes one of your own comments on a pull/merge request, for good.
     /// Outward action.
     CommentDelete(ConvDeleteArgs),
+    /// The task items (`- [ ]` / `- [x]`) of a pull/merge request's
+    /// description and comments, with the index `task-toggle` takes and
+    /// whether each text can be edited here. Read-only.
+    Tasks(TasksArgs),
+    /// Ticks or unticks one task item of a pull/merge request's description
+    /// (or of a comment with `--comment`) through the host's API. The text is
+    /// read again first and nothing is written when the item changed
+    /// meanwhile. Outward action, not in the undo journal: toggling the same
+    /// item again is the way back.
+    TaskToggle(TaskToggleArgs),
     /// Reads one pull/merge request for review: description, head and base
     /// commits, merge state, checks, what the host lets a review do
     /// (`capabilities`) and its changed files. The diff itself comes from
@@ -852,6 +904,8 @@ impl ReviewAction {
             ReviewAction::Conversation(a) => a.project.as_deref(),
             ReviewAction::CommentEdit(a) => a.project.as_deref(),
             ReviewAction::CommentDelete(a) => a.project.as_deref(),
+            ReviewAction::Tasks(a) => a.project.as_deref(),
+            ReviewAction::TaskToggle(a) => a.project.as_deref(),
             ReviewAction::Fetch { .. }
             | ReviewAction::Push { .. }
             | ReviewAction::SubmitChange { .. }

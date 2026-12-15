@@ -49,7 +49,7 @@ tane oluşturun.
 
 ## Çalışma alanları sekmesi
 
-Onu `+` menüsünden, `Alt+J` ile ya da paletteki `Çalışma Alanı: Yönet...` komutuyla açın; `x` düğmesi (veya `Ctrl+W`) onu kapatır ve siz kapatana kadar yeniden başlatmalarda açık kalır. Her çalışma alanı
+Onu `+` menüsünden, `Alt+Shift+W` ile ya da paletteki `Çalışma Alanı: Yönet...` komutuyla açın; `x` düğmesi (veya `Ctrl+W`) onu kapatır ve siz kapatana kadar yeniden başlatmalarda açık kalır. Her çalışma alanı
 bir satırdır: renk noktası, ad, kaç depo listelediği (ve kaçının eksik olduğu),
 varsayılan profili ve pencere onun içindeyse "etkin". `Right`, `Space` veya bir
 tık satırı depolarına açar.
@@ -146,7 +146,7 @@ yalnızca uygulanmaz. CLI'da `commit --workspace <id>` (veya
 | Tuş | Eylem |
 |---|---|
 | `Alt+W` | Çalışma alanı açılır listesini aç |
-| `Alt+J` | Çalışma alanları sekmesini aç |
+| `Alt+Shift+W` | Çalışma alanları sekmesini aç |
 | `n`, `a` | Yeni çalışma alanı, açık sekmelerden yeni |
 | `e` | Çalışma alanını düzenle |
 | `Shift+F`, `Shift+P`, `m`, `l` | Tümünü fetch et, tümünü pull et, eksikleri klonla, bul |

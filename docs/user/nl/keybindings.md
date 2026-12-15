@@ -60,7 +60,7 @@ prefix getoond (`Ctrl+G s`).
 | `global` | `new_tab` | Nieuw tabblad | `Alt+T` |
 | `global` | `workspace_switch` | Van werkruimte wisselen | `Alt+W` |
 | `global` | `radar` | Radar openen | `Alt+R` |
-| `global` | `workspaces` | Werkruimtes openen | `Alt+J` |
+| `global` | `workspaces` | Werkruimtes openen | `Alt+Shift+W` |
 | `global` | `tab_menu` | Tabbladmenu | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Openen in (lijst) | `Alt+O` |
 | `global` | `tab_open_in_default` | Openen in standaard | `Ctrl+Alt+O` |
@@ -857,7 +857,7 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Werkruimte: Wisselen... | `Alt+W` |
 | Werkruimte: Bewerken... | `e` |
 | Werkruimte: Sluiten (geen werkruimte) |  |
-| Werkruimte: Beheren... | `Alt+J` |
+| Werkruimte: Beheren... | `Alt+Shift+W` |
 | Werkruimte: Tabblad sluiten |  |
 | Werkruimte: Ontbrekende repository zoeken... | `l` |
 | Werkruimte: Verwijderen... |  |
@@ -2003,7 +2003,7 @@ Elke knop heeft een toetsenbordtegenhanger:
 | De werkruimtechip in de tabbalk | `Alt+W` |
 | `+` na het laatste tabblad | `Alt+T` |
 | Het tabblad **Radar** | `Alt+R` |
-| Het tabblad **Werkruimtes** | `Alt+J` |
+| Het tabblad **Werkruimtes** | `Alt+Shift+W` |
 | **Activiteit** in de statusbalk | `Ctrl+N Shift+A` |
 | Werkbalk: **Ongedaan**, **Opnieuw** | `Ctrl+Z`, `Ctrl+Y` |
 | Werkbalk: **Pull** / zijn `▾` | `Ctrl+G p` / `Git: Pull-opties...` |

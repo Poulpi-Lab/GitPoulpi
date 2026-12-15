@@ -45,7 +45,7 @@ e pule para as páginas de referência quando precisar delas.
 | Rastrear arquivos grandes com o Git LFS | [Git LFS](lfs.md) | Paleta **LFS: rastrear padrão...**, **LFS: inicializar neste repositório** |
 | Encontrar uma branch, commit, pull request ou issue entre repositórios | [Busca](search.md) | `Ctrl+Alt+F`, ou o botão Busca global da barra de título; `f` busca no grafo de commits do repositório atual |
 | Ver tudo o que precisa de mim em uma só lista | [O Radar](radar.md) | `Alt+R`; paleta **Radar: abrir** |
-| Agrupar repositórios e fazer fetch ou pull deles juntos | [Espaços de trabalho](workspaces.md) | `Alt+W` troca, `Alt+J` abre a aba Espaços de trabalho; paleta **Espaço de trabalho: gerenciar...** |
+| Agrupar repositórios e fazer fetch ou pull deles juntos | [Espaços de trabalho](workspaces.md) | `Alt+W` troca, `Alt+Shift+W` abre a aba Espaços de trabalho; paleta **Espaço de trabalho: gerenciar...** |
 | Obter ajuda de IA (mensagens de commit, explicações, descrições) | [Assistência de IA](ai.md) | `Ctrl+,` > **IA** > **Ativar IA**, depois `Ctrl+G i` escreve uma mensagem de commit; paleta **IA: ...** |
 | Encontrar qualquer comando ou tecla | [Atalhos de teclado](keybindings.md) | `?` no aplicativo lista as teclas, `Ctrl+P` encontra qualquer comando |
 

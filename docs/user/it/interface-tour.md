@@ -94,7 +94,7 @@ chiudono, e il dialogo torna intero quando ingrandisci la finestra.
 La scheda **Home** (l'icona della casa) è all'estremità sinistra, seguita dal
 [chip dell'area di lavoro](workspaces.md) (quando hai un'area di lavoro), dalla scheda
 **Radar** fissata (si chiude come ogni scheda; vedi [il Radar](radar.md)) e dalla scheda
-**Aree di lavoro** quando l'hai aperta (`Alt+J`; si chiude come ogni scheda). Poi viene
+**Aree di lavoro** quando l'hai aperta (`Alt+Shift+W`; si chiude come ogni scheda). Poi viene
 una scheda per ogni repository aperto. La `x` che chiude una scheda compare solo sulla
 scheda attiva e su quella sotto il puntatore. La barra delle schede contiene solo schede
 (il pulsante della [ricerca globale](search.md) è nella barra del titolo).
@@ -105,7 +105,7 @@ Quando le schede dei repository non ci stanno, la riga scorre invece di restring
 
 - Il **+** subito dopo l'ultima scheda apre un piccolo menu: **Nuova scheda** (`Alt+T`,
   palette **Scheda: Nuova scheda**) e, finché le loro schede sono chiuse, **Radar** e
-  **Aree di lavoro** (`Alt+J`), che aprono quelle schede; la voce di palette
+  **Aree di lavoro** (`Alt+Shift+W`), che aprono quelle schede; la voce di palette
   **Scheda: Nuova...** apre lo stesso menu. Una **Nuova scheda** è la vista Home con il campo di
   ricerca pronto, così digitare filtra subito i tuoi repository. Sceglierne uno (o
   Sfoglia, Clona, Init) fa comparire la sua scheda in fondo alla barra; un
@@ -166,7 +166,7 @@ Tasti: `Enter` apre, `f` preferito, `x` chiude o rimuove, `y` copia il percorso,
 `Ctrl+N` mostra un badge sul campo di ricerca, su ogni sezione e su ogni pulsante: premi il carattere di un badge per portare il focus su
 quel controllo o per premerlo (vedi [Badge](keybindings.md#badge)).
 
-Un'unica casella di ricerca filtra tutto ciò che sta sotto, Preferiti compresi: un repository resta se il suo nome, il suo branch o il suo percorso contiene il testo. Le aree di lavoro hanno una scheda propria e non sono una pagina della scheda Home: aprila dal menu del `+`, con `Alt+J` o dalla palette, e chiudila con la sua `x`: vedi [Aree di lavoro](workspaces.md).
+Un'unica casella di ricerca filtra tutto ciò che sta sotto, Preferiti compresi: un repository resta se il suo nome, il suo branch o il suo percorso contiene il testo. Le aree di lavoro hanno una scheda propria e non sono una pagina della scheda Home: aprila dal menu del `+`, con `Alt+Shift+W` o dalla palette, e chiudila con la sua `x`: vedi [Aree di lavoro](workspaces.md).
 
 **Clona** elenca, per ogni profilo collegato (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), i repository a cui
 hai accesso, una sezione per proprietario: prima i tuoi, poi una per

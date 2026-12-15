@@ -43,7 +43,7 @@ läsordning: börja överst och hoppa till referenssidorna när du behöver dem.
 | Spåra stora filer med Git LFS | [Git LFS](lfs.md) | Paletten **LFS: Spåra mönster...**, **LFS: Initiera för det här repositoryt** |
 | Hitta en gren, commit, pull request eller ett ärende över flera repositories | [Sökning](search.md) | `Ctrl+Alt+F`, eller knappen Global sökning i titelraden; `f` söker i commit-grafen för det aktuella repositoryt |
 | Se allt som behöver mig i en enda lista | [Radar](radar.md) | `Alt+R`; paletten **Radar: Öppna** |
-| Gruppera repositories och göra fetch eller pull på dem tillsammans | [Arbetsytor](workspaces.md) | `Alt+W` växlar, `Alt+J` öppnar fliken Arbetsytor; paletten **Arbetsyta: Hantera...** |
+| Gruppera repositories och göra fetch eller pull på dem tillsammans | [Arbetsytor](workspaces.md) | `Alt+W` växlar, `Alt+Shift+W` öppnar fliken Arbetsytor; paletten **Arbetsyta: Hantera...** |
 | Få AI-hjälp (commit-meddelanden, förklaringar, beskrivningar) | [AI-hjälp](ai.md) | `Ctrl+,` > **AI** > **Aktivera AI**, sedan skriver `Ctrl+G i` ett commit-meddelande; paletten **AI: ...** |
 | Hitta vilket kommando eller vilken tangent som helst | [Kortkommandon](keybindings.md) | `?` i appen listar tangenterna, `Ctrl+P` hittar vilket kommando som helst |
 

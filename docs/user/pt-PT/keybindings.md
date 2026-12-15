@@ -57,7 +57,7 @@ As teclas depois de um prefixo são mostradas com o prefixo (`Ctrl+G s`).
 | `global` | `new_tab` | Novo separador | `Alt+T` |
 | `global` | `workspace_switch` | Mudar de área de trabalho | `Alt+W` |
 | `global` | `radar` | Abrir o Radar | `Alt+R` |
-| `global` | `workspaces` | Abrir as áreas de trabalho | `Alt+J` |
+| `global` | `workspaces` | Abrir as áreas de trabalho | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu do separador | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Abrir em (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Abrir no predefinido | `Ctrl+Alt+O` |
@@ -851,7 +851,7 @@ As teclas são as predefinidas.
 | Área de trabalho: mudar... | `Alt+W` |
 | Área de trabalho: editar... | `e` |
 | Área de trabalho: fechar (sem área de trabalho) |  |
-| Área de trabalho: gerir... | `Alt+J` |
+| Área de trabalho: gerir... | `Alt+Shift+W` |
 | Área de trabalho: fechar separador |  |
 | Área de trabalho: localizar o repositório em falta... | `l` |
 | Área de trabalho: eliminar... |  |
@@ -1994,7 +1994,7 @@ Cada botão tem um equivalente de teclado:
 | A etiqueta da área de trabalho na linha de separadores | `Alt+W` |
 | `+` a seguir ao último separador | `Alt+T` |
 | O separador **Radar** | `Alt+R` |
-| O separador **Áreas de trabalho** | `Alt+J` |
+| O separador **Áreas de trabalho** | `Alt+Shift+W` |
 | **Atividade** na barra de estado | `Ctrl+N Shift+A` |
 | Barra de ferramentas: **Desfazer**, **Refazer** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra de ferramentas: **Pull** / o seu `▾` | `Ctrl+G p` / `Git: opções de pull...` |

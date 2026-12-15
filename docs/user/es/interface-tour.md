@@ -94,7 +94,7 @@ La pestaña **Inicio** (el icono de la casa) está en el extremo izquierdo, segu
 del [chip del espacio de trabajo](workspaces.md) (cuando tienes un espacio de trabajo),
 de la pestaña fija **Radar** (se cierra como cualquier pestaña; consulta
 [el Radar](radar.md)) y de la pestaña **Espacios de trabajo** cuando la has abierto
-(`Alt+J`; se cierra como cualquier pestaña). Luego viene una pestaña por cada repositorio
+(`Alt+Shift+W`; se cierra como cualquier pestaña). Luego viene una pestaña por cada repositorio
 abierto. La `x` que cierra una pestaña solo se muestra en la pestaña activa y en la
 que está bajo el puntero. La fila de pestañas solo lleva pestañas (el botón de la
 [búsqueda global](search.md) está en la barra de título).
@@ -115,7 +115,7 @@ insignia en cada flecha activa.
 
 - El **+** justo después de la última pestaña abre un pequeño menú: **Nueva
   pestaña** (`Alt+T`, paleta **Pestaña: Nueva pestaña**) y, mientras sus pestañas
-  están cerradas, **Radar** y **Espacios de trabajo** (`Alt+J`), que abren esas
+  están cerradas, **Radar** y **Espacios de trabajo** (`Alt+Shift+W`), que abren esas
   pestañas; **Pestaña: Nueva...** de la paleta abre el mismo menú. Una **Nueva
   pestaña** es la vista Inicio con el campo de búsqueda listo, de modo que al
   escribir se filtran tus repositorios al instante. Elige uno (o Examinar, Clonar, Init) y su pestaña aparece al final de
@@ -176,7 +176,7 @@ Teclas: `Enter` abrir, `f` favorito, `x` cerrar o quitar, `y` copiar la ruta, `o
 `Ctrl+N` muestra una insignia en el campo de búsqueda, cada sección y cada botón: pulsa el carácter de una insignia para enfocarla
 o pulsarla (consulta [Insignias](keybindings.md#insignias)).
 
-Un único cuadro de búsqueda filtra todo lo que hay debajo, incluidos los favoritos: un repositorio se queda si su nombre, su rama o su ruta contiene el texto. Los espacios de trabajo tienen su propia pestaña y no son una página de Inicio: ábrela desde el menú del `+`, con `Alt+J` o desde la paleta, y ciérrala con su `x`: consulta [Espacios de trabajo](workspaces.md).
+Un único cuadro de búsqueda filtra todo lo que hay debajo, incluidos los favoritos: un repositorio se queda si su nombre, su rama o su ruta contiene el texto. Los espacios de trabajo tienen su propia pestaña y no son una página de Inicio: ábrela desde el menú del `+`, con `Alt+Shift+W` o desde la paleta, y ciérrala con su `x`: consulta [Espacios de trabajo](workspaces.md).
 
 **Clonar** lista, por cada perfil conectado (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), los repositorios a
 los que tienes acceso, una sección por propietario: primero los tuyos, luego una

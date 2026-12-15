@@ -52,7 +52,7 @@ het palet.
 
 ## Het tabblad Werkruimtes
 
-Open het via het menu van de `+`, met `Alt+J` of met `Werkruimte: Beheren...` in het palet; de `x` (of `Ctrl+W`) sluit het, en het blijft na een herstart open tot je het sluit.
+Open het via het menu van de `+`, met `Alt+Shift+W` of met `Werkruimte: Beheren...` in het palet; de `x` (of `Ctrl+W`) sluit het, en het blijft na een herstart open tot je het sluit.
 Elke werkruimte is een rij met haar kleurstip, naam, hoeveel repositories ze
 bevat (en hoeveel ontbreken), haar standaardprofiel, en "actief" als het venster
 erin zit. `Right`, `Space` of een klik klapt haar uit tot haar repositories.
@@ -143,7 +143,7 @@ profiel niet meer bestaat houdt gewoon op te gelden. In de CLI lost
 | Toets | Actie |
 |---|---|
 | `Alt+W` | De werkruimte-keuzelijst openen |
-| `Alt+J` | Tabblad Werkruimtes openen |
+| `Alt+Shift+W` | Tabblad Werkruimtes openen |
 | `n`, `a` | Nieuwe werkruimte, nieuw van de open tabbladen |
 | `e` | De werkruimte bewerken |
 | `Shift+F`, `Shift+P`, `m`, `l` | Alles fetchen, alles pullen, ontbrekende klonen, zoeken |

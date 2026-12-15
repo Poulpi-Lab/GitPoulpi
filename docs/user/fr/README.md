@@ -46,7 +46,7 @@ vous en avez besoin.
 | Suivre de gros fichiers avec Git LFS | [Git LFS](lfs.md) | Palette **LFS : Suivre un motif...**, **LFS : Initialiser pour ce dépôt** |
 | Trouver une branche, un commit, une pull request ou un ticket dans plusieurs dépôts | [Recherche](search.md) | `Ctrl+Alt+F`, ou le bouton Recherche globale de la barre de titre ; `f` cherche dans le graphe de commits du dépôt courant |
 | Voir en une liste tout ce qui m'attend | [Le Radar](radar.md) | `Alt+R` ; palette **Radar : Ouvrir** |
-| Grouper des dépôts et les fetcher ou les puller ensemble | [Espaces de travail](workspaces.md) | `Alt+W` change d'espace, `Alt+J` ouvre l'onglet Espaces de travail ; palette **Espace de travail : Gérer...** |
+| Grouper des dépôts et les fetcher ou les puller ensemble | [Espaces de travail](workspaces.md) | `Alt+W` change d'espace, `Alt+Shift+W` ouvre l'onglet Espaces de travail ; palette **Espace de travail : Gérer...** |
 | Obtenir de l'aide de l'IA (messages de commit, explications, descriptions) | [Assistance IA](ai.md) | `Ctrl+,` > **IA** > **Activer l'IA**, puis `Ctrl+G i` rédige un message de commit ; palette **IA : ...** |
 | Trouver une commande ou une touche | [Raccourcis clavier](keybindings.md) | `?` dans l'application liste les touches, `Ctrl+P` trouve n'importe quelle commande |
 

@@ -44,7 +44,7 @@ budete potřebovat.
 | Sledovat velké soubory pomocí Git LFS | [Git LFS](lfs.md) | Paleta **LFS: Sledovat vzor...**, **LFS: Inicializovat pro tento repozitář** |
 | Najít větev, commit, pull request nebo issue napříč repozitáři | [Hledání](search.md) | `Ctrl+Alt+F` nebo tlačítko Globální hledání v záhlaví okna; `f` hledá v grafu commitů aktuálního repozitáře |
 | Vidět vše, co čeká na mě, v jednom seznamu | [Radar](radar.md) | `Alt+R`; paleta **Radar: Otevřít** |
-| Seskupit repozitáře a načítat nebo pullovat je společně | [Pracovní prostory](workspaces.md) | `Alt+W` přepíná, `Alt+J` otevře kartu Pracovní prostory; paleta **Pracovní prostor: Spravovat...** |
+| Seskupit repozitáře a načítat nebo pullovat je společně | [Pracovní prostory](workspaces.md) | `Alt+W` přepíná, `Alt+Shift+W` otevře kartu Pracovní prostory; paleta **Pracovní prostor: Spravovat...** |
 | Získat pomoc od AI (zprávy commitů, vysvětlení, popisy) | [AI asistence](ai.md) | `Ctrl+,` > **AI** > **Zapnout AI**, pak `Ctrl+G i` napíše zprávu commitu; paleta **AI: ...** |
 | Najít libovolný příkaz nebo klávesu | [Klávesové zkratky](keybindings.md) | `?` v aplikaci vypíše klávesy, `Ctrl+P` najde libovolný příkaz |
 

@@ -154,7 +154,7 @@ GitPoulpi remembers every size. See
 - **Middle-click a tab** to close it, like its `x`.
 - **Click `‹` or `›`** at the ends of the tabs (shown when they do not all fit) to scroll the row by one tab; hold the button to keep scrolling, or use the wheel over the row. Dragging a tab onto an arrow scrolls the row too. The row also scrolls by itself to show the current tab whenever it changes.
 - **Click `⌘`** at the right end of the tab row to open the command palette (`Ctrl+P`), and **click `…`** beside it for the tab picker (`t`). Both are always there, whatever the window width.
-- **Click the `+`** after the last tab for a menu: New tab (`Alt+T`) and, while their tabs are closed, Radar and Workspaces (`Alt+J`).
+- **Click the `+`** after the last tab for a menu: New tab (`Alt+T`) and, while their tabs are closed, Radar and Workspaces (`Alt+Shift+W`).
 - **Click the house icon** for the Home tab.
 - **Click the Radar or Workspaces tab** to open it; its `x`, a middle click or `Ctrl+W` closes it. **Click the workspace chip** (`Alt+W`) to switch workspace.
 - **Click Quit & cd here** (shown at the right of the tabs when you started GitPoulpi through the `gp` shell wrapper) to quit and leave your shell in the active tab's folder. See [Following the active tab's folder](following-the-tab-folder.md).

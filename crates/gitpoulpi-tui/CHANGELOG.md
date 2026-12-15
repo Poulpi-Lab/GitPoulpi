@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Changed
+- **The Workspaces tab opens with `Alt+Shift+W`** instead of `Alt+J`, next to `Alt+W` for the workspace switcher. `Alt+J` is free; a `global.workspaces` key set in your own `keybindings` is kept.
+
 ## [1.7.0] - 2026-12-11
 
 ### Added

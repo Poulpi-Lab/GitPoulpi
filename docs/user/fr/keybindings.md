@@ -59,7 +59,7 @@ préfixe (`Ctrl+G s`).
 | `global` | `new_tab` | Nouvel onglet | `Alt+T` |
 | `global` | `workspace_switch` | Changer d'espace de travail | `Alt+W` |
 | `global` | `radar` | Ouvrir le Radar | `Alt+R` |
-| `global` | `workspaces` | Ouvrir les espaces de travail | `Alt+J` |
+| `global` | `workspaces` | Ouvrir les espaces de travail | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu de l'onglet | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Ouvrir dans (liste) | `Alt+O` |
 | `global` | `tab_open_in_default` | Ouvrir dans l'entrée par défaut | `Ctrl+Alt+O` |
@@ -854,7 +854,7 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Espace de travail : Changer... | `Alt+W` |
 | Espace de travail : Modifier... | `e` |
 | Espace de travail : Fermer (aucun espace de travail) |  |
-| Espace de travail : Gérer... | `Alt+J` |
+| Espace de travail : Gérer... | `Alt+Shift+W` |
 | Espace de travail : Fermer l'onglet |  |
 | Espace de travail : Localiser le dépôt absent... | `l` |
 | Espace de travail : Supprimer... |  |
@@ -1993,7 +1993,7 @@ Chaque bouton a son jumeau au clavier :
 | La pastille d'espace de travail dans la barre d'onglets | `Alt+W` |
 | `+` après le dernier onglet | `Alt+T` |
 | L'onglet **Radar** | `Alt+R` |
-| L'onglet **Espaces de travail** | `Alt+J` |
+| L'onglet **Espaces de travail** | `Alt+Shift+W` |
 | **Activité** dans la ligne d'état | `Ctrl+N Shift+A` |
 | Barre d'outils : **Annuler**, **Rétablir** | `Ctrl+Z`, `Ctrl+Y` |
 | Barre d'outils : **Pull** / son `▾` | `Ctrl+G p` / `Git : Options de pull...` |

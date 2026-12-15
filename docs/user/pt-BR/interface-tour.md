@@ -86,7 +86,7 @@ aumenta a janela.
 A aba **Início** (o ícone de casa) fica na extremidade esquerda, seguida da
 [etiqueta do espaço de trabalho](workspaces.md) (quando você tem um espaço de trabalho), da aba fixa
 **Radar** (ela fecha como qualquer aba; veja [o Radar](radar.md)) e da aba
-**Espaços de trabalho**, depois que você a abriu (`Alt+J`; ela fecha como qualquer aba). Depois vem
+**Espaços de trabalho**, depois que você a abriu (`Alt+Shift+W`; ela fecha como qualquer aba). Depois vem
 uma aba por repositório aberto. O `x` que fecha uma aba só aparece na aba ativa e na
 aba sob o ponteiro. A linha de abas só tem abas (o botão da
 [busca global](search.md) fica na barra de título).
@@ -105,7 +105,7 @@ mantém ali, para soltá-la depois das abas visíveis. `Ctrl+N` coloca um distin
 
 - O **+** logo depois da última aba abre um pequeno menu: **Nova aba** (`Alt+T`, paleta
   **Aba: Nova aba**) e, enquanto as abas deles estão fechadas, **Radar** e
-  **Espaços de trabalho** (`Alt+J`), que abrem essas abas; **Aba: nova...** na paleta abre o mesmo
+  **Espaços de trabalho** (`Alt+Shift+W`), que abrem essas abas; **Aba: nova...** na paleta abre o mesmo
   menu. Uma **Nova aba** é a visão Início com o campo de busca pronto, então digitar filtra seus
   repositórios na hora. Escolha um (ou Procurar, Clonar, Init) e a aba dele aparece no
   fim da barra; um repositório que já está aberto apenas é ativado. `Esc` na busca
@@ -164,7 +164,7 @@ Teclas: `Enter` abrir, `f` favorito, `x` fechar ou remover, `y` copiar o caminho
 `Space` recolher uma seção, `Esc` voltar à sua aba.
 `Ctrl+N` mostra um selo no campo de busca, em cada seção e em cada botão: pressione o caractere de um selo para focá-lo ou acioná-lo (veja [Selos](keybindings.md#selos)).
 
-Um único campo de busca filtra tudo o que está abaixo dele, inclusive os favoritos: um repositório fica se o nome, a branch ou o caminho contiver o texto. Os espaços de trabalho têm uma aba própria e não são uma página da aba Início: abra-a pelo menu do `+`, com `Alt+J` ou pela paleta, e feche-a com o seu `x`: veja [Espaços de trabalho](workspaces.md).
+Um único campo de busca filtra tudo o que está abaixo dele, inclusive os favoritos: um repositório fica se o nome, a branch ou o caminho contiver o texto. Os espaços de trabalho têm uma aba própria e não são uma página da aba Início: abra-a pelo menu do `+`, com `Alt+Shift+W` ou pela paleta, e feche-a com o seu `x`: veja [Espaços de trabalho](workspaces.md).
 
 **Clonar** lista, para cada perfil conectado (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), os repositórios
 a que você tem acesso, uma seção por proprietário: os seus primeiro, depois uma por

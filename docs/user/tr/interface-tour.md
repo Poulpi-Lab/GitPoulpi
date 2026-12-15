@@ -88,7 +88,7 @@ küçük bir çerçeve çizer; `Esc` ve `✕` onu kapatır, pencereyi büyütün
 
 **Ana** sekme (ev simgesi) sol uçtadır; ardından [çalışma alanı rozeti](workspaces.md)
 (bir çalışma alanınız olunca), sabitlenmiş **Radar** sekmesi (her sekme gibi kapanır;
-bkz. [Radar](radar.md)) ve açtıysanız **Çalışma alanları** sekmesi (`Alt+J`; her sekme
+bkz. [Radar](radar.md)) ve açtıysanız **Çalışma alanları** sekmesi (`Alt+Shift+W`; her sekme
 gibi kapanır) gelir. Sonra açık her depo için bir sekme gelir. Bir sekmeyi kapatan `x`
 yalnızca etkin sekmede ve imlecin altındaki sekmede görünür. Sekme satırında yalnızca
 sekmeler vardır ([genel arama](search.md) düğmesi başlık çubuğundadır).
@@ -109,7 +109,7 @@ rozet koyar.
 
 - Son sekmenin hemen ardındaki **+** küçük bir menü açar: **Yeni sekme** (`Alt+T`, palette
   **Sekme: Yeni Sekme**) ve sekmeleri kapalıyken o sekmeleri açan **Radar** ile
-  **Çalışma alanları** (`Alt+J`); paletteki **Sekme: Yeni...** aynı menüyü
+  **Çalışma alanları** (`Alt+Shift+W`); paletteki **Sekme: Yeni...** aynı menüyü
   açar. Bir **Yeni sekme**, arama alanı hazır Ana görünümdür, yani yazmak
   depolarınızı hemen filtreler. Birini seçin (veya Gözat, Klonla, Init) ve sekmesi
   çubuğun sonunda belirir; zaten açık olan bir depoya yalnızca geçilir. Boş
@@ -166,7 +166,7 @@ Tuşlar: `Enter` aç, `f` favori, `x` kapat veya kaldır, `y` yolu kopyala, `o` 
 `Space` bir bölümü katla, `Esc` sekmenize dön.
 `Ctrl+N` arama alanında, her bölümde ve her düğmede bir rozet gösterir: odaklanmak veya basmak için rozetin karakterine basın (bkz. [Rozetler](keybindings.md#rozetler)).
 
-Tek bir arama alanı altındaki her şeyi, Favoriler dahil, süzer: bir depo, adı, dalı ya da yolu metni içeriyorsa kalır. Çalışma alanlarının kendi sekmesi vardır ve Ana sekmenin bir sayfası değildir: `+` menüsünden, `Alt+J` ile ya da komut paletinden açın, `x` ile kapatın: bkz. [Çalışma alanları](workspaces.md).
+Tek bir arama alanı altındaki her şeyi, Favoriler dahil, süzer: bir depo, adı, dalı ya da yolu metni içeriyorsa kalır. Çalışma alanlarının kendi sekmesi vardır ve Ana sekmenin bir sayfası değildir: `+` menüsünden, `Alt+Shift+W` ile ya da komut paletinden açın, `x` ile kapatın: bkz. [Çalışma alanları](workspaces.md).
 
 **Klonla**, bağlı her profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) için erişebildiğiniz depoları,
 sahibe göre bir bölüm olacak şekilde listeler: önce sizinkiler, sonra her

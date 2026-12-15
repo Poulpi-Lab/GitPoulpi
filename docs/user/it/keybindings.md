@@ -60,7 +60,7 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `global` | `new_tab` | Nuova scheda | `Alt+T` |
 | `global` | `workspace_switch` | Cambia area di lavoro | `Alt+W` |
 | `global` | `radar` | Apri Radar | `Alt+R` |
-| `global` | `workspaces` | Apri aree di lavoro | `Alt+J` |
+| `global` | `workspaces` | Apri aree di lavoro | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu della scheda | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Apri in (elenco) | `Alt+O` |
 | `global` | `tab_open_in_default` | Apri nella voce predefinita | `Ctrl+Alt+O` |
@@ -857,7 +857,7 @@ applicano. I tasti sono quelli predefiniti.
 | Area di lavoro: Cambia... | `Alt+W` |
 | Area di lavoro: Modifica... | `e` |
 | Area di lavoro: Chiudi (nessuna area di lavoro) |  |
-| Area di lavoro: Gestisci... | `Alt+J` |
+| Area di lavoro: Gestisci... | `Alt+Shift+W` |
 | Area di lavoro: Chiudi scheda |  |
 | Area di lavoro: Individua il repository mancante... | `l` |
 | Area di lavoro: Elimina... |  |
@@ -2007,7 +2007,7 @@ Ogni pulsante ha un gemello da tastiera:
 | Il chip dell'area di lavoro nella barra delle schede | `Alt+W` |
 | `+` dopo l'ultima scheda | `Alt+T` |
 | La scheda **Radar** | `Alt+R` |
-| La scheda **Aree di lavoro** | `Alt+J` |
+| La scheda **Aree di lavoro** | `Alt+Shift+W` |
 | **Attività** nella barra di stato | `Ctrl+N Shift+A` |
 | Barra degli strumenti: **Annulla**, **Ripeti** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra degli strumenti: **Pull** / il suo `▾` | `Ctrl+G p` / `Git: Opzioni di pull...` |

@@ -95,7 +95,7 @@ pub(crate) enum HitTarget {
     RadarTab,
     /// The Radar tab's `x`: closes it for this session.
     RadarClose,
-    /// The Workspaces tab, right after the Radar's (open only; `Alt+J`, the
+    /// The Workspaces tab, right after the Radar's (open only; `Alt+Shift+W`, the
     /// `+` menu, the palette's `Workspace: Manage...`).
     WorkspacesTab,
     /// The Workspaces tab's `x`: closes it (remembered per session).

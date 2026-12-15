@@ -66,7 +66,7 @@ zamiast niczego; `Esc` i `✕` je zamykają, a po powiększeniu okna wraca w ca�
 Karta **Home** (ikona domku) jest na lewym końcu, a za nią
 [plakietka obszaru roboczego](workspaces.md) (gdy masz już obszar roboczy), przypięta karta
 **Radar** (zamyka się jak każda karta; zob. [Radar](radar.md)) i karta
-**Obszary robocze**, gdy ją otworzysz (`Alt+J`; zamyka się jak każda karta). Dalej idzie
+**Obszary robocze**, gdy ją otworzysz (`Alt+Shift+W`; zamyka się jak każda karta). Dalej idzie
 jedna karta na każde otwarte repozytorium. Krzyżyk `x` zamykający kartę widać tylko na
 aktywnej karcie i na karcie pod wskaźnikiem. Rząd kart zawiera tylko karty (przycisk
 [wyszukiwania globalnego](search.md) jest na pasku tytułu).
@@ -88,7 +88,7 @@ przy każdej aktywnej strzałce.
 
 - **+** tuż za ostatnią kartą otwiera małe menu: **Nowa karta** (`Alt+T`,
   paleta **Karta: Nowa karta**) oraz, gdy ich karty są zamknięte, **Radar**
-  i **Obszary robocze** (`Alt+J`), które otwierają te karty; polecenie palety **Karta: Nowa...**
+  i **Obszary robocze** (`Alt+Shift+W`), które otwierają te karty; polecenie palety **Karta: Nowa...**
   otwiera to samo menu. **Nowa karta** to widok Home z gotowym polem wyszukiwania, więc pisanie
   od razu filtruje twoje repozytoria. Wybierz jedno (albo Przeglądaj, Klonuj,
   Init), a jego karta pojawi się na końcu paska; repozytorium, które jest już
@@ -150,7 +150,7 @@ Klawisze: `Enter` otwiera, `f` ulubione, `x` zamyka lub usuwa, `y` kopiuje ście
 wyszukiwanie, `Space` zwija sekcję, `Esc` wraca do karty.
 `Ctrl+N` pokazuje plakietkę na polu wyszukiwania, każdej sekcji i każdym przycisku: naciśnij znak plakietki, aby ustawić na nim fokus lub go nacisnąć (zob. [Plakietki](keybindings.md#plakietki)).
 
-Jedno pole wyszukiwania filtruje wszystko pod nim, także Ulubione: repozytorium zostaje, jeśli jego nazwa, gałąź lub ścieżka zawiera tekst. Obszary robocze mają własną kartę i nie są stroną karty Home: otwórz ją z menu przy `+`, klawiszem `Alt+J` albo z palety, a zamknij jej `x`: zob. [Obszary robocze](workspaces.md).
+Jedno pole wyszukiwania filtruje wszystko pod nim, także Ulubione: repozytorium zostaje, jeśli jego nazwa, gałąź lub ścieżka zawiera tekst. Obszary robocze mają własną kartę i nie są stroną karty Home: otwórz ją z menu przy `+`, klawiszem `Alt+Shift+W` albo z palety, a zamknij jej `x`: zob. [Obszary robocze](workspaces.md).
 
 **Klonuj** wypisuje dla każdego połączonego profilu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) repozytoria, do których masz dostęp, po jednej sekcji na właściciela: najpierw własne, potem po jednej na organizację lub grupę (alfabetycznie), każda pod nagłówkiem. Kłódka oznacza repozytorium prywatne. Pole wyszukiwania filtruje wszystkie sekcje; sekcja bez dopasowań znika. `Up` i `Down` pomijają nagłówki, a `Home`, `End`, `PgUp` i `PgDn` działają na liście.
 

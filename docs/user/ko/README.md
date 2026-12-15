@@ -42,7 +42,7 @@ GitPoulpi는 클릭할 수 있는 commit 그래프, 명령 팔레트, 호스팅 
 | Git LFS로 큰 파일 추적하기 | [Git LFS](lfs.md) | 팔레트 **LFS: 패턴 추적...**, **LFS: 이 저장소에 초기화** |
 | 저장소 전체에서 브랜치, commit, pull request, 이슈 찾기 | [검색](search.md) | `Ctrl+Alt+F` 또는 제목 표시줄의 전체 검색 버튼, `f`는 현재 저장소의 commit 그래프를 검색 |
 | 나를 기다리는 모든 것을 한 목록으로 보기 | [Radar](radar.md) | `Alt+R`, 팔레트 **Radar: 열기** |
-| 저장소를 묶어 함께 fetch하거나 pull하기 | [워크스페이스](workspaces.md) | `Alt+W`로 전환, `Alt+J`로 워크스페이스 탭 열기, 팔레트 **워크스페이스: 관리...** |
+| 저장소를 묶어 함께 fetch하거나 pull하기 | [워크스페이스](workspaces.md) | `Alt+W`로 전환, `Alt+Shift+W`로 워크스페이스 탭 열기, 팔레트 **워크스페이스: 관리...** |
 | AI 도움 받기(commit 메시지, 설명, 서술) | [AI 지원](ai.md) | `Ctrl+,` > **AI** > **AI 사용**, 이어서 `Ctrl+G i`로 commit 메시지 작성, 팔레트 **AI: ...** |
 | 명령이나 키 찾기 | [단축키](keybindings.md) | 앱에서 `?`가 키 목록을 보여 주고 `Ctrl+P`로 어떤 명령이든 찾을 수 있음 |
 

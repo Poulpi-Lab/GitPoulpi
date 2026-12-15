@@ -184,7 +184,7 @@ pub struct GlobalSession {
     /// `general.radar_enabled`. Old files: open.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub radar_closed: bool,
-    /// The Workspaces tab is open (`+` menu, `Alt+J`, the palette); it
+    /// The Workspaces tab is open (`+` menu, `Alt+Shift+W`, the palette); it
     /// stays open on the next launch until closed with its `x`. Old files:
     /// closed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

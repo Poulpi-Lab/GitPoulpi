@@ -211,9 +211,9 @@ fn workspaces_round_trip(position: &str) {
 
     // Reopen it with the global key, close it with Ctrl+W, reopen it with
     // the palette command and leave it open for the restart.
-    s.term.send_keys("M-j").unwrap();
+    s.term.send_keys("M-W").unwrap();
     s.term
-        .wait_for("the tab by Alt+J", STEP, workspaces_shows)
+        .wait_for("the tab by Alt+Shift+W", STEP, workspaces_shows)
         .unwrap_or_else(|e| panic!("{e}\n{}", s.term.text()));
     s.term.send_keys("C-w").unwrap();
     s.term
@@ -437,7 +437,7 @@ fn the_settings_gear_shows_its_icon_in_every_layout_and_on_every_tab() {
                 }),
                 ("Home", Some("C-o"), on_home),
                 ("the Radar tab", Some("M-r"), radar_shows),
-                ("the Workspaces tab", Some("M-j"), workspaces_shows),
+                ("the Workspaces tab", Some("M-W"), workspaces_shows),
             ];
             for (name, key, shown) in views {
                 if let Some(key) = key {

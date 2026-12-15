@@ -44,7 +44,7 @@ w karcie Obszary robocze albo w palecie.
 
 ## Karta Obszary robocze
 
-Otwórz ją z menu przy `+`, klawiszem `Alt+J` albo poleceniem `Obszar roboczy: Zarządzaj...` w palecie; jej `x` (lub `Ctrl+W`) ją zamyka, a po ponownym uruchomieniu pozostaje otwarta, dopóki jej nie zamkniesz. Każdy obszar roboczy to wiersz
+Otwórz ją z menu przy `+`, klawiszem `Alt+Shift+W` albo poleceniem `Obszar roboczy: Zarządzaj...` w palecie; jej `x` (lub `Ctrl+W`) ją zamyka, a po ponownym uruchomieniu pozostaje otwarta, dopóki jej nie zamkniesz. Każdy obszar roboczy to wiersz
 z kolorową kropką, nazwą, liczbą repozytoriów, które wymienia (i ilu brakuje),
 domyślnym profilem oraz napisem „aktywny”, gdy okno jest w nim. `Right`, `Space`
 albo kliknięcie rozwija go do jego repozytoriów.
@@ -133,7 +133,7 @@ tak samo.
 | Klawisz | Działanie |
 |---|---|
 | `Alt+W` | Otwiera listę obszarów roboczych |
-| `Alt+J` | Otwórz kartę Obszary robocze |
+| `Alt+Shift+W` | Otwórz kartę Obszary robocze |
 | `n`, `a` | Nowy obszar roboczy, nowy z otwartych kart |
 | `e` | Edytuj obszar roboczy |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch wszystkich, Pull wszystkich, Klonuj brakujące, Wskaż |

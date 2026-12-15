@@ -56,7 +56,7 @@ einem Präfix werden mit dem Präfix gezeigt (`Ctrl+G s`).
 | `global` | `new_tab` | Neuer Tab | `Alt+T` |
 | `global` | `workspace_switch` | Workspace wechseln | `Alt+W` |
 | `global` | `radar` | Radar öffnen | `Alt+R` |
-| `global` | `workspaces` | Workspaces öffnen | `Alt+J` |
+| `global` | `workspaces` | Workspaces öffnen | `Alt+Shift+W` |
 | `global` | `tab_menu` | Tab-Menü | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Öffnen in (Liste) | `Alt+O` |
 | `global` | `tab_open_in_default` | Im Standardeintrag öffnen | `Ctrl+Alt+O` |
@@ -848,7 +848,7 @@ die Standardtasten.
 | Workspace: Wechseln... | `Alt+W` |
 | Workspace: Bearbeiten... | `e` |
 | Workspace: Schließen (kein Workspace) |  |
-| Workspace: Verwalten... | `Alt+J` |
+| Workspace: Verwalten... | `Alt+Shift+W` |
 | Workspace: Tab schließen |  |
 | Workspace: Fehlendes Repository suchen... | `l` |
 | Workspace: Löschen... |  |
@@ -1984,7 +1984,7 @@ Jede Schaltfläche hat ein Tastatur-Gegenstück:
 | Der Workspace-Chip in der Tab-Leiste | `Alt+W` |
 | `+` hinter dem letzten Tab | `Alt+T` |
 | Der Tab **Radar** | `Alt+R` |
-| Der Tab **Workspaces** | `Alt+J` |
+| Der Tab **Workspaces** | `Alt+Shift+W` |
 | **Aktivität** in der Statuszeile | `Ctrl+N Shift+A` |
 | Symbolleiste: **Rückgängig**, **Wiederholen** | `Ctrl+Z`, `Ctrl+Y` |
 | Symbolleiste: **Pull** / sein `▾` | `Ctrl+G p` / `Git: Pull-Optionen...` |

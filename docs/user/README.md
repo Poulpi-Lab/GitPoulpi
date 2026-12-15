@@ -43,7 +43,7 @@ start at the top, and jump to the reference pages when you need them.
 | Track large files with Git LFS | [Git LFS](lfs.md) | Palette **LFS: Track Pattern...**, **LFS: Initialize for This Repository** |
 | Find a branch, commit, pull request or issue across repositories | [Search](search.md) | `Ctrl+Alt+F`, or the Global search button in the title bar; `f` searches the commit graph of the current repository |
 | See everything that needs me in one list | [The Radar](radar.md) | `Alt+R`; palette **Radar: Open** |
-| Group repositories and fetch or pull them together | [Workspaces](workspaces.md) | `Alt+W` switches, `Alt+J` opens the Workspaces tab; palette **Workspace: Manage...** |
+| Group repositories and fetch or pull them together | [Workspaces](workspaces.md) | `Alt+W` switches, `Alt+Shift+W` opens the Workspaces tab; palette **Workspace: Manage...** |
 | Get AI help (commit messages, explanations, descriptions) | [AI assistance](ai.md) | `Ctrl+,` > **AI** > **Enable AI**, then `Ctrl+G i` writes a commit message; palette **AI: ...** |
 | Find any command or key | [Keybindings](keybindings.md) | `?` in the app lists the keys, `Ctrl+P` finds any command |
 

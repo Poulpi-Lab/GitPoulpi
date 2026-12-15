@@ -73,7 +73,7 @@ L'onglet **Accueil** (l'icône de maison) est à l'extrémité gauche, suivi de 
 [pastille d'espace de travail](workspaces.md) (dès que vous avez un espace de travail), de
 l'onglet **Radar** épinglé (il se ferme comme n'importe quel onglet ; voir
 [le Radar](radar.md)) et de l'onglet **Espaces de travail** une fois que vous l'avez ouvert
-(`Alt+J` ; il se ferme comme n'importe quel onglet). Viennent ensuite un onglet par dépôt
+(`Alt+Shift+W` ; il se ferme comme n'importe quel onglet). Viennent ensuite un onglet par dépôt
 ouvert. Le `x` qui ferme un onglet n'apparaît que sur l'onglet actif et sur celui qui est
 sous le pointeur. La ligne d'onglets ne porte que des onglets (le bouton de
 [recherche globale](search.md) est dans la barre de titre).
@@ -95,7 +95,7 @@ chaque flèche active.
 
 - Le **+** juste après le dernier onglet ouvre un petit menu : **Nouvel onglet**
   (`Alt+T`, palette **Onglet : Nouvel onglet**) et, tant que leurs onglets sont
-  fermés, **Radar** et **Espaces de travail** (`Alt+J`), qui ouvrent ces onglets ; la
+  fermés, **Radar** et **Espaces de travail** (`Alt+Shift+W`), qui ouvrent ces onglets ; la
   commande de palette **Onglet : Nouveau...** ouvre le même menu. Un **Nouvel
   onglet** est la vue Accueil avec la zone de recherche prête, si bien que taper
   filtre aussitôt vos dépôts. Choisissez-en un (ou
@@ -158,7 +158,7 @@ Touches : `Enter` ouvrir, `f` favori, `x` fermer ou retirer, `y` copier le chem
 recherche, `Space` replier une section, `Esc` retour à votre onglet.
 `Ctrl+N` affiche un badge sur la zone de recherche, chaque section et chaque bouton : appuyez sur le caractère d'un badge pour y placer le focus ou l'actionner (voir [Badges](keybindings.md#badges)).
 
-Une seule zone de recherche filtre tout ce qui est dessous, Favoris compris : un dépôt reste si son nom, sa branche ou son chemin contient le texte. Les espaces de travail ont leur propre onglet et ne sont pas une page de l'onglet Accueil : ouvrez-le depuis le menu du `+`, avec `Alt+J` ou depuis la palette, et fermez-le avec son `x` : voir [Espaces de travail](workspaces.md).
+Une seule zone de recherche filtre tout ce qui est dessous, Favoris compris : un dépôt reste si son nom, sa branche ou son chemin contient le texte. Les espaces de travail ont leur propre onglet et ne sont pas une page de l'onglet Accueil : ouvrez-le depuis le menu du `+`, avec `Alt+Shift+W` ou depuis la palette, et fermez-le avec son `x` : voir [Espaces de travail](workspaces.md).
 
 **Cloner** liste, pour chaque profil connecté (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), les dépôts auxquels vous avez accès, une section par propriétaire : les vôtres d'abord, puis une par organisation ou groupe (par ordre alphabétique), chacune sous un en-tête. Un cadenas marque un dépôt privé. La zone de recherche filtre toutes les sections ; une section sans résultat disparaît. `Up` et `Down` sautent les en-têtes, et `Home`, `End`, `PgUp` et `PgDn` fonctionnent dans la liste.
 

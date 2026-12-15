@@ -388,13 +388,14 @@ fn open_previewing(
     restore: picker::RestoreFn,
     window: &mut Window,
     cx: &mut App,
-) {
+) -> gpui_kit::Entity<picker::Picker> {
     let picker = picker::open(window, cx, simple_texts(title, title), provider);
     let no_match = no_match.to_string();
     picker.update(cx, |p, cx| {
         p.set_preview(preview, restore, cx);
         p.close_on_no_match(no_match);
     });
+    picker
 }
 
 /// `App: Change Theme...`: the terminal UI's theme list (`theme_picker.rs`): "Change Theme (shown/total)",
@@ -438,6 +439,8 @@ pub fn open_theme_picker(window: &mut Window, cx: &mut App) {
         .map(|c| c.name);
     picker.update(cx, |p, cx| {
         p.set_preview(preview, restore, cx);
+        // The window seen in the previewed theme, not dimmed.
+        p.set_see_through(cx);
         p.close_on_no_match(msg::input::NO_MATCHING_THEME.get());
         p.set_hint(gitpoulpi_app::theme_picker::hint(filters.len()), cx);
         p.set_segments(
@@ -484,7 +487,9 @@ pub fn open_lane_picker(window: &mut Window, cx: &mut App) {
     });
     let restore: picker::RestoreFn = Rc::new(crate::app::restore_lane_theme);
     let none = msg::overlays::NO_MATCHING_GRAPH_COLOR_THEME.get();
-    open_previewing(title, none, provider, preview, restore, window, cx);
+    let picker = open_previewing(title, none, provider, preview, restore, window, cx);
+    // The graph drawn in the new colours, not dimmed.
+    picker.update(cx, |p, cx| p.set_see_through(cx));
 }
 
 #[cfg(test)]

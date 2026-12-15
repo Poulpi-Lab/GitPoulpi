@@ -20,8 +20,9 @@ use gpui_kit::component::{
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, uniform_list, App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, Global,
-    InteractiveElement as _, IntoElement, ParentElement as _, Render, ScrollStrategy, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Subscription, UniformListScrollHandle, Window,
+    InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement as _, Render,
+    ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription,
+    UniformListScrollHandle, Window,
 };
 
 use crate::theme::Skin;
@@ -193,6 +194,9 @@ pub struct Picker {
     preview: Option<(PreviewFn, RestoreFn)>,
     /// A preview is on screen.
     previewing: bool,
+    /// No dimming backdrop behind the dialog, so the window shows what a preview really looks like (the
+    /// theme and the graph colour pickers); a press away from the dialog still closes it.
+    see_through: bool,
     /// A row was chosen: closing keeps what it did.
     chosen: bool,
     /// Enter with no row closes the picker and puts this in the status line (the terminal UI's palette:
@@ -242,6 +246,7 @@ impl Picker {
             hint: None,
             preview: None,
             previewing: false,
+            see_through: false,
             chosen: false,
             no_match: None,
             segments: None,
@@ -285,6 +290,17 @@ impl Picker {
             }
         }));
         cx.notify();
+    }
+
+    /// Opens with no dimming backdrop: the window under it is seen as it is (see `see_through`).
+    pub fn set_see_through(&mut self, cx: &mut Context<Self>) {
+        self.see_through = true;
+        cx.notify();
+    }
+
+    /// The dialog has no dimming backdrop.
+    pub fn is_see_through(&self) -> bool {
+        self.see_through
     }
 
     fn show_preview(&mut self, cx: &mut Context<Self>) {
@@ -682,6 +698,19 @@ impl Render for Picker {
                 d.frame_body(window.viewport_size().height * PALETTE_HEIGHT_PERCENT)
             })
             .when(!palette, |d| d.fills_frame())
+            // With no backdrop to press, a left press away from the dialog (not on its grips, not in the
+            // title bar, as the backdrop's) closes it: Esc's way, the preview is put back.
+            .when(self.see_through, |d| {
+                d.on_mouse_down_out(|ev: &MouseDownEvent, window, cx| {
+                    if ev.button == MouseButton::Left
+                        && ev.position.y >= gpui_kit::component::TITLE_BAR_HEIGHT
+                        && crate::movable::top_id(cx) == Some("picker")
+                        && !crate::movable::on_top_dialog(ev.position, cx)
+                    {
+                        window.close_dialog(cx);
+                    }
+                })
+            })
             .child(
                 div()
                     .px_3()
@@ -772,8 +801,12 @@ pub fn open(window: &mut Window, cx: &mut App, texts: Texts, provider: Provider)
             // Enter would also close it the deferred way, which hands the keyboard back to where it was when
             // the picker opened once the exit transition ends: after the row ran, so a row that moves the
             // keyboard (Focus Refs Pane...) would see it taken back.
+            // A see-through picker has no backdrop at all (the toolkit dims through the backdrop): its
+            // root closes it on a press away instead (`Picker::render`).
+            let see_through = picker.read(cx).is_see_through();
             let dialog = dialog
                 .close_button(true)
+                .overlay(!see_through)
                 .overlay_closable(true)
                 .on_ok(|_, _, _| false);
             // The terminal UI's palette is its own movable window, the other pickers another.

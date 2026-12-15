@@ -477,6 +477,19 @@ pub fn top_id(cx: &mut App) -> Option<&'static str> {
     store(cx).live.last().map(|l| l.id)
 }
 
+/// Whether `at` (window pixels) lies on the dialog on top, its edge grips included.
+pub fn on_top_dialog(at: Point<Pixels>, cx: &mut App) -> bool {
+    let Some(l) = store(cx).live.last().copied() else {
+        return false;
+    };
+    let m = zpx(EDGE).as_f32() + BORDER;
+    let (x, y) = (at.x.as_f32(), at.y.as_f32());
+    x >= l.rect.x - m
+        && x <= l.rect.x + l.rect.w + m
+        && y >= l.rect.y - m
+        && y <= l.rect.y + l.rect.h + m
+}
+
 /// Where the dialog on top was drawn (`x, y, w, h`, window pixels) and whether the toolkit centres it in
 /// the window (the terminal UI's `dialog_kit::centered`).
 pub fn top_place(cx: &mut App) -> Option<((f32, f32, f32, f32), bool)> {

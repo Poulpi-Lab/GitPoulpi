@@ -660,21 +660,21 @@ Quando o GitPoulpi não pode fazer o que você pediu, ou quando isso perderia tr
 
 | Situação | Proposta |
 |---|---|
-| Excluir um branch com commits que não estão em HEAD nem no upstream | A confirmação de exclusão diz quantos commits seriam perdidos |
-| Excluir o branch em checkout | Fazer checkout de outro branch (primeiro o branch padrão) e depois excluir |
-| Pull (somente avanço rápido) ou avanço rápido com histórico divergente | Merge, ou rebase |
-| *Pull de todos os branches* ignorou um branch divergente | Merge ou rebase desse branch |
-| Push ou pull com HEAD desanexado | Criar um branch aqui |
-| Checkout, desfazer ou rebase interativo enquanto um merge, rebase, cherry-pick ou revert está parado | Concluí-lo (um rebase: continuar; os outros: commit), ou cancelá-lo, e depois seguir |
+| Excluir uma branch com commits que não estão em HEAD nem no upstream | A confirmação de exclusão diz quantos commits seriam perdidos |
+| Excluir a branch em checkout | Fazer checkout de outra branch (primeiro a branch padrão) e depois excluir |
+| Pull (somente fast-forward) ou fast-forward com histórico divergente | Merge, ou rebase |
+| *Pull de todas as branches* ignorou uma branch divergente | Merge ou rebase dessa branch |
+| Push ou pull com HEAD desanexado | Criar uma branch aqui |
+| Checkout, desfazer ou rebase interativo enquanto um merge, rebase, cherry-pick ou revert está parado | Concluí-lo (um rebase: continuar; os outros: commit), ou abortá-lo, e depois seguir |
 | Reset (hard) com alterações locais | Guardá-las antes em um stash, ou fazer o reset descartando-as |
 | Tag nova com um nome que já existe | Mover a tag |
-| Branch remoto cujo nome local está ocupado | Escolher outro nome, ou fazer o branch existente rastreá-lo |
-| Fazer checkout de um branch que outro worktree tem | Abrir esse worktree |
+| Branch remota cujo nome local está ocupado | Escolher outro nome, ou fazer a branch existente rastreá-la |
+| Fazer checkout de uma branch que está em checkout em outro worktree | Abrir esse worktree |
 | Abrir um submódulo que não foi clonado | Inicializá-lo e atualizá-lo |
 | `.git/index.lock` deixado para trás | Remover o bloqueio (só quando nenhum programa git roda no repositório) |
 | Push ou pull sem remoto | Adicionar um remoto |
 | Push forçado recusado porque o remoto mudou | Fetch e depois push de novo (com uma nova confirmação) |
 
-Um reset (hard) sem alterações locais roda sem pergunta: ele só move o branch, e Desfazer o traz de volta.
+Um reset (hard) sem alterações locais roda sem pergunta: ele só move a branch, e Desfazer a traz de volta.
 
-A CLI e o MCP recebem a mesma escolha no JSON: a recusa traz `guidance` com `case` (por exemplo `delete_unmerged`, `diverged`, `no_remote`), os dados do caso, uma `message` e `suggestions`, os comandos que fazem cada ação proposta. Algumas opções fazem isso diretamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.
+A CLI e o MCP recebem a mesma escolha no JSON: a recusa traz `guidance` com `case` (por exemplo `delete_unmerged`, `diverged`, `no_remote`), os dados do caso, uma `message` e `suggestions`, os comandos que fazem cada ação proposta. Algumas opções executam a ação proposta diretamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

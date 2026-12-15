@@ -6159,7 +6159,7 @@ message_auto_height = "commit message back to its automatic height"
 section_rows = { one = "{section} section: {n} row", other = "{section} section: {n} rows" }
 section_not_expanded = "{section} section is not expanded"
 # context: status message: a section cannot grow or shrink, it is the only open one and fills the pane
-section_fills_pane = "{section} section already takes all the room left"
+section_fills_pane = "{section} section already fills the remaining space"
 # context: status message after a Refs section was moved up or down
 section_moved = "{section} section moved"
 # context: status message: the section to move is hidden
@@ -6244,9 +6244,9 @@ nothing_to_undo_comment = "nothing to undo (a comment posted to a host can't be 
 # context: tooltip of Undo after a comment was posted to a host
 tip_nothing_to_undo_comment = "Nothing to undo (a comment posted to a host can't be undone here: edit or delete it instead)"
 # context: why Undo is idle after a task item (a Markdown checkbox) was ticked on a host
-nothing_to_undo_task = "nothing to undo (a task item ticked on a host can't be undone here: tick it again instead)"
+nothing_to_undo_task = "nothing to undo (a task item toggled on a host can't be undone here: toggle it again instead)"
 # context: tooltip of Undo after a task item was ticked on a host
-tip_nothing_to_undo_task = "Nothing to undo (a task item ticked on a host can't be undone here: tick it again instead)"
+tip_nothing_to_undo_task = "Nothing to undo (a task item toggled on a host can't be undone here: toggle it again instead)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "the newest actions are not one sequence run"
 # context: status line while a sequence run is being undone
@@ -13468,7 +13468,7 @@ palette_next_task = "Conversation: Next Task Item"
 # context: why ticking a task item does nothing. Width budget: 50 cells
 why_no_task = "the selected entry has no task items"
 # context: why a task item cannot be ticked: only the text of a pull/merge request is edited. Width budget: 60 cells
-why_task_not_request = "task items are ticked on {$prs} only"
+why_task_not_request = "task items can only be ticked on {$prs}"
 # context: why a task item of the description cannot be ticked. Width budget: 60 cells
 why_task_description = "this host does not let you edit the description"
 # context: why a task item of a comment or review cannot be ticked. Width budget: 60 cells
@@ -13482,7 +13482,7 @@ task_gone = "that task item is no longer in the text: nothing was written"
 # context: message: someone changed the task item meanwhile, so nothing was sent. Width budget: 80 cells
 task_changed = "that task item changed on the host: nothing was written"
 # context: message when the host refused a tick; {why} is the reason. Width budget: 100 cells
-task_failed = "not ticked: {why}"
+task_failed = "task item not updated: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -14111,7 +14111,7 @@ choice_reset_discard = "Reset and discard the changes"
 tag_exists = "{$Tag} {name} already exists"
 # context: menu row; moves the existing tag to the chosen commit
 choice_move_tag = "Move {$tag} {name} here"
-name_taken = "A local branch {local} exists and does not track {remote_branch}"
+name_taken = "Local branch {local} already exists and does not track {remote_branch}"
 # context: menu row; asks for another name for the new local branch
 choice_other_name = "Choose another name..."
 # context: menu row; sets the existing branch's upstream
@@ -14119,9 +14119,9 @@ choice_track = "Make {local} track {remote_branch}"
 worktree_elsewhere = "{branch} is checked out in another worktree: {path}"
 # context: menu row; opens the other worktree in a tab
 choice_open_worktree = "Open that worktree"
-submodule_not_initialised = "The submodule {path} is not initialised yet"
-# context: menu row; initialises and clones the submodule
-choice_update_submodule = "Initialise and update it"
+submodule_not_initialised = "The submodule {path} is not initialized yet"
+# context: menu row; initializes and clones the submodule
+choice_update_submodule = "Initialize and update it"
 stale_lock = "Another git program left .git/index.lock behind, and none is running now"
 # context: menu row; deletes .git/index.lock
 choice_remove_lock = "Remove the lock"

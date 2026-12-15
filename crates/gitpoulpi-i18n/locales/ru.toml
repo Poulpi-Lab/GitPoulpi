@@ -5081,8 +5081,8 @@ undo_label_key = "Отменить {label} · {key}"
 redo_label_key = "Повторить {label} · {key}"
 nothing_to_undo_comment = "отменять нечего (опубликованный на хостинге комментарий отсюда не отменить: измените или удалите его)"
 tip_nothing_to_undo_comment = "Отменять нечего (опубликованный на хостинге комментарий отсюда не отменить: измените или удалите его)"
-nothing_to_undo_task = "отменять нечего (отметку пункта задачи на хостинге отсюда не отменить: переключите его ещё раз)"
-tip_nothing_to_undo_task = "Отменять нечего (отметку пункта задачи на хостинге отсюда не отменить: переключите его ещё раз)"
+nothing_to_undo_task = "отменять нечего (пункт чек-листа, переключённый на хостинге, отсюда не отменить: переключите его ещё раз)"
+tip_nothing_to_undo_task = "Отменять нечего (пункт чек-листа, переключённый на хостинге, отсюда не отменить: переключите его ещё раз)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "последние действия не относятся к одному запуску последовательности"
 # context: status line while a sequence run is being undone
@@ -10921,18 +10921,18 @@ noun_text = "текст"
 # context: status line: nothing selected and no entry
 why_no_text = "здесь нет текста для копирования"
 # context: command palette entry: copies the dragged text, else the selected entry
-palette_copy_text = "Обсуждение: копировать текст"
-palette_toggle_task = "Обсуждение: отметить или снять отметку с пункта задачи"
-palette_next_task = "Обсуждение: следующий пункт задачи"
-why_no_task = "в выбранной записи нет пунктов задач"
-why_task_not_request = "пункты задач здесь отмечаются только для типа «{$pr}»"
+palette_copy_text = "Беседа: копировать текст"
+palette_toggle_task = "Беседа: переключить пункт чек-листа"
+palette_next_task = "Беседа: следующий пункт чек-листа"
+why_no_task = "в выбранной записи нет чек-листа"
+why_task_not_request = { git = "пункты чек-листа отмечаются только в {$prs}", local = "пункты чек-листа отмечаются только в запросах на слияние" }
 why_task_description = "этот хостинг не позволяет изменять описание"
 why_task_comments = "этот хостинг не позволяет изменять этот текст"
-why_task_permission = "вы не можете изменить этот текст"
+why_task_permission = "у вас нет прав изменять этот текст"
 why_task_markup = "этот текст не в формате Markdown"
-task_gone = "этого пункта задачи больше нет в тексте: ничего не записано"
-task_changed = "этот пункт задачи изменился на хостинге: ничего не записано"
-task_failed = "отметка не сохранена: {why}"
+task_gone = "этого пункта чек-листа больше нет в тексте: ничего не записано"
+task_changed = "этот пункт чек-листа изменился на хостинге: ничего не записано"
+task_failed = "пункт чек-листа не обновлён: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -11472,16 +11472,16 @@ wsl_path_unreachable = "{path} недоступен из дистрибутив�
 wsl_broken = "он перестал отвечать ({detail})."
 
 [guided]
-delete_unmerged = { one = "Удалить ветку '{branch}'?\n{n} {$commit} не слит ни в {$head}, ни в upstream: при удалении ветки он будет потерян.", few = "Удалить ветку '{branch}'?\n{n} {$commits} не слиты ни в {$head}, ни в upstream: при удалении ветки они будут потеряны.", many = "Удалить ветку '{branch}'?\n{n} {$commits} не слиты ни в {$head}, ни в upstream: при удалении ветки они будут потеряны.", other = "Удалить ветку '{branch}'?\n{n} {$commits} не слиты ни в {$head}, ни в upstream: при удалении ветки они будут потеряны." }
-diverged_pull = "{$Pull} (только перемотка) отклонён: {branch} и {onto} разошлись"
-diverged_ff = "Перемотка отклонена: {branch} и {onto} разошлись"
-choice_merge = "{$Merge}: {onto} в {branch}"
-choice_rebase = "{$Rebase}: {branch} на {onto}"
+delete_unmerged = { one = { git = "Удалить ветку '{branch}'?\nВ ней {n} commit, которого нет ни в {$head}, ни в её upstream: при удалении ветки он будет потерян.", local = "Удалить ветку '{branch}'?\nВ ней {n} коммит, которого нет ни в {$head}, ни в её upstream: при удалении ветки он будет потерян." }, few = { git = "Удалить ветку '{branch}'?\nВ ней {n} commit'а, которых нет ни в {$head}, ни в её upstream: при удалении ветки они будут потеряны.", local = "Удалить ветку '{branch}'?\nВ ней {n} коммита, которых нет ни в {$head}, ни в её upstream: при удалении ветки они будут потеряны." }, many = { git = "Удалить ветку '{branch}'?\nВ ней {n} commit'ов, которых нет ни в {$head}, ни в её upstream: при удалении ветки они будут потеряны.", local = "Удалить ветку '{branch}'?\nВ ней {n} коммитов, которых нет ни в {$head}, ни в её upstream: при удалении ветки они будут потеряны." }, other = { git = "Удалить ветку '{branch}'?\nВ ней {n} commit'а, которых нет ни в {$head}, ни в её upstream: при удалении ветки они будут потеряны.", local = "Удалить ветку '{branch}'?\nВ ней {n} коммита, которых нет ни в {$head}, ни в её upstream: при удалении ветки они будут потеряны." } }
+diverged_pull = { git = "{$Pull} (только fast-forward) отклонён: {branch} и {onto} разошлись", local = "Получение изменений (только fast-forward) отклонено: {branch} и {onto} разошлись" }
+diverged_ff = "Fast-forward отклонён: {branch} и {onto} разошлись"
+choice_merge = { git = "{$Merge} {onto} в {branch}", local = "Слить {onto} в {branch}" }
+choice_rebase = { git = "{$Rebase} {branch} на {onto}", local = "Перебазировать {branch} на {onto}" }
 pull_all_diverged = { one = "Пропущена {n} ветка: она разошлась со своим upstream", few = "Пропущено {n} ветки: они разошлись со своим upstream", many = "Пропущено {n} веток: они разошлись со своим upstream", other = "Пропущено {n} ветки: они разошлись со своим upstream" }
 delete_checked_out = "{branch} сейчас активна, поэтому её нельзя удалить"
-choice_switch_delete = "Перейти на {other}, затем удалить {branch}"
-detached_push = "{$Head} отсоединён: создайте ветку, чтобы сделать {$push_noun}"
-detached_pull = "{$Head} отсоединён: создайте ветку, чтобы сделать {$pull_noun}"
+choice_switch_delete = "Переключиться на {other}, затем удалить {branch}"
+detached_push = { git = "{$Head} отсоединён: для push создайте ветку", local = "{$Head} отсоединён: создайте ветку, чтобы отправить её" }
+detached_pull = { git = "{$Head} отсоединён: для pull создайте ветку", local = "{$Head} отсоединён: создайте ветку, чтобы подтянуть в неё изменения" }
 choice_create_branch = "Создать ветку здесь..."
 in_progress_merge = "Идёт {$merge_noun}: сначала завершите или прервите его"
 in_progress_rebase = "Идёт {$rebase_noun}: сначала завершите или прервите его"
@@ -11489,23 +11489,23 @@ in_progress_pick = "Идёт {$cherry_pick}: сначала завершите �
 in_progress_revert = "Идёт revert: сначала завершите или прервите его"
 in_progress_other = "Идёт операция: сначала завершите или прервите её"
 choice_continue_rebase = "Продолжить {$rebase_noun}, затем выполнить действие"
-choice_commit_finish = "{$Commit}, чтобы завершить"
+choice_commit_finish = { git = "Сделать commit, чтобы завершить", local = "Создать коммит, чтобы завершить" }
 choice_abort_then = "Прервать, затем выполнить действие"
-reset_dirty = "Reset (hard) выбросит ваши локальные изменения"
+reset_dirty = "Reset (hard) отбросит ваши локальные изменения"
 choice_stash_reset = "Убрать изменения в {$stash}, затем reset"
-choice_reset_discard = "Reset с потерей изменений"
+choice_reset_discard = "Сделать reset и отбросить изменения"
 tag_exists = "{$Tag} {name} уже существует"
 choice_move_tag = "Переместить {$tag} {name} сюда"
-name_taken = "Локальная ветка {local} существует и не отслеживает {remote_branch}"
+name_taken = "Локальная ветка {local} уже существует и не отслеживает {remote_branch}"
 choice_other_name = "Выбрать другое имя..."
 choice_track = "Сделать так, чтобы {local} отслеживала {remote_branch}"
 worktree_elsewhere = "{branch} активна в другом рабочем дереве: {path}"
 choice_open_worktree = "Открыть это рабочее дерево"
 submodule_not_initialised = "Подмодуль {path} ещё не инициализирован"
 choice_update_submodule = "Инициализировать и обновить"
-stale_lock = "Другая программа git оставила .git/index.lock, а сейчас ни одна не запущена"
-choice_remove_lock = "Удалить блокировку"
-no_remote = "У этого репозитория ещё нет удалённого репозитория"
-choice_add_remote = "Добавить удалённый репозиторий..."
-stale_lease = "Принудительный {$push_noun} отклонён: {remote}/{branch} изменилась после последнего {$fetch_noun}"
+stale_lock = "Другой процесс git оставил .git/index.lock, а сейчас ни один не запущен"
+choice_remove_lock = "Удалить файл блокировки"
+no_remote = "У этого репозитория ещё нет remote"
+choice_add_remote = "Добавить remote..."
+stale_lease = { git = "Force push отклонён: {remote}/{branch} изменилась после последнего fetch", local = "Принудительная отправка отклонена: {remote}/{branch} изменилась после последней загрузки" }
 choice_fetch_push = "{$Fetch} из {remote}, затем снова {$push}..."

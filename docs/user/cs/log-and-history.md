@@ -636,16 +636,16 @@ Když GitPoulpi nemůže udělat, o co žádáte, nebo když by se tím ztratila
 
 | Situace | Návrh |
 |---|---|
-| Smazání větve s commity, které nejsou v HEAD ani v jejím upstream | Potvrzení smazání uvádí, kolik commitů by se ztratilo |
+| Smazání větve s commity, které nejsou v HEAD ani v jejím upstreamu | Potvrzení smazání uvádí, kolik commitů by se ztratilo |
 | Smazání aktivní větve | Přepnout na jinou větev (nejdřív výchozí větev), pak smazat |
-| Pull (jen přetočení) nebo přetočení při rozešlé historii | Merge, nebo rebase |
+| Pull (jen fast-forward) nebo fast-forward při rozešlé historii | Merge, nebo rebase |
 | *Pull všech větví* přeskočil rozešlou větev | Merge nebo rebase té větve |
 | Push nebo pull s odpojeným HEAD | Vytvořit zde větev |
-| Checkout, vrácení nebo interaktivní rebase, když stojí merge, rebase, cherry-pick nebo revert | Dokončit ho (rebase: pokračovat; ostatní: commit), nebo přerušit, a pak pokračovat |
-| Reset (hard) s místními změnami | Nejdřív je uložit do stash, nebo provést reset a zahodit je |
+| Checkout, vrácení nebo interaktivní rebase, když je zastavený merge, rebase, cherry-pick nebo revert | Dokončit ho (rebase: pokračovat; ostatní: commit), nebo přerušit, a pak pokračovat |
+| Reset (hard) s místními změnami | Nejdřív je uložit do stashe, nebo provést reset a zahodit je |
 | Nový tag s existujícím názvem | Přesunout tag |
 | Vzdálená větev, jejíž místní název je obsazený | Zvolit jiný název, nebo nechat existující větev ji sledovat |
-| Přepnutí na větev, kterou má jiný pracovní strom | Otevřít ten pracovní strom |
+| Přepnutí na větev, která je aktivní v jiném pracovním stromu | Otevřít ten pracovní strom |
 | Otevření neklonovaného submodulu | Inicializovat a aktualizovat ho |
 | Zanechaný `.git/index.lock` | Odstranit zámek (jen když v repozitáři neběží žádný program git) |
 | Push nebo pull bez vzdáleného repozitáře | Přidat vzdálený repozitář |

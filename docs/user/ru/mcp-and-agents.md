@@ -182,7 +182,9 @@ loopback и пробросьте порт по SSH с компьютера, на
   (`hosting_*_comment_edit`) - обычные изменения, помеченные как открытый мир: они сразу уходят
   на хостинг от имени, которому принадлежит токен (`posted_as` в ответе; токен бота
   публикует от имени бота), поэтому разрешает ли это агенту, решают `allow_mutations` и `mutation_allowlist`.
-  Удаление комментария (`hosting_*_comment_delete`) разрушительно. После публикации, правки или удаления
+  Отметка пункта чек-листа (`hosting_review_task_toggle`, после того как `hosting_review_tasks` их перечислит) -
+  тоже обычное изменение: текст читается заново, и если пункт изменился, ничего не записывается, а повторное
+  переключение того же пункта возвращает его. Удаление комментария (`hosting_*_comment_delete`) разрушительно. После публикации, правки или удаления
   демон получает уведомление, и открытое окно репозитория обновляет этот элемент. `ui_show_pr` / `ui_show_issue`
   принимают `--view conversation`, чтобы открыть беседу вместо строки.
 - **Зависшие состояния**: `conflicts_am_continue` - запись, `conflicts_am_skip`,
@@ -369,6 +371,8 @@ allow_history_purge = false    # true: агент видит rewrite_purge (на
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

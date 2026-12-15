@@ -138,8 +138,8 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `nav_prefix` | `toggle_graph_row_tints` | Attiva/disattiva tinta righe del grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Ingrandisci la sezione Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Riduci la sezione Refs | `Ctrl+N -` |
-| `nav_prefix` | `move_section_up` | Sposta su la sezione Refs | `Ctrl+N Shift+Up` |
-| `nav_prefix` | `move_section_down` | Sposta giù la sezione Refs | `Ctrl+N Shift+Down` |
+| `nav_prefix` | `move_section_up` | Sposta in su la sezione Refs | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Sposta in giù la sezione Refs | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Ingrandisci il blocco del messaggio di commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Riduci il blocco del messaggio di commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Allarga il pannello Refs | `Ctrl+N Right` |
@@ -518,8 +518,8 @@ Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Imposta
 | Navigazione: Vai a Refs > Tag | `Ctrl+N <badge>` |
 | Barra laterale: Mostra o nascondi le sezioni... |  |
 | Refs: Ingrandisci la sezione |  |
-| Refs: Sposta su la sezione | `Ctrl+N Shift+Up` |
-| Refs: Sposta giù la sezione | `Ctrl+N Shift+Down` |
+| Refs: Sposta in su la sezione | `Ctrl+N Shift+Up` |
+| Refs: Sposta in giù la sezione | `Ctrl+N Shift+Down` |
 | Refs: Ripristina l'ordine delle sezioni |  |
 | Refs: Nascondi tutto nella sezione |  |
 | Refs: Mostra tutto nella sezione |  |
@@ -1052,8 +1052,8 @@ Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Imposta
 | Conversazione: Apri il codice della discussione | `G` |
 | Conversazione: Copia il link della voce | `y` |
 | Conversazione: Copia il testo | `Ctrl+C` |
-| Conversazione: Spunta o togli la spunta all'elemento di attività | `Space` |
-| Conversazione: Elemento di attività successivo | `T` |
+| Conversazione: Spunta o togli la spunta alla casella | `Space` |
+| Conversazione: Casella di spunta successiva | `T` |
 | Conversazione: Apri nel browser | `o` |
 | Conversazione: Modifica il commento | `e` |
 | Conversazione: Elimina il commento | `d` |

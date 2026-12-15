@@ -94,7 +94,7 @@ annan rad i menyn stängs undermenyn. Du kan flytta pekaren rakt till undermenyn
 ## Rullningslister
 
 Varje område som kan rulla visar en tunn rullningslist på sin kant när
-innehållet inte ryms: Log, Refs-sektionerna, fillistorna, diffen, Filvyn,
+innehållet inte ryms: Log, Refs-avsnitten, fillistorna, diffen, Filvyn,
 redigeraren och popuplistor.
 
 - **Dra i handtaget** för att rulla.
@@ -120,8 +120,8 @@ rullningslister. Klicka på ett märke för att gå dit.
 
 - **Dra i en avdelare** mellan Refs-sidofältet, Log och högra panelen. Tangentbordet flyttar dem ett steg i taget: `Ctrl+N Left` / `Ctrl+N Right` flyttar avdelaren mellan Refs och Log, `Ctrl+N Shift+Left` / `Ctrl+N Shift+Right` avdelaren mellan Log och högra panelen (avdelaren går åt det håll pilen pekar).
   Dra den förbi minimibredden för att fälla ihop panelen. Paletten har samma sak som `Navigering: Bredda Refs-rutan`, `... Smalna av Refs-rutan`, `... Bredda Status-rutan` och `... Smalna av Status-rutan`, samt `Navigering: Fäll ihop/ut Refs-rutan` / `... Fäll ihop/ut Status-rutan`.
-- **Dra i nedre kanten** av en Refs-sektion för att ändra dess höjd.
-- **Refs-avsnitten delar på panelens hela höjd**: ett hopfällt avsnitt är bara sin rubrikrad och de öppna delar på resten efter sina rader, så inget blir tomt under det sista. Att dra linjen mellan två avsnitt (eller `Ctrl+N +` / `Ctrl+N -` på det aktiva) tar raderna från grannavsnitten, det närmaste först. **Dra ett avsnitts rubrik** uppåt eller nedåt för att flytta det (en tjock linje visar var det hamnar, `Esc` avbryter); rubrikmenyn har **Flytta upp** / **Flytta ned** (gråa i ändarna) och **Återställ sektionernas ordning**, tangentbordet `Ctrl+N Shift+Up` / `Ctrl+N Shift+Down`, paletten *Refs: Flytta upp / ned sektionen* och *Refs: Återställ sektionernas ordning*. Ordningen sparas för varje repository.
+- **Dra i nedre kanten** av ett Refs-avsnitt för att ändra dess höjd.
+- **Refs-avsnitten delar på rutans hela höjd**: ett hopfällt avsnitt är bara sin rubrikrad och de öppna delar på resten efter antalet rader, så inget blir tomt under det sista. Att dra linjen mellan två avsnitt (eller `Ctrl+N +` / `Ctrl+N -` på det aktiva) tar raderna från grannavsnitten, det närmaste först. **Dra ett avsnitts rubrik** uppåt eller nedåt för att flytta det (en tjock linje visar var det hamnar, `Esc` avbryter); rubrikmenyn har **Flytta upp** / **Flytta ned** (nedtonade i ändarna) och **Återställ avsnittens ordning**, tangentbordet har `Ctrl+N Shift+Up` / `Ctrl+N Shift+Down` och paletten *Refs: Flytta upp / ned avsnittet* och *Refs: Återställ avsnittens ordning*. Ordningen sparas för varje repository.
 - **Dra i nedre kanten** av commit-meddelandeblocket i högra panelen.
 - **Dra i gränsen mellan två Log-rubriker** (som standard mellanrummet, från rubriken eller från var som helst nedåt i tabellen; Inställningar > Log & graf > Kolumnstorlek) för att ändra storlek på en kolumn (tangentbordet: `Shift+C` för att välja en kolumn, sedan `]` / `[`).
 - **Dubbelklicka på gränsen mellan två Log-rubriker** för att anpassa kolumnen till vänster om den efter dess innehåll (tangentbordet: `Shift+C` för att välja en kolumn, sedan `=`; `+` anpassar alla kolumner). Sista kolumnen har ett grepp på sin egen sista cell: dra i det för att ändra storlek på den kolumnen, så tar kolumnen Meddelande mellanskillnaden.

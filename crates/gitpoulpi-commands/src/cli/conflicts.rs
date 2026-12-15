@@ -126,8 +126,8 @@ pub enum IndexLockAction {
     /// Refused while it is younger than 10 s or when there is none. Only
     /// the lock file is removed; check that no git command is running.
     Remove {
-        /// Remove it whatever its age, once GitPoulpi has checked that no
-        /// git process runs on the repository (refused while one does).
+        /// Remove it regardless of its age, once GitPoulpi has checked that
+        /// no git process is running in the repository (refused while one is).
         #[arg(long)]
         if_idle: bool,
     },

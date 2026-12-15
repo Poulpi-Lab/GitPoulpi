@@ -668,25 +668,25 @@ git simples seguido de uma atualização).
 
 ## Ações propostas em vez de recusas
 
-Quando o GitPoulpi não pode fazer o que pediu, ou quando isso perderia trabalho, não se limita a dizer que não: um pequeno menu propõe o que pode ser feito e oferece sempre *Cancelar*. Nada muda até escolher uma linha. Cada ação proposta é uma operação normal, com a sua própria entrada de anulação.
+Quando o GitPoulpi não pode fazer o que pediu, ou quando isso perderia trabalho, não se limita a dizer que não: um pequeno menu propõe o que pode ser feito e oferece sempre *Cancelar*. Nada muda até escolher uma linha. Cada ação proposta é uma operação normal, com a sua própria entrada de desfazer.
 
 | Situação | Proposta |
 |---|---|
-| Eliminar um ramo com commits que não estão em HEAD nem no upstream | A confirmação de eliminação diz quantos commits se perderiam |
-| Eliminar o ramo em checkout | Fazer checkout de outro ramo (primeiro o ramo predefinido) e depois eliminar |
-| Pull (só avanço rápido) ou avanço rápido com histórico divergente | Merge, ou rebase |
-| *Pull de todos os ramos* ignorou um ramo divergente | Merge ou rebase desse ramo |
-| Push ou pull com HEAD desligado | Criar um ramo aqui |
-| Checkout, anular ou rebase interativo enquanto um merge, rebase, cherry-pick ou revert está parado | Terminá-lo (um rebase: continuar; os outros: commit), ou cancelá-lo, e depois prosseguir |
+| Eliminar uma branch com commits que não estão em HEAD nem no seu upstream | A confirmação de eliminação diz quantos commits se perderiam |
+| Eliminar a branch em checkout | Fazer checkout de outra branch (primeiro a branch predefinida) e depois eliminar |
+| Pull (só fast-forward) ou fast-forward com histórico divergente | Merge, ou rebase |
+| *Pull de todas as branches* ignorou uma branch divergente | Merge ou rebase dessa branch |
+| Push ou pull com HEAD desanexado | Criar uma branch aqui |
+| Checkout, desfazer ou rebase interativo enquanto um merge, rebase, cherry-pick ou revert está parado | Terminá-lo (um rebase: continuar; os outros: commit), ou abortá-lo, e depois prosseguir |
 | Reset (hard) com alterações locais | Guardá-las primeiro num stash, ou fazer o reset descartando-as |
 | Tag nova com um nome que já existe | Mover a tag |
-| Ramo remoto cujo nome local está ocupado | Escolher outro nome, ou fazer o ramo existente segui-lo |
-| Fazer checkout de um ramo que outro worktree tem | Abrir esse worktree |
+| Branch remota cujo nome local está ocupado | Escolher outro nome, ou fazer a branch existente acompanhá-la |
+| Fazer checkout de uma branch que está em checkout noutro worktree | Abrir esse worktree |
 | Abrir um submódulo que não está clonado | Inicializá-lo e atualizá-lo |
 | `.git/index.lock` deixado para trás | Remover o bloqueio (só quando nenhum programa git está a correr no repositório) |
 | Push ou pull sem remoto | Adicionar um remoto |
 | Push forçado recusado porque o remoto mudou | Fetch e depois push de novo (com uma nova confirmação) |
 
-Um reset (hard) sem alterações locais corre sem pergunta: só move o ramo, e Anular repõe-no.
+Um reset (hard) sem alterações locais corre sem pergunta: só move a branch, e Desfazer repõe-na.
 
-A CLI e o MCP recebem a mesma escolha no JSON: a recusa traz `guidance` com `case` (por exemplo `delete_unmerged`, `diverged`, `no_remote`), os dados do caso, uma `message` e `suggestions`, os comandos que fazem cada ação proposta. Algumas opções fazem-no diretamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.
+A CLI e o MCP recebem a mesma escolha no JSON: a recusa traz `guidance` com `case` (por exemplo `delete_unmerged`, `diverged`, `no_remote`), os dados do caso, uma `message` e `suggestions`, os comandos que fazem cada ação proposta. Algumas opções executam diretamente a ação proposta: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

@@ -180,7 +180,10 @@ Pratikte bunun anlamı:
   yazmalardır: barındırıcıya hemen, token'ın kimliğiyle gider (yanıttaki
   `posted_as`; bir bot token'ı bot olarak gönderir), bu yüzden bir ajanın
   yapıp yapamayacağına `allow_mutations` ve `mutation_allowlist` karar verir.
-  Bir yorumu silmek (`hosting_*_comment_delete`) yıkıcıdır. Bir gönderme,
+  Bir kontrol listesi maddesini işaretlemek (`hosting_review_task_toggle`,
+  maddeleri `hosting_review_tasks` listeledikten sonra) da düz bir yazmadır:
+  metin yeniden okunur, madde değiştiyse hiçbir şey yazılmaz ve aynı maddenin
+  işaretini yeniden değiştirmek onu geri çevirir. Bir yorumu silmek (`hosting_*_comment_delete`) yıkıcıdır. Bir gönderme,
   düzenleme veya silmeden sonra daemon'a haber verilir ve deponun açık bir
   penceresi o öğeyi yeniler. `ui_show_pr` / `ui_show_issue`, satır yerine
   konuşmayı açmak için `--view conversation` alır.
@@ -367,6 +370,8 @@ onaylayacağınız bir iletişim kutusu açar.
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

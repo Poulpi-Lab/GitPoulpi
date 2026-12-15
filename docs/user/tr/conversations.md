@@ -72,6 +72,7 @@ düğmelere rozet koyar.
 | `l`, `Enter` | Kaydın bağlantıları: `Enter` tek olanı izler veya onların menüsünü açar |
 | `y`, `o` | Kaydın adresini kopyala, tarayıcıda aç |
 | `n` | Sonraki okunmamış kayıt |
+| `Space`, `T` | Klavyenin üzerinde olduğu kutuyu işaretle veya işaretini kaldır, kaydın sonraki kutusuna geç (bkz. [Kontrol listesi maddeleri](#kontrol-listesi-maddeleri)) |
 | `v`, `m`, `F5` | Olayları göster veya gizle, Eskileri yükle, Yenile |
 | `Alt+Left`, `Backspace` | Geri yığınında geri git |
 | `q`, `Esc` | Kapat (kutuda metin varsa önce sorar) |
@@ -107,6 +108,40 @@ yorumları ayrıca bir bot hesabından gelmelidir. Bir GitHub App botunun oturum
 gönderdiği yorumlar sayılır (depo kimliklerini tutar): hiçbir şey bir addan tahmin edilmez. Bir yorum dizisinde
 **Düzenle** ve **Sil**, dizinin sizin olan son yorumuna uygulanır. Düzenleyemeyen veya silemeyen bir barındırıcı
 ([tablo](#her-barındırıcının-yapamadıkları)) düğmeleri nedeniyle birlikte gri gösterir.
+
+### Kontrol listesi maddeleri
+
+Bir pull/merge request'in kontrol listesi kutuları (`- [ ]` ve `- [x]` satırları, `*` veya `+` imleriyle de, iç içe ya da
+bir alıntının içinde) görünümden, açıklamasında ve yorumlarında işaretlenebilir. Bir kutuya tıklamak onu işaretler veya
+işaretini kaldırır; seçili kayıtta `Space` aynısını klavyenin üzerinde olduğu kutu için yapar (ters renkte gösterilir,
+kaydın ilk kutusundan başlar) ve `T` sonraki kutusuna geçer. Palette *Konuşma: Kontrol Listesi Maddesinin İşaretini
+Değiştir* ve *Konuşma: Sonraki Kontrol Listesi Maddesi* bulunur. Bir kod bloğunun içindeki `- [ ]` satırı kutu değil, düz
+metindir.
+
+- Bir işaret, barındırıcıdaki metni düzenler: açıklama (veya yorum) yalnızca o kutu değişmiş olarak geri gönderilir,
+  böylece barındırıcının kendi madde sayacı da uyumlu kalır. Yazmadan önce GitPoulpi metni yeniden okur ve maddeyi
+  konumu ve metniyle bulur: biri onu bu arada değiştirdiyse veya kaldırdıysa **hiçbir şey yazılmaz**, mesaj bunu söyler
+  ve görünüm maddeyi yeniden yükler. Aynı depodaki diğer pencereler bir işaretten sonra yenilenir.
+- Kutu hemen değişir ve barındırıcı reddederse, barındırıcının gerekçesiyle birlikte eski hâline döner.
+- İşaretlenemeyen bir kutu soluk kalır; ona tıklamak veya `Space` tuşuna basmak nedenini söyler: bir issue (yalnızca
+  isteklerin kutuları işaretlenebilir), bu metni düzenleyemeyen bir barındırıcı (aşağıya bakın), barındırıcıya göre
+  düzenleyemeyeceğiniz bir yorum, Markdown olmayan bir metin, bir inceleme özeti veya bağlantı olmaması.
+- Bir işaret, yorum gibi dışa dönük bir eylemdir: **geri alma günlüğüne yazılmaz**. Aynı kutuyu yeniden işaretlemek onu
+  geri çevirir ve özgün metni birebir geri getirir; Geri al, sunacak başka bir şeyi olmadığında bunu söyler.
+
+| Barındırıcı | Açıklama | Yorumlar |
+|---|---|---|
+| GitHub, GitHub Enterprise | evet | evet |
+| GitLab (self-managed dahil) | evet | evet |
+| Gitea, Forgejo | evet | evet |
+| Azure DevOps | evet (4.000 karaktere kadar, barındırıcının sınırı) | evet |
+| Bitbucket (Cloud, Data Center) | evet | evet |
+| Gerrit | hayır (açıklama commit mesajıdır: yeni bir metin yeni bir patch set demektir) | hayır (yorumlar düzenlenemez) |
+| Issue takipçileri | hayır (yalnızca issue'lar, istek yok) | hayır |
+
+Komut satırında `gitpoulpi hosting review tasks <n>` maddeleri dizinleriyle ve her metnin düzenlenip düzenlenemeyeceğiyle
+listeler; `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]` birini
+işaretler veya işaretini kaldırır ([CLI başvurusuna](cli-reference.md) bakın).
 
 ### Şu adla gönderme
 
@@ -205,5 +240,5 @@ kendi mesajı gösterilir ve metniniz saklanır. Yerel bir not yorumlarını not
 `## Comments` bölümünde, her biri bir `### yazar - saat` girdisi olarak tutar; böylece Obsidian ve bir kabuk da onları görür.
 
 Komut satırında aynı konuşmalar `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` ve
-`comment-delete` ile `hosting review conversation` komutlarıdır ([CLI başvurusuna](cli-reference.md) bakın); ajanlar için
+`comment-delete`, `hosting review conversation` ile `hosting review tasks` / `task-toggle` komutlarıdır ([CLI başvurusuna](cli-reference.md) bakın); ajanlar için
 aynı adlı MCP araçlarıdır ([MCP ve ajanlar](mcp-and-agents.md) bölümüne bakın).

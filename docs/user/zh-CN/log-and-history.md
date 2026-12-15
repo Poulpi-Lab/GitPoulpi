@@ -359,7 +359,7 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 
 | 情况 | 建议 |
 |---|---|
-| 删除一个有既不在 HEAD 中也不在其上游中的提交的分支 | 删除确认会说明会丢失多少个提交 |
+| 删除的分支上有既不在 HEAD 中、也不在其上游中的 commit | 删除确认会说明将丢失多少个 commit |
 | 删除已检出的分支 | 检出另一个分支（先是默认分支），然后删除 |
 | 在已分叉的历史上 pull（仅快进）或快进 | merge 或 rebase |
 | *pull 所有分支* 跳过了一个已分叉的分支 | 对该分支 merge 或 rebase |
@@ -376,4 +376,4 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 
 没有本地更改的 reset (hard) 不会询问：它只移动分支，撤销可以移回。
 
-CLI 和 MCP 在 JSON 中得到同样的选择：拒绝带有 `guidance`，包含 `case`（例如 `delete_unmerged`、`diverged`、`no_remote`）、该情况的信息、`message` 以及 `suggestions`，即执行每个建议操作的命令。有些选项会直接执行：`branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`。
+CLI 和 MCP 在 JSON 中得到同样的选择：拒绝带有 `guidance`，包含 `case`（例如 `delete_unmerged`、`diverged`、`no_remote`）、该情况的信息、`message` 以及 `suggestions`，即执行每个建议操作的命令。有些选项会直接执行：`branch delete --force`、`reset --mode hard --stash`、`index-lock remove --if-idle`。

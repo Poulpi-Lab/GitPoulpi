@@ -638,16 +638,16 @@ Gdy GitPoulpi nie może zrobić tego, o co prosisz, albo gdy oznaczałoby to utr
 
 | Sytuacja | Propozycja |
 |---|---|
-| Usuwanie gałęzi z commitami, których nie ma ani w HEAD, ani w jej upstream | Potwierdzenie usunięcia mówi, ile commitów zostałoby utraconych |
-| Usuwanie wybranej (checkout) gałęzi | Przełączyć na inną gałąź (najpierw domyślną), potem usunąć |
-| Pull (tylko przewinięcie) lub przewinięcie przy rozbieżnej historii | Merge albo rebase |
+| Usuwanie gałęzi z commitami, których nie ma ani w HEAD, ani w jej upstreamie | Potwierdzenie usunięcia mówi, ile commitów zostałoby utraconych |
+| Usuwanie bieżącej gałęzi (checkout) | Przełączyć na inną gałąź (najpierw domyślną), potem usunąć |
+| Pull (tylko fast-forward) lub fast-forward przy rozbieżnej historii | Merge albo rebase |
 | *Pull wszystkich gałęzi* pominął rozbieżną gałąź | Merge lub rebase tej gałęzi |
 | Push lub pull przy odłączonym HEAD | Utworzyć tu gałąź |
 | Checkout, cofnięcie lub interaktywny rebase, gdy zatrzymany jest merge, rebase, cherry-pick lub revert | Dokończyć go (rebase: kontynuować; pozostałe: commit) albo przerwać, potem kontynuować |
-| Reset (hard) z lokalnymi zmianami | Najpierw odłożyć je do stash, albo zrobić reset i je odrzucić |
+| Reset (hard) z lokalnymi zmianami | Najpierw odłożyć je do stasha albo zrobić reset i je odrzucić |
 | Nowy tag o istniejącej nazwie | Przenieść tag |
 | Zdalna gałąź, której lokalna nazwa jest zajęta | Wybrać inną nazwę albo sprawić, by istniejąca gałąź ją śledziła |
-| Przełączanie na gałąź, którą ma inne drzewo robocze | Otworzyć to drzewo robocze |
+| Przełączanie na gałąź wybraną (checkout) w innym drzewie roboczym | Otworzyć to drzewo robocze |
 | Otwieranie niesklonowanego podmodułu | Zainicjować i zaktualizować go |
 | Pozostawiony `.git/index.lock` | Usunąć blokadę (tylko gdy w repozytorium nie działa żaden program git) |
 | Push lub pull bez zdalnego repozytorium | Dodać zdalne repozytorium |

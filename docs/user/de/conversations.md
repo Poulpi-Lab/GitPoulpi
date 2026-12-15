@@ -51,6 +51,7 @@ Eine Ansicht im ganzen Fenster: die Kopfzeile (Status, wer es wann geöffnet hat
 | `l`, `Enter` | Die Links des Eintrags: `Enter` folgt dem einzigen oder öffnet das Menü der Links |
 | `y`, `o` | Die Adresse des Eintrags kopieren, ihn im Browser öffnen |
 | `n` | Nächster ungelesener Eintrag |
+| `Space`, `T` | Das Aufgabenkästchen des Eintrags, auf dem die Tastatur steht, an- oder abhaken, zum nächsten Kästchen gehen (siehe [Aufgabenpunkte](#aufgabenpunkte)) |
 | `v`, `m`, `F5` | Ereignisse zeigen oder ausblenden, Ältere laden, Neu laden |
 | `Alt+Left`, `Backspace` | Zurück entlang des Zurück-Stapels |
 | `q`, `Esc` | Schließen (fragt zuerst, wenn das Feld Text enthält) |
@@ -68,6 +69,27 @@ Eine Ansicht im ganzen Fenster: die Kopfzeile (Status, wer es wann geöffnet hat
 - Das Senden ist eine nach außen wirkende Aktion: Nichts wird im Journal erfasst, und **nichts lässt sich aus GitPoulpi rückgängig machen**. Ohne Verbindung bleibt das Feld, **Senden** ist mit dem Grund ausgegraut, und die Kopfzeile sagt, dass die gespeicherte Kopie gezeigt wird.
 
 **Wer bearbeiten oder löschen darf.** Nur Ihre eigenen Kommentare tragen **Bearbeiten** und **Löschen**. Das eigene Wort des Hosts kommt zuerst, wenn er eines gibt (`viewerCanUpdate` und `viewerCanDelete` bei GitHub, anderswo `can_edit`), dann Ihr Login gegen den Autor des Kommentars, ohne Beachtung der Groß- und Kleinschreibung verglichen; die Kommentare eines App-Bots müssen außerdem von einem Bot-Konto stammen. Solange der Login eines GitHub-App-Bots nicht bekannt ist, zählen nur Kommentare, die diese Installation gesendet hat (das Repository behält ihre IDs): Aus einem Namen wird nichts erraten. In einem Thread wirken **Bearbeiten** und **Löschen** auf den letzten Kommentar darin, der Ihrer ist. Ein Host, der nicht bearbeiten oder löschen kann (siehe [die Tabelle](conversations.md#was-jeder-host-nicht-kann)), zeigt die Schaltflächen mit dem Grund ausgegraut.
+
+### Aufgabenpunkte
+
+Die Aufgabenkästchen eines Pull-/Merge-Requests (Zeilen `- [ ]` und `- [x]`, auch mit `*`- oder `+`-Aufzählungszeichen, verschachtelt oder in einem Zitat) lassen sich in der Ansicht abhaken, in der Beschreibung und in den Kommentaren. Ein Klick auf ein Kästchen hakt es an oder ab; auf dem ausgewählten Eintrag tut `Space` das für das Kästchen, auf dem die Tastatur steht (invertiert dargestellt, anfangs das erste des Eintrags), und `T` geht zu seinem nächsten Kästchen. Die Palette hat *Unterhaltung: Aufgabenpunkt umschalten* und *Unterhaltung: Nächster Aufgabenpunkt*. Ein Kästchen in einem Codeblock ist Text, kein Kästchen.
+
+- Das Abhaken bearbeitet den Text auf dem Host: Die Beschreibung (oder der Kommentar) wird zurückgesendet, wobei sich nur dieses Kästchen ändert, sodass der eigene Checklisten-Zähler des Hosts mitgeht. Vor dem Schreiben liest GitPoulpi den Text erneut und findet den Punkt anhand seiner Stelle und seines Wortlauts: Hat ihn inzwischen jemand geändert (oder entfernt), **wird nichts geschrieben**, die Meldung sagt das, und die Ansicht liest den Punkt neu. Ein anderes Fenster des Repositorys aktualisiert sich nach dem Abhaken.
+- Das Kästchen ändert sich sofort und springt zurück, wenn der Host ablehnt, mit dem Grund des Hosts.
+- Ein Kästchen, das sich nicht abhaken lässt, behält die schlichte, gedimmte Darstellung; ein Klick darauf oder `Space` sagt, warum: ein Issue (nur die Kästchen von Requests werden abgehakt), ein Host, der diesen Text nicht bearbeitet (siehe unten), ein Kommentar, den Sie laut Host nicht bearbeiten dürfen, ein Text, der kein Markdown ist, eine Review-Zusammenfassung oder keine Verbindung.
+- Das Abhaken ist eine nach außen wirkende Aktion wie ein Kommentar: Es steht **nicht im Rückgängig-Journal**. Dasselbe Kästchen erneut abzuhaken ist der Weg zurück und stellt den Text exakt wieder her; Rückgängig sagt das, wenn es sonst nichts anzubieten hat.
+
+| Host | Beschreibung | Kommentare |
+|---|---|---|
+| GitHub, GitHub Enterprise | ja | ja |
+| GitLab (auch selbst verwaltet) | ja | ja |
+| Gitea, Forgejo | ja | ja |
+| Azure DevOps | ja (bis 4.000 Zeichen, die Grenze des Hosts) | ja |
+| Bitbucket (Cloud, Data Center) | ja | ja |
+| Gerrit | nein (die Beschreibung ist die Commit-Nachricht: ein neuer Text ist ein neues Patch Set) | nein (Kommentare lassen sich nicht bearbeiten) |
+| Issue-Tracker | nein (nur Issues, keine Requests) | nein |
+
+Auf der Kommandozeile listet `gitpoulpi hosting review tasks <n>` die Punkte mit ihrem Index und ob sich der jeweilige Text bearbeiten lässt, und `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]` hakt einen an oder ab (siehe [die CLI-Referenz](cli-reference.md)).
 
 ### Senden als
 
@@ -141,4 +163,4 @@ Jedes `nein` unten ist eine echte Grenze: Das Bedienelement ist verborgen oder m
 
 Außerdem: Kein Host lässt Sie aus der Unterhaltung heraus einen neuen Thread an einer Zeile beginnen (tun Sie das im Review), und Reaktionen werden nur bei GitHub gezeigt. Ein Text, der länger ist, als der Host annimmt, wird abgelehnt (GitHub 65.536 Zeichen, GitLab 1.000.000, Azure DevOps 150.000, Jira 32.767, Trello 16.384): Die CLI prüft zuerst, in der App wird die eigene Meldung des Hosts gezeigt, und Ihr Text bleibt erhalten. Eine lokale Notiz behält ihre Kommentare in einem letzten Abschnitt `## Comments` der Notizdatei selbst, je ein Eintrag `### Autor - Zeit`, sodass Obsidian und eine Shell sie ebenfalls sehen.
 
-Auf der Kommandozeile sind dieselben Unterhaltungen `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` und `comment-delete` sowie `hosting review conversation` (siehe [die CLI-Referenz](cli-reference.md)); für Agenten sind es MCP-Tools gleichen Namens (siehe [MCP und Agenten](mcp-and-agents.md)).
+Auf der Kommandozeile sind dieselben Unterhaltungen `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` und `comment-delete`, `hosting review conversation` sowie `hosting review tasks` / `task-toggle` (siehe [die CLI-Referenz](cli-reference.md)); für Agenten sind es MCP-Tools gleichen Namens (siehe [MCP und Agenten](mcp-and-agents.md)).

@@ -76,6 +76,7 @@ insignias en los botones.
 | `l`, `Enter` | Los enlaces de la entrada: `Enter` sigue el único, o abre el menú de ellos |
 | `y`, `o` | Copiar la dirección de la entrada, abrirla en el navegador |
 | `n` | Siguiente entrada sin leer |
+| `Space`, `T` | Marcar o desmarcar la casilla de tarea en la que está el teclado, pasar a la siguiente casilla de la entrada (ver [Elementos de tarea](#elementos-de-tarea)) |
 | `v`, `m`, `F5` | Mostrar u ocultar eventos, Cargar anteriores, Actualizar |
 | `Alt+Left`, `Backspace` | Volver por la pila de Volver |
 | `q`, `Esc` | Cerrar (pregunta antes cuando la caja contiene texto) |
@@ -113,6 +114,42 @@ además de una cuenta de bot. Mientras no se conoce el login de un bot de GitHub
 publicó esta instalación (el repositorio guarda sus ids): no se adivina nada a partir de un nombre. En un hilo,
 **Editar** y **Eliminar** actúan sobre el último comentario del hilo que es tuyo. Un host que no puede editar ni
 eliminar (ver [la tabla](#qué-no-puede-hacer-cada-host)) muestra los botones en gris con el motivo.
+
+### Elementos de tarea
+
+Las casillas de tarea de una pull / merge request (líneas `- [ ]` y `- [x]`, también con viñetas `*` o `+`, anidadas o
+dentro de una cita) se pueden marcar desde la vista, en su descripción y en sus comentarios. Un clic en una casilla la
+marca o la desmarca; en la entrada seleccionada, `Space` hace lo mismo con la casilla en la que está el teclado (se
+muestra en vídeo inverso y empieza en la primera casilla de la entrada) y `T` pasa a su siguiente casilla. La paleta
+tiene *Conversación: Marcar o desmarcar elemento de tarea* y *Conversación: Siguiente elemento de tarea*. Una línea
+`- [ ]` dentro de un bloque de código es texto normal, no una casilla.
+
+- Marcar una casilla edita el texto en el host: la descripción (o el comentario) se envía de vuelta con solo esa casilla
+  cambiada, así que el recuento de tareas del propio host sigue al día. Antes de escribir, GitPoulpi vuelve a leer el
+  texto y encuentra el elemento por su posición y su texto: si alguien lo cambió o lo quitó entretanto, **no se escribe
+  nada**, el mensaje lo dice y la vista recarga el elemento. Las demás ventanas del mismo repositorio se actualizan tras
+  marcar una casilla.
+- La casilla cambia al instante y vuelve a su estado si el host lo rechaza, con el motivo del host.
+- Una casilla que no se puede marcar se muestra atenuada; un clic en ella, o `Space`, dice por qué: un issue (solo se
+  pueden marcar las casillas de una solicitud), un host que no puede editar este texto (ver abajo), un comentario que el
+  host dice que no puedes editar, un texto que no es Markdown, un resumen de revisión o la falta de conexión.
+- Marcar una casilla es una acción hacia el exterior, como un comentario: **no entra en el diario de deshacer**. Volver a
+  cambiar la misma casilla la revierte y restaura exactamente el texto original; Deshacer lo indica cuando no tiene nada
+  más que ofrecer.
+
+| Host | Descripción | Comentarios |
+|---|---|---|
+| GitHub, GitHub Enterprise | sí | sí |
+| GitLab (incluido el autoalojado) | sí | sí |
+| Gitea, Forgejo | sí | sí |
+| Azure DevOps | sí (hasta 4.000 caracteres, el límite del host) | sí |
+| Bitbucket (Cloud, Data Center) | sí | sí |
+| Gerrit | no (la descripción es el mensaje del commit: un texto nuevo es un patch set nuevo) | no (los comentarios no se pueden editar) |
+| Gestores de issues | no (solo issues, sin solicitudes) | no |
+
+En la línea de comandos, `gitpoulpi hosting review tasks <n>` lista los elementos con su índice y si cada texto se puede
+editar, y `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]` marca o
+desmarca uno (ver [la referencia de la CLI](cli-reference.md)).
 
 ### Publicar como
 
@@ -216,6 +253,6 @@ se muestra el mensaje del propio host y se conserva tu texto. Una nota local gua
 también los ven.
 
 En la línea de comandos las mismas conversaciones son `gitpoulpi hosting issue comments`, `issue comment`,
-`comment-edit` y `comment-delete`, y `hosting review conversation` (ver [la referencia de la
+`comment-edit` y `comment-delete`, `hosting review conversation`, y `hosting review tasks` / `task-toggle` (ver [la referencia de la
 CLI](cli-reference.md)); para los agentes son herramientas MCP con los mismos nombres (ver [MCP y
 agentes](mcp-and-agents.md)).

@@ -1046,8 +1046,8 @@ Ustawienia mają własne wiersze, których tu nie wymieniono: jeden wiersz `Usta
 | Rozmowa: Otwórz kod wątku | `G` |
 | Rozmowa: Kopiuj link wpisu | `y` |
 | Rozmowa: Kopiuj tekst | `Ctrl+C` |
-| Rozmowa: Zaznacz lub odznacz punkt zadania | `Space` |
-| Rozmowa: Następny punkt zadania | `T` |
+| Rozmowa: Przełącz punkt listy kontrolnej | `Space` |
+| Rozmowa: Następny punkt listy kontrolnej | `T` |
 | Rozmowa: Otwórz w przeglądarce | `o` |
 | Rozmowa: Edytuj komentarz | `e` |
 | Rozmowa: Usuń komentarz | `d` |

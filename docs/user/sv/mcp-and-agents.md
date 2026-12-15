@@ -178,7 +178,10 @@ Vad det här betyder i praktiken:
   (`hosting_*_comment_edit`) är vanliga mutationer markerade som öppen värld: de går
   direkt till värden, som den identitet token har (`posted_as` i svaret; en
   bot-token publicerar som boten), så `allow_mutations` och `mutation_allowlist`
-  avgör om en agent får. Att ta bort en kommentar (`hosting_*_comment_delete`) är
+  avgör om en agent får. Att bocka i en checklistepunkt (`hosting_review_task_toggle`,
+  efter att `hosting_review_tasks` har listat dem) är också en vanlig mutation: texten
+  läses in igen och ingenting skrivs när punkten har ändrats, och att växla samma
+  punkt igen återställer den. Att ta bort en kommentar (`hosting_*_comment_delete`) är
   destruktivt. Efter en publicering, redigering eller borttagning underrättas daemonen,
   och ett öppet fönster för repositoryt uppdaterar objektet. `ui_show_pr` / `ui_show_issue`
   tar `--view conversation` för att öppna konversationen i stället för raden.
@@ -368,6 +371,8 @@ dialog som du bekräftar.
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

@@ -645,7 +645,7 @@ Wenn GitPoulpi nicht tun kann, worum Sie bitten, oder wenn dabei Arbeit verloren
 
 | Situation | Vorschlag |
 |---|---|
-| Einen Branch löschen, dessen Commits weder in HEAD noch in seinem Upstream sind | Die Löschbestätigung nennt, wie viele Commits verloren gingen |
+| Einen Branch löschen, dessen Commits weder in HEAD noch in seinem Upstream sind | Die Löschbestätigung nennt, wie viele Commits verloren gehen würden |
 | Den ausgecheckten Branch löschen | Einen anderen Branch auschecken (zuerst den Standard-Branch), dann löschen |
 | Pull (nur Fast-Forward) oder Fast-Forward bei auseinandergelaufener Historie | Merge oder Rebase |
 | *Pull aller Branches* hat einen abgewichenen Branch übersprungen | Merge oder Rebase dieses Branches |

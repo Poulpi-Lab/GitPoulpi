@@ -673,19 +673,19 @@ Cuando GitPoulpi no puede hacer lo que pides, o cuando eso perdería trabajo, no
 |---|---|
 | Eliminar una rama con commits que no están ni en HEAD ni en su upstream | La confirmación de borrado dice cuántos commits se perderían |
 | Eliminar la rama activa | Cambiar a otra rama (primero la rama por defecto) y luego eliminar |
-| Pull (solo avance rápido) o avance rápido con historiales divergentes | Merge, o rebase |
+| Pull (solo fast-forward) o fast-forward con historiales divergentes | Merge, o rebase |
 | *Pull de todas las ramas* omitió una rama divergente | Merge o rebase de esa rama |
 | Push o pull con HEAD desacoplado | Crear una rama aquí |
-| Checkout, deshacer o rebase interactivo mientras un merge, rebase, cherry-pick o revert está detenido | Terminarlo (un rebase: continuar; los demás: commit), o cancelarlo, y luego seguir |
-| Reset (hard) con cambios locales | Guardarlos antes en un stash, o hacer el reset descartándolos |
+| Checkout, deshacer o rebase interactivo mientras un merge, rebase, cherry-pick o revert está detenido | Terminarlo (un rebase: continuar; los demás: commit), o abortarlo, y luego seguir |
+| Reset (hard) con cambios locales | Guardarlos antes en un stash, o hacer reset y descartarlos |
 | Tag nuevo con un nombre que ya existe | Mover el tag |
 | Rama remota cuyo nombre local está ocupado | Elegir otro nombre, o hacer que la rama existente la siga |
 | Cambiar a una rama que tiene otro worktree | Abrir ese worktree |
 | Abrir un submódulo que no está clonado | Inicializarlo y actualizarlo |
 | `.git/index.lock` olvidado | Quitar el bloqueo (solo cuando no hay ningún programa git en el repositorio) |
 | Push o pull sin remoto | Añadir un remoto |
-| Push forzado rechazado porque el remoto cambió | Fetch y luego push otra vez (con una nueva confirmación) |
+| Push forzado rechazado porque el remoto cambió | Fetch y luego push otra vez (vuelve a pedir que lo confirmes) |
 
 Un reset (hard) sin cambios locales se hace sin preguntar: solo mueve la rama, y Deshacer la devuelve.
 
-La CLI y MCP reciben la misma elección en su JSON: el rechazo lleva `guidance` con `case` (por ejemplo `delete_unmerged`, `diverged`, `no_remote`), los datos del caso, un `message` y `suggestions`, los comandos que hacen cada acción propuesta. Algunas opciones lo hacen directamente: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.
+La CLI y el MCP reciben la misma elección en su JSON: el rechazo lleva `guidance` con `case` (por ejemplo `delete_unmerged`, `diverged`, `no_remote`), los datos del caso, un `message` y `suggestions`, los comandos que hacen cada acción propuesta. Algunas opciones aplican directamente la acción propuesta: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

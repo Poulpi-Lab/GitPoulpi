@@ -163,7 +163,7 @@ claude mcp add --transport http gitpoulpi http://127.0.0.1:8808/mcp \
   `conflicts_unresolve`는 일반 쓰기입니다. 거부된 호출(`stale`, `not_conflicted`,
   `pick_incomplete`...)은 실패하는 대신 종료 코드 2와 함께 `{"refused": {...}}`로
   응답합니다.
-- **이슈와 pull request 대화**: `hosting_issue_comments`와 `hosting_review_conversation`은 전체 타임라인을 읽습니다(읽기, 열린 세계: 호스트를 호출). `hosting_markdown`은 텍스트를 정리하고 그 참조를 찾으며 아무것도 호출하지 않습니다(닫힌 세계). 게시(`hosting_issue_comment`, `hosting_review_comment`, `hosting_review_reply`)와 편집(`hosting_*_comment_edit`)은 열린 세계로 표시된 일반 변경입니다: 토큰이 가진 신원으로 호스트에 바로 반영되므로(응답의 `posted_as`. 봇 토큰은 봇으로 게시) 에이전트가 할 수 있는지는 `allow_mutations`와 `mutation_allowlist`가 정합니다. 댓글 삭제(`hosting_*_comment_delete`)는 파괴적입니다. 게시, 편집, 삭제 후에는 데몬에 알려지고 저장소의 열린 창이 그 항목을 새로고침합니다. `ui_show_pr` / `ui_show_issue`는 `--view conversation`으로 행 대신 대화를 엽니다.
+- **이슈와 pull request 대화**: `hosting_issue_comments`와 `hosting_review_conversation`은 전체 타임라인을 읽습니다(읽기, 열린 세계: 호스트를 호출). `hosting_markdown`은 텍스트를 정리하고 그 참조를 찾으며 아무것도 호출하지 않습니다(닫힌 세계). 게시(`hosting_issue_comment`, `hosting_review_comment`, `hosting_review_reply`)와 편집(`hosting_*_comment_edit`)은 열린 세계로 표시된 일반 변경입니다: 토큰이 가진 신원으로 호스트에 바로 반영되므로(응답의 `posted_as`. 봇 토큰은 봇으로 게시) 에이전트가 할 수 있는지는 `allow_mutations`와 `mutation_allowlist`가 정합니다. 할 일 항목 체크(`hosting_review_tasks`로 나열한 뒤 `hosting_review_task_toggle`)도 일반 변경입니다: 텍스트를 다시 읽어 항목이 바뀌었으면 아무것도 쓰지 않으며, 같은 항목을 다시 전환하면 되돌아갑니다. 댓글 삭제(`hosting_*_comment_delete`)는 파괴적입니다. 게시, 편집, 삭제 후에는 데몬에 알려지고 저장소의 열린 창이 그 항목을 새로고침합니다. `ui_show_pr` / `ui_show_issue`는 `--view conversation`으로 행 대신 대화를 엽니다.
 - **멈춘 상태**: `conflicts_am_continue`는 쓰기이고, `conflicts_am_skip`,
   `conflicts_am_abort`, `index_lock_remove`는 파괴적이며, `index_lock_show`는 읽기입니다.
 - **기록 다시 쓰기**: `rewrite_tools`, `rewrite_preview`, `rewrite_rows`,
@@ -338,6 +338,8 @@ CLI 명령마다 도구가 하나씩 있으며, 이름은 경로를 `_`로 이�
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

@@ -1046,8 +1046,8 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Conversa: abrir o código da thread | `G` |
 | Conversa: copiar o link da entrada | `y` |
 | Conversa: copiar texto | `Ctrl+C` |
-| Conversa: marcar ou desmarcar item de tarefa | `Space` |
-| Conversa: próximo item de tarefa | `T` |
+| Conversa: marcar ou desmarcar item de checklist | `Space` |
+| Conversa: próximo item de checklist | `T` |
 | Conversa: abrir no navegador | `o` |
 | Conversa: editar comentário | `e` |
 | Conversa: excluir comentário | `d` |

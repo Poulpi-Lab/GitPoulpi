@@ -69,7 +69,7 @@ A full-window view: the header (state, who opened it and when, the labels, the n
 | `l`, `Enter` | The links of the entry: `Enter` follows the only one, or opens the menu of them |
 | `y`, `o` | Copy the entry's address, open it in the browser |
 | `n` | Next unread entry |
-| `Space`, `T` | Tick or untick the entry's task box the keyboard is on, move to its next box (see [Task items](#task-items)) |
+| `Space`, `T` | Tick or untick the task box the keyboard is on, move to the entry's next box (see [Task items](#task-items)) |
 | `v`, `m`, `F5` | Show or hide events, Load older, Refresh |
 | `Alt+Left`, `Backspace` | Back along the Back stack |
 | `q`, `Esc` | Close (asks first when the box holds text) |
@@ -106,22 +106,22 @@ that cannot edit or delete (see [the table](#what-each-host-cannot-do)) shows th
 
 ### Task items
 
-The task boxes of a pull/merge request (`- [ ]` and `- [x]` lines, with `*` or `+` bullets too, nested or in a quote)
-can be ticked from the view, in its description and in its comments. A click on a box ticks or unticks it; on the
-selected entry `Space` does it for the box the keyboard is on (shown reversed, the entry's first at the start) and `T`
-moves to its next box. The palette has *Conversation: Toggle Task Item* and *Conversation: Next Task Item*. A box in
-a code block is text, not a box.
+The task boxes of a pull/merge request (`- [ ]` and `- [x]` lines, also with `*` or `+` bullets, nested or in a quote)
+can be ticked from the view, in its description and in its comments. Clicking a box ticks or unticks it; on the
+selected entry `Space` does the same for the box the keyboard is on (shown in reverse video, starting on the entry's
+first box) and `T` moves to its next box. The palette has *Conversation: Toggle Task Item* and *Conversation: Next
+Task Item*. A `- [ ]` line inside a code block is plain text, not a box.
 
-- The tick edits the text on the host: the description (or the comment) is sent back with only that box changed, so
-  the host's own checklist count follows. Before it writes, GitPoulpi reads the text again and finds the item by its
-  place and its words: when someone changed it meanwhile (or removed it), **nothing is written**, the message says so
-  and the view reads the item again. Another window of the repository refreshes after a tick.
-- The box changes at once and goes back when the host refuses, with the host's reason.
-- A box that cannot be ticked keeps the plain dim look; clicking it, or `Space`, says why: an issue (only requests'
-  boxes are ticked), a host that does not edit this text (below), a comment the host says you cannot edit, a text that
-  is not Markdown, a review summary, or no connection.
-- A tick is an outward action like a comment: it is **not in the undo journal**. Ticking the same box again is the way
-  back, and gives the text back exactly; Undo says so when it has nothing else to offer.
+- A tick edits the text on the host: the description (or the comment) is sent back with only that box changed, so
+  the host's own task count stays in step. Before writing, GitPoulpi reads the text again and finds the item by its
+  position and its text: when someone changed or removed it in the meantime, **nothing is written**, the message says
+  so and the view reloads the item. Other windows on the same repository refresh after a tick.
+- The box changes at once and reverts if the host refuses, with the host's reason.
+- A box that cannot be ticked stays dim; clicking it, or pressing `Space`, says why: an issue (only request boxes can
+  be ticked), a host that cannot edit this text (see below), a comment the host says you cannot edit, a text that is
+  not Markdown, a review summary, or no connection.
+- A tick is an outward action like a comment: it is **not in the undo journal**. Ticking the same box again reverts
+  it and restores the exact original text; Undo says so when it has nothing else to offer.
 
 | Host | Description | Comments |
 |---|---|---|
@@ -135,7 +135,7 @@ a code block is text, not a box.
 
 On the command line `gitpoulpi hosting review tasks <n>` lists the items with their index and whether each text can
 be edited, and `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
-ticks one (see [the CLI reference](cli-reference.md)).
+ticks or unticks one (see [the CLI reference](cli-reference.md)).
 
 ### Posting as
 

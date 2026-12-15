@@ -5086,8 +5086,8 @@ undo_label_key = "Zpět: {label} · {key}"
 redo_label_key = "Znovu: {label} · {key}"
 nothing_to_undo_comment = "není co vracet (komentář odeslaný hostiteli odsud vrátit nelze: upravte nebo smažte ho)"
 tip_nothing_to_undo_comment = "Není co vracet (komentář odeslaný hostiteli odsud vrátit nelze: upravte nebo smažte ho)"
-nothing_to_undo_task = "není co vracet (položku úkolu zaškrtnutou u hostitele odsud vrátit nelze: přepněte ji znovu)"
-tip_nothing_to_undo_task = "Není co vracet (položku úkolu zaškrtnutou u hostitele odsud vrátit nelze: přepněte ji znovu)"
+nothing_to_undo_task = "není co vracet (položku úkolu přepnutou u hostitele odsud vrátit nelze: místo toho ji přepněte znovu)"
+tip_nothing_to_undo_task = "Není co vracet (položku úkolu přepnutou u hostitele odsud vrátit nelze: místo toho ji přepněte znovu)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "nejnovější akce nejsou jedna sekvence"
 # context: status line while a sequence run is being undone
@@ -10921,7 +10921,7 @@ why_task_permission = "tento text nemůžete upravit"
 why_task_markup = "tento text není v Markdownu"
 task_gone = "tato položka úkolu už v textu není: nic se nezapsalo"
 task_changed = "tato položka úkolu se u hostitele změnila: nic se nezapsalo"
-task_failed = "nezaškrtnuto: {why}"
+task_failed = "položka úkolu nebyla aktualizována: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -11461,12 +11461,12 @@ wsl_path_unreachable = "Cesta {path} není z distribuce dostupná."
 wsl_broken = "přestal odpovídat ({detail})."
 
 [guided]
-delete_unmerged = { one = "Smazat větev '{branch}'?\n{n} {$commit} není sloučen do {$head} ani do upstream: smazáním větve se ztratí.", few = "Smazat větev '{branch}'?\n{n} {$commits} nejsou sloučeny do {$head} ani do upstream: smazáním větve se ztratí.", other = "Smazat větev '{branch}'?\n{n} {$commits} není sloučeno do {$head} ani do upstream: smazáním větve se ztratí." }
-diverged_pull = "{$Pull} (jen přetočení) odmítnut: {branch} a {onto} se rozešly"
-diverged_ff = "Přetočení odmítnuto: {branch} a {onto} se rozešly"
-choice_merge = "{$Merge}: {onto} do {branch}"
-choice_rebase = "{$Rebase}: {branch} na {onto}"
-pull_all_diverged = { one = "Přeskočena {n} větev: rozešla se se svým upstream", few = "Přeskočeny {n} větve: rozešly se se svým upstream", other = "Přeskočeno {n} větví: rozešly se se svým upstream" }
+delete_unmerged = { one = "Smazat větev '{branch}'?\n{n} {$commit} není v {$head} ani v jejím upstreamu: smazáním větve se ztratí.", few = "Smazat větev '{branch}'?\n{n} {$commits} nejsou v {$head} ani v jejím upstreamu: smazáním větve se ztratí.", other = "Smazat větev '{branch}'?\n{n} commitů není v {$head} ani v jejím upstreamu: smazáním větve se ztratí." }
+diverged_pull = { git = "Pull (jen fast-forward) odmítnut: {branch} a {onto} se rozešly", local = "Stažení (jen fast-forward) odmítnuto: {branch} a {onto} se rozešly" }
+diverged_ff = "Fast-forward odmítnut: {branch} a {onto} se rozešly"
+choice_merge = "{$Merge} {onto} do {branch}"
+choice_rebase = "{$Rebase} {branch} na {onto}"
+pull_all_diverged = { one = "Přeskočena {n} větev: rozešla se se svým upstreamem", few = "Přeskočeny {n} větve: rozešly se se svým upstreamem", other = "Přeskočeno {n} větví: rozešly se se svým upstreamem" }
 delete_checked_out = "{branch} je aktivní větev, takže ji nelze smazat"
 choice_switch_delete = "Přepnout na {other}, pak smazat {branch}"
 detached_push = "{$Head} je odpojený: vytvořte větev, abyste mohli provést {$push_noun}"
@@ -11477,15 +11477,15 @@ in_progress_rebase = "Probíhá {$rebase_noun}: nejdřív ho dokončete nebo př
 in_progress_pick = "Probíhá {$cherry_pick}: nejdřív ho dokončete nebo přerušte"
 in_progress_revert = "Probíhá revert: nejdřív ho dokončete nebo přerušte"
 in_progress_other = "Probíhá operace: nejdřív ji dokončete nebo přerušte"
-choice_continue_rebase = "Pokračovat v {$rebase_noun} a pak dál"
-choice_commit_finish = "{$Commit} pro dokončení"
+choice_continue_rebase = "Pokračovat v rebasu a pak dál"
+choice_commit_finish = "Dokončit commitem"
 choice_abort_then = "Přerušit a pak dál"
 reset_dirty = "Reset (hard) zahodí vaše místní změny"
-choice_stash_reset = "Uložit změny do {$stash}, pak reset"
+choice_stash_reset = { git = "Uložit změny do stashe, pak reset", local = "Odložit změny, pak reset" }
 choice_reset_discard = "Reset se zahozením změn"
 tag_exists = "{$Tag} {name} už existuje"
-choice_move_tag = "Přesunout {$tag} {name} sem"
-name_taken = "Místní větev {local} existuje a nesleduje {remote_branch}"
+choice_move_tag = { git = "Přesunout tag {name} sem", local = "Přesunout značku {name} sem" }
+name_taken = "Lokální větev {local} už existuje a nesleduje {remote_branch}"
 choice_other_name = "Zvolit jiný název..."
 choice_track = "Nechat {local} sledovat {remote_branch}"
 worktree_elsewhere = "{branch} je aktivní v jiném pracovním stromu: {path}"
@@ -11496,5 +11496,5 @@ stale_lock = "Jiný program git zanechal .git/index.lock a teď žádný neběž
 choice_remove_lock = "Odstranit zámek"
 no_remote = "Tento repozitář zatím nemá vzdálený repozitář"
 choice_add_remote = "Přidat vzdálený repozitář..."
-stale_lease = "Vynucený {$push_noun} odmítnut: {remote}/{branch} se od posledního {$fetch_noun} posunula"
+stale_lease = { git = "Force push odmítnut: {remote}/{branch} se od posledního fetche posunula", local = "Vynucené odeslání odmítnuto: {remote}/{branch} se od posledního načtení posunula" }
 choice_fetch_push = "{$Fetch} z {remote}, pak znovu {$push}..."

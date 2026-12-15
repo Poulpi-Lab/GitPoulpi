@@ -5099,8 +5099,8 @@ undo_label_key = "Annuler {label} · {key}"
 redo_label_key = "Rétablir {label} · {key}"
 nothing_to_undo_comment = "rien à annuler (un commentaire publié sur un hébergeur ne s'annule pas ici : modifiez-le ou supprimez-le)"
 tip_nothing_to_undo_comment = "Rien à annuler (un commentaire publié sur un hébergeur ne s'annule pas ici : modifiez-le ou supprimez-le)"
-nothing_to_undo_task = "rien à annuler (un élément de tâche coché sur un hébergeur ne s'annule pas ici : cochez-le à nouveau)"
-tip_nothing_to_undo_task = "Rien à annuler (un élément de tâche coché sur un hébergeur ne s'annule pas ici : cochez-le à nouveau)"
+nothing_to_undo_task = "rien à annuler (un élément de tâche coché sur un hébergeur ne s'annule pas ici : rebasculez plutôt sa case)"
+tip_nothing_to_undo_task = "Rien à annuler (un élément de tâche coché sur un hébergeur ne s'annule pas ici : rebasculez plutôt sa case)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "les actions les plus récentes ne sont pas celles d'une même séquence"
 # context: status line while a sequence run is being undone
@@ -10813,7 +10813,7 @@ why_task_permission = "vous ne pouvez pas modifier ce texte"
 why_task_markup = "ce texte n'est pas en Markdown"
 task_gone = "cet élément de tâche n'est plus dans le texte : rien n'a été écrit"
 task_changed = "cet élément de tâche a changé sur l'hébergeur : rien n'a été écrit"
-task_failed = "non coché : {why}"
+task_failed = "case non modifiée : {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -11353,8 +11353,8 @@ wsl_path_unreachable = "{path} n'est pas accessible depuis la distribution."
 wsl_broken = "il ne répond plus ({detail})."
 
 [guided]
-delete_unmerged = { one = "Supprimer la branche '{branch}' ?\n{n} {$commit} n'est ni dans {$head} ni dans sa branche amont : supprimer la branche le perd.", other = "Supprimer la branche '{branch}' ?\n{n} {$commits} ne sont ni dans {$head} ni dans sa branche amont : supprimer la branche les perd." }
-diverged_pull = "{$Pull} (avance rapide seulement) refusé : {branch} et {onto} ont divergé"
+delete_unmerged = { one = { git = "Supprimer la branche '{branch}' ?\n{n} {$commit} n'est ni dans {$head} ni dans sa branche amont : supprimer la branche le perd.", local = "Supprimer la branche '{branch}' ?\n{n} {$commit} n'est ni dans {$head} ni dans sa branche amont : supprimer la branche la perd." }, other = "Supprimer la branche '{branch}' ?\n{n} {$commits} ne sont ni dans {$head} ni dans sa branche amont : supprimer la branche les perd." }
+diverged_pull = "{$Pull_noun} (avance rapide seulement) refusé : {branch} et {onto} ont divergé"
 diverged_ff = "Avance rapide refusée : {branch} et {onto} ont divergé"
 choice_merge = "{$Merge} {onto} dans {branch}"
 choice_rebase = "{$Rebase} {branch} sur {onto}"
@@ -11364,19 +11364,19 @@ choice_switch_delete = "Extraire {other}, puis supprimer {branch}"
 detached_push = "{$Head} est détaché : créez une branche pour faire un {$push_noun}"
 detached_pull = "{$Head} est détaché : créez une branche pour faire un {$pull_noun}"
 choice_create_branch = "Créer une branche ici..."
-in_progress_merge = "Un {$merge_noun} est en cours : terminez-le ou annulez-le d'abord"
+in_progress_merge = { git = "Un {$merge_noun} est en cours : terminez-le ou annulez-le d'abord", local = "Une fusion est en cours : terminez-la ou annulez-la d'abord" }
 in_progress_rebase = "Un {$rebase_noun} est en cours : terminez-le ou annulez-le d'abord"
 in_progress_pick = "Un {$cherry_pick} est en cours : terminez-le ou annulez-le d'abord"
 in_progress_revert = "Un revert est en cours : terminez-le ou annulez-le d'abord"
 in_progress_other = "Une opération est en cours : terminez-la ou annulez-la d'abord"
 choice_continue_rebase = "Continuer le {$rebase_noun}, puis poursuivre"
-choice_commit_finish = "{$Commit} pour le terminer"
+choice_commit_finish = { git = "Faire un {$commit} pour terminer l'opération", local = "Valider pour terminer l'opération" }
 choice_abort_then = "L'annuler, puis poursuivre"
-reset_dirty = "Reset (hard) jette vos modifications locales"
-choice_stash_reset = "Mettre les modifications en {$stash}, puis reset"
-choice_reset_discard = "Reset en jetant les modifications"
-tag_exists = "{$Tag} {name} existe déjà"
-choice_move_tag = "Déplacer {$tag} {name} ici"
+reset_dirty = { git = "Un reset (hard) abandonne vos modifications locales", local = "Une réinitialisation dure abandonne vos modifications locales" }
+choice_stash_reset = { git = "{$Stash} des modifications, puis reset", local = "Remiser les modifications, puis réinitialiser" }
+choice_reset_discard = { git = "Reset en abandonnant les modifications", local = "Réinitialiser en abandonnant les modifications" }
+tag_exists = { git = "Le {$tag} {name} existe déjà", local = "L'{$tag} {name} existe déjà" }
+choice_move_tag = { git = "Déplacer le {$tag} {name} ici", local = "Déplacer l'{$tag} {name} ici" }
 name_taken = "Une branche locale {local} existe et ne suit pas {remote_branch}"
 choice_other_name = "Choisir un autre nom..."
 choice_track = "Faire suivre {remote_branch} à {local}"
@@ -11388,5 +11388,5 @@ stale_lock = "Un autre programme git a laissé .git/index.lock, et aucun ne tour
 choice_remove_lock = "Supprimer le verrou"
 no_remote = "Ce dépôt n'a pas encore de dépôt distant"
 choice_add_remote = "Ajouter un dépôt distant..."
-stale_lease = "{$Push} forcé refusé : {remote}/{branch} a bougé depuis le dernier {$fetch_noun}"
+stale_lease = { git = "{$Push_noun} forcé refusé : {remote}/{branch} a bougé depuis le dernier {$fetch_noun}", local = "Envoi forcé refusé : {remote}/{branch} a bougé depuis la dernière récupération" }
 choice_fetch_push = "{$Fetch} {remote}, puis {$push} à nouveau..."

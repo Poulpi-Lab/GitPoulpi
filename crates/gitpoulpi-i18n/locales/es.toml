@@ -5086,8 +5086,8 @@ undo_label_key = "Deshacer {label} · {key}"
 redo_label_key = "Rehacer {label} · {key}"
 nothing_to_undo_comment = "nada que deshacer (un comentario publicado en un host no se puede deshacer aquí: edítalo o elimínalo)"
 tip_nothing_to_undo_comment = "Nada que deshacer (un comentario publicado en un host no se puede deshacer aquí: edítalo o elimínalo)"
-nothing_to_undo_task = "nada que deshacer (un elemento de tarea marcado en un host no se puede deshacer aquí: vuelve a marcarlo)"
-tip_nothing_to_undo_task = "Nada que deshacer (un elemento de tarea marcado en un host no se puede deshacer aquí: vuelve a marcarlo)"
+nothing_to_undo_task = "nada que deshacer (un elemento de tarea marcado o desmarcado en un host no se puede deshacer aquí: vuelve a cambiarlo)"
+tip_nothing_to_undo_task = "Nada que deshacer (un elemento de tarea marcado o desmarcado en un host no se puede deshacer aquí: vuelve a cambiarlo)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "las acciones más recientes no son una ejecución de secuencia"
 # context: status line while a sequence run is being undone
@@ -10917,14 +10917,14 @@ palette_copy_text = "Conversación: Copiar texto"
 palette_toggle_task = "Conversación: Marcar o desmarcar elemento de tarea"
 palette_next_task = "Conversación: Siguiente elemento de tarea"
 why_no_task = "la entrada seleccionada no tiene elementos de tarea"
-why_task_not_request = "los elementos de tarea solo se marcan en {$prs}"
+why_task_not_request = "los elementos de tarea solo se pueden marcar en {$prs}"
 why_task_description = "este host no permite editar la descripción"
 why_task_comments = "este host no permite editar este texto"
 why_task_permission = "no puedes editar este texto"
 why_task_markup = "este texto no es Markdown"
 task_gone = "ese elemento de tarea ya no está en el texto: no se escribió nada"
 task_changed = "ese elemento de tarea cambió en el host: no se escribió nada"
-task_failed = "no marcado: {why}"
+task_failed = "elemento de tarea no actualizado: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -11464,31 +11464,31 @@ wsl_path_unreachable = "{path} no es accesible desde la distribución."
 wsl_broken = "dejó de responder ({detail})."
 
 [guided]
-delete_unmerged = { one = "¿Eliminar la rama '{branch}'?\n{n} {$commit} no está ni en {$head} ni en su rama upstream: eliminar la rama lo pierde.", other = "¿Eliminar la rama '{branch}'?\n{n} {$commits} no están ni en {$head} ni en su rama upstream: eliminar la rama los pierde." }
-diverged_pull = "{$Pull} (solo avance rápido) rechazado: {branch} y {onto} han divergido"
-diverged_ff = "Avance rápido rechazado: {branch} y {onto} han divergido"
+delete_unmerged = { one = "¿Eliminar la rama «{branch}»?\n{n} {$commit} no está ni en {$head} ni en su upstream: si eliminas la rama, se pierde.", other = "¿Eliminar la rama «{branch}»?\n{n} {$commits} no están ni en {$head} ni en su upstream: si eliminas la rama, se pierden." }
+diverged_pull = { git = "{$Pull} (solo fast-forward) rechazado: {branch} y {onto} han divergido", local = "Traída (solo avance rápido) rechazada: {branch} y {onto} han divergido" }
+diverged_ff = { git = "Fast-forward rechazado: {branch} y {onto} han divergido", local = "Avance rápido rechazado: {branch} y {onto} han divergido" }
 choice_merge = "{$Merge} {onto} en {branch}"
 choice_rebase = "{$Rebase} {branch} sobre {onto}"
 pull_all_diverged = { one = "Se omitió {n} rama: ha divergido de su upstream", other = "Se omitieron {n} ramas: han divergido de su upstream" }
 delete_checked_out = "{branch} está activa, así que no se puede eliminar"
 choice_switch_delete = "Cambiar a {other} y luego eliminar {branch}"
-detached_push = "{$Head} está desacoplado: crea una rama para hacer {$push_noun}"
-detached_pull = "{$Head} está desacoplado: crea una rama para hacer {$pull_noun}"
+detached_push = { git = "{$Head} está desacoplado: crea una rama para hacer push", local = "{$Head} está desacoplado: crea una rama para enviarla" }
+detached_pull = { git = "{$Head} está desacoplado: crea una rama para hacer pull en ella", local = "{$Head} está desacoplado: crea una rama para traer cambios a ella" }
 choice_create_branch = "Crear una rama aquí..."
-in_progress_merge = "Hay un {$merge_noun} en curso: termínalo o cancélalo primero"
-in_progress_rebase = "Hay un {$rebase_noun} en curso: termínalo o cancélalo primero"
-in_progress_pick = "Hay un {$cherry_pick} en curso: termínalo o cancélalo primero"
-in_progress_revert = "Hay un revert en curso: termínalo o cancélalo primero"
-in_progress_other = "Hay una operación en curso: termínala o cancélala primero"
+in_progress_merge = { git = "Hay un {$merge_noun} en curso: termínalo o abórtalo primero", local = "Hay una {$merge_noun} en curso: termínala o abórtala primero" }
+in_progress_rebase = "Hay un {$rebase_noun} en curso: termínalo o abórtalo primero"
+in_progress_pick = "Hay un {$cherry_pick} en curso: termínalo o abórtalo primero"
+in_progress_revert = "Hay una reversión en curso: termínala o abórtala primero"
+in_progress_other = "Hay una operación en curso: termínala o abórtala primero"
 choice_continue_rebase = "Continuar el {$rebase_noun} y seguir"
-choice_commit_finish = "Hacer {$commit} para terminarlo"
-choice_abort_then = "Cancelarlo y seguir"
-reset_dirty = "Reset (hard) descarta tus cambios locales"
-choice_stash_reset = "Guardar los cambios en {$stash} y luego reset"
-choice_reset_discard = "Reset descartando los cambios"
-tag_exists = "{$Tag} {name} ya existe"
-choice_move_tag = "Mover {$tag} {name} aquí"
-name_taken = "Existe una rama local {local} que no sigue a {remote_branch}"
+choice_commit_finish = { git = "Hacer {$commit} para terminar", local = "Confirmar para terminar" }
+choice_abort_then = "Abortar la operación y seguir"
+reset_dirty = { git = "Un reset (hard) descarta tus cambios locales", local = "Restablecer (hard) descarta tus cambios locales" }
+choice_stash_reset = { git = "Hacer stash de los cambios y luego reset", local = "Guardar aparte los cambios y luego restablecer" }
+choice_reset_discard = { git = "Hacer reset y descartar los cambios", local = "Restablecer y descartar los cambios" }
+tag_exists = { git = "El {$tag} {name} ya existe", local = "La {$tag} {name} ya existe" }
+choice_move_tag = { git = "Mover el {$tag} {name} aquí", local = "Mover la {$tag} {name} aquí" }
+name_taken = "Ya existe una rama local {local} y no sigue a {remote_branch}"
 choice_other_name = "Elegir otro nombre..."
 choice_track = "Hacer que {local} siga a {remote_branch}"
 worktree_elsewhere = "{branch} está activa en otro worktree: {path}"
@@ -11497,7 +11497,7 @@ submodule_not_initialised = "El submódulo {path} aún no está inicializado"
 choice_update_submodule = "Inicializarlo y actualizarlo"
 stale_lock = "Otro programa git dejó .git/index.lock y ahora no hay ninguno en ejecución"
 choice_remove_lock = "Quitar el bloqueo"
-no_remote = "Este repositorio aún no tiene remoto"
+no_remote = "Este repositorio aún no tiene ningún remoto"
 choice_add_remote = "Añadir un remoto..."
-stale_lease = "{$Push} forzado rechazado: {remote}/{branch} cambió desde el último {$fetch_noun}"
-choice_fetch_push = "{$Fetch} de {remote} y luego {$push} otra vez..."
+stale_lease = { git = "Force push rechazado: {remote}/{branch} se movió desde el último fetch", local = "Envío forzado rechazado: {remote}/{branch} se movió desde la última obtención" }
+choice_fetch_push = { git = "Hacer fetch de {remote} y luego push otra vez...", local = "Obtener de {remote} y luego enviar otra vez..." }

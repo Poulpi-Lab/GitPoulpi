@@ -70,6 +70,7 @@ Una vista a finestra intera: l'intestazione (stato, chi l'ha aperta e quando, le
 | `l`, `Enter` | I link della voce: `Enter` segue l'unico, o ne apre il menu |
 | `y`, `o` | Copiano l'indirizzo della voce, la aprono nel browser |
 | `n` | Prossima voce nuova |
+| `Space`, `T` | Spunta o toglie la spunta alla casella su cui è la tastiera, passa alla casella successiva della voce (vedi [Caselle di spunta](#caselle-di-spunta)) |
 | `v`, `m`, `F5` | Mostra o nasconde gli eventi, Carica precedenti, Aggiorna |
 | `Alt+Left`, `Backspace` | Indietro lungo la pila di Indietro |
 | `q`, `Esc` | Chiudono (chiedono prima se la casella contiene testo) |
@@ -103,6 +104,39 @@ l'autore del commento, senza distinguere maiuscole e minuscole; i commenti di un
 login di un bot GitHub App non è noto, contano solo i commenti pubblicati da questa installazione (il repository conserva i loro id):
 nulla viene dedotto da un nome. In una discussione **Modifica** ed **Elimina** agiscono sull'ultimo commento che è tuo. Un host
 che non sa modificare o eliminare (vedi [la tabella](#cosa-non-sa-fare-ogni-host)) mostra i pulsanti disattivati con il motivo.
+
+### Caselle di spunta
+
+Le caselle di spunta di una pull/merge request (righe `- [ ]` e `- [x]`, anche con i punti elenco `*` o `+`, annidate o in una citazione)
+si possono spuntare dalla vista, nella sua descrizione e nei suoi commenti. Un clic su una casella la spunta o le toglie la spunta; sulla
+voce selezionata `Space` fa lo stesso per la casella su cui è la tastiera (mostrata in video inverso, partendo dalla prima casella
+della voce) e `T` passa alla casella successiva. La palette ha *Conversazione: Spunta o togli la spunta alla casella* e
+*Conversazione: Casella di spunta successiva*. Una riga `- [ ]` dentro un blocco di codice è testo semplice, non una casella.
+
+- Una spunta modifica il testo sull'host: la descrizione (o il commento) viene rimandata con solo quella casella cambiata, così il
+  conteggio delle attività dell'host resta allineato. Prima di scrivere, GitPoulpi rilegge il testo e ritrova la casella dalla sua
+  posizione e dal suo testo: se nel frattempo qualcuno l'ha cambiata o rimossa, **non viene scritto nulla**, il messaggio lo dice e la
+  vista ricarica l'elemento. Le altre finestre sullo stesso repository si aggiornano dopo una spunta.
+- La casella cambia subito e torna com'era se l'host rifiuta, con il motivo dato dall'host.
+- Una casella che non si può spuntare resta attenuata; un clic su di essa, o `Space`, dice perché: una issue (si spuntano solo le
+  caselle delle richieste), un host che non sa modificare questo testo (vedi sotto), un commento che secondo l'host non puoi
+  modificare, un testo che non è Markdown, un riepilogo di revisione, o nessuna connessione.
+- Una spunta è un'azione verso l'esterno come un commento: **non viene registrata nel journal**. Spuntare di nuovo la stessa casella
+  la riporta indietro e ripristina esattamente il testo originale; Annulla lo dice quando non ha altro da offrire.
+
+| Host | Descrizione | Commenti |
+|---|---|---|
+| GitHub, GitHub Enterprise | sì | sì |
+| GitLab (incluso self-managed) | sì | sì |
+| Gitea, Forgejo | sì | sì |
+| Azure DevOps | sì (fino a 4.000 caratteri, il limite dell'host) | sì |
+| Bitbucket (Cloud, Data Center) | sì | sì |
+| Gerrit | no (la descrizione è il messaggio del commit: un nuovo testo è un nuovo patch set) | no (i commenti non si possono modificare) |
+| Issue tracker | no (solo issue, nessuna richiesta) | no |
+
+Dalla riga di comando `gitpoulpi hosting review tasks <n>` elenca le caselle con il loro indice e se ogni testo si può
+modificare, e `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+ne spunta una o le toglie la spunta (vedi [il riferimento della CLI](cli-reference.md)).
 
 ### Pubblicare come
 
@@ -201,5 +235,5 @@ testo viene conservato. Una nota locale conserva i suoi commenti in una sezione 
 voce `### autore - ora` ciascuno, così li vedono anche Obsidian e una shell.
 
 Dalla riga di comando le stesse conversazioni sono `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit`
-e `comment-delete`, e `hosting review conversation` (vedi [il riferimento della CLI](cli-reference.md)); per gli agenti sono
+e `comment-delete`, `hosting review conversation`, e `hosting review tasks` / `task-toggle` (vedi [il riferimento della CLI](cli-reference.md)); per gli agenti sono
 strumenti MCP con gli stessi nomi (vedi [MCP e agenti](mcp-and-agents.md)).

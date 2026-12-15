@@ -185,7 +185,10 @@ Qué significa esto en la práctica:
   `hosting_review_reply`) y editar (`hosting_*_comment_edit`) son mutaciones normales marcadas
   como mundo abierto: van al host al instante, con la identidad que tiene el token (`posted_as`
   en la respuesta; un token de bot publica como el bot), así que `allow_mutations` y
-  `mutation_allowlist` deciden si un agente puede. Eliminar un comentario
+  `mutation_allowlist` deciden si un agente puede. Marcar un elemento de tarea
+  (`hosting_review_task_toggle`, después de que `hosting_review_tasks` los liste) también es
+  una mutación normal: el texto se vuelve a leer y no se escribe nada si el elemento cambió, y
+  volver a cambiar el mismo elemento lo revierte. Eliminar un comentario
   (`hosting_*_comment_delete`) es destructivo. Tras publicar, editar o eliminar se avisa al
   daemon, y una ventana abierta del repositorio actualiza ese elemento. `ui_show_pr` /
   `ui_show_issue` aceptan `--view conversation` para abrir la conversación en lugar de la fila.
@@ -377,6 +380,8 @@ ventana; *propose* abre un diálogo que tú confirmas.
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

@@ -31,6 +31,7 @@ pub(super) fn carrying(cx: &CommandCtx<'_>) -> bool {
         || cx.dragging_log_header.is_some_and(|d| d.started)
         || cx.commit_col.header_drag_at.is_some()
         || cx.tab_drag.as_ref().is_some_and(|d| d.started)
+        || cx.section_drag.as_ref().is_some_and(|d| d.started)
         || cx.preferences.as_ref().is_some_and(|p| p.carrying())
         || cx.repo_dialogs.carrying()
         || match &*cx.input_mode {

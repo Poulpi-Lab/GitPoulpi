@@ -347,9 +347,9 @@ pub(super) fn init(
     let commit_message_user_rows: u16 = session_store::layout(session).commit_message_rows;
     // The heights the user dragged the sidebar sections to (`0` = automatic),
     // restored from the session's layout and saved when a drag or a keyboard
-    // resize ends. `sidebar_layout_specs` / `sidebar_layout_avail` are what
-    // the last frame laid out from, kept so a drag can clamp against the same
-    // numbers the renderer used.
+    // resize ends. `sidebar_layout_specs` and the section areas are what the
+    // last frame laid out from, kept so a drag or a step starts from the
+    // heights the renderer drew.
     let sidebar_heights: Vec<u16> = session_store::layout(session).sidebar_heights;
     // The Preferences screen, when it is open. Modal, like the File
     // Insight overlay: while it is up it owns the keyboard and the
@@ -426,7 +426,8 @@ pub(super) fn init(
             commit_folders: restored_folds.commit_folders.clone(),
             ..Default::default()
         },
-    );
+    )
+    .with_order(&restored_folds.sidebar_order);
     let log_column_order: Vec<LogColumn> = initial_log_columns.order;
     let log_column_hidden: std::collections::HashSet<LogColumn> = initial_log_columns.hidden;
     let log_column_overrides: std::collections::HashMap<LogColumn, u16> =
@@ -788,6 +789,9 @@ pub(super) fn init(
         sidebar_layout_specs: Vec::new(),
         sidebar_layout_avail: 0,
         dragging_sidebar_section: None,
+        section_split: None,
+        sidebar_order: restored_folds.sidebar_order.clone(),
+        section_drag: None,
         panes_area: Rect::default(),
         commit_files_area: Rect::default(),
         commit_meta_area: Rect::default(),

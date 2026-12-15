@@ -132,6 +132,8 @@ se muestran con el prefijo (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Alternar tinte de filas del grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Agrandar la sección de Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Reducir la sección de Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Subir la sección de Refs | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Bajar la sección de Refs | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Agrandar el bloque de mensaje del commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Reducir el bloque de mensaje del commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Ensanchar el panel Refs | `Ctrl+N Right` |
@@ -508,6 +510,9 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Navegación: Ir a Refs > Tags | `Ctrl+N <badge>` |
 | Panel izquierdo: Mostrar u ocultar secciones... |  |
 | Refs: Maximizar sección |  |
+| Refs: Subir sección | `Ctrl+N Shift+Up` |
+| Refs: Bajar sección | `Ctrl+N Shift+Down` |
+| Refs: Restablecer el orden de las secciones |  |
 | Refs: Ocultar todas de la sección |  |
 | Refs: Mostrar todas de la sección |  |
 | Panel izquierdo: Restablecer las secciones |  |

@@ -2540,6 +2540,8 @@ nav_prefix_change_graph_color_theme = "Cambiar tema de color del grafo"
 nav_prefix_toggle_graph_row_tints = "Alternar tinte de filas del grafo"
 nav_prefix_grow_section = "Agrandar la sección de Refs"
 nav_prefix_shrink_section = "Reducir la sección de Refs"
+nav_prefix_move_section_up = "Subir la sección de Refs"
+nav_prefix_move_section_down = "Bajar la sección de Refs"
 nav_prefix_refs_wider = "Ensanchar el panel Refs"
 nav_prefix_refs_narrower = "Estrechar el panel Refs"
 nav_prefix_status_wider = "Ensanchar el panel Estado"
@@ -3121,6 +3123,12 @@ commit_go_to_parent = { git = "Commit: Ir al padre", local = "Confirmación: Ir 
 refs_maximize_section = "Refs: Maximizar sección"
 refs_hide_all_in_section = "Refs: Ocultar todas de la sección"
 refs_show_all_in_section = "Refs: Mostrar todas de la sección"
+refs_move_section_up = "Refs: Subir sección"
+refs_move_section_down = "Refs: Bajar sección"
+refs_reset_section_order = "Refs: Restablecer el orden de las secciones"
+why_section_already_first = "esta sección ya es la primera"
+why_section_already_last = "esta sección ya es la última"
+why_section_order_default = "las secciones ya están en su orden predeterminado"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Secuencia: Cancelar"
 # context: palette row: continue the paused sequence
@@ -4038,6 +4046,7 @@ navigation_prefix_then_13 = "elegir un idioma de la lista - escribe para filtrar
 navigation_prefix_then_14 = "`App: Cambiar tema de color del grafo...`"
 navigation_prefix_then_15 = "`App: Alternar tinte de filas del grafo`"
 navigation_prefix_then_19 = "organiza el diálogo abierto con el teclado: las flechas lo mueven, Shift+flechas cambian su tamaño, 0 lo devuelve a su sitio, Enter termina (el equivalente de arrastrar su barra de título y sus bordes; también `Diálogo: Mover o cambiar de tamaño` en la paleta)"
+navigation_prefix_then_20 = "sube o baja un puesto la sección activa de Refs; arrastrar el encabezado de una sección hace lo mismo, y el orden se recuerda para este repositorio"
 git_actions_then_1 = { git = "stage del archivo unstaged seleccionado (panel Estado)", local = "prepara el archivo sin preparar seleccionado (panel Estado)" }
 git_actions_then_2 = { git = "unstage del archivo staged seleccionado (panel Estado)", local = "quita de la preparación el archivo preparado seleccionado (panel Estado)" }
 git_actions_then_3 = { git = "stage de todos los cambios", local = "prepara todos los cambios" }
@@ -4559,6 +4568,9 @@ esc_cancel = "(Esc para cancelar)"
 [sidebar]
 section_maximize = "Maximizar esta sección"
 section_restore = "Restaurar las secciones"
+section_move_up = "Subir"
+section_move_down = "Bajar"
+section_order_reset = "Restablecer el orden de las secciones"
 hide_all_local = "Ocultar todas las ramas locales"
 show_all_local = "Mostrar todas las ramas locales"
 hide_all_remote = "Ocultar todas las ramas remotas"
@@ -4961,6 +4973,10 @@ layout_reset = "diseño restablecido a los valores por defecto"
 message_auto_height = { git = "mensaje del commit de vuelta a su altura automática", local = "mensaje de la confirmación de vuelta a su altura automática" }
 section_rows = { one = "sección {section}: {n} fila", other = "sección {section}: {n} filas" }
 section_not_expanded = "la sección {section} no está expandida"
+section_fills_pane = "la sección {section} ya ocupa todo el espacio restante"
+section_moved = "sección {section} movida"
+section_not_shown = "la sección {section} no se muestra"
+section_order_reset = "secciones de Refs de vuelta a su orden predeterminado"
 message_rows = { one = { git = "mensaje del commit: {n} fila", local = "mensaje de la confirmación: {n} fila" }, other = { git = "mensaje del commit: {n} filas", local = "mensaje de la confirmación: {n} filas" } }
 files_sorted_desc = "archivos cambiados ordenados de Z a A"
 files_sorted_asc = "archivos cambiados ordenados de A a Z"

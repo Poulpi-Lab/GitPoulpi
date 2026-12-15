@@ -439,8 +439,12 @@ pub(super) fn handle(
             .copied()
             .find(|(_, a)| a.contains((col, row).into()))
         {
+            let shown: Vec<SidebarSection> = sections.iter().map(|(s, _)| *s).collect();
             let mut state = crate::ref_menu::SectionMenuState {
                 maximized: cx.maximized_ref_section.is_some(),
+                can_move_up: gitpoulpi_app::sections_order::can_move(&shown, section, true),
+                can_move_down: gitpoulpi_app::sections_order::can_move(&shown, section, false),
+                order_custom: !gitpoulpi_app::sections_order::is_default(&*cx.sidebar_order),
                 ..Default::default()
             };
             let mut open = row == area.y;

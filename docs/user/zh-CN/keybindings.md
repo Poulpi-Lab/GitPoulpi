@@ -114,6 +114,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | 切换图行着色 | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | 增大引用分区 | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | 缩小引用分区 | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | 上移引用分区 | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | 下移引用分区 | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | 增大 Commit 消息区 | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | 缩小 Commit 消息区 | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | 加宽引用窗格 | `Ctrl+N Right` |
@@ -469,6 +471,9 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 导航：聚焦引用 > Tags | `Ctrl+N <badge>` |
 | 左侧窗格：显示/隐藏分区… |  |
 | 引用：最大化分区 |  |
+| 引用：上移分区 | `Ctrl+N Shift+Up` |
+| 引用：下移分区 | `Ctrl+N Shift+Down` |
+| 引用：重置分区顺序 |  |
 | 引用：隐藏分区内全部项 |  |
 | 引用：显示分区内全部项 |  |
 | 左侧窗格：将分区恢复为默认 |  |

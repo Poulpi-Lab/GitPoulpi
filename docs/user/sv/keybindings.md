@@ -131,6 +131,8 @@ Varje tangent du kan binda om, med id:t som används i
 | `nav_prefix` | `toggle_graph_row_tints` | Växla radfärgning i grafen | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Förstora Refs-avsnitt | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Förminska Refs-avsnitt | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Flytta upp Refs-avsnitt | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Flytta ned Refs-avsnitt | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Förstora commit-meddelandets block | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Förminska commit-meddelandets block | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Bredda Refs-rutan | `Ctrl+N Right` |
@@ -506,6 +508,9 @@ Tangenterna är standardvärdena.
 | Navigering: Fokusera Refs > Tags | `Ctrl+N <badge>` |
 | Sidopanel: Visa/dölj avsnitt... |  |
 | Refs: Maximera sektionen |  |
+| Refs: Flytta upp sektionen | `Ctrl+N Shift+Up` |
+| Refs: Flytta ned sektionen | `Ctrl+N Shift+Down` |
+| Refs: Återställ sektionernas ordning |  |
 | Refs: Dölj alla i sektionen |  |
 | Refs: Visa alla i sektionen |  |
 | Sidopanel: Återställ avsnitten till standard |  |

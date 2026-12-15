@@ -44,6 +44,10 @@ pub(crate) struct Folds {
     pub(crate) status_folders: Vec<String>,
     /// Collapsed folders of the commit-files tree, oldest first.
     pub(crate) commit_folders: Vec<String>,
+    /// The left pane's section order by title, saved to the state file's
+    /// top-level `sidebar_sections_order` (the desktop reads and writes the
+    /// same field); empty for the default.
+    pub(crate) sidebar_order: Vec<String>,
 }
 
 fn path_key(p: &Path) -> String {
@@ -101,7 +105,14 @@ impl Folds {
             pr_groups,
             status_folders: Vec::new(),
             commit_folders: Vec::new(),
+            sidebar_order: Vec::new(),
         }
+    }
+
+    /// Adds the left pane's section order (the default one stores nothing).
+    pub(crate) fn with_order(mut self, order: &[SidebarSection]) -> Self {
+        self.sidebar_order = gitpoulpi_app::sections_order::to_titles(order);
+        self
     }
 }
 
@@ -113,6 +124,8 @@ pub(crate) struct Restored {
     pub(crate) pr_groups: Option<Vec<String>>,
     pub(crate) status_folders: Vec<String>,
     pub(crate) commit_folders: Vec<String>,
+    /// The whole section order (the default one when none was saved).
+    pub(crate) sidebar_order: Vec<SidebarSection>,
 }
 
 impl Restored {
@@ -125,9 +138,9 @@ impl Restored {
 }
 
 pub(crate) fn load(repo_root: &Path) -> Restored {
-    let folds = RepoState::load(&state_path(repo_root))
-        .unwrap_or_default()
-        .folds;
+    let state = RepoState::load(&state_path(repo_root)).unwrap_or_default();
+    let order = gitpoulpi_app::sections_order::from_titles(&state.sidebar_sections_order);
+    let folds = state.folds;
     let known: HashSet<&str> = SidebarSection::ORDER.iter().map(|s| s.title()).collect();
     Restored {
         sidebar: folds
@@ -142,6 +155,7 @@ pub(crate) fn load(repo_root: &Path) -> Restored {
         pr_groups: folds.pull_request_groups,
         status_folders: folds.status_folders,
         commit_folders: folds.commit_folders,
+        sidebar_order: order,
     }
 }
 
@@ -156,6 +170,7 @@ pub(crate) fn save(repo_root: &Path, folds: &Folds) {
         status_folders: folds.status_folders.clone(),
         commit_folders: folds.commit_folders.clone(),
     };
+    state.sidebar_sections_order = folds.sidebar_order.clone();
     let _ = state.save(&path);
 }
 
@@ -174,6 +189,26 @@ mod tests {
         assert_eq!(back.sidebar, sidebar);
         assert_eq!(back.status, status);
         assert_eq!(back.pr_groups, Some(vec!["mine".to_string()]));
+    }
+
+    #[test]
+    fn the_section_order_round_trips_and_the_default_stores_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let order = gitpoulpi_app::sections_order::full_order(&[
+            SidebarSection::Tags,
+            SidebarSection::Local,
+        ]);
+        save(dir.path(), &Folds::default().with_order(&order));
+        assert_eq!(load(dir.path()).sidebar_order, order);
+        let text = std::fs::read_to_string(state_path(dir.path())).unwrap();
+        assert!(
+            text.contains("sidebar_sections_order") && text.contains("\"TAGS\""),
+            "{text}"
+        );
+        let default = Folds::default().with_order(&SidebarSection::ORDER);
+        assert!(default.sidebar_order.is_empty());
+        save(dir.path(), &default);
+        assert_eq!(load(dir.path()).sidebar_order, SidebarSection::ORDER);
     }
 
     #[test]

@@ -129,6 +129,8 @@ prefiksem (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Przełącz zabarwienie wierszy grafu | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Powiększ sekcję Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Pomniejsz sekcję Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Przesuń sekcję Refs w górę | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Przesuń sekcję Refs w dół | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Powiększ blok opisu commita | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Pomniejsz blok opisu commita | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Poszerz panel Refs | `Ctrl+N Right` |
@@ -502,6 +504,9 @@ zastosowania. Klawisze są domyślne.
 | Nawigacja: Przejdź do Refs > Tags | `Ctrl+N <badge>` |
 | Panel boczny: Pokaż/ukryj sekcje... |  |
 | Refs: Maksymalizuj sekcję |  |
+| Refs: Przesuń sekcję w górę | `Ctrl+N Shift+Up` |
+| Refs: Przesuń sekcję w dół | `Ctrl+N Shift+Down` |
+| Refs: Przywróć kolejność sekcji |  |
 | Refs: Ukryj wszystko w sekcji |  |
 | Refs: Pokaż wszystko w sekcji |  |
 | Panel boczny: Przywróć domyślne sekcje |  |

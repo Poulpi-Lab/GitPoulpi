@@ -93,6 +93,21 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         PaletteCommand::RefsMaximizeSection,
     ),
     entry(
+        msg::palette::REFS_MOVE_SECTION_UP,
+        "Ctrl+N Shift+Up",
+        PaletteCommand::RefsMoveSection(true),
+    ),
+    entry(
+        msg::palette::REFS_MOVE_SECTION_DOWN,
+        "Ctrl+N Shift+Down",
+        PaletteCommand::RefsMoveSection(false),
+    ),
+    entry(
+        msg::palette::REFS_RESET_SECTION_ORDER,
+        "",
+        PaletteCommand::RefsResetSectionOrder,
+    ),
+    entry(
         msg::palette::REFS_HIDE_ALL_IN_SECTION,
         "",
         PaletteCommand::RefsHideAllInSection,

@@ -550,6 +550,8 @@ actions! {
     NavToggleGraphRowTints => (NavPrefix, "nav_prefix.toggle_graph_row_tints", NAV_PREFIX_TOGGLE_GRAPH_ROW_TINTS, ["Shift+Y"]),
     NavGrowSection => (NavPrefix, "nav_prefix.grow_section", NAV_PREFIX_GROW_SECTION, ["+", "="]),
     NavShrinkSection => (NavPrefix, "nav_prefix.shrink_section", NAV_PREFIX_SHRINK_SECTION, ["-"]),
+    NavMoveSectionUp => (NavPrefix, "nav_prefix.move_section_up", NAV_PREFIX_MOVE_SECTION_UP, ["Shift+Up"]),
+    NavMoveSectionDown => (NavPrefix, "nav_prefix.move_section_down", NAV_PREFIX_MOVE_SECTION_DOWN, ["Shift+Down"]),
     NavGrowMessage => (NavPrefix, "nav_prefix.grow_message", NAV_PREFIX_GROW_MESSAGE, ["]"]),
     NavShrinkMessage => (NavPrefix, "nav_prefix.shrink_message", NAV_PREFIX_SHRINK_MESSAGE, ["["]),
     NavRefsWider => (NavPrefix, "nav_prefix.refs_wider", NAV_PREFIX_REFS_WIDER, ["Right"]),

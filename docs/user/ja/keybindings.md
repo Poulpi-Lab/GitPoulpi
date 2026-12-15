@@ -114,6 +114,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | グラフの行の色付けを切り替え | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs のセクションを拡大 | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs のセクションを縮小 | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs のセクションを上へ移動 | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs のセクションを下へ移動 | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commitメッセージ欄を拡大 | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commitメッセージ欄を縮小 | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs ペインを広げる | `Ctrl+N Right` |
@@ -469,6 +471,9 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | ナビゲーション: Refs > Tagsにフォーカス | `Ctrl+N <badge>` |
 | サイドバー: セクションの表示/非表示... |  |
 | Refs: セクションを最大化 |  |
+| Refs: セクションを上へ移動 | `Ctrl+N Shift+Up` |
+| Refs: セクションを下へ移動 | `Ctrl+N Shift+Down` |
+| Refs: セクションの順序をリセット |  |
 | Refs: セクション内をすべて非表示 |  |
 | Refs: セクション内をすべて表示 |  |
 | サイドバー: セクションを既定の状態に戻す |  |

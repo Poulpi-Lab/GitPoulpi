@@ -130,6 +130,8 @@ tutar). Bir önekten sonraki tuşlar önekle birlikte gösterilir (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Grafik Satır Tonunu Aç/Kapat | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs Bölümünü Büyüt | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs Bölümünü Küçült | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs Bölümünü Yukarı Taşı | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs Bölümünü Aşağı Taşı | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit Mesaj Bloğunu Büyüt | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit Mesaj Bloğunu Küçült | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs Panelini Genişlet | `Ctrl+N Right` |
@@ -503,6 +505,9 @@ Tuşlar varsayılanlardır.
 | Gezinme: Refs > Tag'lere Odaklan | `Ctrl+N <badge>` |
 | Sol panel: Bölümleri Göster/Gizle... |  |
 | Ref'ler: Bölümü Büyüt |  |
+| Ref'ler: Bölümü Yukarı Taşı | `Ctrl+N Shift+Up` |
+| Ref'ler: Bölümü Aşağı Taşı | `Ctrl+N Shift+Down` |
+| Ref'ler: Bölüm Sırasını Sıfırla |  |
 | Ref'ler: Bölümdekilerin Tümünü Gizle |  |
 | Ref'ler: Bölümdekilerin Tümünü Göster |  |
 | Sol panel: Bölümleri Varsayılana Sıfırla |  |

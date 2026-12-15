@@ -108,7 +108,7 @@ fn sidebar_label(screen: &Screen, label: &str) -> Option<(u16, u16)> {
 /// Whether the sidebar's `label` row wears the hidden mark in its gutter.
 fn marked_hidden(screen: &Screen, label: &str) -> bool {
     sidebar_label(screen, label)
-        .is_some_and(|(col, row)| screen.cell(col - 2, row).is_some_and(|c| c.text == HIDDEN))
+        .is_some_and(|(col, row)| screen.cell(col - 4, row).is_some_and(|c| c.text == HIDDEN))
 }
 
 fn wait_hidden(term: &Terminal, label: &str, hidden: bool) {
@@ -165,8 +165,8 @@ fn hiding_a_ref_in_the_tui_is_visible_to_the_cli_and_the_state_file() {
         })
         .unwrap_or_else(|e| panic!("{e}"));
     let (col, row) = sidebar_label(&screen, "side").unwrap();
-    // The gutter's eye is two cells left of the name.
-    term.click(col - 2, row).unwrap();
+    // The gutter's eye is four cells left of the name (the kind icon between).
+    term.click(col - 4, row).unwrap();
     wait_hidden(&term, "side", true);
 
     // The daemon wrote it: the state file and a CLI query both say so.

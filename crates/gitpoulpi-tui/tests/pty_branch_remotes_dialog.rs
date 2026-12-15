@@ -241,12 +241,12 @@ fn the_refs_row_menu_opens_it_and_the_mouse_toggles_both_boxes() {
     let mut term = launch(&repo, "pty-remotes-mouse");
     let sidebar = term
         .wait_for("the branch in the sidebar", STEP, |s| {
-            s.contains("\u{2713}   feature")
+            s.contains("\u{2713}   \u{2387} feature")
         })
         .unwrap_or_else(|e| panic!("{e}"));
     // The sidebar's own row (the status bar names the branch too).
     let (col, row) = sidebar
-        .find("\u{2713}   feature")
+        .find("\u{2713}   \u{2387} feature")
         .unwrap_or_else(|| panic!("no LOCAL row:\n{}", sidebar.text()));
     term.right_click(col + 6, row).unwrap();
     let menu = term

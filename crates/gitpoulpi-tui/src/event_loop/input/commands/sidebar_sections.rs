@@ -39,6 +39,11 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand) -> bool {
             let section = *cx.active_ref_section;
             set_section_refs_hidden(cx, section, false);
         }
+        PaletteCommand::RefsMoveSection(up) => {
+            let section = *cx.active_ref_section;
+            move_section(cx, section, up);
+        }
+        PaletteCommand::RefsResetSectionOrder => reset_order(cx),
         _ => return false,
     }
     true
@@ -191,6 +196,60 @@ pub(in crate::event_loop) fn restore_sections(cx: &mut CommandCtx<'_>) -> bool {
         }
         None => false,
     }
+}
+
+/// The sections shown now, in the order they are drawn.
+fn shown(cx: &CommandCtx<'_>) -> Vec<SidebarSection> {
+    cx.visible_sidebar.clone()
+}
+
+/// Moves `section` one place up (`up`) or down among the sections shown: the
+/// header menu's Move up / Move down, `Ctrl+N Shift+Up` / `Shift+Down` and the
+/// palette. Saved with the folds by the tick (`fold_state`).
+pub(in crate::event_loop) fn move_section(
+    cx: &mut CommandCtx<'_>,
+    section: SidebarSection,
+    up: bool,
+) {
+    let shown = shown(cx);
+    let title = section.display_title();
+    if gitpoulpi_app::sections_order::move_section(&mut *cx.sidebar_order, &shown, section, up) {
+        *cx.active_ref_section = section;
+        *cx.last_message = Some(msg::input::section_moved(title));
+    } else if !shown.contains(&section) {
+        *cx.last_message = Some(msg::input::section_not_shown(title));
+    } else {
+        *cx.last_message = Some(
+            if up {
+                msg::palette::WHY_SECTION_ALREADY_FIRST
+            } else {
+                msg::palette::WHY_SECTION_ALREADY_LAST
+            }
+            .get()
+            .into(),
+        );
+    }
+}
+
+/// Drops a dragged section header at `slot` among the sections shown (`0`
+/// before the first).
+pub(in crate::event_loop) fn drop_section(
+    cx: &mut CommandCtx<'_>,
+    section: SidebarSection,
+    slot: usize,
+) {
+    let shown = shown(cx);
+    if gitpoulpi_app::sections_order::drop_at(&mut *cx.sidebar_order, &shown, section, slot) {
+        *cx.active_ref_section = section;
+        *cx.focus = Focus::Refs;
+        *cx.last_message = Some(msg::input::section_moved(section.display_title()));
+    }
+}
+
+/// "Reset section order": the default order back.
+fn reset_order(cx: &mut CommandCtx<'_>) {
+    *cx.sidebar_order = SidebarSection::ORDER.to_vec();
+    *cx.last_message = Some(msg::input::SECTION_ORDER_RESET.get().into());
 }
 
 /// "Hide all" / "Show all" of a LOCAL, REMOTE or TAGS section: the per-ref

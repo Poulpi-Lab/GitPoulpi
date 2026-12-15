@@ -594,6 +594,10 @@ pub(super) fn navigation(cx: &mut CommandCtx<'_>, key: KeyEvent) -> io::Result<F
         NavigationAction::ShrinkMessage => commands::resize_commit_message(cx, Resize::By(-1)),
         NavigationAction::GrowSection => commands::resize_sidebar_section(cx, Resize::By(1)),
         NavigationAction::ShrinkSection => commands::resize_sidebar_section(cx, Resize::By(-1)),
+        NavigationAction::MoveSection(up) => {
+            let section = *cx.active_ref_section;
+            commands::move_section(cx, section, up);
+        }
         NavigationAction::OpenSettings => {
             *cx.preferences = Some(PreferencesState::open(cx.repo_root));
         }

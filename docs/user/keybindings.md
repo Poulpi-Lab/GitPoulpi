@@ -129,6 +129,8 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Toggle Graph Row Tints | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Grow Refs Section | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Shrink Refs Section | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Move Refs Section Up | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Move Refs Section Down | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Grow Commit Message Block | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Shrink Commit Message Block | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Widen Refs Pane | `Ctrl+N Right` |
@@ -504,6 +506,9 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Navigation: Focus Refs > Tags | `Ctrl+N <badge>` |
 | Left pane: Show/Hide Sections... |  |
 | Refs: Maximize Section |  |
+| Refs: Move Section Up | `Ctrl+N Shift+Up` |
+| Refs: Move Section Down | `Ctrl+N Shift+Down` |
+| Refs: Reset Section Order |  |
 | Refs: Hide All in Section |  |
 | Refs: Show All in Section |  |
 | Left pane: Reset Sections to Default |  |

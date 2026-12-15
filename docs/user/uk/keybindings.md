@@ -127,6 +127,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | Перемкнути підсвітку рядків графа | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Збільшити розділ Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Зменшити розділ Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Перемістити розділ Refs вгору | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Перемістити розділ Refs вниз | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Збільшити блок повідомлення commit'у | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Зменшити блок повідомлення commit'у | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Розширити панель Refs | `Ctrl+N Right` |
@@ -498,6 +500,9 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Навігація: фокус на Refs > Tags | `Ctrl+N <badge>` |
 | Ліва панель: показати або сховати розділи... |  |
 | Refs: розгорнути розділ |  |
+| Refs: перемістити розділ вгору | `Ctrl+N Shift+Up` |
+| Refs: перемістити розділ вниз | `Ctrl+N Shift+Down` |
+| Refs: відновити порядок розділів |  |
 | Refs: приховати всі в розділі |  |
 | Refs: показати всі в розділі |  |
 | Ліва панель: типові розділи |  |

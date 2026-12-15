@@ -392,9 +392,9 @@ fn a_hidden_ref_says_so_in_the_footer_instead_of_revealing() {
     let mut term = launch(repo.root(), "reveal-hidden", config.path());
     let (col, row) = wait_label(&term, "REMOTE (", "side");
     // The eye gutter hides it...
-    term.click(col - 2, row).unwrap();
+    term.click(col - 4, row).unwrap();
     term.wait_for("side hidden", STEP, |s| {
-        s.cell(col - 2, row).is_some_and(|c| c.text == HIDDEN)
+        s.cell(col - 4, row).is_some_and(|c| c.text == HIDDEN)
     })
     .unwrap_or_else(|e| panic!("{e}"));
     // ...and a click on its name says why nothing scrolled.

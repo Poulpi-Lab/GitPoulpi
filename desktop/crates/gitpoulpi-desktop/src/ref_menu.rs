@@ -79,6 +79,26 @@ impl Item {
         }
     }
 
+    /// A row whose key is the desktop's own (not a shared keymap action), shown as written.
+    pub(crate) fn with_key(self, key: &str) -> Item {
+        match self {
+            Item::Action {
+                label,
+                op,
+                disabled,
+                danger,
+                ..
+            } => Item::Action {
+                label,
+                op,
+                disabled,
+                danger,
+                key: Some(key.to_string()),
+            },
+            other => other,
+        }
+    }
+
     pub(crate) fn keyed(self, action: Action) -> Item {
         let shown = gitpoulpi_app::keymap::current().shown(action);
         match self {
@@ -228,6 +248,37 @@ pub fn section_items(
         } else {
             Item::off(show.to_string(), sb::WHY_NONE_HIDDEN.get().to_string())
         });
+    }
+    // The order of the sections (`panels::refs::order`): the keyboard twins are Alt+Up / Alt+Down in the pane.
+    out.push(Item::Separator);
+    let (up, down) = state.can_move;
+    let step = |delta| {
+        RefOp::SectionRow(RefsPaneOp::MoveSection {
+            section: Some(section),
+            delta,
+        })
+    };
+    out.push(if up {
+        Item::act(sb::SECTION_MOVE_UP.get().to_string(), step(-1)).with_key("Alt+Up")
+    } else {
+        Item::off(
+            sb::SECTION_MOVE_UP.get().to_string(),
+            sb::WHY_FIRST_SECTION.get().to_string(),
+        )
+    });
+    out.push(if down {
+        Item::act(sb::SECTION_MOVE_DOWN.get().to_string(), step(1)).with_key("Alt+Down")
+    } else {
+        Item::off(
+            sb::SECTION_MOVE_DOWN.get().to_string(),
+            sb::WHY_LAST_SECTION.get().to_string(),
+        )
+    });
+    if state.custom_order {
+        out.push(Item::act(
+            sb::SECTION_ORDER_RESET.get().to_string(),
+            RefOp::SectionRow(RefsPaneOp::ResetSectionOrder),
+        ));
     }
     out.push(Item::Separator);
     out.push(Item::act(

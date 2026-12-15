@@ -295,6 +295,12 @@ pub struct RepoState {
     /// `Some(vec![])` is "show everything here".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_sections_hidden: Option<Vec<String>>,
+    /// The left-pane sections in the order the user arranged them, by
+    /// title (`TAGS`, `LOCAL`, ...); empty is the built-in order, and a
+    /// title missing here keeps its built-in place. Written by the desktop
+    /// frontend only so far.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sidebar_sections_order: Vec<String>,
     /// Which folders of the Refs sidebar's LOCAL section the user has
     /// collapsed, by folder path (`feature`, `test/by`). Per repository,
     /// because a folder only exists in the repository whose branches
@@ -1065,6 +1071,24 @@ mod tests {
         assert_eq!(
             RepoState::load(&path).unwrap().sidebar_sections_hidden,
             Some(vec![])
+        );
+    }
+
+    #[test]
+    fn the_sidebar_order_round_trips_and_the_built_in_one_writes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = RepoState::path_for(dir.path(), ".gitpoulpi");
+        RepoState::default().save(&path).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(!text.contains("sidebar_sections_order"), "{text}");
+        let state = RepoState {
+            sidebar_sections_order: vec!["TAGS".into(), "LOCAL".into()],
+            ..Default::default()
+        };
+        state.save(&path).unwrap();
+        assert_eq!(
+            RepoState::load(&path).unwrap().sidebar_sections_order,
+            vec!["TAGS".to_string(), "LOCAL".to_string()]
         );
     }
 

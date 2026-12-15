@@ -40,6 +40,14 @@ pub enum RefsPaneOp {
         section: Option<SidebarSection>,
         hide: bool,
     },
+    /// "Move up" (-1) / "Move down" (1): the named section, else the one with the keyboard, swaps places
+    /// with its shown neighbour (`panels::refs::order`).
+    MoveSection {
+        section: Option<SidebarSection>,
+        delta: isize,
+    },
+    /// "Reset section order": the built-in order again.
+    ResetSectionOrder,
 }
 
 /// The op of a key action, if the desktop implements it as a Refs pane op.

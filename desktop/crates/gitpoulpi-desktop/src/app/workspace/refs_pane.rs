@@ -102,6 +102,34 @@ impl Workspace {
                     self.say(msg::sidebar::SECTION_NO_REFS.get(), cx);
                 }
             }
+            RefsPaneOp::MoveSection { section, delta } => {
+                let kind = section
+                    .and_then(SectionKind::of_section)
+                    .or_else(|| self.refs.read(cx).active_kind());
+                let Some(kind) = kind else {
+                    return self.say(msg::sidebar::NONE.get(), cx);
+                };
+                // Palette: the pane is shown, the keyboard goes to it.
+                self.show_left = true;
+                if !self
+                    .refs
+                    .update(cx, |r, cx| r.move_section(kind, delta, cx))
+                {
+                    let why = if delta < 0 {
+                        msg::sidebar::WHY_FIRST_SECTION.get()
+                    } else {
+                        msg::sidebar::WHY_LAST_SECTION.get()
+                    };
+                    self.say(why, cx);
+                }
+                if section.is_none() {
+                    self.refs.read(cx).focus_handle(cx).focus(window, cx);
+                }
+            }
+            RefsPaneOp::ResetSectionOrder => {
+                self.refs.update(cx, |r, cx| r.reset_section_order(cx));
+                self.say(msg::sidebar::SECTION_ORDER_RESET_DONE.get(), cx);
+            }
             RefsPaneOp::ResetSections => {
                 let root = self.backend.repo_root();
                 match sidebar::reset(cx, &root) {

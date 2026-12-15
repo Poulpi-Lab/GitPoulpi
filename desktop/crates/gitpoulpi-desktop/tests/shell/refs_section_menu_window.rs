@@ -111,6 +111,9 @@ fn the_header_menu_is_maximize_hide_all_show_all_and_the_checklist(cx: &mut Test
             sb::HIDE_ALL_LOCAL.get().to_string(),
             sb::SHOW_ALL_LOCAL.get().to_string(),
             String::new(),
+            sb::SECTION_MOVE_UP.get().to_string(),
+            sb::SECTION_MOVE_DOWN.get().to_string(),
+            String::new(),
             tree_fold::SECTIONS_MENU.get().to_string(),
         ]
     );
@@ -159,6 +162,9 @@ fn the_other_sections_headers_carry_their_own_rows(cx: &mut TestAppContext) {
                 rows,
                 vec![
                     sb::SECTION_MAXIMIZE.get().to_string(),
+                    String::new(),
+                    sb::SECTION_MOVE_UP.get().to_string(),
+                    sb::SECTION_MOVE_DOWN.get().to_string(),
                     String::new(),
                     tree_fold::SECTIONS_MENU.get().to_string()
                 ]

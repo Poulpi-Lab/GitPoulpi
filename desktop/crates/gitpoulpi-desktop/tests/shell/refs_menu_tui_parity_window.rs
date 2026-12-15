@@ -414,13 +414,16 @@ fn a_section_with_folders_opens_the_fold_menu_and_that_leads_to_the_checklist(
             sidebar::HIDE_ALL_LOCAL.get().to_string(),
             sidebar::SHOW_ALL_LOCAL.get().to_string(),
             String::new(),
+            sidebar::SECTION_MOVE_UP.get().to_string(),
+            sidebar::SECTION_MOVE_DOWN.get().to_string(),
+            String::new(),
             tree_fold::SECTIONS_MENU.get().to_string(),
         ]
     );
     // The last row opens the checklist where this menu was.
     let (window2, menu2) = (window, menu.clone());
     cx.update_window(window2, |_, _, cx| {
-        menu2.update(cx, |m, cx| m.activate(8, cx))
+        menu2.update(cx, |m, cx| m.activate(11, cx))
     })
     .unwrap();
     cx.run_until_parked();

@@ -35,6 +35,10 @@ pub fn titles(folded: &HashSet<SidebarSection>) -> Vec<String> {
     out
 }
 
+/// Held while the Refs pane rewrites the repository's state file (the folds here, the section order in
+/// `order.rs`), so two background writes never read and write it over each other.
+pub(super) static STATE_WRITE: Mutex<()> = Mutex::new(());
+
 /// Writes the folds when they change. The newest value always wins: each write takes what is pending under
 /// the lock, so two writes finishing out of order still leave the latest on disk.
 pub(super) struct Saver {
@@ -64,6 +68,7 @@ impl Saver {
         }
         let (root, pending) = (self.root.clone(), self.pending.clone());
         cx.background_spawn(async move {
+            let _guard = STATE_WRITE.lock();
             let Ok(mut p) = pending.lock() else { return };
             let Some(titles) = p.take() else { return };
             let path = gitpoulpi_link::repo_state_path::repo_state_path(&root);

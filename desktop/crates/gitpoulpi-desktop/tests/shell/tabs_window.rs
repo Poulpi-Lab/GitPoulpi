@@ -576,3 +576,55 @@ fn the_tab_picker_is_the_terminal_uis_and_alt_down_reorders(cx: &mut TestAppCont
         "Enter shows the highlighted tab"
     );
 }
+
+/// `Ctrl+W` closes the tabs that are no repository too, as their cross does (the terminal UI closes the
+/// Radar, Workspaces, Release notes and New tabs with no question): each goes and the window is back on Home,
+/// and the repository tab stays.
+#[gpui_kit::test]
+fn ctrl_w_closes_the_radar_workspaces_notes_and_new_tabs(cx: &mut TestAppContext) {
+    let a = repo_with(2);
+    let w = open_on(cx, a.root());
+    let names = w.names(cx);
+
+    w.with(cx, |s, win, cx| s.open_radar(win, cx));
+    assert_eq!(w.active(cx), Which::Radar);
+    press(cx, w.window, "ctrl-w");
+    assert!(
+        !dialog_open(cx, w.window),
+        "the Radar tab closes with no question"
+    );
+    assert!(
+        w.shell.read_with(cx, |s, _| !s.radar_tab_visible()),
+        "the Radar tab is gone"
+    );
+    assert_eq!(w.active(cx), Which::Home);
+
+    w.with(cx, |s, win, cx| s.open_workspaces(win, cx));
+    assert_eq!(w.active(cx), Which::Workspaces);
+    press(cx, w.window, "ctrl-w");
+    assert!(!dialog_open(cx, w.window));
+    assert!(
+        w.shell.read_with(cx, |s, _| !s.workspaces_tab_visible()),
+        "the Workspaces tab is gone"
+    );
+    assert_eq!(w.active(cx), Which::Home);
+
+    w.with(cx, |s, win, cx| s.open_notes(win, cx));
+    assert_eq!(w.active(cx), Which::Notes);
+    press(cx, w.window, "ctrl-w");
+    assert!(!dialog_open(cx, w.window));
+    assert_eq!(w.active(cx), Which::Home, "the Release notes tab is gone");
+
+    w.activate(cx, Which::Repo(0));
+    w.with(cx, |s, win, cx| s.new_tab(win, cx));
+    assert!(w.shell.read_with(cx, |s, _| s.new_tab_open()));
+    press(cx, w.window, "ctrl-w");
+    assert!(!dialog_open(cx, w.window));
+    assert!(
+        w.shell.read_with(cx, |s, _| !s.new_tab_open()),
+        "the New tab is gone"
+    );
+    assert_eq!(w.active(cx), Which::Repo(0), "back on the tab before it");
+
+    assert_eq!(w.names(cx), names, "no repository tab closed");
+}

@@ -44,8 +44,6 @@ enum BoxHeight {
 /// The fold arrows (`fold_mark.rs`): a closed group points right, an open one down.
 const COLLAPSED: &str = "\u{25B8}";
 const EXPANDED: &str = "\u{25BE}";
-/// The discard button's glyph (the ballot cross every delete or discard entry uses).
-const DISCARD_GLYPH: &str = "\u{2717}";
 
 /// One row as the list paints it.
 #[derive(Clone)]
@@ -627,15 +625,25 @@ impl RightPanel {
                 div()
                     .id("discard-all")
                     .debug_selector(|| "discard-all".to_string())
-                    .px(zpx(6.0))
+                    .flex()
+                    .items_center()
+                    .px(zpx(5.0))
+                    .py(zpx(2.0))
                     .rounded(zpx(2.0))
                     .bg(skin.tb_bg)
-                    .text_color(skin.danger)
-                    .text_xs()
                     .cursor_pointer()
                     .hover(|d| d.bg(skin.hover))
                     .tooltip(tip(msg::status_list::DISCARD_ALL.get()))
-                    .child(DISCARD_GLYPH)
+                    // The trash can of the shared icon set, in the danger colour.
+                    .child(
+                        div()
+                            .debug_selector(|| "discard-all-trash".to_string())
+                            .child(
+                                gpui_kit::component::Icon::new(gpui_kit::assets::IconName::Trash)
+                                    .size(zpx(12.0))
+                                    .text_color(skin.danger),
+                            ),
+                    )
                     .on_click(cx.listener(|this, _, window, cx| this.discard_all(window, cx))),
             )
             .child(

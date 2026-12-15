@@ -152,6 +152,24 @@ fn the_header_has_the_discard_button_before_its_title_and_the_button_asks_first(
 }
 
 #[gpui_kit::test]
+fn the_discard_button_draws_the_trash_can_icon(cx: &mut TestAppContext) {
+    let repo = project();
+    let (window, _ws) = open_project(cx, &repo);
+    let (btn, icon) = (
+        bounds(cx, window, "discard-all"),
+        bounds(cx, window, "discard-all-trash"),
+    );
+    assert!(
+        btn.contains(&icon.center()),
+        "the trash can is drawn inside the discard button: {btn:?} {icon:?}"
+    );
+    assert!(
+        icon.size.width > gpui_kit::px(0.0) && icon.size.height > gpui_kit::px(0.0),
+        "the icon has a size: {icon:?}"
+    );
+}
+
+#[gpui_kit::test]
 fn the_row_under_the_header_is_path_tree_collapse_all_and_view_all_with_tree_the_default(
     cx: &mut TestAppContext,
 ) {

@@ -22,6 +22,7 @@ use super::activity_log::{current, ActivityView, OpenLog, Popup};
 use super::log_model::{entry_details, entry_header_parts, level_name, Levels, LogTab, Scope};
 use super::widgets::{chip, tab_chip};
 use crate::theme::Skin;
+use crate::util::grab::Grab as _;
 use crate::util::select_text;
 
 /// How far one Left / Right press scrolls the lines sideways (the terminal UI scrolls 8 columns).
@@ -29,6 +30,8 @@ const HSTEP: f32 = 64.0;
 
 /// The height of every row: the list is uniform, and the Copy and remedy buttons need their 26 pixels.
 const ROW_H: f32 = 26.0;
+/// The width of a header's fold arrow and the blank after it (`\u{25B8} `), where the pointing hand shows.
+const FOLD_ARROW_W: f32 = 12.0;
 
 /// What one row of the list shows.
 enum Row {
@@ -293,12 +296,26 @@ impl ActivityView {
                     .hover(|d| d.bg(skin.hover))
                     .child(
                         div()
+                            .relative()
                             .flex_none()
                             .whitespace_nowrap()
                             .ml(px(-self.hscroll))
                             .child(header_text(
                                 ix, open, &clock, dot, &title, &args, &rest, skin,
-                            )),
+                            ))
+                            // The fold arrow is a control: the pointing hand over it, drawn over the
+                            // text's I-beam (the newest painted shape wins). The rest of the line keeps
+                            // the I-beam, and a drag from the arrow still selects.
+                            .child(
+                                div()
+                                    .debug_selector(move || format!("activity-fold-{i}"))
+                                    .absolute()
+                                    .top_0()
+                                    .left_0()
+                                    .h_full()
+                                    .w(zpx(FOLD_ARROW_W))
+                                    .point_hover(),
+                            ),
                     )
                     .when(badged, |d| d.nav_spot())
                     // A drag over the words selects them: it is not a click (the terminal UI's rule).

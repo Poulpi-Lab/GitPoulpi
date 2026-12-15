@@ -7,7 +7,7 @@
 //! The language and the git vocabulary are process-wide: each test holds the process lock and puts them
 //! back to English and off before it ends.
 
-use crate::commit_ops_common::{open, press, repo_with_side, wait_until};
+use crate::commit_ops_common::{dialog_open, open, press, repo_with_side, wait_until};
 use crate::gesture_common::{bounds, click_at, drawn, left_of, reveal, settle};
 use gitpoulpi_app::settings::Page;
 use gitpoulpi_config::{ConfigPaths, DesktopConfig};
@@ -486,4 +486,92 @@ fn the_row_tint_paints_the_log_rows(cx: &mut TestAppContext) {
     );
     let row_at = bounds(cx, window, &format!("log-row-{row}"));
     assert!(band_at.right() < row_at.right(), "not across the whole row");
+}
+
+/// A point of the window well away from the picker: its bottom right corner, outside the picker's frame.
+fn away_from_picker(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+) -> gpui_kit::Point<gpui_kit::Pixels> {
+    let size = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    let at = gpui_kit::point(
+        size.width - gpui_kit::px(4.0),
+        size.height - gpui_kit::px(4.0),
+    );
+    let popup = bounds(cx, window, "picker-popup");
+    assert!(
+        !popup.contains(&at),
+        "the point is off the picker: {at:?} {popup:?}"
+    );
+    at
+}
+
+fn current_picker(cx: &mut TestAppContext) -> Entity<gitpoulpi_desktop::commands::picker::Picker> {
+    cx.update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
+        .expect("a picker is open")
+}
+
+/// The theme and the graph colour pickers do not dim the window behind them (no backdrop), so the preview
+/// is seen as it really looks; a press away still closes them and puts the stored theme back. Had they a
+/// backdrop, it would take that press itself. The command palette keeps its dimmed backdrop.
+#[gpui_kit::test]
+fn the_theme_and_graph_colour_pickers_leave_the_window_undimmed(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let (window, _ws, _prefs, _repo) = window(cx);
+    let stored_bg = skin_bg(cx);
+
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::palette::open_theme_picker(w, cx)
+    })
+    .unwrap();
+    settle(cx, window);
+    assert!(
+        current_picker(cx).read_with(cx, |p, _| p.is_see_through()),
+        "the theme picker has no backdrop"
+    );
+    let mut moved = 0;
+    while skin_bg(cx) == stored_bg && moved < 10 {
+        press(cx, window, "down");
+        moved += 1;
+    }
+    assert_ne!(skin_bg(cx), stored_bg, "a theme is previewed");
+    let at = away_from_picker(cx, window);
+    click_at(cx, window, at, Modifiers::default());
+    settle(cx, window);
+    assert!(
+        !dialog_open(cx, window),
+        "a press away closed the theme picker"
+    );
+    assert_eq!(skin_bg(cx), stored_bg, "and put the stored theme back");
+
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::palette::open_lane_picker(w, cx)
+    })
+    .unwrap();
+    settle(cx, window);
+    assert!(
+        current_picker(cx).read_with(cx, |p, _| p.is_see_through()),
+        "the graph colour picker has no backdrop"
+    );
+    let at = away_from_picker(cx, window);
+    click_at(cx, window, at, Modifiers::default());
+    settle(cx, window);
+    assert!(
+        !dialog_open(cx, window),
+        "a press away closed the graph colour picker"
+    );
+
+    cx.update_window(window, |_, w, cx| {
+        gitpoulpi_desktop::commands::palette::open(w, cx)
+    })
+    .unwrap();
+    settle(cx, window);
+    assert!(
+        !current_picker(cx).read_with(cx, |p, _| p.is_see_through()),
+        "the command palette keeps its backdrop"
+    );
+    press(cx, window, "escape");
+    settle(cx, window);
 }

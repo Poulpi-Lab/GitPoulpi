@@ -19,7 +19,7 @@ use gitpoulpi_i18n::msg;
 use gitpoulpi_ipc::JobState;
 use gitpoulpi_link::Action;
 use gitpoulpi_log::Level;
-use gpui_kit::{Modifiers, TestAppContext};
+use gpui_kit::{AppContext as _, Modifiers, TestAppContext};
 
 fn y(cx: &mut TestAppContext, window: gpui_kit::AnyWindowHandle, sel: &str) -> f32 {
     f32::from(bounds(cx, window, sel).origin.y)
@@ -541,4 +541,47 @@ fn the_sideways_wheel_scrolls_the_activity_log_sideways(cx: &mut TestAppContext)
     assert!(h(cx) > one, "Shift + the wheel scrolls on");
     windows_side_wheel(cx, window, over, -20.0, false);
     assert_eq!(h(cx), 0.0, "never before the start");
+}
+
+/// Over an entry's fold arrow the pointer is the pointing hand (it is a control); the words after it keep the
+/// text I-beam (they are selectable). A click on the arrow still opens the entry.
+#[gpui_kit::test]
+fn the_fold_arrow_of_an_entry_shows_the_pointing_hand(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    let at = head_oid(&repo);
+    ws.read_with(cx, |ws, _| {
+        ws.backend().submit(Action::BranchCreate {
+            name: "main".into(),
+            at,
+        })
+    });
+    wait_until(cx, "the failure", |cx| {
+        ws.read_with(cx, |ws, _| ws.backend().host().unread_errors() > 0)
+    });
+    run(cx, window, "nav_prefix.activity_log");
+    let view = activity_view(cx);
+    // Drawn, so the header's text run is painted.
+    let _ = bounds(cx, window, "activity-header-0");
+    let line = gitpoulpi_desktop::util::select_text::painted("activity-text-0")
+        .expect("the first header's text is painted");
+    assert!(line.text.starts_with('\u{25B8}'), "{:?}", line.text);
+    let arrow = line.point_at(0).unwrap();
+    let words = line.point_at("\u{25B8} ".len()).unwrap();
+    let pointing = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, w, cx| {
+            gitpoulpi_desktop::util::grab::pointing(w, cx)
+        })
+        .unwrap()
+    };
+    hover_at(cx, window, arrow);
+    assert!(pointing(cx), "the fold arrow: the pointing hand");
+    hover_at(cx, window, words);
+    assert!(!pointing(cx), "the clock after it is text: the I-beam");
+    let first = view.read_with(cx, |v, _| v.git[0].id);
+    click_at(cx, window, arrow, Modifiers::default());
+    assert!(
+        view.read_with(cx, |v, _| v.expanded.contains(&first)),
+        "a click on the arrow opens the entry"
+    );
 }

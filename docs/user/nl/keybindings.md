@@ -132,6 +132,8 @@ prefix getoond (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Rijkleuring van de grafiek omschakelen | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs-sectie vergroten | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs-sectie verkleinen | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs-sectie omhoog verplaatsen | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs-sectie omlaag verplaatsen | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit-berichtblok vergroten | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit-berichtblok verkleinen | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs-paneel verbreden | `Ctrl+N Right` |
@@ -508,6 +510,9 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Navigatie: Focus op Refs > Tags | `Ctrl+N <badge>` |
 | Linkerpaneel: Secties tonen of verbergen... |  |
 | Refs: sectie maximaliseren |  |
+| Refs: sectie omhoog verplaatsen | `Ctrl+N Shift+Up` |
+| Refs: sectie omlaag verplaatsen | `Ctrl+N Shift+Down` |
+| Refs: volgorde van secties herstellen |  |
 | Refs: alles in sectie verbergen |  |
 | Refs: alles in sectie tonen |  |
 | Linkerpaneel: Secties terugzetten naar standaard |  |

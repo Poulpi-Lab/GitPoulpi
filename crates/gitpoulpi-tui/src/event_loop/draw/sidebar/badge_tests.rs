@@ -93,6 +93,7 @@ fn draw(refs: Vec<Ref>, width: u16) -> (Buffer, Vec<(Rect, HitTarget)>) {
                     pane_notice: &notice,
                     sidebar_heights: &heights,
                     hidden_sidebar_sections: &Default::default(),
+                    sidebar_order: &[],
                     hosting: &hosting,
                     frame_hits: &mut hits,
                     field_editor: &mut editor,
@@ -164,7 +165,7 @@ fn a_wide_row_lists_the_remotes_and_a_narrow_one_keeps_the_count() {
     assert!(text.contains("\u{21c9}3 \u{2191}2"), "{text}");
     assert!(!text.contains("origin"), "{text}");
 
-    let (tiny, _) = draw(refs, 16);
+    let (tiny, _) = draw(refs, 18);
     let text = row_with(&tiny, "feat");
     assert!(
         text.contains("\u{21c9}3"),

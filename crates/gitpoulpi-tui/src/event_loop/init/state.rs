@@ -224,6 +224,13 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) sidebar_layout_specs: Vec<sidebar_layout::SectionSpec>,
     pub(in crate::event_loop) sidebar_layout_avail: u16,
     pub(in crate::event_loop) dragging_sidebar_section: Option<SidebarSection>,
+    /// The line between two sections being dragged: the sizes it started from.
+    pub(in crate::event_loop) section_split: Option<sidebar_layout::SplitDrag>,
+    /// The left pane's section order, whole (`gitpoulpi_app::sections_order`),
+    /// saved per repository with the folds.
+    pub(in crate::event_loop) sidebar_order: Vec<SidebarSection>,
+    /// A section header being carried to a new place (`section_drag`).
+    pub(in crate::event_loop) section_drag: Option<crate::section_drag::SectionDrag>,
     pub(in crate::event_loop) panes_area: Rect,
     pub(in crate::event_loop) commit_files_area: Rect,
     pub(in crate::event_loop) commit_meta_area: Rect,

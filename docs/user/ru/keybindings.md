@@ -133,6 +133,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | Переключить подсветку строк графа | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Увеличить раздел Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Уменьшить раздел Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Переместить раздел Refs вверх | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Переместить раздел Refs вниз | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Увеличить блок сообщения commit'а | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Уменьшить блок сообщения commit'а | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Расширить панель Refs | `Ctrl+N Right` |
@@ -510,6 +512,9 @@ stage_file = "z"
 | Навигация: фокус на Refs > Tags | `Ctrl+N <badge>` |
 | Левая панель: показать/скрыть разделы... |  |
 | Refs: развернуть раздел |  |
+| Refs: переместить раздел вверх | `Ctrl+N Shift+Up` |
+| Refs: переместить раздел вниз | `Ctrl+N Shift+Down` |
+| Refs: восстановить порядок разделов |  |
 | Refs: скрыть всё в разделе |  |
 | Refs: показать всё в разделе |  |
 | Левая панель: вернуть разделы по умолчанию |  |

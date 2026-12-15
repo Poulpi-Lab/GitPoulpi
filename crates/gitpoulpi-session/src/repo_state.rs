@@ -230,6 +230,11 @@ pub struct FoldState {
     /// Collapsed folders of the commit-detail changed-files tree. Per
     /// repository, not per commit: applied to whichever commit is shown.
     pub commit_folders: Vec<String>,
+    /// The order of the left-sidebar sections, by stable lowercase name
+    /// (`tags`, `local`, ...). Empty is the built-in order; a name a later
+    /// version does not know is ignored on load.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sidebar_order: Vec<String>,
 }
 
 /// How the right pane's file lists are shown in this repository: Path or
@@ -938,6 +943,7 @@ mod tests {
             pull_request_groups: Some(vec![]),
             status_folders: vec!["src/a".into()],
             commit_folders: vec!["docs".into()],
+            sidebar_order: vec!["tags".into(), "local".into()],
         };
         state.save(&path).unwrap();
         let back = RepoState::load(&path).unwrap();

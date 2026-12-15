@@ -94,6 +94,31 @@ impl SidebarStates {
     }
 }
 
+/// The column of a leaf row's name, from the row's text start at depth 0:
+/// checkmark, space, eye, space, kind icon, space.
+pub(crate) const LEAF_LABEL_COL: usize = 6;
+
+/// The small icon before a ref row's name: a branch for LOCAL and REMOTE, a
+/// tag for TAGS (folders keep theirs). See `BRANCH_ROW_ICON`.
+pub(crate) fn ref_row_icon(kind: RefRowKind) -> &'static str {
+    match kind {
+        RefRowKind::Local | RefRowKind::Remote => BRANCH_ROW_ICON,
+        RefRowKind::Tag => TAG_ROW_ICON,
+    }
+}
+
+/// A section's frame: a folded section is its header row only
+/// (`sidebar_layout::COLLAPSED_HEIGHT`), so it draws no bottom border, which
+/// would land on that same row over the title's corners.
+pub(crate) fn section_borders(expanded: bool) -> ratatui::widgets::Borders {
+    use ratatui::widgets::Borders;
+    if expanded {
+        Borders::ALL
+    } else {
+        Borders::TOP | Borders::LEFT | Borders::RIGHT
+    }
+}
+
 /// Jumping to the Refs pane (`Tab` landing on it) should put the keyboard
 /// cursor on a usable section: walks LOCAL -> REMOTE -> TAGS -> LOCAL for the
 /// first one that is not collapsed, and leaves `active` where it is if all

@@ -219,6 +219,10 @@ fn a_folder_menu_folds_that_folder_and_its_subfolders_only() {
             && tag_label(s, "old").is_some()
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The sections share the pane by their rows: the fold moves TAGS, so
+    // the next click waits for the whole frame to land.
+    term.wait_for_stable(Duration::from_millis(300), STEP)
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 
     // The subfolder was folded too: opening `releases/` alone shows `rc/`
     // still closed.

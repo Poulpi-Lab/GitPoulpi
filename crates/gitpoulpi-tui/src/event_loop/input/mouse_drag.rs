@@ -248,33 +248,35 @@ pub(super) fn drag(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::
             1,
         ));
     }
-    if let Some(section) = *cx.dragging_sidebar_section {
-        // The pointer is on the section's new bottom
-        // border row: height = distance from its top.
-        if let Some((_, area)) = cx.sidebar_section_areas.iter().find(|(s, _)| *s == section) {
-            let wanted = row.saturating_sub(area.y).saturating_add(1);
-            if let Some(index) = cx
-                .sidebar_section_areas
+    if let Some(split) = cx.section_split.as_ref() {
+        // The line follows the pointer: the open section above it grows by
+        // what the open ones below give, the nearest first, or the other way
+        // round (`sidebar_layout::SplitDrag`), measured from where the drag
+        // started. Every open section's size is kept, so the next frame draws
+        // exactly this.
+        let section = split.section;
+        let heights = split.heights_at(row);
+        sidebar_layout::store_all(&mut *cx.sidebar_heights, &heights);
+        // Re-light the strip where the line will be next frame: a held
+        // button reports `Drag`, not `Moved`. The sections between the top
+        // of the pane and this one keep their tops; only the open ones
+        // change size.
+        let mut y = cx.sidebar_section_areas.first().map_or(0, |(_, a)| a.y);
+        for (s, area) in cx.sidebar_section_areas.iter() {
+            let h = heights
                 .iter()
-                .position(|(s, _)| *s == section)
-            {
-                let height = sidebar_layout::clamp_section_height(
-                    wanted,
-                    *cx.sidebar_layout_avail,
-                    &*cx.sidebar_layout_specs,
-                    index,
-                );
-                sidebar_layout::store_height(&mut *cx.sidebar_heights, section.index(), height);
-                // Re-light the strip where the border
-                // will be next frame: a held button
-                // reports `Drag`, not `Moved`.
+                .find(|(h, _)| h == s)
+                .map_or(area.height, |(_, h)| *h);
+            if *s == section {
                 *cx.hovered_resize_strip = Some(Rect::new(
                     area.x + 1,
-                    area.y + height - 1,
+                    (y + h).saturating_sub(1),
                     area.width.saturating_sub(2),
                     1,
                 ));
+                break;
             }
+            y += h;
         }
     }
     match *cx.dragging_divider {
@@ -596,6 +598,7 @@ pub(super) fn up(cx: &mut CommandCtx<'_>, g: &Geo, _mouse: MouseEvent) -> io::Re
         *cx.hovered_resize_strip = None;
         session_store::save_commit_message_rows(cx.session, *cx.commit_message_user_rows);
     }
+    *cx.section_split = None;
     if cx.dragging_sidebar_section.take().is_some() {
         session_store::save_sidebar_heights(cx.session, &*cx.sidebar_heights);
         *cx.hovered_resize_strip = None;

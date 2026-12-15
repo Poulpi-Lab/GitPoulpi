@@ -129,6 +129,8 @@ předponou (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Přepnout zbarvení řádků grafu | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Zvětšit sekci Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Zmenšit sekci Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Posunout sekci Refs nahoru | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Posunout sekci Refs dolů | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Zvětšit blok zprávy commitu | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Zmenšit blok zprávy commitu | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Rozšířit panel Refs | `Ctrl+N Right` |
@@ -503,6 +505,9 @@ Klávesy jsou výchozí.
 | Navigace: Přejít na Refs > Tags | `Ctrl+N <badge>` |
 | Levý panel: Zobrazit/skrýt sekce... |  |
 | Refs: Maximalizovat sekci |  |
+| Refs: Posunout sekci nahoru | `Ctrl+N Shift+Up` |
+| Refs: Posunout sekci dolů | `Ctrl+N Shift+Down` |
+| Refs: Obnovit pořadí sekcí |  |
 | Refs: Skrýt vše v sekci |  |
 | Refs: Zobrazit vše v sekci |  |
 | Levý panel: Obnovit výchozí sekce |  |

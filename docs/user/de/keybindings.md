@@ -128,6 +128,8 @@ einem Präfix werden mit dem Präfix gezeigt (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Zeilenfärbung des Graphen umschalten | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs-Abschnitt vergrößern | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs-Abschnitt verkleinern | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs-Abschnitt nach oben verschieben | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs-Abschnitt nach unten verschieben | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit-Nachrichtenblock vergrößern | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit-Nachrichtenblock verkleinern | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs-Bereich verbreitern | `Ctrl+N Right` |
@@ -499,6 +501,9 @@ die Standardtasten.
 | Navigation: Refs > Tags fokussieren | `Ctrl+N <badge>` |
 | Seitenleiste: Abschnitte ein-/ausblenden... |  |
 | Refs: Bereich maximieren |  |
+| Refs: Bereich nach oben verschieben | `Ctrl+N Shift+Up` |
+| Refs: Bereich nach unten verschieben | `Ctrl+N Shift+Down` |
+| Refs: Reihenfolge der Bereiche zurücksetzen |  |
 | Refs: Alle im Bereich ausblenden |  |
 | Refs: Alle im Bereich einblenden |  |
 | Seitenleiste: Abschnitte auf Standard zurücksetzen |  |

@@ -2539,6 +2539,8 @@ nav_prefix_change_graph_color_theme = "グラフのカラーテーマを変更"
 nav_prefix_toggle_graph_row_tints = "グラフの行の色付けを切り替え"
 nav_prefix_grow_section = "Refs のセクションを拡大"
 nav_prefix_shrink_section = "Refs のセクションを縮小"
+nav_prefix_move_section_up = "Refs のセクションを上へ移動"
+nav_prefix_move_section_down = "Refs のセクションを下へ移動"
 nav_prefix_refs_wider = "Refs ペインを広げる"
 nav_prefix_refs_narrower = "Refs ペインを狭める"
 nav_prefix_status_wider = "Status ペインを広げる"
@@ -3122,6 +3124,12 @@ commit_go_to_parent = "{$Commit}: 親へ移動"
 refs_maximize_section = "Refs: セクションを最大化"
 refs_hide_all_in_section = "Refs: セクション内をすべて非表示"
 refs_show_all_in_section = "Refs: セクション内をすべて表示"
+refs_move_section_up = "Refs: セクションを上へ移動"
+refs_move_section_down = "Refs: セクションを下へ移動"
+refs_reset_section_order = "Refs: セクションの順序をリセット"
+why_section_already_first = "このセクションはすでに先頭です"
+why_section_already_last = "このセクションはすでに末尾です"
+why_section_order_default = "セクションはすでに既定の順序です"
 # context: palette row: cancel the running sequence
 sequence_cancel = "シーケンス: キャンセル"
 # context: palette row: continue the paused sequence
@@ -4039,6 +4047,7 @@ navigation_prefix_then_13 = "一覧から言語を選択 - 入力で絞り込み
 navigation_prefix_then_14 = "`アプリ: グラフのカラーテーマを変更...`"
 navigation_prefix_then_15 = "`アプリ: グラフの行の色付けを切り替え`"
 navigation_prefix_then_19 = "開いているダイアログをキーボードで調整：矢印で移動、Shift+矢印でサイズ変更、0 で元に戻す、Enter で終了（タイトルバーと枠線のドラッグと同じ操作。パレットの `ダイアログ: 移動 / サイズ変更` でも可）"
+navigation_prefix_then_20 = "現在の Refs セクションを 1 つ上または下へ移動する。セクションの見出しをドラッグしても同じで、順序はこのリポジトリについて記憶されます"
 git_actions_then_1 = { git = "選択中の{$unstaged}のファイルを{$stage}（Status ペイン）", local = "選択中の未ステージのファイルをステージ（Status ペイン）" }
 git_actions_then_2 = { git = "選択中の{$staged}のファイルを{$unstage}（Status ペイン）", local = "選択中のステージ済みのファイルをステージ解除（Status ペイン）" }
 git_actions_then_3 = { git = "すべての変更を{$stage}", local = "すべての変更をステージ" }
@@ -4560,6 +4569,9 @@ esc_cancel = "（Esc でキャンセル）"
 [sidebar]
 section_maximize = "このセクションを最大化"
 section_restore = "セクションを元に戻す"
+section_move_up = "上へ移動"
+section_move_down = "下へ移動"
+section_order_reset = "セクションの順序をリセット"
 hide_all_local = "ローカルブランチをすべて非表示"
 show_all_local = "ローカルブランチをすべて表示"
 hide_all_remote = "リモートブランチをすべて非表示"
@@ -4962,6 +4974,10 @@ layout_reset = "レイアウトを既定に戻しました"
 message_auto_height = { git = "{$commit}メッセージを自動の高さに戻しました", local = "{$commit}メッセージを自動の高さに戻しました" }
 section_rows = { one = "{section} セクション：{n} 行", other = "{section} セクション：{n} 行" }
 section_not_expanded = "{section} セクションは展開されていません"
+section_fills_pane = "{section} セクションはすでに残りの領域をすべて使っています"
+section_moved = "{section} セクションを移動しました"
+section_not_shown = "{section} セクションは表示されていません"
+section_order_reset = "Refs のセクションを既定の順序に戻しました"
 message_rows = { one = { git = "{$commit}メッセージ：{n} 行", local = "{$commit}メッセージ：{n} 行" }, other = { git = "{$commit}メッセージ：{n} 行", local = "{$commit}メッセージ：{n} 行" } }
 files_sorted_desc = "変更されたファイルを Z から A の順に並べました"
 files_sorted_asc = "変更されたファイルを A から Z の順に並べました"

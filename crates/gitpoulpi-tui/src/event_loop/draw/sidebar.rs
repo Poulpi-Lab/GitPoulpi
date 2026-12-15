@@ -38,6 +38,8 @@ pub(in crate::event_loop) struct SidebarDrawCtx<'a> {
     pub(in crate::event_loop) pane_notice: &'a Option<(Vec<String>, Style)>,
     pub(in crate::event_loop) sidebar_heights: &'a Vec<u16>,
     pub(in crate::event_loop) hidden_sidebar_sections: &'a HashSet<SidebarSection>,
+    /// The user's section order (`gitpoulpi_app::sections_order`).
+    pub(in crate::event_loop) sidebar_order: &'a [SidebarSection],
     pub(in crate::event_loop) hosting: &'a HostingUi,
     pub(in crate::event_loop) frame_hits: &'a mut Vec<(Rect, HitTarget)>,
     pub(in crate::event_loop) field_editor: &'a mut text_edit::FieldEditor<MainField>,
@@ -304,12 +306,18 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
     // unreachable.
     let worktrees: &[gitpoulpi_core::domain::Worktree] = worktrees_result.as_deref().unwrap_or(&[]);
     let stashes: &[gitpoulpi_core::domain::Stash] = stashes_result.as_deref().unwrap_or(&[]);
-    let sections = visible_sections_with(
-        linked_worktree_count(worktrees),
-        stashes.len(),
-        hosting.sections_visible(),
-        submodules_result.len(),
-        ctx.hidden_sidebar_sections,
+    // Shown in the user's order (`sections_order`): every frontend list of
+    // the visible sections (`visible_sidebar`, the hit tests) is read back
+    // from the areas drawn here.
+    let sections = gitpoulpi_app::sections_order::arrange(
+        visible_sections_with(
+            linked_worktree_count(worktrees),
+            stashes.len(),
+            hosting.sections_visible(),
+            submodules_result.len(),
+            ctx.hidden_sidebar_sections,
+        ),
+        ctx.sidebar_order,
     );
 
     // Each kind's display rows, built once per frame: the section heights
@@ -341,7 +349,8 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
         match section.ref_kind() {
             Some(kind) => rows_of(kind).len() as u16,
             None => match section {
-                SidebarSection::Worktrees if linked_worktree_count(worktrees) == 0 => 1,
+                // The hint line, sized like a "(none)" line.
+                SidebarSection::Worktrees if linked_worktree_count(worktrees) == 0 => 0,
                 SidebarSection::Worktrees => worktrees.len() as u16,
                 SidebarSection::Stashes => stashes.len() as u16,
                 SidebarSection::Submodules => submodules_result.len() as u16,
@@ -367,6 +376,11 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
         })
         .collect();
     let heights = sidebar_layout::section_heights(refs_inner.height, &specs);
+    // Which lines between sections move space (an open section with rows at
+    // or above, one below): only those are resize grabs.
+    let movable: Vec<bool> = (0..specs.len())
+        .map(|i| sidebar_layout::line_movable(i, &specs))
+        .collect();
     let mut section_y = refs_inner.y;
     let areas: Vec<(SidebarSection, Rect)> = sections
         .iter()
@@ -395,19 +409,21 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
         *sidebar_section_areas = areas.clone();
     }
 
-    for (section, area) in areas {
+    for (index, (section, area)) in areas.into_iter().enumerate() {
         // Where this section's hit targets start: its sideways bar, drawn
         // last, goes in here so it wins the bottom border over the resize
         // handle below (`hscroll::paint_bar`).
         let hits_mark = frame_hits.len();
         // The resize handle: the section's bottom border row, minus
         // its corners, for an expanded section that has a bottom
-        // border of its own. Registered ahead of everything else
-        // the section registers (inner first); it shares no cell
+        // border of its own and a line that moves space (not the last
+        // section's: the pane ends there). Registered ahead of everything
+        // else the section registers (inner first); it shares no cell
         // with the header band or the rows.
         if !collapsed_ref_sections.contains(section.title())
             && area.height >= sidebar_layout::MIN_SECTION_HEIGHT
             && area.width > 2
+            && movable.get(index).copied().unwrap_or(false)
         {
             frame_hits.push((
                 Rect::new(area.x + 1, area.y + area.height - 1, area.width - 2, 1),
@@ -654,9 +670,9 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
                                 full_name,
                                 kind == RefRowKind::Remote,
                             );
-                            // No per-kind icon (the row already sits inside its LOCAL/REMOTE/TAGS
-                            // sub-pane). The checked-out mark gets a small fixed gutter on the left,
-                            // so names stay aligned whichever rows are checked out.
+                            // The checked-out mark gets a small fixed gutter on the left, so names
+                            // stay aligned whichever rows are checked out; the kind icon (branch or
+                            // tag, `ref_row_icon`) sits between the gutter and the name.
                             let checkmark = if is_checked_out {
                                 CHECKED_OUT_MARK
                             } else {
@@ -700,7 +716,8 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
                             let multi = (kind == RefRowKind::Local)
                                 .then(|| multi_by_name.get(full_name.as_str()).copied())
                                 .flatten();
-                            let prefix = 4 + row.depth() as usize * 2;
+                            let prefix =
+                                crate::refs_sidebar::LEAF_LABEL_COL + row.depth() as usize * 2;
                             // A row with a badge lays out in the pane's own width
                             // (the name gives way, the badge stays in view); any
                             // other row in the wide room, to scroll over.
@@ -710,7 +727,7 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
                                 ROW_ROOM
                             };
                             let inner_room = room_w.saturating_sub(2).saturating_sub(prefix);
-                            let name_room = room_w.saturating_sub(4 + row.depth() as usize * 2);
+                            let name_room = room_w.saturating_sub(prefix);
                             let name = match multi {
                                 Some(t) => truncate_with_ellipsis(
                                     display_name,
@@ -780,11 +797,20 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
                             {
                                 style = style.fg(th().ui.muted).add_modifier(Modifier::ITALIC);
                             }
+                            // The kind icon in the row's colour, dimmed with a hidden ref, never
+                            // bold or italic (a glyph from the symbol fallback flips weight badly).
+                            let icon_style = Style::default().fg(if is_hidden {
+                                th().ui.muted
+                            } else {
+                                kind_color
+                            });
                             let mut spans = vec![
                                 Span::raw(indent),
                                 Span::raw(checkmark),
                                 Span::raw(" "),
                                 Span::raw(eye),
+                                Span::raw(" "),
+                                Span::styled(crate::refs_sidebar::ref_row_icon(kind), icon_style),
                                 Span::raw(" "),
                                 Span::styled(name, style),
                             ];
@@ -887,7 +913,7 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
         let block = Block::default()
             .title(Span::styled(section_title, header_title_style))
             .border_type(BorderType::Rounded)
-            .borders(Borders::ALL)
+            .borders(crate::refs_sidebar::section_borders(expanded))
             .border_style(header_style);
         let list_inner = block.inner(area);
         frame.render_clipped(block, area);
@@ -968,8 +994,11 @@ pub(in crate::event_loop) fn draw_sidebar(frame: &mut Frame, ctx: &mut SidebarDr
             if let Some(index) = leaf.filter(|i| {
                 name_slot.may_draw(NameSpot::Refs) && *i >= offset && *i < offset + sidebar_visible
             }) {
-                // indent, checkmark, space, eye, space: the label's column.
-                let x = area.x + 1 + rows[index].depth() as u16 * 2 + 4;
+                // indent, checkmark, space, eye, space, icon, space: the label's column.
+                let x = area.x
+                    + 1
+                    + rows[index].depth() as u16 * 2
+                    + crate::refs_sidebar::LEAF_LABEL_COL as u16;
                 let y = area.y + 1 + (index - offset) as u16;
                 let end = area.x + area.width.saturating_sub(1);
                 if end >= x + 8 {
@@ -1164,6 +1193,7 @@ mod tests {
                         pane_notice: &notice,
                         sidebar_heights: &heights,
                         hidden_sidebar_sections: &Default::default(),
+                        sidebar_order: &[],
                         hosting: &hosting,
                         frame_hits: &mut hits,
                         field_editor: &mut editor,
@@ -1276,6 +1306,7 @@ mod tests {
                             pane_notice: &notice,
                             sidebar_heights: &heights,
                             hidden_sidebar_sections: &Default::default(),
+                            sidebar_order: &[],
                             hosting: &hosting,
                             frame_hits: &mut hits,
                             field_editor: &mut editor,
@@ -1307,6 +1338,149 @@ mod tests {
         assert!(closed.contains("releases/"), "{closed}");
         assert!(!closed.contains("v1.0.0"), "{closed}");
         assert!(closed.contains("plain"), "{closed}");
+    }
+
+    /// The sections in the user's order fill the whole pane, a folded one is
+    /// its header row alone, and every ref row (never a folder) carries its
+    /// kind icon before the name: what the terminal is handed.
+    #[test]
+    fn sections_fill_the_pane_in_the_users_order_with_ref_icons() {
+        let mk = |kind: RefKind| Ref {
+            kind,
+            target: Oid([0; 20]),
+            visibility: RefVisibility::Shown,
+            is_head: false,
+            upstream: None,
+            tag_sync: Default::default(),
+            multi_remote: None,
+        };
+        let refs = vec![
+            mk(RefKind::LocalBranch {
+                name: "main".into(),
+            }),
+            mk(RefKind::LocalBranch {
+                name: "feature/x".into(),
+            }),
+            mk(RefKind::Tag { name: "v1".into() }),
+        ];
+        let dir = tempfile::tempdir().unwrap();
+        #[cfg(feature = "hosting")]
+        let hosting = HostingUi::with_parts(dir.path(), None, None, Vec::new, None);
+        #[cfg(not(feature = "hosting"))]
+        let hosting = HostingUi::new(dir.path(), None);
+        let refs_result = Ok(refs);
+        let worktrees_result = Ok(Vec::new());
+        let stashes_result = Ok(Vec::new());
+        let collapsed: std::collections::HashSet<String> = ["REMOTE".to_string()].into();
+        let (hidden, solo, unpushed) = (Default::default(), Default::default(), Default::default());
+        let (hovered, hovered_row, hovered_folder, mode, drag, filter) =
+            (None, None, None, InputMode::Normal, None, String::new());
+        let (remote_names, submodules, notice, heights) =
+            (Vec::new(), Vec::new(), None, Vec::new());
+        let order = gitpoulpi_app::sections_order::full_order(&[
+            SidebarSection::Tags,
+            SidebarSection::Local,
+            SidebarSection::Remote,
+        ]);
+        let mut states = SidebarStates::default();
+        let (mut hits, mut editor, mut filter_area, mut avail, mut specs, mut areas) = (
+            Vec::new(),
+            Default::default(),
+            Rect::default(),
+            0,
+            Vec::new(),
+            Vec::new(),
+        );
+        let mut terminal = Terminal::new(TestBackend::new(40, 30)).unwrap();
+        terminal
+            .draw(|frame| {
+                draw_sidebar(
+                    frame,
+                    &mut SidebarDrawCtx {
+                        focus: Focus::Log,
+                        left_pane_collapsed: false,
+                        hierarchical_refs: true,
+                        active_ref_section: SidebarSection::Local,
+                        refs_area: Rect::new(0, 0, 40, 30),
+                        hovered_target: &hovered,
+                        hidden_from_graph: &hidden,
+                        collapsed_ref_sections: &collapsed,
+                        maximized_section: None,
+                        collapsed_ref_folders: &Default::default(),
+                        hovered_ref_row: &hovered_row,
+                        hovered_ref_folder: &hovered_folder,
+                        input_mode: &mode,
+                        ref_drag: &drag,
+                        ref_drop_mark: &None,
+                        refs_filter: &filter,
+                        refs_result: &refs_result,
+                        remote_names: &remote_names,
+                        leftover_remotes: &Default::default(),
+                        sidebar_states: &mut states,
+                        solo_refs: &solo,
+                        submodules_result: &submodules,
+                        unpushed_tags: &unpushed,
+                        worktrees_result: &worktrees_result,
+                        stashes_result: &stashes_result,
+                        pane_notice: &notice,
+                        sidebar_heights: &heights,
+                        hidden_sidebar_sections: &Default::default(),
+                        sidebar_order: &order,
+                        hosting: &hosting,
+                        frame_hits: &mut hits,
+                        field_editor: &mut editor,
+                        refs_filter_area: &mut filter_area,
+                        sidebar_layout_avail: &mut avail,
+                        sidebar_layout_specs: &mut specs,
+                        sidebar_section_areas: &mut areas,
+                        ref_name_error: &None,
+                        name_slot: &mut NameSlot::default(),
+                    },
+                );
+            })
+            .unwrap();
+        let buf = terminal.backend().buffer().clone();
+        let line = |y: u16| -> String { (0..40).map(|x| buf[(x, y)].symbol()).collect() };
+        let row_of = |needle: &str| (0..30).find(|y| line(*y).contains(needle));
+        // TAGS first, then LOCAL, then REMOTE folded to its header row, which
+        // is the last row inside the pane's own border: nothing blank below.
+        let (tags, local, remote) = (
+            row_of("TAGS (1)").unwrap(),
+            row_of("LOCAL (2)").unwrap(),
+            row_of("REMOTE (0)").unwrap(),
+        );
+        let all: String = (0..30).map(|y| line(y) + "\n").collect();
+        assert!(
+            tags < local && local < remote,
+            "{tags} {local} {remote}\n{all}"
+        );
+        assert_eq!(remote, 28, "the folded REMOTE closes the pane");
+        // LOCAL's bottom border right above it.
+        assert!(
+            line(remote - 1).contains('\u{2570}'),
+            "{}",
+            line(remote - 1)
+        );
+        let order_drawn: Vec<SidebarSection> = areas.iter().map(|(s, _)| *s).collect();
+        assert_eq!(
+            order_drawn,
+            vec![
+                SidebarSection::Tags,
+                SidebarSection::Local,
+                SidebarSection::Remote
+            ]
+        );
+        assert_eq!(areas[2].1.height, 1);
+        // The kind icons: a branch before each branch, a tag before the tag,
+        // none on the folder row.
+        let main = line(row_of(" main").unwrap());
+        assert!(main.contains("\u{2387} main"), "{main}");
+        let x = line(row_of(" x ").unwrap());
+        assert!(x.contains("\u{2387} x"), "{x}");
+        let v1 = line(row_of("v1").unwrap());
+        assert!(v1.contains("\u{25CA} v1"), "{v1}");
+        let folder = line(row_of("feature/").unwrap());
+        assert!(!folder.contains('\u{2387}'), "{folder}");
     }
 
     /// The one row rule: a Refs row and a Worktrees row light the same way
@@ -1404,6 +1578,7 @@ mod tests {
                             pane_notice: &notice,
                             sidebar_heights: &heights,
                             hidden_sidebar_sections: &Default::default(),
+                            sidebar_order: &[],
                             hosting: &hosting,
                             frame_hits: &mut hits,
                             field_editor: &mut editor,

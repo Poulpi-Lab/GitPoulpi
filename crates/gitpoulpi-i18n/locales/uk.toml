@@ -2540,6 +2540,8 @@ nav_prefix_change_graph_color_theme = "Змінити колірну тему г
 nav_prefix_toggle_graph_row_tints = "Перемкнути підсвітку рядків графа"
 nav_prefix_grow_section = "Збільшити розділ Refs"
 nav_prefix_shrink_section = "Зменшити розділ Refs"
+nav_prefix_move_section_up = "Перемістити розділ Refs вгору"
+nav_prefix_move_section_down = "Перемістити розділ Refs вниз"
 nav_prefix_refs_wider = "Розширити панель Refs"
 nav_prefix_refs_narrower = "Звузити панель Refs"
 nav_prefix_status_wider = "Розширити панель Status"
@@ -3121,6 +3123,12 @@ commit_go_to_parent = { git = "Commit: перейти до батьківськ�
 refs_maximize_section = "Refs: розгорнути розділ"
 refs_hide_all_in_section = "Refs: приховати всі в розділі"
 refs_show_all_in_section = "Refs: показати всі в розділі"
+refs_move_section_up = "Refs: перемістити розділ вгору"
+refs_move_section_down = "Refs: перемістити розділ вниз"
+refs_reset_section_order = "Refs: відновити порядок розділів"
+why_section_already_first = "цей розділ уже перший"
+why_section_already_last = "цей розділ уже останній"
+why_section_order_default = "розділи вже в типовому порядку"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Послідовність: скасувати"
 # context: palette row: continue the paused sequence
@@ -4038,6 +4046,7 @@ navigation_prefix_then_13 = "вибрати мову зі списку - вве�
 navigation_prefix_then_14 = "`Застосунок: змінити колірну тему графа...`"
 navigation_prefix_then_15 = "`Застосунок: перемкнути підсвітку рядків графа`"
 navigation_prefix_then_19 = "розташувати відкритий діалог з клавіатури: стрілки пересувають його, Shift+стрілки змінюють розмір, 0 повертає на місце, Enter виходить (відповідник перетягування рядка заголовка та меж; також `Діалог: пересунути або змінити розмір` у палітрі)"
+navigation_prefix_then_20 = "перемістити активний розділ Refs на одну позицію вгору або вниз; перетягування заголовка розділу робить те саме, порядок запам'ятовується для цього репозиторію"
 git_actions_then_1 = { git = "stage вибраний файл (панель Status)", local = "додати вибраний файл в індекс (панель Status)" }
 git_actions_then_2 = { git = "unstage вибраний файл (панель Status)", local = "прибрати вибраний файл з індексу (панель Status)" }
 git_actions_then_3 = { git = "stage всі зміни", local = "додати всі зміни в індекс" }
@@ -4559,6 +4568,9 @@ esc_cancel = "(Esc - скасувати)"
 [sidebar]
 section_maximize = "Розгорнути цей розділ"
 section_restore = "Відновити розділи"
+section_move_up = "Перемістити вгору"
+section_move_down = "Перемістити вниз"
+section_order_reset = "Відновити порядок розділів"
 hide_all_local = "Приховати всі локальні гілки"
 show_all_local = "Показати всі локальні гілки"
 hide_all_remote = "Приховати всі віддалені гілки"
@@ -4964,6 +4976,10 @@ layout_reset = "розкладку повернуто до типової"
 message_auto_height = { git = "повідомлення commit'у знову з автоматичною висотою", local = "повідомлення коміту знову з автоматичною висотою" }
 section_rows = { one = "розділ {section}: {n} рядок", few = "розділ {section}: {n} рядки", many = "розділ {section}: {n} рядків", other = "розділ {section}: {n} рядків" }
 section_not_expanded = "розділ {section} не розгорнуто"
+section_fills_pane = "розділ {section} уже займає все місце, що лишилося"
+section_moved = "розділ {section} переміщено"
+section_not_shown = "розділ {section} не показано"
+section_order_reset = "розділи Refs знову в типовому порядку"
 message_rows = { one = { git = "повідомлення commit'у: {n} рядок", local = "повідомлення коміту: {n} рядок" }, few = { git = "повідомлення commit'у: {n} рядки", local = "повідомлення коміту: {n} рядки" }, many = { git = "повідомлення commit'у: {n} рядків", local = "повідомлення коміту: {n} рядків" }, other = { git = "повідомлення commit'у: {n} рядків", local = "повідомлення коміту: {n} рядків" } }
 files_sorted_desc = "змінені файли відсортовано Я-А"
 files_sorted_asc = "змінені файли відсортовано А-Я"

@@ -131,6 +131,8 @@ préfixe (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Basculer la teinte de ligne du graphe | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Agrandir la section Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Réduire la section Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Monter la section Refs | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Descendre la section Refs | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Agrandir le bloc du message de commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Réduire le bloc du message de commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Élargir le volet Refs | `Ctrl+N Right` |
@@ -505,6 +507,9 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Navigation : Aller à Refs > Tags | `Ctrl+N <badge>` |
 | Volet gauche : Afficher/masquer les sections... |  |
 | Refs : Maximiser la section |  |
+| Refs : Monter la section | `Ctrl+N Shift+Up` |
+| Refs : Descendre la section | `Ctrl+N Shift+Down` |
+| Refs : Rétablir l'ordre des sections |  |
 | Refs : Masquer tout dans la section |  |
 | Refs : Afficher tout dans la section |  |
 | Volet gauche : Réinitialiser les sections |  |

@@ -126,6 +126,8 @@ stage_file = "z"
 | `nav_prefix` | `toggle_graph_row_tints` | 그래프 행 색조 전환 | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Refs 섹션 키우기 | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Refs 섹션 줄이기 | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Refs 섹션 위로 이동 | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Refs 섹션 아래로 이동 | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Commit 메시지 영역 키우기 | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Commit 메시지 영역 줄이기 | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Refs 창 넓히기 | `Ctrl+N Right` |
@@ -496,6 +498,9 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | 탐색: Refs > Tags로 포커스 | `Ctrl+N <badge>` |
 | 왼쪽 창: 섹션 표시/숨기기... |  |
 | Refs: 섹션 최대화 |  |
+| Refs: 섹션 위로 이동 | `Ctrl+N Shift+Up` |
+| Refs: 섹션 아래로 이동 | `Ctrl+N Shift+Down` |
+| Refs: 섹션 순서 초기화 |  |
 | Refs: 섹션의 모든 항목 숨기기 |  |
 | Refs: 섹션의 모든 항목 표시 |  |
 | 왼쪽 창: 섹션을 기본값으로 초기화 |  |

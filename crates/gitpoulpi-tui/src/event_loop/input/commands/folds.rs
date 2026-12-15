@@ -204,6 +204,8 @@ pub(in crate::event_loop) fn is_ref_fold_action(action: RefContextAction) -> boo
             | RefContextAction::OpenSectionsChecklist
             | RefContextAction::ToggleMaximizeSection
             | RefContextAction::SetSectionRefsHidden(_)
+            | RefContextAction::MoveSection(_)
+            | RefContextAction::ResetSectionOrder
             | RefContextAction::DropPick(_)
     )
 }
@@ -231,6 +233,12 @@ pub(in crate::event_loop) fn apply_ref_fold_action(
         }
         RefContextAction::SetSectionRefsHidden(hide) => {
             super::sidebar_sections::set_section_refs_hidden(cx, section, hide);
+        }
+        RefContextAction::MoveSection(up) => {
+            super::sidebar_sections::move_section(cx, section, up);
+        }
+        RefContextAction::ResetSectionOrder => {
+            super::run_command(cx, PaletteCommand::RefsResetSectionOrder);
         }
         RefContextAction::DropPick(index) => {
             super::refs::pick_drop_target(cx, index, taken.anchor_col, taken.anchor_row);

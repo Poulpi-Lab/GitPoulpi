@@ -237,6 +237,53 @@ fn tab_bar_drag(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> bool {
     }
 }
 
+/// A press on a Refs section header arms a drag (`section_drag`) instead of
+/// folding at once, so the same press can become a reorder; this is the drag
+/// and the release. `true` when the event was consumed. A release that never
+/// became a drag is the click: it folds or unfolds the section exactly as the
+/// press used to.
+fn section_header_drag(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> bool {
+    let (col, row) = (mouse.column, mouse.row);
+    let Some(drag) = cx.section_drag.as_mut() else {
+        return false;
+    };
+    match mouse.kind {
+        MouseEventKind::Drag(MouseButton::Left) => {
+            if !drag.started && drag.passes_threshold(col, row) {
+                drag.started = true;
+            }
+            if drag.started {
+                drag.update(&*cx.sidebar_section_areas, row);
+            }
+            true
+        }
+        MouseEventKind::Up(MouseButton::Left) => {
+            let Some(mut drag) = cx.section_drag.take() else {
+                return true;
+            };
+            if !drag.started {
+                let name = drag.section.title();
+                if !cx.collapsed_ref_sections.remove(name) {
+                    cx.collapsed_ref_sections.insert(name.to_string());
+                }
+                return true;
+            }
+            // The drop lands where the last painted frame says it is.
+            drag.update(&*cx.sidebar_section_areas, row);
+            if let Some(over) = drag.over {
+                commands::drop_section(cx, drag.section, over.slot);
+            }
+            true
+        }
+        // Any other press lets the armed header go.
+        MouseEventKind::Down(_) => {
+            *cx.section_drag = None;
+            false
+        }
+        _ => false,
+    }
+}
+
 /// The surfaces that own the mouse ahead of the panes: the AI popup, help,
 /// Preferences, the editor and File View bodies, dialogs, tab bar and the
 /// Repository Management tab. `None` when one consumed the event; otherwise
@@ -285,6 +332,9 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
         return Ok(None);
     }
     if tab_bar_drag(cx, mouse) {
+        return Ok(None);
+    }
+    if section_header_drag(cx, mouse) {
         return Ok(None);
     }
     // The integration security check owns the mouse above everything: a click

@@ -221,6 +221,8 @@ fn every_git_prefix_default_resolves_to_its_own_action() {
                 Key::Backspace => KeyCode::Backspace,
                 Key::Left => KeyCode::Left,
                 Key::Right => KeyCode::Right,
+                Key::Up => KeyCode::Up,
+                Key::Down => KeyCode::Down,
                 Key::Tab => KeyCode::Tab,
                 other => panic!("unexpected {other:?}"),
             };
@@ -1042,6 +1044,8 @@ fn the_neutral_prefix_lookup_equals_the_terminal_adapter_on_every_binding() {
                 Key::Backspace => KeyCode::Backspace,
                 Key::Left => KeyCode::Left,
                 Key::Right => KeyCode::Right,
+                Key::Up => KeyCode::Up,
+                Key::Down => KeyCode::Down,
                 Key::Tab => KeyCode::Tab,
                 other => panic!("unexpected {other:?}"),
             };

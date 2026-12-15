@@ -136,6 +136,21 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         }
         return Ok(Flow::Handled);
     }
+    // A Refs section header being carried: Esc leaves the order as it was.
+    if key.kind == KeyEventKind::Press
+        && key.code == KeyCode::Esc
+        && cx.section_drag.as_ref().is_some_and(|d| d.started)
+    {
+        if let Some(drag) = cx.section_drag.take() {
+            *cx.last_message = Some(msg::input::drag_canceled(drag.section.display_title()));
+        }
+        if *cx.last_cursor_shape == CursorShape::Grabbing {
+            cursor::emit_cursor_shape(cx.terminal.backend_mut(), CursorShape::Default)
+                .map_err(exit_log::io_context("setting the pointer shape"))?;
+            *cx.last_cursor_shape = CursorShape::Default;
+        }
+        return Ok(Flow::Handled);
+    }
     if key.kind == KeyEventKind::Press
         && key.code == KeyCode::Esc
         && cx.ref_drag.as_ref().is_some_and(|d| d.started)

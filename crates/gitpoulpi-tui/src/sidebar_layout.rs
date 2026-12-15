@@ -1,125 +1,172 @@
 //! Heights of the Refs sidebar's sub-sections, and how the user resizes
-//! them (draggable separators between LOCAL / REMOTE / ...).
+//! them (draggable lines between LOCAL / REMOTE / ...).
 //!
 //! Pure arithmetic, no terminal: the event loop feeds it the section
-//! contents and the room available and draws whatever comes back.
+//! contents and the room available and draws whatever comes back. The
+//! sharing itself is `gitpoulpi_app::sections_fit`, shared with the desktop.
 //!
 //! **Heights are total heights, borders included.** A collapsed section is
-//! [`COLLAPSED_HEIGHT`] (just its title bar); an expanded one is at least
+//! [`COLLAPSED_HEIGHT`] (its header row only); an expanded one is at least
 //! [`MIN_SECTION_HEIGHT`] (title, one content row, bottom border).
 //!
-//! * A section the user never resized has an *automatic* height: exactly
-//!   its content (`2 + rows`). When the sections together do not fit, the
-//!   tallest automatic sections give rows back first, then the resized
-//!   ones -- every section keeps its own scrollbar and scroll offset, so
-//!   nothing becomes unreachable. When there is room to spare, automatic
-//!   sections that were squeezed grow back up to their content.
-//! * A section the user dragged has that height (a `0` means "not
-//!   resized"). It is persisted in the session's layout
-//!   (`PaneLayout::sidebar_heights`).
+//! * The sections fill the whole pane: the open sections with rows split
+//!   what the folded and empty ones leave, in proportion to their sizes, so
+//!   nothing is left blank under the last one. Every section keeps its own
+//!   scrollbar and scroll offset, so nothing becomes unreachable.
+//! * A section's size is what the user dragged it to, else its content up to
+//!   [`AUTO_ROWS`] rows. A drag on the line under a section (or `Ctrl+N +` /
+//!   `-`) grows it and takes the rows from its open neighbours, the nearest
+//!   first ([`SplitDrag`]), and stores the size of every open section, so the
+//!   next frame draws exactly what the drag showed. Persisted in the session's
+//!   layout (`PaneLayout::sidebar_heights`, `0` = not resized).
 
-/// Title bar only.
-pub(crate) const COLLAPSED_HEIGHT: u16 = 2;
+use crate::refs_sidebar::SidebarSection;
+use gitpoulpi_app::sections_fit::{self, Part};
+use ratatui::layout::Rect;
+
+/// The header row only.
+pub(crate) const COLLAPSED_HEIGHT: u16 = 1;
 /// Title, one content row, bottom border.
 pub(crate) const MIN_SECTION_HEIGHT: u16 = 3;
+/// The content rows an automatic section asks for at most: its weight when
+/// the open sections share the pane.
+pub(crate) const AUTO_ROWS: u16 = 10;
 
 /// What the layout needs to know about one visible section.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct SectionSpec {
     pub(crate) expanded: bool,
     /// Content rows the section would show if it had all the room it
-    /// wanted (an empty section still shows its "(none)" line: 1).
+    /// wanted (`0` for an empty section: it shows its "(none)" line).
     pub(crate) rows: u16,
     /// The user's dragged height, `0` when never resized.
     pub(crate) user: u16,
 }
 
 impl SectionSpec {
-    fn min_height(&self) -> u16 {
-        if self.expanded {
-            MIN_SECTION_HEIGHT
-        } else {
-            COLLAPSED_HEIGHT
-        }
+    /// Open with rows: it shares the pane with the other open ones.
+    pub(crate) fn flexible(&self) -> bool {
+        self.expanded && self.rows > 0
     }
 
-    fn content_height(&self) -> u16 {
-        (2 + self.rows.max(1)).max(MIN_SECTION_HEIGHT)
-    }
-}
-
-/// The total height of every section, in order, for `avail` rows.
-pub(crate) fn section_heights(avail: u16, specs: &[SectionSpec]) -> Vec<u16> {
-    let mut heights: Vec<u16> = specs
-        .iter()
-        .map(|s| {
-            if !s.expanded {
-                COLLAPSED_HEIGHT
-            } else if s.user > 0 {
-                s.user.max(MIN_SECTION_HEIGHT)
+    fn part(&self) -> Part {
+        Part {
+            flexible: self.flexible(),
+            fixed: if self.expanded {
+                MIN_SECTION_HEIGHT
             } else {
-                s.content_height()
-            }
-        })
-        .collect();
-
-    // Too tall: take a row at a time from the tallest section that can
-    // still give one, automatic ones before resized ones, later ones
-    // before earlier ones on a tie.
-    let total = |h: &[u16]| h.iter().map(|&x| x as u32).sum::<u32>();
-    for user_pass in [false, true] {
-        while total(&heights) > avail as u32 {
-            let victim = specs
-                .iter()
-                .enumerate()
-                .filter(|(i, s)| {
-                    s.expanded && (s.user > 0) == user_pass && heights[*i] > s.min_height()
-                })
-                .max_by_key(|(i, _)| (heights[*i], *i))
-                .map(|(i, _)| i);
-            match victim {
-                Some(i) => heights[i] -= 1,
-                None => break,
-            }
+                COLLAPSED_HEIGHT
+            },
+            weight: if self.user > 0 {
+                self.user
+            } else {
+                2 + self.rows.min(AUTO_ROWS)
+            },
+            min: MIN_SECTION_HEIGHT,
         }
     }
+}
 
-    // Room to spare: let squeezed automatic sections grow back to their
-    // content, top to bottom.
-    let mut spare = (avail as u32).saturating_sub(total(&heights));
-    for (i, s) in specs.iter().enumerate() {
-        if spare == 0 {
-            break;
-        }
-        if s.expanded && s.user == 0 && heights[i] < s.content_height() {
-            let give = (s.content_height() - heights[i]).min(spare.min(u16::MAX as u32) as u16);
-            heights[i] += give;
-            spare -= give as u32;
+/// The total height of every section, in order, for `avail` rows. With no
+/// open section that has rows, the open empty ones share the room instead,
+/// so the pane is filled whenever something is open.
+pub(crate) fn section_heights(avail: u16, specs: &[SectionSpec]) -> Vec<u16> {
+    let mut parts: Vec<Part> = specs.iter().map(SectionSpec::part).collect();
+    if !parts.iter().any(|p| p.flexible) {
+        for (part, spec) in parts.iter_mut().zip(specs) {
+            part.flexible = spec.expanded;
         }
     }
-    heights
+    sections_fit::share(avail, &parts)
 }
 
-/// The most height section `index` can be dragged to: everything the
-/// other sections do not need at their minimum.
-pub(crate) fn max_section_height(avail: u16, specs: &[SectionSpec], index: usize) -> u16 {
-    let others: u16 = specs
-        .iter()
-        .enumerate()
-        .filter(|(i, _)| *i != index)
-        .map(|(_, s)| s.min_height())
-        .sum();
-    avail.saturating_sub(others).max(MIN_SECTION_HEIGHT)
-}
-
-/// Clamps a requested total height for section `index`.
-pub(crate) fn clamp_section_height(
-    requested: u16,
-    avail: u16,
+/// The open sections that share the pane now, with the heights they were
+/// last drawn at.
+fn flexible_now(
+    areas: &[(SidebarSection, Rect)],
     specs: &[SectionSpec],
-    index: usize,
-) -> u16 {
-    requested.clamp(MIN_SECTION_HEIGHT, max_section_height(avail, specs, index))
+) -> Vec<(SidebarSection, u16)> {
+    areas
+        .iter()
+        .zip(specs)
+        .filter(|(_, spec)| spec.flexible())
+        .map(|((s, a), _)| (*s, a.height))
+        .collect()
+}
+
+/// A line between two sections held by the mouse: the sizes the drag started
+/// from, so moving back puts every section back as it was.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SplitDrag {
+    /// The section whose bottom border is the line.
+    pub(crate) section: SidebarSection,
+    start_row: u16,
+    boundary: usize,
+    slots: Vec<SidebarSection>,
+    sizes: Vec<u16>,
+}
+
+impl SplitDrag {
+    /// A press on the line under `section` (its bottom border) on `row`;
+    /// `None` when that line moves no space (no open section below).
+    pub(crate) fn start(
+        section: SidebarSection,
+        row: u16,
+        areas: &[(SidebarSection, Rect)],
+        specs: &[SectionSpec],
+    ) -> Option<Self> {
+        let item = areas.iter().position(|(s, _)| *s == section)?;
+        let flexible: Vec<bool> = specs.iter().map(SectionSpec::flexible).collect();
+        let boundary = sections_fit::line_boundary(&flexible, item)?;
+        let now = flexible_now(areas, specs);
+        Some(Self {
+            section,
+            start_row: row,
+            boundary,
+            slots: now.iter().map(|(s, _)| *s).collect(),
+            sizes: now.iter().map(|(_, h)| *h).collect(),
+        })
+    }
+
+    /// The height of every open section with the line on `row`.
+    pub(crate) fn heights_at(&self, row: u16) -> Vec<(SidebarSection, u16)> {
+        let mins = vec![MIN_SECTION_HEIGHT; self.sizes.len()];
+        let delta = i32::from(row) - i32::from(self.start_row);
+        let next = sections_fit::cascade(&self.sizes, &mins, self.boundary, delta);
+        self.slots.iter().copied().zip(next).collect()
+    }
+}
+
+/// Whether the line under the section at `index` can move space (what
+/// registers its bottom border as a resize grab).
+pub(crate) fn line_movable(index: usize, specs: &[SectionSpec]) -> bool {
+    let flexible: Vec<bool> = specs.iter().map(SectionSpec::flexible).collect();
+    sections_fit::line_boundary(&flexible, index).is_some()
+}
+
+/// `section` grown (`delta > 0`) or shrunk by `delta` rows from the layout
+/// last drawn, the rows coming from (or going to) the next open section, or
+/// for the last one the one above. `None` when the section is not open with
+/// rows, or is the only one.
+pub(crate) fn step_section(
+    section: SidebarSection,
+    delta: i32,
+    areas: &[(SidebarSection, Rect)],
+    specs: &[SectionSpec],
+) -> Option<Vec<(SidebarSection, u16)>> {
+    let now = flexible_now(areas, specs);
+    let at = now.iter().position(|(s, _)| *s == section)?;
+    let sizes: Vec<u16> = now.iter().map(|(_, h)| *h).collect();
+    let mins = vec![MIN_SECTION_HEIGHT; sizes.len()];
+    let next = sections_fit::step(&sizes, &mins, at, delta)?;
+    Some(now.iter().map(|(s, _)| *s).zip(next).collect())
+}
+
+/// Stores the heights of a drag or a step for every section it names.
+pub(crate) fn store_all(stored: &mut Vec<u16>, heights: &[(SidebarSection, u16)]) {
+    for (section, height) in heights {
+        store_height(stored, section.index(), *height);
+    }
 }
 
 /// The persisted override for the section at `index` (`0` = none).
@@ -147,68 +194,90 @@ mod tests {
         }
     }
 
-    #[test]
-    fn automatic_sections_take_exactly_their_content_when_there_is_room() {
-        assert_eq!(section_heights(40, &[auto(3), auto(5)]), vec![5, 7]);
-    }
-
-    #[test]
-    fn an_empty_section_still_gets_room_for_its_none_line() {
-        assert_eq!(section_heights(40, &[auto(0)]), vec![3]);
-    }
-
-    #[test]
-    fn a_collapsed_section_is_its_title_bar() {
-        let collapsed = SectionSpec {
+    fn folded() -> SectionSpec {
+        SectionSpec {
             expanded: false,
             rows: 9,
             user: 0,
-        };
-        assert_eq!(section_heights(40, &[collapsed, auto(2)]), vec![2, 4]);
+        }
     }
 
     #[test]
-    fn when_it_does_not_fit_the_tallest_automatic_section_gives_rows_back_first() {
-        let h = section_heights(16, &[auto(10), auto(4), auto(2)]);
-        assert_eq!(h.iter().sum::<u16>(), 16);
-        assert_eq!(h, vec![6, 6, 4]);
+    fn the_sections_fill_the_whole_pane() {
+        let h = section_heights(40, &[auto(3), auto(5)]);
+        assert_eq!(h.iter().sum::<u16>(), 40);
+        assert!(h[1] > h[0], "{h:?}");
     }
 
     #[test]
-    fn a_dragged_section_keeps_its_height_while_automatic_ones_shrink() {
+    fn a_collapsed_section_is_its_header_row() {
+        assert_eq!(section_heights(40, &[folded(), auto(2)]), vec![1, 39]);
+    }
+
+    #[test]
+    fn an_empty_section_keeps_room_for_its_none_line_only() {
+        assert_eq!(section_heights(40, &[auto(0), auto(4)]), vec![3, 37]);
+        // Nothing with rows open: the empty ones share the room.
+        assert_eq!(section_heights(20, &[auto(0), folded()]), vec![19, 1]);
+    }
+
+    #[test]
+    fn a_dragged_size_is_a_share_and_sizes_that_fill_the_pane_are_kept() {
         let dragged = SectionSpec {
             expanded: true,
             rows: 30,
-            user: 10,
+            user: 6,
         };
-        assert_eq!(section_heights(16, &[dragged, auto(10)]), vec![10, 6]);
+        let other = SectionSpec {
+            user: 13,
+            ..auto(2)
+        };
+        assert_eq!(
+            section_heights(20, &[dragged, folded(), other]),
+            vec![6, 1, 13]
+        );
+    }
+
+    fn areas(heights: &[u16]) -> Vec<(SidebarSection, Rect)> {
+        let mut y = 5;
+        SidebarSection::ORDER
+            .iter()
+            .zip(heights)
+            .map(|(s, h)| {
+                let r = Rect::new(0, y, 20, *h);
+                y += h;
+                (*s, r)
+            })
+            .collect()
     }
 
     #[test]
-    fn a_dragged_section_shrinks_only_after_every_automatic_one_is_at_its_floor() {
-        let dragged = SectionSpec {
-            expanded: true,
-            rows: 30,
-            user: 20,
-        };
-        assert_eq!(section_heights(10, &[dragged, auto(10)]), vec![7, 3]);
+    fn a_drag_moves_rows_between_neighbours_and_back() {
+        let specs = [auto(9), folded(), auto(9)];
+        let areas = areas(&[10, 1, 10]);
+        let (first, third) = (SidebarSection::ORDER[0], SidebarSection::ORDER[2]);
+        let drag = SplitDrag::start(first, 14, &areas, &specs).unwrap();
+        assert_eq!(drag.heights_at(17), vec![(first, 13), (third, 7)]);
+        assert_eq!(drag.heights_at(14), vec![(first, 10), (third, 10)]);
+        // The last section's bottom border moves nothing.
+        assert!(SplitDrag::start(third, 25, &areas, &specs).is_none());
+        assert!(line_movable(1, &specs) && !line_movable(2, &specs));
     }
 
     #[test]
-    fn a_shrunk_section_leaves_its_neighbor_whole_when_there_is_room() {
-        let small = SectionSpec {
-            expanded: true,
-            rows: 30,
-            user: 4,
-        };
-        assert_eq!(section_heights(20, &[small, auto(10)]), vec![4, 12]);
-    }
-
-    #[test]
-    fn a_drag_is_clamped_between_the_floor_and_what_the_others_leave() {
-        let specs = [auto(9), auto(9), auto(9)];
-        assert_eq!(clamp_section_height(1, 30, &specs, 0), MIN_SECTION_HEIGHT);
-        assert_eq!(clamp_section_height(99, 30, &specs, 0), 30 - 3 - 3);
+    fn a_keyboard_step_takes_the_row_from_a_neighbour() {
+        let specs = [auto(9), auto(9)];
+        let areas = areas(&[10, 10]);
+        let (a, b) = (SidebarSection::ORDER[0], SidebarSection::ORDER[1]);
+        assert_eq!(
+            step_section(a, 1, &areas, &specs),
+            Some(vec![(a, 11), (b, 9)])
+        );
+        assert_eq!(
+            step_section(b, 1, &areas, &specs),
+            Some(vec![(a, 9), (b, 11)])
+        );
+        assert_eq!(step_section(a, 1, &areas[..1], &specs[..1]), None);
     }
 
     #[test]

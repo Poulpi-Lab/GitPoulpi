@@ -129,6 +129,8 @@ As teclas depois de um prefixo aparecem com o prefixo (`Ctrl+G s`).
 | `nav_prefix` | `toggle_graph_row_tints` | Alternar tom das linhas do grafo | `Ctrl+N Shift+Y` |
 | `nav_prefix` | `grow_section` | Aumentar a seção Refs | `Ctrl+N +`, `Ctrl+N =` |
 | `nav_prefix` | `shrink_section` | Diminuir a seção Refs | `Ctrl+N -` |
+| `nav_prefix` | `move_section_up` | Mover a seção Refs para cima | `Ctrl+N Shift+Up` |
+| `nav_prefix` | `move_section_down` | Mover a seção Refs para baixo | `Ctrl+N Shift+Down` |
 | `nav_prefix` | `grow_message` | Aumentar o bloco de mensagem do commit | `Ctrl+N ]` |
 | `nav_prefix` | `shrink_message` | Diminuir o bloco de mensagem do commit | `Ctrl+N [` |
 | `nav_prefix` | `refs_wider` | Alargar o painel Refs | `Ctrl+N Right` |
@@ -502,6 +504,9 @@ As teclas são as padrão.
 | Navegação: focar Refs > Tags | `Ctrl+N <badge>` |
 | Painel esquerdo: mostrar ou ocultar seções... |  |
 | Refs: Maximizar a seção |  |
+| Refs: Mover a seção para cima | `Ctrl+N Shift+Up` |
+| Refs: Mover a seção para baixo | `Ctrl+N Shift+Down` |
+| Refs: Restaurar a ordem das seções |  |
 | Refs: Ocultar tudo na seção |  |
 | Refs: Mostrar tudo na seção |  |
 | Painel esquerdo: restaurar as seções padrão |  |

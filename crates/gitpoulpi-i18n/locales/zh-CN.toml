@@ -2538,6 +2538,8 @@ nav_prefix_change_graph_color_theme = "更改图配色主题"
 nav_prefix_toggle_graph_row_tints = "切换图行着色"
 nav_prefix_grow_section = "增大引用分区"
 nav_prefix_shrink_section = "缩小引用分区"
+nav_prefix_move_section_up = "上移引用分区"
+nav_prefix_move_section_down = "下移引用分区"
 nav_prefix_refs_wider = "加宽引用窗格"
 nav_prefix_refs_narrower = "收窄引用窗格"
 nav_prefix_status_wider = "加宽状态窗格"
@@ -3121,6 +3123,12 @@ commit_go_to_parent = { git = "{$Commit}：转到父 {$commit}", local = "{$Comm
 refs_maximize_section = "引用：最大化分区"
 refs_hide_all_in_section = "引用：隐藏分区内全部项"
 refs_show_all_in_section = "引用：显示分区内全部项"
+refs_move_section_up = "引用：上移分区"
+refs_move_section_down = "引用：下移分区"
+refs_reset_section_order = "引用：重置分区顺序"
+why_section_already_first = "此分区已经是第一个"
+why_section_already_last = "此分区已经是最后一个"
+why_section_order_default = "各分区已是默认顺序"
 # context: palette row: cancel the running sequence
 sequence_cancel = "序列：取消"
 # context: palette row: continue the paused sequence
@@ -4038,6 +4046,7 @@ navigation_prefix_then_13 = "从列表中选择语言 - 输入以筛选，Enter 
 navigation_prefix_then_14 = "`应用：更改图配色主题…`"
 navigation_prefix_then_15 = "`应用：切换图行着色`"
 navigation_prefix_then_19 = "用键盘调整当前对话框：方向键移动，Shift+方向键改变大小，0 恢复原状，Enter 退出（相当于拖动标题栏和边框；也可在命令面板中用 `对话框：移动或调整大小`）"
+navigation_prefix_then_20 = "将活动引用分区上移或下移一位；拖动分区的标题效果相同，顺序会针对此仓库记住"
 git_actions_then_1 = { git = "{$stage} 所选的 {$unstaged} 文件（状态窗格）", local = "暂存所选的未暂存文件（状态窗格）" }
 git_actions_then_2 = { git = "{$unstage} 所选的 {$staged} 文件（状态窗格）", local = "取消暂存所选的已暂存文件（状态窗格）" }
 git_actions_then_3 = { git = "{$stage} 所有更改", local = "暂存所有更改" }
@@ -4560,6 +4569,9 @@ esc_cancel = "（Esc 取消）"
 [sidebar]
 section_maximize = "最大化此分区"
 section_restore = "还原各分区"
+section_move_up = "上移"
+section_move_down = "下移"
+section_order_reset = "重置分区顺序"
 hide_all_local = "隐藏所有本地分支"
 show_all_local = "显示所有本地分支"
 hide_all_remote = "隐藏所有远程分支"
@@ -4963,6 +4975,10 @@ layout_reset = "布局已恢复默认"
 message_auto_height = { git = "{$commit} 消息已恢复为自动高度", local = "{$commit}消息已恢复为自动高度" }
 section_rows = { one = "{section} 分区：{n} 行", other = "{section} 分区：{n} 行" }
 section_not_expanded = "{section} 分区未展开"
+section_fills_pane = "{section} 分区已占满剩余空间"
+section_moved = "已移动 {section} 分区"
+section_not_shown = "{section} 分区未显示"
+section_order_reset = "引用分区已恢复为默认顺序"
 message_rows = { one = { git = "{$commit} 消息：{n} 行", local = "{$commit}消息：{n} 行" }, other = { git = "{$commit} 消息：{n} 行", local = "{$commit}消息：{n} 行" } }
 files_sorted_desc = "已更改的文件按 Z 到 A 排序"
 files_sorted_asc = "已更改的文件按 A 到 Z 排序"

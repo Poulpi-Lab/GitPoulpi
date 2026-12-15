@@ -3420,6 +3420,8 @@ nav_prefix_change_graph_color_theme = "Change Graph Color Theme"
 nav_prefix_toggle_graph_row_tints = "Toggle Graph Row Tints"
 nav_prefix_grow_section = "Grow Refs Section"
 nav_prefix_shrink_section = "Shrink Refs Section"
+nav_prefix_move_section_up = "Move Refs Section Up"
+nav_prefix_move_section_down = "Move Refs Section Down"
 nav_prefix_refs_wider = "Widen Refs Pane"
 nav_prefix_refs_narrower = "Narrow Refs Pane"
 nav_prefix_status_wider = "Widen Status Pane"
@@ -4051,6 +4053,18 @@ refs_maximize_section = "Refs: Maximize Section"
 refs_hide_all_in_section = "Refs: Hide All in Section"
 # context: palette: show every ref of the focused Local / Remote / Tags section in the graph again
 refs_show_all_in_section = "Refs: Show All in Section"
+# context: palette: the focused Refs section moves one place up among the shown sections
+refs_move_section_up = "Refs: Move Section Up"
+# context: palette: the focused Refs section moves one place down among the shown sections
+refs_move_section_down = "Refs: Move Section Down"
+# context: palette: the Refs sections go back to their built-in order
+refs_reset_section_order = "Refs: Reset Section Order"
+# context: reason on a grayed Move up row or command: the section is at the top
+why_section_already_first = "this section is already the first one"
+# context: reason on a grayed Move down row or command: the section is at the bottom
+why_section_already_last = "this section is already the last one"
+# context: reason on a grayed Reset section order row or command: nothing was moved
+why_section_order_default = "the sections are already in their default order"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Sequence: Cancel"
 # context: palette row: continue the paused sequence
@@ -5024,6 +5038,7 @@ navigation_prefix_then_13 = "pick a language from the list - type to filter, Ent
 navigation_prefix_then_14 = "`App: Change Graph Color Theme...`"
 navigation_prefix_then_15 = "`App: Toggle Graph Row Tints`"
 navigation_prefix_then_19 = "arrange the open dialog from the keyboard: the arrows move it, Shift+arrows resize it, 0 puts it back, Enter leaves (the twin of dragging its title bar and borders; also `Dialog: Move or Resize` in the palette)"
+navigation_prefix_then_20 = "move the active Refs section one place up or down; dragging a section's header does the same, and the order is remembered for this repository"
 git_actions_then_1 = "stage the selected unstaged file (Status pane)"
 git_actions_then_2 = "unstage the selected staged file (Status pane)"
 git_actions_then_3 = "stage all changes"
@@ -5586,6 +5601,12 @@ esc_cancel = "(Esc to cancel)"
 section_maximize = "Maximize this section"
 # context: row of a Refs section's menu while one is maximized: the previous heights come back
 section_restore = "Restore sections"
+# context: row of a Refs section's menu: the section moves one place up
+section_move_up = "Move up"
+# context: row of a Refs section's menu: the section moves one place down
+section_move_down = "Move down"
+# context: row of a Refs section's menu: the sections go back to their built-in order
+section_order_reset = "Reset section order"
 # context: row of the LOCAL section's menu: hide them all from the graph
 hide_all_local = "Hide all local branches"
 # context: row of the LOCAL section's menu: show them all in the graph
@@ -6070,6 +6091,14 @@ layout_reset = "layout back to the defaults"
 message_auto_height = "commit message back to its automatic height"
 section_rows = { one = "{section} section: {n} row", other = "{section} section: {n} rows" }
 section_not_expanded = "{section} section is not expanded"
+# context: status message: a section cannot grow or shrink, it is the only open one and fills the pane
+section_fills_pane = "{section} section already takes all the room left"
+# context: status message after a Refs section was moved up or down
+section_moved = "{section} section moved"
+# context: status message: the section to move is hidden
+section_not_shown = "{section} section is not shown"
+# context: status message after Reset section order
+section_order_reset = "Refs sections back to their default order"
 message_rows = { one = "commit message: {n} row", other = "commit message: {n} rows" }
 files_sorted_desc = "changed files sorted Z to A"
 files_sorted_asc = "changed files sorted A to Z"

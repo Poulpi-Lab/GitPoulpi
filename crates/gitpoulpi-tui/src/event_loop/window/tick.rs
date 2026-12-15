@@ -202,7 +202,8 @@ impl WindowState {
             self.commit_fold_overlay
                 .real_mut(&mut self.collapsed_commit_folders),
             &self.last_saved_folds,
-        );
+        )
+        .with_order(&self.sidebar_order);
         if folds != self.last_saved_folds && !self.no_repository {
             crate::fold_state::save(&self.repo_root, &folds);
             self.last_saved_folds = folds;
@@ -935,6 +936,17 @@ impl WindowState {
                 lfs_has_files: self.lfs.has_files(),
                 lfs_program_ok: self.lfs.unavailable_reason().is_none(),
                 in_refs_pane: self.focus == Focus::Refs,
+                refs_section_can_move_up: gitpoulpi_app::sections_order::can_move(
+                    &self.visible_sidebar,
+                    self.active_ref_section,
+                    true,
+                ),
+                refs_section_can_move_down: gitpoulpi_app::sections_order::can_move(
+                    &self.visible_sidebar,
+                    self.active_ref_section,
+                    false,
+                ),
+                refs_order_custom: !gitpoulpi_app::sections_order::is_default(&self.sidebar_order),
                 in_diff_view: self.central_view == CentralView::Diff,
                 in_file_view: self.central_view == CentralView::File && self.file_insight.is_some(),
                 blame_shown: self.central_view == CentralView::File

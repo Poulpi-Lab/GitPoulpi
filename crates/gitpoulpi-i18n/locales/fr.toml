@@ -2544,6 +2544,8 @@ nav_prefix_change_graph_color_theme = "Changer le thème de couleurs du graphe"
 nav_prefix_toggle_graph_row_tints = "Basculer la teinte de ligne du graphe"
 nav_prefix_grow_section = "Agrandir la section Refs"
 nav_prefix_shrink_section = "Réduire la section Refs"
+nav_prefix_move_section_up = "Monter la section Refs"
+nav_prefix_move_section_down = "Descendre la section Refs"
 nav_prefix_refs_wider = "Élargir le volet Refs"
 nav_prefix_refs_narrower = "Rétrécir le volet Refs"
 nav_prefix_status_wider = "Élargir le volet Status"
@@ -3125,6 +3127,12 @@ commit_go_to_parent = { git = "Commit : Aller au parent", local = "Validation 
 refs_maximize_section = "Refs : Maximiser la section"
 refs_hide_all_in_section = "Refs : Masquer tout dans la section"
 refs_show_all_in_section = "Refs : Afficher tout dans la section"
+refs_move_section_up = "Refs : Monter la section"
+refs_move_section_down = "Refs : Descendre la section"
+refs_reset_section_order = "Refs : Rétablir l'ordre des sections"
+why_section_already_first = "cette section est déjà la première"
+why_section_already_last = "cette section est déjà la dernière"
+why_section_order_default = "les sections sont déjà dans leur ordre par défaut"
 # context: palette row: cancel the running sequence
 sequence_cancel = "Séquence : Annuler"
 # context: palette row: continue the paused sequence
@@ -4042,6 +4050,7 @@ navigation_prefix_then_13 = "choisit une langue dans la liste : tapez pour filt
 navigation_prefix_then_14 = "`Application : Changer le thème de couleurs du graphe...`"
 navigation_prefix_then_15 = "`Application : Basculer la teinte de ligne du graphe`"
 navigation_prefix_then_19 = "dispose le dialogue ouvert au clavier : les flèches le déplacent, Shift+flèches le redimensionnent, 0 le remet en place, Enter quitte (le pendant du glisser de sa barre de titre et de ses bordures ; aussi `Dialogue : Déplacer/redimensionner` dans la palette)"
+navigation_prefix_then_20 = "monte ou descend d'un cran la section Refs active ; glisser l'en-tête d'une section fait de même, et l'ordre est mémorisé pour ce dépôt"
 git_actions_then_1 = { git = "{$stage} du fichier {$unstaged} sélectionné (volet Status)", local = "indexe le fichier non indexé sélectionné (volet Status)" }
 git_actions_then_2 = { git = "{$unstage} du fichier {$staged} sélectionné (volet Status)", local = "désindexe le fichier indexé sélectionné (volet Status)" }
 git_actions_then_3 = { git = "{$stage} de toutes les modifications", local = "indexe toutes les modifications" }
@@ -4566,6 +4575,9 @@ esc_cancel = "(Esc : annuler)"
 [sidebar]
 section_maximize = "Maximiser cette section"
 section_restore = "Restaurer les sections"
+section_move_up = "Monter"
+section_move_down = "Descendre"
+section_order_reset = "Rétablir l'ordre des sections"
 hide_all_local = "Masquer toutes les branches locales"
 show_all_local = "Afficher toutes les branches locales"
 hide_all_remote = "Masquer toutes les branches distantes"
@@ -4973,6 +4985,10 @@ layout_reset = "disposition revenue aux valeurs par défaut"
 message_auto_height = { git = "message de commit revenu à sa hauteur automatique", local = "message de validation revenu à sa hauteur automatique" }
 section_rows = { one = "section {section} : {n} ligne", other = "section {section} : {n} lignes" }
 section_not_expanded = "la section {section} n'est pas dépliée"
+section_fills_pane = "la section {section} occupe déjà toute la place restante"
+section_moved = "section {section} déplacée"
+section_not_shown = "la section {section} n'est pas affichée"
+section_order_reset = "sections Refs revenues à leur ordre par défaut"
 message_rows = { one = { git = "message de commit : {n} ligne", local = "message de validation : {n} ligne" }, other = { git = "message de commit : {n} lignes", local = "message de validation : {n} lignes" } }
 files_sorted_desc = "fichiers modifiés triés de Z à A"
 files_sorted_asc = "fichiers modifiés triés de A à Z"

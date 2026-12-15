@@ -4,7 +4,7 @@
 
 use crate::log_audit_common::*;
 
-use gitpoulpi_desktop::panels::log::POPUP_ROW_BASE;
+use gitpoulpi_desktop::panels::log::{POPUP_ANCHOR, POPUP_ROW_BASE};
 use gitpoulpi_desktop::util::grab;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 use gpui_kit::{px, AppContext as _, Bounds, Hsla, Pixels, Point, TestAppContext};
@@ -179,12 +179,239 @@ fn the_expanded_refs_are_rounded_like_pills_lit_on_hover_and_show_the_open_hand(
                     now.color, before.color,
                     "row {i} under the pointer takes the hover fill"
                 );
+                assert!(
+                    now.color.l > before.color.l + 0.02,
+                    "row {i}: the hover is lighter than at rest: {:?} over {:?}",
+                    now.color,
+                    before.color
+                );
             } else {
                 assert_eq!(
                     now.color, before.color,
                     "row {i}, not under the pointer ({hovered} is), keeps its fill"
                 );
             }
+        }
+    }
+}
+
+/// The pill a Log row shows at rest, without its `+N` chip (the body the expanded refs start from).
+fn pill_body_bounds(win: &mut Win, ci: usize) -> Bounds<Pixels> {
+    bounds(win, &format!("log-pill-body-{ci}"))
+}
+
+/// The popup's first row: the row's own pill.
+fn anchor_bounds(win: &mut Win) -> Bounds<Pixels> {
+    bounds(win, &format!("log-pill-{POPUP_ANCHOR}"))
+}
+
+/// Falsified twice: with the hover tint left off the row's own pill (the first row) it keeps its rest
+/// fill under the pointer; with its band square it does not have the pill's corner radius.
+#[gpui_kit::test]
+fn the_rows_own_pill_heads_the_list_rounded_and_lit_on_hover_like_the_other_rows(
+    cx: &mut TestAppContext,
+) {
+    let mut win = open_drawn(cx, four_ref_repo(), 3);
+    let pill = bounds(&mut win, "log-pill-1");
+    let pill_fill = pill_body(&fills(cx, &mut win), pill);
+    let chip = bounds(&mut win, "log-chip-0").center();
+    move_to(cx, &mut win, chip);
+    assert!(on_screen(&mut win, "log-ref-popup"), "the list opened");
+    // The first other ref under the pointer: the row's own pill rests.
+    let row0 = row_bounds(&mut win, 0);
+    move_to(cx, &mut win, row0.center());
+    let (anchor_rest, row0_lit) = {
+        let f = fills(cx, &mut win);
+        (
+            fill_of(&f, anchor_bounds(&mut win), "the row's own pill at rest"),
+            fill_of(&f, row0, "row 0 under the pointer"),
+        )
+    };
+    assert_eq!(
+        anchor_rest.radius, pill_fill.radius,
+        "the row's own pill: a pill's corner radius: {anchor_rest:?}"
+    );
+    assert!(!anchor_rest.bordered, "no border: {anchor_rest:?}");
+    let anchor = anchor_bounds(&mut win);
+    move_to(cx, &mut win, anchor.center());
+    assert!(
+        on_screen(&mut win, "log-ref-popup"),
+        "the list stays open over the row's own pill"
+    );
+    let (anchor_lit, row0_rest) = {
+        let f = fills(cx, &mut win);
+        (
+            fill_of(&f, anchor_bounds(&mut win), "the row's own pill lit"),
+            fill_of(&f, row0, "row 0 at rest"),
+        )
+    };
+    assert_eq!(anchor_lit.radius, pill_fill.radius, "still rounded");
+    assert!(!anchor_lit.bordered, "still no border");
+    assert_ne!(
+        anchor_lit.color, anchor_rest.color,
+        "under the pointer the row's own pill takes the hover fill"
+    );
+    assert_eq!(
+        (anchor_rest.color, anchor_lit.color),
+        (row0_rest.color, row0_lit.color),
+        "the row's own pill rests and lights as the other rows do"
+    );
+    // The hover lights the pill up: lighter than at rest, never darker.
+    assert!(
+        anchor_lit.color.l > anchor_rest.color.l + 0.02,
+        "the hover is lighter than the pill at rest: {:?} over {:?}",
+        anchor_lit.color,
+        anchor_rest.color
+    );
+    // Back on another row: the row's own pill is back to its rest fill.
+    move_to(cx, &mut win, row0.center());
+    let f = fills(cx, &mut win);
+    let back = fill_of(&f, anchor_bounds(&mut win), "the row's own pill left");
+    assert_eq!(back.color, anchor_rest.color, "unlit once the pointer left");
+}
+
+const LONG: &str = "feature/a-much-longer-branch-name";
+
+/// `four_ref_repo` with a branch named `LONG` on the first row too: the list is wider than the Ref column.
+fn long_ref_repo() -> FixtureRepo {
+    let repo = four_ref_repo();
+    repo.git(&["branch", LONG]);
+    repo
+}
+
+/// Falsified three times: with the list hung from the Ref cell's left edge (as before) its x is not the
+/// pill's; with Log-row-tall rows their height is not the pill's; with the list the Ref column's width it
+/// is not the widest ref's.
+#[gpui_kit::test]
+fn the_list_starts_where_the_pill_rests_its_rows_are_pill_tall_and_it_is_as_wide_as_the_widest_ref(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_desktop::ref_target::RefTarget;
+    let mut win = open_drawn(cx, long_ref_repo(), 3);
+    let at = message_point(&mut win, 0);
+    click_at(cx, &mut win, at, NO_MODS);
+    let log = win.ws.read_with(cx, |ws, _| ws.log.clone());
+    let commit = log
+        .read_with(cx, |l, _| l.selected_commit())
+        .expect("the first row is selected");
+    let original = log.read_with(cx, |l, _| l.column_prefs());
+    // Each ref's own width: shown at rest in a Ref column wide enough for any of them.
+    let mut wide = original;
+    wide.ref_w = 900.0;
+    cx.update(|cx| log.update(cx, |l, cx| l.set_column_prefs(wide, cx)));
+    redraw(cx, &mut win);
+    let targets = [
+        RefTarget::Local("main".into()),
+        RefTarget::Local(LONG.into()),
+        RefTarget::Local("other".into()),
+        RefTarget::Local("zeta".into()),
+        RefTarget::Tag("v2".into()),
+    ];
+    let mut widest = px(0.0);
+    for t in &targets {
+        let t = t.clone();
+        cx.update(|cx| {
+            log.update(cx, |l, cx| {
+                l.pick_pill(commit, t);
+                cx.notify()
+            })
+        });
+        redraw(cx, &mut win);
+        widest = widest.max(pill_body_bounds(&mut win, 0).size.width);
+    }
+    // Back as it was: `main` shown, the column its own width.
+    cx.update(|cx| {
+        log.update(cx, |l, cx| {
+            l.pick_pill(commit, RefTarget::Local("main".into()));
+            l.set_column_prefs(original, cx)
+        })
+    });
+    redraw(cx, &mut win);
+    let body = pill_body_bounds(&mut win, 0);
+    let cell = bounds(&mut win, "log-ref-cell-0");
+    let chip = bounds(&mut win, "log-chip-0").center();
+    move_to(cx, &mut win, chip);
+    assert!(on_screen(&mut win, "log-ref-popup"), "the list opened");
+    let list = bounds(&mut win, "log-ref-popup");
+    let anchor = anchor_bounds(&mut win);
+    assert!(
+        near(anchor.left(), body.left()) && near(anchor.top(), body.top()),
+        "the row's own pill stays where it rests: {anchor:?} vs {body:?}"
+    );
+    assert!(
+        near(list.left(), body.left()) && near(list.top(), body.top()),
+        "the list starts at the pill: {list:?} vs {body:?}"
+    );
+    assert!(
+        near(list.size.width, widest),
+        "the list is as wide as the widest ref ({widest:?}): {list:?}"
+    );
+    assert!(
+        list.right() > cell.right(),
+        "a ref wider than the Ref column takes the room it needs: {list:?} vs {cell:?}"
+    );
+    let n = 4;
+    let rows: Vec<Bounds<Pixels>> = std::iter::once(anchor)
+        .chain((0..n).map(|i| row_bounds(&mut win, i)))
+        .collect();
+    for (i, r) in rows.iter().enumerate() {
+        assert!(
+            near(r.size.height, body.size.height),
+            "row {i}: as tall as the pill at rest ({:?}): {r:?}",
+            body.size.height
+        );
+        assert!(
+            near(r.left(), list.left()) && near(r.size.width, list.size.width),
+            "row {i}: the list's width: {r:?} vs {list:?}"
+        );
+    }
+    for pair in rows.windows(2) {
+        assert!(pair[1].top() >= pair[0].bottom(), "rows in order: {pair:?}");
+    }
+}
+
+/// Under the pointer every row of the list, the row's own pill first, is lighter than at rest, on the dark
+/// theme as on the light one (the owner's call: the hover lights the pill up, it never darkens it).
+///
+/// Falsified: with the Log rows' hover colour laid over the pill (as before) the dark theme's hover is
+/// darker than the pill at rest.
+#[gpui_kit::test]
+fn on_every_theme_the_hover_lights_a_row_up_never_darker(cx: &mut TestAppContext) {
+    for theme in ["dark", "light"] {
+        let mut win = open_drawn(cx, four_ref_repo(), 3);
+        cx.update(|cx| gitpoulpi_desktop::app::set_theme(theme, cx));
+        redraw(cx, &mut win);
+        let chip = bounds(&mut win, "log-chip-0").center();
+        move_to(cx, &mut win, chip);
+        assert!(
+            on_screen(&mut win, "log-ref-popup"),
+            "{theme}: the list opened"
+        );
+        let row0 = row_bounds(&mut win, 0);
+        let anchor = anchor_bounds(&mut win);
+        // Each row at rest (the pointer on the other), then under the pointer.
+        move_to(cx, &mut win, row0.center());
+        let f = fills(cx, &mut win);
+        let (anchor_rest, row0_lit) = (
+            fill_of(&f, anchor, "the row's own pill at rest"),
+            fill_of(&f, row0, "row 0 lit"),
+        );
+        move_to(cx, &mut win, anchor.center());
+        let f = fills(cx, &mut win);
+        let (anchor_lit, row0_rest) = (
+            fill_of(&f, anchor, "the row's own pill lit"),
+            fill_of(&f, row0, "row 0 at rest"),
+        );
+        for (what, rest, lit) in [
+            ("the row's own pill", anchor_rest, anchor_lit),
+            ("row 0", row0_rest, row0_lit),
+        ] {
+            assert!(
+                lit.color.l > rest.color.l + 0.02,
+                "{theme}, {what}: the hover {:?} is lighter than the rest {:?}",
+                lit.color,
+                rest.color
+            );
         }
     }
 }

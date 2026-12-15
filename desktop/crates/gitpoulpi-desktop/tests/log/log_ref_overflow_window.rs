@@ -1,7 +1,7 @@
 //! The Ref column's `+N` overflow as the terminal UI has it (`RefPopupState`): the refs a row hides are a
-//! list to pick from, never a tooltip. The pointer on a multi-ref Ref cell opens the list under the row;
-//! it stays while the pointer is on the row or in it and closes after; a click on the `+N` chip pins it
-//! (Escape or a click elsewhere closes it); Right opens it from the keyboard under the selected row. A
+//! list to pick from, never a tooltip. The pointer on a multi-ref Ref cell opens the list from the row's
+//! pill; it stays while the pointer is on the row or in it and closes after; a click on the `+N` chip pins
+//! it (Escape or a click elsewhere closes it); Right opens it from the keyboard on the selected row. A
 //! click selects an entry, Enter or a double click checks it out, a right click opens its pill menu.
 
 use crate::log_audit_common;
@@ -70,14 +70,14 @@ fn head(win: &Win) -> String {
         .to_string()
 }
 
-/// The list hangs under its row from the Ref cell's left edge and is at least as wide as the column.
-fn assert_hangs_under(list: Bounds<Pixels>, cell: Bounds<Pixels>) {
+/// The list starts where the row's pill rests (its top left corner), as wide as the pill at least.
+fn assert_starts_at_pill(list: Bounds<Pixels>, pill: Bounds<Pixels>) {
     let (dx, dy) = (
-        f32::from(list.left() - cell.left()).abs(),
-        f32::from(list.top() - cell.bottom()).abs(),
+        f32::from(list.left() - pill.left()).abs(),
+        f32::from(list.top() - pill.top()).abs(),
     );
-    assert!(dx <= 1.0 && dy <= 1.0, "list {list:?} under cell {cell:?}");
-    assert!(list.size.width >= cell.size.width - px(1.0), "{list:?}");
+    assert!(dx <= 1.0 && dy <= 1.0, "list {list:?} from pill {pill:?}");
+    assert!(list.size.width >= pill.size.width - px(1.0), "{list:?}");
 }
 
 #[gpui_kit::test]
@@ -111,13 +111,13 @@ fn the_pointer_on_a_multi_ref_cell_opens_the_list_of_the_other_refs_not_a_toolti
 }
 
 #[gpui_kit::test]
-fn the_list_hangs_under_its_row_from_the_ref_cell(cx: &mut TestAppContext) {
+fn the_list_starts_at_its_rows_pill(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, multi_ref_repo(), 3);
-    let cell = bounds(&mut win, "log-ref-cell-0");
+    let pill = bounds(&mut win, "log-pill-body-0");
     let chip = bounds(&mut win, "log-chip-0").center();
     click_at(cx, &mut win, chip, NO_MODS);
     assert_eq!(opened(cx, &win), Some(PopupOpened::Click));
-    assert_hangs_under(bounds(&mut win, "log-ref-popup"), cell);
+    assert_starts_at_pill(bounds(&mut win, "log-ref-popup"), pill);
 }
 
 #[gpui_kit::test]
@@ -169,7 +169,7 @@ fn a_click_on_the_chip_pins_the_list_and_escape_or_a_click_elsewhere_closes_it(
 }
 
 #[gpui_kit::test]
-fn right_opens_the_list_under_the_selected_row(cx: &mut TestAppContext) {
+fn right_opens_the_list_on_the_selected_row(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, multi_ref_repo(), 3);
     // The lane colour the row's own pills wear, as the pointer's list takes it.
     let chip = bounds(&mut win, "log-chip-0").center();
@@ -185,8 +185,8 @@ fn right_opens_the_list_under_the_selected_row(cx: &mut TestAppContext) {
     press_key(cx, &mut win, "right");
     assert_eq!(opened(cx, &win), Some(PopupOpened::Keyboard));
     assert_eq!(names(cx, &win), LIST);
-    let cell = bounds(&mut win, "log-ref-cell-0");
-    assert_hangs_under(bounds(&mut win, "log-ref-popup"), cell);
+    let pill = bounds(&mut win, "log-pill-body-0");
+    assert_starts_at_pill(bounds(&mut win, "log-ref-popup"), pill);
     // Its pills wear the commit's lane colour, as the chip's do.
     let lane = win
         .ws

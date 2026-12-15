@@ -18,6 +18,9 @@ use crate::util::grab::Grab as _;
 /// A pill's corner radius at 100 % (the pill, its `+N` chip and remotes badge, a row of the expanded refs).
 pub const PILL_RADIUS: f32 = 3.0;
 
+/// A pill's height at 100 % (the pill, its `+N` chip and remotes badge, a row of the expanded refs).
+pub const PILL_HEIGHT: f32 = 18.0;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PillKind {
     Local,
@@ -172,12 +175,17 @@ pub fn pill_element(
     });
     let bg = skin.pill_bg(lane);
     let fg = skin.contrasting_fg(bg);
+    // A Log row's pill (its chip is live): its body is named for tests (the expanded refs start there).
+    let body = chip.as_ref().map(|(ix, _, _)| *ix);
     let main = with_label(
         h_flex()
+            .when_some(body, |d, ix| {
+                d.debug_selector(move || format!("log-pill-body-{ix}"))
+            })
             // Shown in advance: italic and dimmed until the real refs confirm it (the terminal UI's style).
             .when(p.pending, |d| d.italic().opacity(0.6))
             .min_w_0()
-            .h(zpx(18.0))
+            .h(zpx(PILL_HEIGHT))
             .px(zpx(6.0))
             .gap(zpx(5.0))
             .items_center()
@@ -243,10 +251,10 @@ pub fn pill_element(
         })
 }
 
-/// One row of a commit's expanded refs (the terminal UI's reveal popup rows, `popup_row_label_within`, and
-/// its anchor row padded to the Ref column, `popup_fill_width`): the pill's label on a band that fills the
-/// element it is in, in the pill's colour (`lit`: the selection's, the keyboard's row, bold), with no frame
-/// and no `+N` chip. The row's own Ref cell and every row listed under it are drawn alike, one block.
+/// One row of a commit's expanded refs (the terminal UI's reveal popup rows, `popup_row_label_within`):
+/// the pill's label on a band that fills the element it is in, in the pill's colour (`lit`: the
+/// selection's, the keyboard's row, bold), with no frame and no `+N` chip. The row's own pill and every
+/// row listed under it are drawn alike, its label where the pill has it.
 pub fn band_element(p: &Pill, lane: Hsla, lit: bool, skin: &Skin) -> gpui_kit::Div {
     let bg = if lit {
         skin.selection
@@ -260,9 +268,8 @@ pub fn band_element(p: &Pill, lane: Hsla, lit: bool, skin: &Skin) -> gpui_kit::D
             .size_full()
             .min_w_0()
             .overflow_hidden()
-            // Where the column's pill starts its label (the cell's inset and the pill's own).
-            .pl(zpx(10.0))
-            .pr(zpx(6.0))
+            // The pill's own padding: the label sits where the pill at rest has it.
+            .px(zpx(6.0))
             .gap(zpx(5.0))
             .items_center()
             .bg(bg)

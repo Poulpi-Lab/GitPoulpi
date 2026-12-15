@@ -637,21 +637,21 @@ När GitPoulpi inte kan göra det du ber om, eller när det skulle förlora arbe
 
 | Situation | Förslag |
 |---|---|
-| Ta bort en gren med commits som varken finns i HEAD eller i dess upstream | Bekräftelsen säger hur många commits som skulle gå förlorade |
+| Ta bort en gren med commits som varken finns i HEAD eller i grenens upstream | Bekräftelsen säger hur många commits som skulle gå förlorade |
 | Ta bort den utcheckade grenen | Checka ut en annan gren (först standardgrenen), ta sedan bort |
-| Pull (endast snabbspolning) eller snabbspolning på divergerad historik | Merge, eller rebase |
+| Pull (endast fast-forward) eller fast-forward på divergerad historik | Merge, eller rebase |
 | *Pull av alla grenar* hoppade över en divergerad gren | Merge eller rebase av den grenen |
 | Push eller pull med frånkopplad HEAD | Skapa en gren här |
 | Checkout, ångra eller interaktiv rebase medan en merge, rebase, cherry-pick eller revert har stannat | Slutför den (en rebase: fortsätt; de andra: commit), eller avbryt den, och gå sedan vidare |
 | Reset (hard) med lokala ändringar | Lägg dem först i en stash, eller gör reset och släng dem |
-| Ny tagg med ett namn som finns | Flytta taggen |
-| Fjärrgren vars lokala namn är upptaget | Välj ett annat namn, eller låt den befintliga grenen följa den |
-| Checka ut en gren som ett annat arbetsträd har | Öppna det arbetsträdet |
-| Öppna en undermodul som inte är klonad | Initiera och uppdatera den |
-| Kvarlämnad `.git/index.lock` | Ta bort låset (bara när inget git-program körs i repot) |
-| Push eller pull utan fjärr | Lägg till en fjärr |
-| Tvingad push nekad eftersom fjärren har flyttats | Fetch, sedan push igen (med en ny bekräftelse) |
+| Ny tag med ett namn som redan finns | Flytta taggen |
+| Remote-gren vars lokala namn är upptaget | Välj ett annat namn, eller låt den befintliga grenen spåra den |
+| Checka ut en gren som är utcheckad i en annan worktree | Öppna den worktreen |
+| Öppna en submodul som inte är klonad | Initiera och uppdatera den |
+| Kvarlämnad `.git/index.lock` | Ta bort låset (bara när inget git-program körs i repositoryt) |
+| Push eller pull utan remote | Lägg till en remote |
+| Force push nekad eftersom remoten har flyttats | Fetch, sedan push igen (med en ny bekräftelse) |
 
 En reset (hard) utan lokala ändringar körs utan fråga: den flyttar bara grenen, och Ångra flyttar tillbaka den.
 
-CLI och MCP får samma val i sin JSON: nekandet har `guidance` med `case` (till exempel `delete_unmerged`, `diverged`, `no_remote`), fakta om fallet, ett `message` och `suggestions`, kommandona för varje föreslagen åtgärd. Vissa flaggor gör det direkt: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.
+CLI och MCP får samma val i sin JSON: nekandet har `guidance` med `case` (till exempel `delete_unmerged`, `diverged`, `no_remote`), fakta om fallet, ett `message` och `suggestions`, kommandona för varje föreslagen åtgärd. Vissa flaggor kör den föreslagna åtgärden direkt: `branch delete --force`, `reset --mode hard --stash`, `index-lock remove --if-idle`.

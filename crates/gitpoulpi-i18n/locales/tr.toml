@@ -5044,8 +5044,8 @@ undo_label_key = "Geri al: {label} · {key}"
 redo_label_key = "Yinele: {label} · {key}"
 nothing_to_undo_comment = "geri alınacak bir şey yok (sunucuya gönderilmiş bir yorum buradan geri alınamaz: bunun yerine düzenleyin veya silin)"
 tip_nothing_to_undo_comment = "Geri alınacak bir şey yok (sunucuya gönderilmiş bir yorum buradan geri alınamaz: bunun yerine düzenleyin veya silin)"
-nothing_to_undo_task = "geri alınacak bir şey yok (sunucuda işaretlenen bir görev maddesi buradan geri alınamaz: bunun yerine yeniden değiştirin)"
-tip_nothing_to_undo_task = "Geri alınacak bir şey yok (sunucuda işaretlenen bir görev maddesi buradan geri alınamaz: bunun yerine yeniden değiştirin)"
+nothing_to_undo_task = "geri alınacak bir şey yok (sunucuda işareti değiştirilen bir kontrol listesi maddesi buradan geri alınamaz: bunun yerine işaretini yeniden değiştirin)"
+tip_nothing_to_undo_task = "Geri alınacak bir şey yok (sunucuda işareti değiştirilen bir kontrol listesi maddesi buradan geri alınamaz: bunun yerine işaretini yeniden değiştirin)"
 # context: why a palette command is grayed; a sequence is a user-defined list of actions run together
 why_no_sequence = "en yeni eylemler tek bir dizi çalıştırması değil"
 # context: status line while a sequence run is being undone
@@ -10741,17 +10741,17 @@ noun_text = "metin"
 why_no_text = "burada kopyalanacak metin yok"
 # context: command palette entry: copies the dragged text, else the selected entry
 palette_copy_text = "Konuşma: Metni Kopyala"
-palette_toggle_task = "Konuşma: Görev Maddesini İşaretle veya Kaldır"
-palette_next_task = "Konuşma: Sonraki Görev Maddesi"
-why_no_task = "seçili girdide görev maddesi yok"
-why_task_not_request = "görev maddeleri yalnızca şurada işaretlenir: {$prs}"
+palette_toggle_task = "Konuşma: Kontrol Listesi Maddesinin İşaretini Değiştir"
+palette_next_task = "Konuşma: Sonraki Kontrol Listesi Maddesi"
+why_no_task = "seçili kayıtta kontrol listesi maddesi yok"
+why_task_not_request = "bu maddeler yalnızca {$prs} içinde işaretlenebilir"
 why_task_description = "bu sunucu açıklamayı düzenlemenize izin vermiyor"
 why_task_comments = "bu sunucu bu metni düzenlemenize izin vermiyor"
 why_task_permission = "bu metni düzenleyemezsiniz"
 why_task_markup = "bu metin Markdown değil"
-task_gone = "bu görev maddesi artık metinde yok: hiçbir şey yazılmadı"
-task_changed = "bu görev maddesi sunucuda değişti: hiçbir şey yazılmadı"
-task_failed = "işaretlenmedi: {why}"
+task_gone = "bu kontrol listesi maddesi artık metinde yok: hiçbir şey yazılmadı"
+task_changed = "bu kontrol listesi maddesi sunucuda değişti: hiçbir şey yazılmadı"
+task_failed = "kontrol listesi maddesi güncellenmedi: {why}"
 
 [edit_off_branch]
 # context: title of the dialog offered when the commit to edit is not on the checked-out branch
@@ -11288,40 +11288,40 @@ wsl_path_unreachable = "{path} konumuna dağıtımdan erişilemiyor."
 wsl_broken = "yanıt vermeyi bıraktı ({detail})."
 
 [guided]
-delete_unmerged = { one = "'{branch}' dalı silinsin mi?\n{n} {$commit} ne {$head} içine ne de upstream dalına birleştirilmiş: dalı silmek onu kaybettirir.", other = "'{branch}' dalı silinsin mi?\n{n} {$commits} ne {$head} içine ne de upstream dalına birleştirilmiş: dalı silmek onları kaybettirir." }
-diverged_pull = "{$Pull} (yalnızca ileri sarma) reddedildi: {branch} ve {onto} ayrışmış"
-diverged_ff = "İleri sarma reddedildi: {branch} ve {onto} ayrışmış"
-choice_merge = "{onto} dalını {branch} içine {$merge}"
-choice_rebase = "{branch} dalını {onto} üzerine {$rebase}"
+delete_unmerged = { one = "'{branch}' dalı silinsin mi?\n{n} commit ne {$head} içinde ne de upstream dalında var: dal silinirse kaybolur.", other = "'{branch}' dalı silinsin mi?\n{n} commit ne {$head} içinde ne de upstream dalında var: dal silinirse hepsi kaybolur." }
+diverged_pull = "{$Pull_noun} (yalnızca fast-forward) reddedildi: {branch} ve {onto} ayrışmış"
+diverged_ff = "Fast-forward reddedildi: {branch} ve {onto} ayrışmış"
+choice_merge = { git = "{onto} dalını {branch} dalına merge et", local = "{onto} dalını {branch} dalına birleştir" }
+choice_rebase = "{branch} dalını {onto} üzerine rebase et"
 pull_all_diverged = { one = "{n} dal atlandı: upstream dalından ayrışmış", other = "{n} dal atlandı: upstream dallarından ayrışmışlar" }
-delete_checked_out = "{branch} şu anda etkin dal, bu yüzden silinemez"
+delete_checked_out = "{branch} şu anda checkout yapılmış dal, bu yüzden silinemez"
 choice_switch_delete = "{other} dalına geç, sonra {branch} dalını sil"
-detached_push = "{$Head} ayrık durumda: {$push_noun} için bir dal oluşturun"
-detached_pull = "{$Head} ayrık durumda: {$pull_noun} için bir dal oluşturun"
+detached_push = { git = "{$Head} ayrık durumda: push etmek için bir dal oluşturun", local = "{$Head} ayrık durumda: göndermek için bir dal oluşturun" }
+detached_pull = { git = "{$Head} ayrık durumda: içine pull etmek için bir dal oluşturun", local = "{$Head} ayrık durumda: içine çekmek için bir dal oluşturun" }
 choice_create_branch = "Burada bir dal oluştur..."
-in_progress_merge = "Bir {$merge_noun} sürüyor: önce bitirin ya da iptal edin"
-in_progress_rebase = "Bir {$rebase_noun} sürüyor: önce bitirin ya da iptal edin"
-in_progress_pick = "Bir {$cherry_pick} sürüyor: önce bitirin ya da iptal edin"
-in_progress_revert = "Bir revert sürüyor: önce bitirin ya da iptal edin"
+in_progress_merge = { git = "Bir merge işlemi sürüyor: önce bitirin ya da iptal edin", local = "Bir birleştirme işlemi sürüyor: önce bitirin ya da iptal edin" }
+in_progress_rebase = "Bir rebase işlemi sürüyor: önce bitirin ya da iptal edin"
+in_progress_pick = "Bir cherry-pick işlemi sürüyor: önce bitirin ya da iptal edin"
+in_progress_revert = "Bir revert işlemi sürüyor: önce bitirin ya da iptal edin"
 in_progress_other = "Bir işlem sürüyor: önce bitirin ya da iptal edin"
-choice_continue_rebase = "{$Rebase_noun} işlemini sürdür, sonra devam et"
-choice_commit_finish = "Bitirmek için {$commit}"
-choice_abort_then = "İptal et, sonra devam et"
+choice_continue_rebase = "Rebase işlemini sürdür, sonra isteneni yap"
+choice_commit_finish = "Bitirmek için commit et"
+choice_abort_then = "İptal et, sonra isteneni yap"
 reset_dirty = "Reset (hard) yerel değişikliklerinizi atar"
-choice_stash_reset = "Değişiklikleri {$stash} içine al, sonra reset"
-choice_reset_discard = "Reset ve değişiklikleri at"
-tag_exists = "{$Tag} {name} zaten var"
-choice_move_tag = "{$Tag} {name} buraya taşı"
-name_taken = "{local} adlı yerel dal var ve {remote_branch} dalını izlemiyor"
+choice_stash_reset = { git = "Değişiklikleri stash'le, sonra reset yap", local = "Değişiklikleri sakla, sonra reset yap" }
+choice_reset_discard = "Reset yap ve değişiklikleri at"
+tag_exists = { git = "{name} tag'i zaten var", local = "{name} etiketi zaten var" }
+choice_move_tag = { git = "{name} tag'ini buraya taşı", local = "{name} etiketini buraya taşı" }
+name_taken = "Yerel {local} dalı zaten var ve {remote_branch} dalını izlemiyor"
 choice_other_name = "Başka bir ad seç..."
 choice_track = "{local} dalı {remote_branch} dalını izlesin"
 worktree_elsewhere = "{branch} başka bir worktree içinde etkin: {path}"
 choice_open_worktree = "O worktree'yi aç"
 submodule_not_initialised = "{path} alt modülü henüz başlatılmadı"
 choice_update_submodule = "Başlat ve güncelle"
-stale_lock = "Başka bir git programı .git/index.lock dosyasını bıraktı ve şu anda çalışan yok"
+stale_lock = "Başka bir git programı .git/index.lock dosyasını geride bıraktı ve şu anda hiçbiri çalışmıyor"
 choice_remove_lock = "Kilidi kaldır"
 no_remote = "Bu deponun henüz uzak deposu yok"
 choice_add_remote = "Uzak depo ekle..."
-stale_lease = "Zorlamalı {$push_noun} reddedildi: {remote}/{branch} son {$fetch_noun} işleminden beri değişti"
-choice_fetch_push = "{remote} için {$fetch}, sonra yeniden {$push}..."
+stale_lease = { git = "Force push reddedildi: {remote}/{branch} son fetch'ten sonra değişti", local = "Zorla gönderme reddedildi: {remote}/{branch} son getirmeden sonra değişti" }
+choice_fetch_push = { git = "{remote} deposunu fetch et, sonra yeniden push et...", local = "{remote} deposundan getir, sonra yeniden gönder..." }

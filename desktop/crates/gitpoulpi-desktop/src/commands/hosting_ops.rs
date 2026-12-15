@@ -96,6 +96,8 @@ fn item_implemented(cmd: ItemCmd) -> bool {
             | I::OpenCode
             | I::TogglePreview
             | I::ToggleSplit
+            | I::ToggleTask
+            | I::NextTask
     )
 }
 

@@ -448,6 +448,7 @@ impl Workspace {
     /// the Log and the Refs sidebar build their shown refs again from the real ones, unless they reload
     /// anyway (`reloaded`: the Log, the Refs sidebar), and a change taken back is said on the status line.
     pub(super) fn check_pending_refs(&mut self, reloaded: (bool, bool), cx: &mut Context<Self>) {
+        self.take_hosting_changes(cx);
         if !self.active {
             return;
         }
@@ -465,6 +466,21 @@ impl Workspace {
             cx.notify();
         }
         self.say_rolled_back_refs(cx);
+    }
+
+    /// Another window or session wrote to an issue or a request (the daemon's "hosting changed" event, this
+    /// process's own echo already dropped): the conversation shown here, alone or in the review's Overview,
+    /// reads it again when it is that item (the terminal UI's `on_hosting_changed`).
+    fn take_hosting_changes(&mut self, cx: &mut Context<Self>) {
+        let changes = self
+            .backend
+            .with_link(|link| link.take_hosting_item_changes());
+        for change in &changes {
+            let review = self.review().map(|r| r.read(cx).conversation().clone());
+            for view in self.item().cloned().into_iter().chain(review) {
+                view.update(cx, |v, cx| v.on_hosting_changed(change, cx));
+            }
+        }
     }
 
     /// A ref action shown in advance failed: the refs are already shown as they are again (the link dropped

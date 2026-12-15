@@ -7,7 +7,8 @@
 //! Every mouse gesture has a key (the same keys the palette lists for the Conversation commands): Up /
 //! Down select an entry, `r` replies, `Shift+Q` quotes, `c` writes a new comment, `m` loads older entries,
 //! `o` opens the page, `e` and `d` edit and delete your own comment, `v` shows or hides events, `y`
-//! copies the entry's link, F5 refreshes, Esc closes. The same commands are in the palette
+//! copies the entry's link, F5 refreshes, Esc closes; on an entry with task boxes `Space` ticks the box the
+//! keyboard is on and `T` moves to the next (`tasks`). The same commands are in the palette
 //! (`palette.item_*`) and run through the one dispatcher.
 
 #[cfg(feature = "ai")]
@@ -15,6 +16,7 @@ mod ai;
 pub(crate) mod cards;
 mod extras;
 pub(crate) mod render;
+mod tasks;
 pub mod worker;
 mod write;
 
@@ -42,7 +44,7 @@ actions!(
     gp_item,
     [
         Up, Down, Back, Reply, Quote, NewComment, Older, Browser, Edit, Delete, Events, CopyLink,
-        Close, Refresh, NextUnread, Links, Diagram, Code
+        Close, Refresh, NextUnread, Links, Diagram, Code, ToggleTask, NextTask
     ]
 );
 
@@ -69,6 +71,9 @@ pub fn init(cx: &mut App) {
         KeyBinding::new("alt-left", Back, Some(CONTEXT)),
         KeyBinding::new("g", Diagram, Some(CONTEXT)),
         KeyBinding::new("shift-g", Code, Some(CONTEXT)),
+        // Only on an entry with task boxes: elsewhere the keys go on to the surface (`tasks`).
+        KeyBinding::new("space", ToggleTask, Some(CONTEXT)),
+        KeyBinding::new("shift-t", NextTask, Some(CONTEXT)),
     ]);
 }
 
@@ -162,6 +167,13 @@ pub struct ItemView {
     notice: Option<String>,
     read_rx: Option<mpsc::Receiver<Msg>>,
     write_rx: Option<mpsc::Receiver<Result<(), String>>>,
+    /// The task box the keyboard is on: the selected item it belongs to (`None`: the opening) and its
+    /// place among that item's boxes (`tasks`).
+    task_at: Option<(Option<usize>, usize)>,
+    /// A task tick is on its way out: the page as it was before the box was shown flipped.
+    task_backup: Option<Option<TimelinePage>>,
+    /// The host announced a change while a read was running: read once more when it ends.
+    reread: bool,
     scroll: ScrollHandle,
     focus: FocusHandle,
     _pump: Option<Task<()>>,
@@ -286,6 +298,9 @@ impl ItemView {
             notice: None,
             read_rx: None,
             write_rx: None,
+            task_at: None,
+            task_backup: None,
+            reread: false,
             scroll: ScrollHandle::new(),
             focus: cx.focus_handle(),
             _pump: None,
@@ -405,6 +420,9 @@ impl ItemView {
                 }
                 Msg::Done => {
                     self.read_rx = None;
+                    if std::mem::take(&mut self.reread) {
+                        self.read(Mode::Refresh);
+                    }
                     break;
                 }
             }
@@ -414,6 +432,11 @@ impl ItemView {
             changed = true;
             self.write_rx = None;
             self.sending = false;
+            if self.task_backup.is_some() {
+                self.task_done(result, cx);
+                cx.notify();
+                return;
+            }
             match result {
                 Ok(()) => {
                     self.compose = None;
@@ -506,6 +529,11 @@ impl ItemView {
 
     pub fn is_sending(&self) -> bool {
         self.sending
+    }
+
+    /// The last line's message (what just happened), if any.
+    pub fn last_message(&self) -> Option<String> {
+        self.message.clone()
     }
 
     pub fn shows_events(&self) -> bool {
@@ -603,8 +631,8 @@ impl ItemView {
             has_events: caps.is_some_and(|c| c.events),
             split_fits: true,
             composer,
-            task: Some(msg::item_view::WHY_NO_TASK.get()),
-            has_tasks: false,
+            task: self.focused_task_reason(),
+            has_tasks: self.focused_task().is_some(),
         }
     }
 
@@ -634,7 +662,16 @@ impl ItemView {
             ItemCmd::OpenCode => self.open_code(cx),
             ItemCmd::TogglePreview => self.toggle_preview(cx),
             ItemCmd::ToggleSplit => self.toggle_split(cx),
-            ItemCmd::ToggleTask | ItemCmd::NextTask => return false,
+            ItemCmd::ToggleTask => {
+                if !self.toggle_focused_task(cx) {
+                    self.say(msg::item_view::WHY_NO_TASK.get().to_string(), cx);
+                }
+            }
+            ItemCmd::NextTask => {
+                if !self.next_task(cx) {
+                    self.say(msg::item_view::WHY_NO_TASK.get().to_string(), cx);
+                }
+            }
         }
         true
     }
@@ -659,7 +696,23 @@ impl ItemView {
         if self.read_rx.is_none() {
             self.read(Mode::Refresh);
             cx.notify();
+        } else {
+            self.reread = true;
         }
+    }
+
+    /// Another window or session wrote to an item (the "hosting changed" notification): this one is read
+    /// again when it is the item shown. `true` when it was.
+    pub fn on_hosting_changed(
+        &mut self,
+        change: &gitpoulpi_ipc::HostingChangeArgs,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if !self.target.is(change) {
+            return false;
+        }
+        self.reload(cx);
+        true
     }
 
     pub fn load_older(&mut self, cx: &mut Context<Self>) {

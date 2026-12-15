@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**988 rows: 969 done, 17 terminal only, 2 to do.**
+**988 rows: 971 done, 17 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 378 | 372 | 6 | 0 |
-| palette command | 595 | 592 | 1 | 2 |
+| palette command | 595 | 594 | 1 | 0 |
 | family | 15 | 5 | 10 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -805,8 +805,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.item_open_code` | palette | Conversation: Open Code of Thread | G | done |
 | `palette.item_copy_link` | palette | Conversation: Copy Link of Entry | y | done |
 | `palette.item_copy_text` | palette | Conversation: Copy Text | Ctrl+C | done |
-| `palette.item_toggle_task` | palette | Conversation: Toggle Task Item | Space | to do |
-| `palette.item_next_task` | palette | Conversation: Next Task Item | T | to do |
+| `palette.item_toggle_task` | palette | Conversation: Toggle Task Item | Space | done |
+| `palette.item_next_task` | palette | Conversation: Next Task Item | T | done |
 | `palette.item_open_browser` | palette | Conversation: Open in Browser | o | done |
 | `palette.item_edit` | palette | Conversation: Edit Comment | e | done |
 | `palette.item_delete` | palette | Conversation: Delete Comment | d | done |

@@ -54,6 +54,8 @@ pub struct Host {
     pub gerrit: bool,
     /// The request's code cannot be read: its diff is refused (the host's half still answers).
     pub no_code: bool,
+    /// The request's description as the host has it now (a task tick in the Overview writes it back).
+    pub description: Arc<Mutex<String>>,
 }
 
 pub fn thread(id: &str, path: &str, line: u32, text: &str) -> ReviewThread {
@@ -107,6 +109,7 @@ impl Host {
                 labels: vec!["bug".into()],
                 milestone: None,
             })),
+            description: Arc::new(Mutex::new("The description".into())),
         }
     }
 
@@ -209,6 +212,16 @@ impl HostingClient for Client {
     }
     fn conversation_caps(&self, kind: ItemKind) -> ConversationCaps {
         ConversationCaps::github(kind)
+    }
+    async fn edit_pull_request_body(
+        &self,
+        _: &str,
+        number: u64,
+        body: &str,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!("edit_body {number} {body:?}"));
+        *self.host.description.lock().unwrap() = body.to_string();
+        Ok(())
     }
     async fn posting_identity(&self, _: &str) -> gitpoulpi_hosting::Result<PostingIdentity> {
         Ok(PostingIdentity::new(
@@ -414,7 +427,10 @@ impl HostingClient for Client {
                 state_label: "open".into(),
                 open: true,
                 author: who,
-                body: Markup::new("The description", MarkupFlavor::Gfm),
+                body: Markup::new(
+                    self.host.description.lock().unwrap().clone(),
+                    MarkupFlavor::Gfm,
+                ),
                 created_at: "2026-09-28T09:00:00Z".into(),
                 web_url: "https://gitlab.example.com/g/p/-/merge_requests/1".into(),
                 labels: Vec::new(),

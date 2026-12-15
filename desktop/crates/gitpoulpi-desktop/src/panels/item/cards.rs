@@ -12,6 +12,9 @@ use gpui_kit::{
     SharedString, StatefulInteractiveElement as _, Styled as _,
 };
 
+use gitpoulpi_hosting::conversation::Markup;
+use gitpoulpi_link::conversation_tasks::TaskOwner;
+
 use super::render::button;
 use super::ItemView;
 use crate::theme::Skin;
@@ -193,7 +196,14 @@ impl ItemView {
                     .children(self.markdown_with_diagrams(
                         &format!("item-body-{ix}-{sub}"),
                         ix * 100 + sub,
-                        &c.body.text,
+                        &c.body,
+                        Some((
+                            TaskOwner::Comment {
+                                id: c.id.clone(),
+                                can_edit: c.can_edit,
+                            },
+                            Some(ix),
+                        )),
                         skin,
                         cx,
                     )),
@@ -270,29 +280,56 @@ impl ItemView {
     /// A text's Markdown with "Open diagram" right under each of its Mermaid blocks, whether or not the
     /// entry is selected (the terminal's `md_render` puts the button on the line after the block): the text
     /// is cut after each block, so the paragraphs that follow come under the button.
+    ///
+    /// `tasks` names whose text it is (and the entry, `None` for the description): its task boxes answer a
+    /// click (the tick, or the reason it cannot be), and a text whose boxes cannot be ticked says why under
+    /// it (`tasks.rs`).
     pub(super) fn markdown_with_diagrams(
         &self,
         id: &str,
         key: usize,
-        text: &str,
+        body: &Markup,
+        tasks: Option<(TaskOwner, Option<usize>)>,
         skin: &Skin,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
+        let text = body.text.as_str();
         let mut out = Vec::new();
+        // The boxes of the parts before this one: box N of the text is box N - before of its part.
+        let mut before = 0;
+        let me = cx.entity().downgrade();
         for (n, (part, diagram)) in split_at_diagrams(text).into_iter().enumerate() {
             if !part.trim().is_empty() {
-                out.push(
-                    TextView::markdown(
-                        SharedString::from(if n == 0 {
-                            id.to_string()
-                        } else {
-                            format!("{id}-{n}")
-                        }),
-                        crate::util::md_alerts::labelled(&part).into_owned(),
-                    )
-                    .selectable(true)
-                    .into_any_element(),
-                );
+                let source = crate::util::md_alerts::labelled(&part).into_owned();
+                let boxes = gitpoulpi_core::task_list::items(&source);
+                let mut view = TextView::markdown(
+                    SharedString::from(if n == 0 {
+                        id.to_string()
+                    } else {
+                        format!("{id}-{n}")
+                    }),
+                    source,
+                )
+                .selectable(true);
+                if let (Some((owner, entry)), false) = (&tasks, boxes.is_empty()) {
+                    let (owner, entry, me, offset) = (owner.clone(), *entry, me.clone(), before);
+                    let markers: Vec<usize> = boxes.iter().map(|b| b.marker.start).collect();
+                    view = view.on_task_toggle(move |event, _, cx| {
+                        // The clicked box by where its `[ ]` is in the part's text.
+                        let Some(local) = markers
+                            .iter()
+                            .position(|m| *m == event.marker_range().start)
+                        else {
+                            return;
+                        };
+                        let owner = owner.clone();
+                        let _ = me.update(cx, |this, cx| {
+                            this.click_task(entry, owner, offset + local, cx)
+                        });
+                    });
+                }
+                before += boxes.len();
+                out.push(view.into_any_element());
             }
             if let Some(source) = diagram {
                 out.push(
@@ -314,6 +351,24 @@ impl ItemView {
                                 },
                             )),
                         )
+                        .into_any_element(),
+                );
+            }
+        }
+        // A text whose boxes cannot be ticked says why (a write on its way out is no reason to show).
+        if let Some((owner, _)) = &tasks {
+            let why = (before > 0)
+                .then(|| self.task_reason(owner, body))
+                .flatten()
+                .filter(|w| *w != msg::item_view::WHY_SENDING.get());
+            if let Some(why) = why {
+                out.push(
+                    div()
+                        .debug_selector(move || format!("item-task-reason-{key}"))
+                        .text_xs()
+                        .italic()
+                        .text_color(skin.muted)
+                        .child(SharedString::from(why))
                         .into_any_element(),
                 );
             }

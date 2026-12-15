@@ -40,6 +40,7 @@ mod item_dock_window;
 mod item_more_window;
 mod item_offline_window;
 mod item_selection_window;
+mod item_tasks_window;
 mod item_window;
 mod local_issues_window;
 mod locked_folder_window;

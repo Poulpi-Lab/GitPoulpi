@@ -951,8 +951,8 @@ impl LinkHost for DesktopHost {
         !self.live_jobs().is_empty()
     }
 
-    fn is_own_hosting_change(&self, _change: &HostingChangeArgs) -> bool {
-        false
+    fn is_own_hosting_change(&self, change: &HostingChangeArgs) -> bool {
+        gitpoulpi_link::hosting_notify::is_own(change)
     }
 }
 

@@ -267,6 +267,8 @@ fn open_repo_link(session: &str, repo: RepoRef, notifier: &Arc<Notifier>) -> Ope
     let host = DesktopHost::new(notifier.clone());
     let link = gitpoulpi_link::start(session.to_string(), repo.clone(), host.clone());
     let requester = link.activity_handle().raw.requester();
+    // A write to a host (a comment, a task tick) tells the other windows and sessions through it.
+    gitpoulpi_link::hosting_notify::set_requester(requester.clone());
     Open {
         link,
         repo,

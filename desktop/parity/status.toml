@@ -2178,6 +2178,10 @@ id = "palette.item_next_entry"
 status = "done"
 
 [[action]]
+id = "palette.item_next_task"
+status = "done"
+
+[[action]]
 id = "palette.item_next_unread"
 status = "done"
 
@@ -2227,6 +2231,10 @@ status = "done"
 
 [[action]]
 id = "palette.item_toggle_split"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_task"
 status = "done"
 
 [[action]]

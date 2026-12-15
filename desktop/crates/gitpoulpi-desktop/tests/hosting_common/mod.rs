@@ -71,7 +71,18 @@ pub struct Host {
     pub head_pr: Option<PullRequestSummary>,
     /// While set, reading a conversation fails as an unreachable host does (a transport error).
     pub offline: Arc<std::sync::atomic::AtomicBool>,
+    /// The description of every item, as the host has it now (a task tick writes it back).
+    pub description: Arc<Mutex<String>>,
+    /// The comments' texts the host was given since (`edit_item_comment`), by id.
+    pub edited: Arc<Mutex<Vec<(String, String)>>>,
+    /// What the host lets a conversation do.
+    pub caps: fn(ItemKind) -> ConversationCaps,
 }
+
+/// The description of the mock host's GitHub request #9 and GitLab request !58 (`xtask::mock_host`): a
+/// two-item task list, the first open, the second done.
+pub const TASK_DESCRIPTION: &str =
+    "Adds the **moons** column, see #7.\n\n- [ ] sorted by planet\n- [x] tested";
 
 impl Host {
     pub fn new() -> Self {
@@ -120,7 +131,22 @@ impl Host {
             label_board: false,
             head_pr: None,
             offline: Arc::default(),
+            description: Arc::new(Mutex::new("The description of the item".into())),
+            edited: Arc::default(),
+            caps: ConversationCaps::github,
         }
+    }
+
+    /// The fake whose items carry [`TASK_DESCRIPTION`].
+    pub fn with_tasks() -> Self {
+        let host = Self::new();
+        *host.description.lock().unwrap() = TASK_DESCRIPTION.into();
+        host
+    }
+
+    /// The description as the host has it now.
+    pub fn description(&self) -> String {
+        self.description.lock().unwrap().clone()
     }
 
     pub fn calls(&self) -> Vec<String> {
@@ -284,7 +310,7 @@ impl HostingClient for Client {
         if !self.host.readable {
             return ConversationCaps::NONE;
         }
-        ConversationCaps::github(kind)
+        (self.host.caps)(kind)
     }
     async fn posting_identity(&self, _: &str) -> gitpoulpi_hosting::Result<PostingIdentity> {
         Ok(PostingIdentity::new(
@@ -315,21 +341,39 @@ impl HostingClient for Client {
             state_label: "open".into(),
             open: true,
             author: Actor::new("kai", "kai", ActorKind::User),
-            body: Markup::new("The description of the item", MarkupFlavor::Gfm),
+            body: Markup::new(self.host.description(), MarkupFlavor::Gfm),
             created_at: "2026-09-28T09:00:00Z".into(),
             web_url: format!("https://gitlab.example.com/g/p/-/issues/{}", key.number),
             labels: vec!["bug".into()],
         };
+        // A comment the host was given a new text for answers that text.
+        let edited = self.host.edited.lock().unwrap().clone();
+        let fresh = |entries: &[TimelineEntry]| -> Vec<TimelineEntry> {
+            let mut entries = entries.to_vec();
+            for e in &mut entries {
+                let comments: Vec<&mut Comment> = match e {
+                    TimelineEntry::Comment(c) => vec![c],
+                    TimelineEntry::Thread(t) => t.comments.iter_mut().collect(),
+                    _ => Vec::new(),
+                };
+                for c in comments {
+                    if let Some((_, text)) = edited.iter().rev().find(|(id, _)| *id == c.id) {
+                        c.body.text = text.clone();
+                    }
+                }
+            }
+            entries
+        };
         Ok(match older {
             Some(_) => TimelinePage {
                 header,
-                entries: self.host.older.clone(),
+                entries: fresh(&self.host.older),
                 older: None,
                 total_hint: None,
             },
             None => TimelinePage {
                 header,
-                entries: self.host.newest.clone(),
+                entries: fresh(&self.host.newest),
                 older: Some(PageCursor("c1".into())),
                 total_hint: Some(3),
             },
@@ -480,7 +524,22 @@ impl HostingClient for Client {
         body: &str,
     ) -> gitpoulpi_hosting::Result<Comment> {
         self.note(format!("edit {} {id} {body:?}", key.number));
+        self.host
+            .edited
+            .lock()
+            .unwrap()
+            .push((id.to_string(), body.to_string()));
         Ok(comment(id, "kai", body, None))
+    }
+    async fn edit_pull_request_body(
+        &self,
+        _: &str,
+        number: u64,
+        body: &str,
+    ) -> gitpoulpi_hosting::Result<()> {
+        self.note(format!("edit_body {number} {body:?}"));
+        *self.host.description.lock().unwrap() = body.to_string();
+        Ok(())
     }
     async fn delete_item_comment(
         &self,

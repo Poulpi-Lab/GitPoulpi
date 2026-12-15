@@ -15,7 +15,7 @@ use gpui_kit::{
 use super::cards::{clean, when};
 use super::{
     Back, Browser, Close, Code, CopyLink, Delete, Diagram, Down, Edit, Events, ItemView, Links,
-    NewComment, NextUnread, Older, Phase, Quote, Refresh, Reply, Up, CONTEXT,
+    NewComment, NextTask, NextUnread, Older, Phase, Quote, Refresh, Reply, ToggleTask, Up, CONTEXT,
 };
 use crate::theme::Skin;
 
@@ -472,7 +472,11 @@ impl ItemView {
                     .children(self.markdown_with_diagrams(
                         "item-description",
                         9_999_999,
-                        &h.body.text,
+                        &h.body,
+                        Some((
+                            gitpoulpi_link::conversation_tasks::TaskOwner::Description,
+                            None,
+                        )),
                         skin,
                         cx,
                     ))
@@ -889,6 +893,17 @@ impl Render for ItemView {
                     )
                     .on_action(cx.listener(|this, _: &Code, _, cx| this.open_code(cx)))
                     .on_action(cx.listener(|this, _: &Back, _, cx| this.back(cx)))
+                    // `Space` and `T` are the task boxes' only on an item that has some.
+                    .on_action(cx.listener(|this, _: &ToggleTask, _, cx| {
+                        if !this.toggle_focused_task(cx) {
+                            cx.propagate();
+                        }
+                    }))
+                    .on_action(cx.listener(|this, _: &NextTask, _, cx| {
+                        if !this.next_task(cx) {
+                            cx.propagate();
+                        }
+                    }))
                     .border_1()
                     // Inside a review the terminal UI draws no frame around the timeline.
                     .border_color(if focused && !self.embedded {

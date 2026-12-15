@@ -660,13 +660,13 @@ kendiliğinden pop edilir.
 
 ## Ret yerine önerilen eylemler
 
-GitPoulpi istediğinizi yapamadığında ya da bu iş kaybettireceğinde yalnızca hayır demez: küçük bir menü yapılabilecekleri önerir ve her zaman *İptal* sunar. Bir satır seçene kadar hiçbir şey değişmez. Önerilen her eylem, kendi geri alma kaydı olan sıradan bir işlemdir.
+GitPoulpi istediğinizi yapamadığında ya da bu işlem emeğinizi kaybettirecekse yalnızca hayır demekle kalmaz: küçük bir menü yapılabilecekleri önerir ve her zaman *İptal* sunar. Bir satır seçene kadar hiçbir şey değişmez. Önerilen her eylem, kendi geri alma kaydı olan sıradan bir işlemdir.
 
 | Durum | Öneri |
 |---|---|
 | Ne HEAD içinde ne de upstream dalında bulunan commit'leri olan bir dalı silmek | Silme onayı kaç commit'in kaybolacağını söyler |
-| Etkin dalı silmek | Başka bir dala geç (önce varsayılan dal), sonra sil |
-| Ayrışmış geçmişte pull (yalnızca ileri sarma) ya da ileri sarma | Merge ya da rebase |
+| Checkout yapılmış dalı silmek | Başka bir dala geç (önce varsayılan dal), sonra sil |
+| Ayrışmış geçmişte pull (yalnızca fast-forward) ya da fast-forward | Merge ya da rebase |
 | *Tüm dalları pull et* ayrışmış bir dalı atladı | O dalda merge ya da rebase |
 | Ayrık HEAD ile push ya da pull | Burada bir dal oluştur |
 | Bir merge, rebase, cherry-pick ya da revert durmuşken checkout, geri alma ya da etkileşimli rebase | Onu bitir (rebase: sürdür; diğerleri: commit) ya da iptal et, sonra devam et |

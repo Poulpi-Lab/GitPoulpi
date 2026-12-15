@@ -174,7 +174,10 @@ Wat dit in de praktijk betekent:
   (`hosting_*_comment_edit`) zijn gewone mutaties die als open wereld zijn gemarkeerd: ze gaan
   direct naar de host, als de identiteit van het token (`posted_as` in het antwoord; een
   bottoken plaatst als de bot), dus `allow_mutations` en `mutation_allowlist`
-  bepalen of een agent het mag. Een opmerking verwijderen (`hosting_*_comment_delete`) is
+  bepalen of een agent het mag. Een taakitem aan- of uitvinken (`hosting_review_task_toggle`,
+  nadat `hosting_review_tasks` ze heeft opgesomd) is ook een gewone mutatie: de tekst wordt
+  opnieuw gelezen en er wordt niets geschreven als het item is gewijzigd, en hetzelfde item
+  opnieuw aan- of uitvinken draait het terug. Een opmerking verwijderen (`hosting_*_comment_delete`) is
   destructief. Na plaatsen, bewerken of verwijderen wordt de daemon ingelicht, en een open
   venster van de repository ververst dat item. `ui_show_pr` / `ui_show_issue`
   nemen `--view conversation` om het gesprek te openen in plaats van de rij.
@@ -360,6 +363,8 @@ verplaatst alleen je venster; *propose* opent een dialoogvenster dat jij bevesti
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

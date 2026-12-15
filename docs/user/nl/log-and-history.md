@@ -621,19 +621,19 @@ Als GitPoulpi niet kan doen wat je vraagt, of als je daarmee werk zou kwijtraken
 | Situatie | Voorstel |
 |---|---|
 | Een branch verwijderen met commits die niet in HEAD en niet in de upstream staan | De bevestiging zegt hoeveel commits verloren zouden gaan |
-| De uitgecheckte branch verwijderen | Een andere branch uitchecken (eerst de standaardbranch), dan verwijderen |
+| De uitgecheckte branch verwijderen | Een andere branch uitchecken (eerst de standaardbranch), daarna verwijderen |
 | Pull (alleen fast-forward) of fast-forward bij uiteengelopen geschiedenis | Merge, of rebase |
-| *Pull van alle branches* sloeg een afgeweken branch over | Merge of rebase van die branch |
+| *Pull alle branches* sloeg een uiteengelopen branch over | Die branch mergen of rebasen |
 | Push of pull met een losgekoppelde HEAD | Hier een branch maken |
-| Checkout, ongedaan maken of interactieve rebase terwijl een merge, rebase, cherry-pick of revert stilstaat | Die afronden (een rebase: voortzetten; de andere: commit), of afbreken, en dan doorgaan |
-| Reset (hard) met lokale wijzigingen | Ze eerst in een stash zetten, of reset en ze weggooien |
+| Checkout, ongedaan maken of interactieve rebase terwijl een merge, rebase, cherry-pick of revert stilstaat | Die afronden (een rebase: voortzetten; de andere: committen), of afbreken, en daarna doorgaan |
+| Reset (hard) met lokale wijzigingen | Ze eerst stashen, of resetten en ze weggooien |
 | Nieuwe tag met een naam die al bestaat | De tag verplaatsen |
 | Remote branch waarvan de lokale naam bezet is | Een andere naam kiezen, of de bestaande branch hem laten volgen |
-| Een branch uitchecken die een andere worktree heeft | Die worktree openen |
+| Een branch uitchecken die in een andere worktree is uitgecheckt | Die worktree openen |
 | Een submodule openen die niet gekloond is | Initialiseren en bijwerken |
-| Achtergebleven `.git/index.lock` | De vergrendeling verwijderen (alleen als er geen git-programma op de repository draait) |
+| Achtergebleven `.git/index.lock` | Het lockbestand verwijderen (alleen als er geen git-programma op de repository draait) |
 | Push of pull zonder remote | Een remote toevoegen |
-| Geforceerde push geweigerd omdat de remote verschoven is | Fetch, dan opnieuw push (met een nieuwe bevestiging) |
+| Force push geweigerd omdat de remote is verschoven | Fetchen, daarna opnieuw pushen (met een nieuwe bevestiging) |
 
 Een reset (hard) zonder lokale wijzigingen gaat zonder vraag: hij verplaatst alleen de branch, en Ongedaan maken zet hem terug.
 

@@ -72,6 +72,7 @@ opmerkingsvak.
 | `l`, `Enter` | De links van het item: `Enter` volgt de enige, of opent het menu ervan |
 | `y`, `o` | Het adres van het item kopiëren, het in de browser openen |
 | `n` | Volgend nieuw item |
+| `Space`, `T` | Het taakvakje waarop het toetsenbord staat aan- of uitvinken, naar het volgende vakje van het item gaan (zie [Taakitems](#taakitems)) |
 | `v`, `m`, `F5` | Gebeurtenissen tonen of verbergen, Oudere laden, Vernieuwen |
 | `Alt+Left`, `Backspace` | Terug langs de Terug-stapel |
 | `q`, `Esc` | Sluiten (vraagt eerst als het vak tekst bevat) |
@@ -107,6 +108,42 @@ komen. Zolang de login van een GitHub App-bot niet bekend is, tellen alleen opme
 repository bewaart hun id's): uit een naam wordt niets geraden. In een discussie werken **Bewerken** en **Verwijderen** op de
 laatste opmerking ervan die van jou is. Een host die niet kan bewerken of verwijderen (zie [de tabel](#wat-elke-host-niet-kan))
 toont de knoppen grijs met de reden.
+
+### Taakitems
+
+De taakvakjes van een pull/merge request (regels `- [ ]` en `- [x]`, ook met `*` of `+` als opsommingsteken, genest of in
+een citaat) kun je vanuit de weergave aanvinken, in de beschrijving en in de opmerkingen. Een klik op een vakje vinkt het aan
+of uit; op het geselecteerde item doet `Space` hetzelfde voor het vakje waarop het toetsenbord staat (in omgekeerde kleuren
+getoond, te beginnen bij het eerste vakje van het item) en `T` gaat naar het volgende vakje. Het palet heeft *Gesprek:
+Taakitem aan- of uitvinken* en *Gesprek: Volgend taakitem*. Een regel `- [ ]` in een codeblok is gewone tekst, geen vakje.
+
+- Aanvinken bewerkt de tekst op de host: de beschrijving (of de opmerking) wordt teruggestuurd met alleen dat vakje
+  gewijzigd, zodat de eigen taaktelling van de host klopt. Voor het schrijven leest GitPoulpi de tekst opnieuw en zoekt het
+  item op zijn positie en zijn tekst: heeft iemand het intussen gewijzigd of verwijderd, dan **wordt er niets geschreven**,
+  zegt de melding dat en laadt de weergave het item opnieuw. Andere vensters op dezelfde repository vernieuwen na het
+  aanvinken.
+- Het vakje verandert meteen en springt terug als de host weigert, met de reden van de host.
+- Een vakje dat niet kan worden aangevinkt, blijft gedimd; erop klikken, of `Space` indrukken, zegt waarom: een issue
+  (alleen vakjes van requests kunnen worden aangevinkt), een host die deze tekst niet kan bewerken (zie hieronder), een
+  opmerking die je volgens de host niet mag bewerken, een tekst die geen Markdown is, een reviewsamenvatting, of geen
+  verbinding.
+- Aanvinken is een uitgaande actie zoals een opmerking: het staat **niet in het ongedaanmaakjournaal**. Hetzelfde vakje
+  opnieuw aan- of uitvinken draait het terug en zet de exacte oorspronkelijke tekst terug; Ongedaan maken zegt dat als het
+  niets anders te bieden heeft.
+
+| Host | Beschrijving | Opmerkingen |
+|---|---|---|
+| GitHub, GitHub Enterprise | ja | ja |
+| GitLab (ook self-managed) | ja | ja |
+| Gitea, Forgejo | ja | ja |
+| Azure DevOps | ja (tot 4.000 tekens, de limiet van de host) | ja |
+| Bitbucket (Cloud, Data Center) | ja | ja |
+| Gerrit | nee (de beschrijving is het commit-bericht: een nieuwe tekst is een nieuwe patchset) | nee (opmerkingen kunnen niet worden bewerkt) |
+| Issuetrackers | nee (alleen issues, geen requests) | nee |
+
+Op de opdrachtregel somt `gitpoulpi hosting review tasks <n>` de items op met hun index en of elke tekst kan worden
+bewerkt, en `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]` vinkt er
+een aan of uit (zie [de CLI-naslag](cli-reference.md)).
 
 ### Plaatsen als
 
@@ -205,6 +242,6 @@ en blijft je tekst bewaard. Een lokale notitie bewaart zijn opmerkingen in een l
 zelf, elk als een item `### auteur - tijd`, dus ook Obsidian en een shell zien ze.
 
 Op de opdrachtregel zijn dezelfde gesprekken `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` en
-`comment-delete`, en `hosting review conversation` (zie [de CLI-naslag](cli-reference.md)); voor agents zijn het MCP-tools met
+`comment-delete`, `hosting review conversation`, en `hosting review tasks` / `task-toggle` (zie [de CLI-naslag](cli-reference.md)); voor agents zijn het MCP-tools met
 dezelfde namen (zie [MCP en agents](mcp-and-agents.md)).
 

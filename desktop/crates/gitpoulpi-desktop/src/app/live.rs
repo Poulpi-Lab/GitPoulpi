@@ -77,6 +77,8 @@ pub(super) struct Drained {
     confirm_refs: Option<u64>,
     /// The refresh breakdown the newest traced outcome carried (`log.git_timings`).
     trace: Option<Box<gitpoulpi_link::RefreshTrace>>,
+    /// Issues and requests another window or session wrote to (`take_hosting_changes`).
+    hosting: Vec<gitpoulpi_ipc::HostingChangeArgs>,
     /// A refresh other than the open's own load landed: it ends a status message that has been showing a
     /// while (`status::clear_if_stale`).
     refreshed: bool,
@@ -105,6 +107,7 @@ impl Drained {
             && self.history_diffs.is_empty()
             && self.confirm_refs.is_none()
             && self.trace.is_none()
+            && self.hosting.is_empty()
             && !self.refreshed
     }
 
@@ -139,6 +142,7 @@ impl Drained {
         self.history_diffs.drain(..extra);
         self.confirm_refs = self.confirm_refs.max(newer.confirm_refs);
         self.trace = newer.trace.or(self.trace.take());
+        self.hosting.extend(newer.hosting);
         self.refreshed |= newer.refreshed;
     }
 }
@@ -213,6 +217,7 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
             }
             LinkEvent::AutoStashNeeded(needed) => d.autostash.push(needed),
             LinkEvent::Failed(why) => d.failure = Some(why),
+            LinkEvent::HostingItemChanged(change) => d.hosting.push(change),
             // The journal moving is the wake itself: the toolbar asks the link when it draws. The
             // other events (auto-stash, file insight, merge, ...) have no desktop surface yet.
             _ => {}
@@ -361,6 +366,7 @@ impl Workspace {
                 self.finish_refresh_trace_on_next_frame(cx);
             }
         }
+        self.hosting_changed(std::mem::take(&mut drained.hosting), cx);
         self.check_pending_refs(reloaded, cx);
         // What became of the commit that was sent, and the stages the guard refused.
         self.right.update(cx, |r, cx| r.settle(cx));
@@ -471,10 +477,21 @@ impl Workspace {
     /// Another window or session wrote to an issue or a request (the daemon's "hosting changed" event, this
     /// process's own echo already dropped): the conversation shown here, alone or in the review's Overview,
     /// reads it again when it is that item (the terminal UI's `on_hosting_changed`).
+    ///
+    /// The link hands them out twice over: in a wake's events (`LinkEvent::HostingItemChanged`) and here on
+    /// a poke; whichever comes first takes them.
     fn take_hosting_changes(&mut self, cx: &mut Context<Self>) {
         let changes = self
             .backend
             .with_link(|link| link.take_hosting_item_changes());
+        self.hosting_changed(changes, cx);
+    }
+
+    fn hosting_changed(
+        &mut self,
+        changes: Vec<gitpoulpi_ipc::HostingChangeArgs>,
+        cx: &mut Context<Self>,
+    ) {
         for change in &changes {
             let review = self.review().map(|r| r.read(cx).conversation().clone());
             for view in self.item().cloned().into_iter().chain(review) {

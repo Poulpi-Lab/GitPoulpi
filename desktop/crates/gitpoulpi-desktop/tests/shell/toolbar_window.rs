@@ -104,7 +104,7 @@ fn the_undo_arrow_opens_the_undo_history_like_the_terminal_uis_arrow(cx: &mut Te
     // its title "Undo history" on top, its key line at the bottom.
     let panel = bounds(cx, w.window, "safety-panel").expect("the panel is drawn");
     assert!(
-        panel.size.width.as_f32() <= 800.0,
+        panel.size.width.as_f32() <= 900.0,
         "the panel fits its rows, not the window: {panel:?}"
     );
     let title = bounds(cx, w.window, "safety-title").expect("the title is drawn");

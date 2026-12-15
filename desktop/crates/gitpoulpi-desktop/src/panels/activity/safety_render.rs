@@ -771,15 +771,17 @@ impl Render for SafetyView {
     }
 }
 
-/// The undo history dialog's width at 100% zoom: room for an entry's words, its age and tag, and the key line.
-const HISTORY_W: f32 = 760.0;
-/// Its ceiling at 100% zoom; past it the list scrolls.
-const HISTORY_MAX_H: f32 = 640.0;
+/// The undo history dialog's default width at 100% zoom: room for an entry's words (the label takes what the
+/// icon, age and tag leave), its age and tag, and the key line. The whole window was too wide, 760 px a
+/// little narrow.
+const HISTORY_W: f32 = 880.0;
+/// Its default ceiling at 100% zoom; past it the list scrolls.
+const HISTORY_MAX_H: f32 = 736.0;
 /// Everything but the list, at 100% zoom: the title, the views, the count line, the selected entry's words
 /// (at least three lines), the buttons and the key line.
 const HISTORY_CHROME_H: f32 = 240.0;
 /// The fewest rows the list keeps room for, so an empty or short history is not a sliver.
-const HISTORY_MIN_ROWS: usize = 6;
+const HISTORY_MIN_ROWS: usize = 9;
 /// What the dialog leaves of the window around it.
 const HISTORY_ROOM: f32 = 24.0;
 /// The undo history's id in the dialog frame (its kept place and size) and its smallest size, in terminal

@@ -13,9 +13,17 @@ use gpui_kit::{
 };
 
 /// The widest the history dialog may be at 100% zoom.
-const MAX_W: f32 = 800.0;
+const MAX_W: f32 = 900.0;
 /// The tallest the history dialog may be at 100% zoom.
-const MAX_H: f32 = 680.0;
+const MAX_H: f32 = 760.0;
+/// Its default width at 100% zoom (760 px was a little narrow, the whole window too wide).
+const DEFAULT_W: f32 = 880.0;
+/// The dialog's 1 px border on each side, around the panel.
+const BORDERS: f32 = 2.0;
+/// Its default height for a short history at 100% zoom: the rest of the dialog and room for nine rows.
+const DEFAULT_SHORT_H: f32 = 240.0 + 9.0 * 24.0;
+/// Its default ceiling at 100% zoom, where a long history stops and its list scrolls.
+const DEFAULT_MAX_H: f32 = 736.0;
 
 fn resize(cx: &mut TestAppContext, window: AnyWindowHandle, w: f32, h: f32) {
     let v = VisualTestContext::from_window(window, cx);
@@ -48,7 +56,7 @@ fn checked_panel(cx: &mut TestAppContext, window: AnyWindowHandle, what: &str) -
         "{what}: width {w} in a {vw}x{vh} window"
     );
     assert!(
-        h <= MAX_H && h <= vh * 0.9,
+        h <= MAX_H && h <= vh - 48.0,
         "{what}: height {h} in a {vw}x{vh} window"
     );
     let (left, right) = (panel.left().as_f32(), vw - panel.right().as_f32());
@@ -167,5 +175,49 @@ fn the_reflog_view_keeps_the_whole_window_for_its_panes(cx: &mut TestAppContext)
     assert!(
         big.size.width > small.size.width && big.size.width.as_f32() > 1200.0,
         "the Reflog takes the window: {big:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn its_default_size_is_pinned_for_a_short_history(cx: &mut TestAppContext) {
+    let ((_repo, window), _) = tagged(cx, 3);
+    resize(cx, window, 1280.0, 800.0);
+    let view = open_safety(cx, window, "global.undo_history", Tab::History);
+    wait_until(cx, "three rows", |cx| history_texts(cx, &view).len() >= 3);
+    settle(cx, window);
+    let panel = checked_panel(cx, window, "1280x800, 3 entries");
+    let (w, h) = (panel.size.width.as_f32(), panel.size.height.as_f32());
+    assert!(
+        (w - (DEFAULT_W - BORDERS)).abs() <= 1.0,
+        "default width {w}, want {DEFAULT_W}"
+    );
+    assert!(
+        (h - DEFAULT_SHORT_H).abs() <= 1.0,
+        "default height of a short history {h}, want {DEFAULT_SHORT_H}"
+    );
+    // The entry's words take the extra width: the label is most of the row.
+    let label = bounds(cx, window, "safety-label-0");
+    assert!(
+        label.size.width.as_f32() > w * 0.6,
+        "the label uses the width: {label:?} in {w}"
+    );
+}
+
+#[gpui_kit::test]
+fn its_default_ceiling_is_pinned_for_a_long_history(cx: &mut TestAppContext) {
+    let ((_repo, window), _) = tagged(cx, 40);
+    resize(cx, window, 1280.0, 800.0);
+    let view = open_safety(cx, window, "global.undo_history", Tab::History);
+    wait_until(cx, "forty rows", |cx| history_texts(cx, &view).len() >= 40);
+    settle(cx, window);
+    let panel = checked_panel(cx, window, "1280x800, 40 entries");
+    let (w, h) = (panel.size.width.as_f32(), panel.size.height.as_f32());
+    assert!(
+        (w - (DEFAULT_W - BORDERS)).abs() <= 1.0,
+        "default width {w}, want {DEFAULT_W}"
+    );
+    assert!(
+        (h - DEFAULT_MAX_H).abs() <= 1.0,
+        "default ceiling {h}, want {DEFAULT_MAX_H}"
     );
 }

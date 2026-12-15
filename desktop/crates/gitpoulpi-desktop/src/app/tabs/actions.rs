@@ -276,7 +276,7 @@ impl Shell {
             OPEN_IN_LAST.store(i, Ordering::Relaxed);
         }
         match pick {
-            Some(e) => match file_ops::run_open_in(e, path, "") {
+            Some(e) => match file_ops::run_open_in(PrefsStore::get(cx).common(), e, path) {
                 Ok(label) => status::set(cx, msg::open_in_run::opening(&label)),
                 Err(why) => {
                     crate::problem::report(cx, crate::problem::Source::Tool, &why, Some(path))

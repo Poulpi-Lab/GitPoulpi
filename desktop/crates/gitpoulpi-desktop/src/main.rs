@@ -52,6 +52,8 @@ fn main() {
         launcher: args.launcher,
     };
     let overrides = args.overrides;
+    // Windows: the AppUserModelID of the desktop's launchers, so the window groups with its pinned shortcut.
+    gitpoulpi_desktop::window_icon::set_app_id();
     gpui_kit::application()
         .with_assets(gpui_kit::assets::AllAssets)
         .run(move |cx| {
@@ -73,7 +75,11 @@ fn main() {
             if let Err(e) = app::start(&launch, cx) {
                 eprintln!("gitpoulpi-desktop: cannot open the window: {e}");
                 cx.quit();
+                return;
             }
+            // The window's own icon in the desktop colour (Windows), then live (never in a test).
+            gitpoulpi_desktop::window_icon::install(cx);
+            gitpoulpi_desktop::window_icon::tick(cx);
         });
     // Also when the event loop ends without the quit callbacks (best effort, nothing left is fine).
     gitpoulpi_link::image_editor::clean_temp();

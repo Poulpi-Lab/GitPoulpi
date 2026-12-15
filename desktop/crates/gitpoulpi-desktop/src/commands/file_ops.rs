@@ -9,11 +9,10 @@
 //! console window; tests replace the spawner with a recorder ([`set_spawner`]).
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
 use std::sync::{Mutex, OnceLock};
 
 use gitpoulpi_app::palette::vocab::status_pane::FileContextAction;
-use gitpoulpi_config::open_in::{self, OpenInEntry, OpenInVars, Os};
+use gitpoulpi_config::open_in::{self, OpenInEntry, Os};
 
 /// What a file command does, on the file a menu names or the selected one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,30 +110,14 @@ pub fn set_spawner(
     *slot().lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(f));
 }
 
-/// Starts `argv` detached: null stdio, no console window, reaped on a thread.
+/// Starts `argv` detached: null stdio, no console window, reaped on a thread. The program is looked up as
+/// the terminal UI does (`gitpoulpi_link::external_tools`: `PATH`, with `PATHEXT` on Windows so `code` finds
+/// `code.cmd`).
 pub fn spawn(argv: &[String], cwd: Option<&Path>) -> Result<(), String> {
     if let Some(f) = slot().lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         return f(argv, cwd);
     }
-    let (program, args) = argv.split_first().ok_or("the command is empty")?;
-    let mut cmd = Command::new(program);
-    cmd.args(args)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    if let Some(cwd) = cwd {
-        cmd.current_dir(cwd);
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt as _;
-        cmd.creation_flags(0x0800_0000);
-    }
-    let mut child = cmd.spawn().map_err(|e| e.to_string())?;
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
-    Ok(())
+    gitpoulpi_link::external_tools::spawn_argv(argv, cwd)
 }
 
 /// `template` split into words, then every `{name}` of `vars` replaced inside each word (so a path with
@@ -311,26 +294,22 @@ pub fn tab_default_index(ui: &gitpoulpi_config::UiConfig, entries: &[OpenInEntry
     open_in::default_index(entries, &ui.open_in_default)
 }
 
-/// Runs `entry` with `folder` as `${cwd}`; the entry's label on success.
-pub fn run_open_in(entry: &OpenInEntry, folder: &Path, branch: &str) -> Result<String, String> {
-    let cwd = folder.to_string_lossy().into_owned();
-    let name = folder
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let command = open_in::modernized_command(&entry.command).unwrap_or(&entry.command);
-    let argv = open_in::expand(
-        command,
-        &OpenInVars {
-            cwd: &cwd,
-            repo: &cwd,
-            name: &name,
-            branch,
-            web_url: "",
-        },
-        &|k| std::env::var(k).ok(),
-    )?;
-    spawn(&argv, Some(folder))?;
+/// Runs `entry` with `folder` as `${cwd}` through the launcher the terminal UI uses
+/// (`gitpoulpi_link::open_in::run_entry`: `PATH` + `PATHEXT`, the repository's facts including its web page,
+/// failures after the start reported to the Activity Log); the entry's label on success.
+pub fn run_open_in(
+    config: &gitpoulpi_config::Config,
+    entry: &OpenInEntry,
+    folder: &Path,
+) -> Result<String, String> {
+    let info = crate::launch::repo_info_for(config, folder);
+    let hooked = slot().lock().unwrap_or_else(|e| e.into_inner()).is_some();
+    if hooked {
+        let run = gitpoulpi_link::open_in::prepare(entry, folder, info)?;
+        spawn(&run.argv, Some(folder))?;
+        return Ok(entry.label.clone());
+    }
+    gitpoulpi_link::open_in::run_entry(entry, folder, info, crate::launch::report_late)?;
     Ok(entry.label.clone())
 }
 
@@ -393,6 +372,46 @@ mod tests {
         let argv = expand_template("code -r {file}", &[("file", "/a b/c.txt")]).unwrap();
         assert_eq!(argv, ["code", "-r", "/a b/c.txt"]);
         assert!(expand_template("  ", &[]).is_err());
+    }
+
+    /// "Repository page on the web" runs with the origin's page as `${web_url}` (the terminal UI's facts),
+    /// and without a page it is refused before anything starts: never the URL opener with no address, which
+    /// shows a file manager window.
+    #[test]
+    fn the_web_entry_opens_the_origin_page_or_nothing() {
+        static SPAWNED: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
+        set_spawner(|argv, _| {
+            SPAWNED.lock().unwrap().push(argv.to_vec());
+            Ok(())
+        });
+        let repo = tempfile::tempdir().unwrap();
+        let git = repo.path().join(".git");
+        std::fs::create_dir(&git).unwrap();
+        std::fs::write(git.join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        let web = OpenInEntry::new(
+            "Repository page on the web",
+            "rundll32 url.dll,FileProtocolHandler ${web_url}",
+        );
+        let config = gitpoulpi_config::Config::default();
+        assert!(
+            run_open_in(&config, &web, repo.path()).is_err(),
+            "no origin"
+        );
+        assert!(SPAWNED.lock().unwrap().is_empty(), "nothing started");
+        std::fs::write(
+            git.join("config"),
+            "[remote \"origin\"]\n\turl = git@github.com:o/r.git\n",
+        )
+        .unwrap();
+        run_open_in(&config, &web, repo.path()).unwrap();
+        assert_eq!(
+            SPAWNED.lock().unwrap().last().unwrap(),
+            &[
+                "rundll32".to_string(),
+                "url.dll,FileProtocolHandler".into(),
+                "https://github.com/o/r".into()
+            ]
+        );
     }
 
     #[test]

@@ -401,6 +401,8 @@ impl PrefsStore {
         crate::updates::tick(cx);
         // The launchers follow the colour the title bar wears (a no-op unless `main` asked for it).
         crate::settings::launcher_follow::tick(cx);
+        // The windows' own icon follows it too (Windows; a no-op unless `main` asked for it).
+        crate::window_icon::tick(cx);
         let store = cx.global_mut::<PrefsStore>();
         let Some(paths) = store.paths.clone() else {
             return;

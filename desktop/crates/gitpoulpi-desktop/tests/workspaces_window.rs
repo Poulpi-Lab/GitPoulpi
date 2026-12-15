@@ -250,6 +250,23 @@ fn the_tab_opens_with_the_key_and_closes_with_its_command_and_stays_closed(
     open_tab(cx, &w);
 }
 
+/// The registry's key: `Alt+Shift+W` opens the tab (the terminal UI's since `Alt+J` was freed), `Alt+J`
+/// does nothing, and the Shift twin is not taken by `Alt+W` (the switcher).
+///
+/// Falsified: `global.workspaces` back on `Alt+J` in the registry leaves the tab closed after
+/// `alt-shift-w` (red).
+#[gpui_kit::test]
+fn alt_shift_w_opens_the_tab_and_alt_j_is_free(cx: &mut TestAppContext) {
+    let (w, _o) = window_with(cx, &[]);
+    assert_eq!(w.active(cx), Which::Home);
+    press(cx, w.window, "alt-j");
+    assert_eq!(w.active(cx), Which::Home);
+    assert!(!w.shell.read_with(cx, |s, _| s.workspaces_tab_visible()));
+    press(cx, w.window, "alt-shift-w");
+    assert_eq!(w.active(cx), Which::Workspaces);
+    assert!(w.shell.read_with(cx, |s, _| s.workspaces_tab_visible()));
+}
+
 #[gpui_kit::test]
 fn the_plus_menu_leads_to_the_tab_only_while_it_is_closed(cx: &mut TestAppContext) {
     let repo = repo_with_origin();

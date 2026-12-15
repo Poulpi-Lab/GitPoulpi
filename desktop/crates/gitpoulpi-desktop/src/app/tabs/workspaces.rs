@@ -1,6 +1,6 @@
 //! The Workspaces tab of the window and the workspace the window is in. The tab sits after the Radar,
 //! closable like it (its cross, a middle click, `Workspace: Close Tab`) and opens again from the tab menu,
-//! `Alt+J` or `Workspace: Manage...`. The window follows a workspace by swapping its tab list
+//! `Alt+Shift+W` or `Workspace: Manage...`. The window follows a workspace by swapping its tab list
 //! (`gitpoulpi_link::workspaces_store::switch_in`): the chip in the tab bar, `Alt+W`, the tab's Open button
 //! and `Workspace: Close` all end in [`Shell::switch_workspace`].
 
@@ -131,7 +131,7 @@ impl Shell {
         self.workspaces = Some((view, sub));
     }
 
-    /// `Alt+J`, `Workspace: Manage...`, the tab menu's row: shows the tab (reopening a closed one).
+    /// `Alt+Shift+W`, `Workspace: Manage...`, the tab menu's row: shows the tab (reopening a closed one).
     pub fn open_workspaces(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.workspaces_offered() {
             return status::set(cx, m::WHY_NONE_YET.get());

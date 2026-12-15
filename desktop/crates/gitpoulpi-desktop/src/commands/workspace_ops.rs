@@ -1,6 +1,6 @@
 //! The workspace commands: which registry ids the desktop implements as a [`WsOp`] and how one is run.
 //! Following `tab_ops.rs`: the ids map to an op here, `ops.rs` carries one dispatch line per direction and
-//! `exec.rs` one line to run it. `Alt+J` (`global.workspaces`) and `Workspace: Manage...` open the tab,
+//! `exec.rs` one line to run it. `Alt+Shift+W` (`global.workspaces`) and `Workspace: Manage...` open the tab,
 //! `Alt+W` the switcher; the Home list's `n`, `a`, `e`, `Shift+F`, `Shift+P`, `m` and `l` and every
 //! `Workspace:` palette row share one command each ([`WorkspaceCommand`]), run by the window's shell.
 

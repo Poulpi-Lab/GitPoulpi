@@ -42,6 +42,8 @@ use gitpoulpi_config::IntegrationKind;
 const FLAVOR: MarkupFlavor = MarkupFlavor::AzureMd;
 const PAGE: usize = 100;
 const PAGES_PER_WINDOW: usize = WINDOW / PAGE;
+/// The longest pull request description the host takes.
+const PR_DESCRIPTION_MAX: usize = 4000;
 
 fn text(v: &Value, key: &str) -> String {
     v.get(key)
@@ -635,6 +637,38 @@ impl AzureDevopsClient {
         id.split_once('.')
             .and_then(|(t, c)| Some((t.parse().ok()?, c.parse().ok()?)))
             .ok_or_else(|| invalid("editing a comment", "not a comment of this host"))
+    }
+
+    /// `PATCH .../pullRequests/{id}` with the new `description` (the host
+    /// takes at most 4000 characters there).
+    pub(super) async fn conv_edit_description(
+        &self,
+        project: &str,
+        number: u64,
+        body: &str,
+    ) -> Result<()> {
+        if body.chars().count() > PR_DESCRIPTION_MAX {
+            return Err(invalid(
+                "editing an Azure DevOps pull request description",
+                "the description is longer than the 4000 characters the host takes",
+            ));
+        }
+        let (p, _) = split_project(project);
+        let repo = self.repo_id(project).await?;
+        let url = self.url(
+            Some(p),
+            &format!("git/repositories/{}/pullRequests/{number}", enc(&repo)),
+            "",
+        )?;
+        self.send(
+            self.authed(HttpRequest::patch_json(
+                url,
+                &json!({ "description": body }),
+            )),
+            "editing an Azure DevOps pull request description",
+        )
+        .await?;
+        Ok(())
     }
 
     pub(super) async fn conv_edit(

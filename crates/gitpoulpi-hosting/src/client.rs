@@ -626,6 +626,19 @@ pub trait HostingClient: Send + Sync {
         Err(self.unsupported("update_pull_request"))
     }
 
+    /// Replaces the description of a pull / merge request with `body` (a
+    /// task list tick writes it, `conversation::tasks`). Offered where
+    /// `ConversationCaps::edit_description` says so. Outward, not undoable
+    /// from here: ticking the item again is the way back.
+    async fn edit_pull_request_body(
+        &self,
+        _project: &str,
+        _number: u64,
+        _body: &str,
+    ) -> Result<()> {
+        Err(self.unsupported("edit_pull_request_body"))
+    }
+
     // -- the code of a request through the API, no clone (slice S3a) --
 
     /// The diff of a request, file by file, with hunks, read from the host.

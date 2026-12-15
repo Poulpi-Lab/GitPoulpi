@@ -4,7 +4,8 @@
 //!
 //! The shapes live in [`model`] (provider-neutral: every host maps into
 //! them), what a provider can do in [`caps`], and who a post is made as in
-//! [`identity`]. The operations are `HostingClient` methods with
+//! [`identity`]; ticking a task item of a request's description or comment
+//! is [`tasks`]. The operations are `HostingClient` methods with
 //! `Unsupported` defaults; GitHub and GitLab implement them in
 //! `github/conversation.rs` and `gitlab/conversation.rs`.
 //!
@@ -23,6 +24,7 @@ pub mod caps;
 pub(crate) mod compat;
 pub mod identity;
 pub mod model;
+pub mod tasks;
 #[cfg(any(
     feature = "github",
     feature = "gitlab",

@@ -346,6 +346,11 @@ impl HostingClient for AssignmentGuard {
         self.check(project, some_and_not_empty(&edit.assignees))?;
         self.inner.update_pull_request(project, number, edit).await
     }
+    async fn edit_pull_request_body(&self, project: &str, number: u64, body: &str) -> Result<()> {
+        self.inner
+            .edit_pull_request_body(project, number, body)
+            .await
+    }
     async fn merge_pull_request(
         &self,
         project: &str,

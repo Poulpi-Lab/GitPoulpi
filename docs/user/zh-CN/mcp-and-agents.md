@@ -453,9 +453,6 @@ Not exposed as tools:
 | `gitpoulpi desktop folder-menu status` | 文件管理器菜单属于用户的桌面，而不是仓库 |
 | `gitpoulpi desktop folder-menu install` | 向用户的文件管理器菜单和注册表写入条目 |
 | `gitpoulpi desktop folder-menu remove` | 从用户的文件管理器菜单和注册表中删除条目 |
-| `gitpoulpi desktop folder-menu status` | the file manager menu is the user's desktop, not a repository |
-| `gitpoulpi desktop folder-menu install` | writes entries into the user's file manager menus and registry |
-| `gitpoulpi desktop folder-menu remove` | deletes entries from the user's file manager menus and registry |
 | `gitpoulpi alias create` | writes a command into the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi alias remove` | deletes a command from the user's PATH; an agent never changes the user's shell |
 | `gitpoulpi installation show` | describes this machine's GitPoulpi installations (folders, environments); local, like desktop and alias |

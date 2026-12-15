@@ -207,7 +207,7 @@ impl Guidance {
                 path.display()
             ),
             Guidance::SubmoduleNotInitialised { path } => {
-                format!("the submodule {path} is not initialised")
+                format!("the submodule {path} is not initialized")
             }
             Guidance::StaleIndexLock => {
                 "another git process left .git/index.lock behind (none is running now)".to_string()

@@ -175,7 +175,10 @@ O que isto significa na prática:
   (`hosting_*_comment_edit`) são mutações simples marcadas como mundo aberto: vão para
   o host na hora, com a identidade que o token tem (`posted_as` na resposta; um token
   de bot publica como o bot), então `allow_mutations` e `mutation_allowlist`
-  decidem se um agente pode. Excluir um comentário (`hosting_*_comment_delete`) é
+  decidem se um agente pode. Marcar um item de checklist (`hosting_review_task_toggle`,
+  depois que `hosting_review_tasks` os lista) também é uma mutação simples: o texto é
+  lido de novo e nada é gravado quando o item mudou, e alternar o mesmo item de novo
+  reverte a mudança. Excluir um comentário (`hosting_*_comment_delete`) é
   destrutivo. Depois de publicar, editar ou excluir, o daemon é avisado, e uma
   janela aberta do repositório atualiza esse item. `ui_show_pr` / `ui_show_issue`
   aceitam `--view conversation` para abrir a conversa no lugar da linha.
@@ -366,6 +369,8 @@ confirma.
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |

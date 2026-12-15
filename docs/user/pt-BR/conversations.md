@@ -73,6 +73,7 @@ caixa de comentário.
 | `l`, `Enter` | Os links da entrada: `Enter` segue o único, ou abre o menu deles |
 | `y`, `o` | Copiam o endereço da entrada, abrem-na no navegador |
 | `n` | Próxima entrada não lida |
+| `Space`, `T` | Marcam ou desmarcam a caixa de seleção em que o teclado está, vão para a próxima caixa da entrada (veja [Itens de checklist](#itens-de-checklist)) |
 | `v`, `m`, `F5` | Mostrar ou ocultar eventos, Carregar anteriores, Atualizar |
 | `Alt+Left`, `Backspace` | Voltar ao longo da pilha de Voltar |
 | `q`, `Esc` | Fecham (perguntam antes quando a caixa tem texto) |
@@ -107,6 +108,39 @@ de vir de uma conta de bot. Enquanto o login de um bot de GitHub App não é con
 instalação publicou (o repositório guarda os ids deles): nada é adivinhado a partir de um nome. Em uma thread,
 **Editar** e **Excluir** agem sobre o último comentário dela que é seu. Um host que não pode editar nem excluir (veja
 [a tabela](#o-que-cada-host-não-pode-fazer)) mostra os botões em cinza com o motivo.
+
+### Itens de checklist
+
+As caixas de seleção de um pull/merge request (linhas `- [ ]` e `- [x]`, também com marcadores `*` ou `+`, aninhadas ou
+em uma citação) podem ser marcadas pela visão, na descrição e nos comentários. Clicar em uma caixa a marca ou desmarca; na
+entrada selecionada, `Space` faz o mesmo com a caixa em que o teclado está (mostrada em vídeo inverso, começando pela
+primeira caixa da entrada) e `T` vai para a próxima caixa. A paleta tem *Conversa: marcar ou desmarcar item de checklist*
+e *Conversa: próximo item de checklist*. Uma linha `- [ ]` dentro de um bloco de código é texto simples, não uma caixa.
+
+- Marcar edita o texto no host: a descrição (ou o comentário) é enviada de volta com só essa caixa alterada, então a
+  contagem de itens do próprio host continua certa. Antes de gravar, o GitPoulpi lê o texto de novo e encontra o item
+  pela posição e pelo texto: quando alguém o alterou ou removeu nesse meio-tempo, **nada é gravado**, a mensagem diz
+  isso e a visão recarrega o item. As outras janelas do mesmo repositório se atualizam depois de uma marcação.
+- A caixa muda na hora e volta ao estado anterior se o host recusar, com o motivo do host.
+- Uma caixa que não pode ser marcada fica apagada; clicar nela, ou pressionar `Space`, diz o motivo: uma issue (só as
+  caixas de uma solicitação podem ser marcadas), um host que não pode editar esse texto (veja abaixo), um comentário que
+  o host diz que você não pode editar, um texto que não é Markdown, um resumo de revisão ou a falta de conexão.
+- Marcar é uma ação externa, como um comentário: **não entra no diário de desfazer**. Marcar a mesma caixa de novo
+  reverte a mudança e restaura exatamente o texto original; Desfazer diz isso quando não tem mais nada a oferecer.
+
+| Host | Descrição | Comentários |
+|---|---|---|
+| GitHub, GitHub Enterprise | sim | sim |
+| GitLab (inclusive self-managed) | sim | sim |
+| Gitea, Forgejo | sim | sim |
+| Azure DevOps | sim (até 4.000 caracteres, o limite do host) | sim |
+| Bitbucket (Cloud, Data Center) | sim | sim |
+| Gerrit | não (a descrição é a mensagem do commit: um novo texto é um novo patch set) | não (comentários não podem ser editados) |
+| Rastreadores de issues | não (só issues, nenhuma solicitação) | não |
+
+Na linha de comando, `gitpoulpi hosting review tasks <n>` lista os itens com o seu índice e se cada texto pode ser
+editado, e `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+marca ou desmarca um deles (veja [a referência da CLI](cli-reference.md)).
 
 ### Publicar como
 
@@ -207,5 +241,5 @@ mostrada e o seu texto é mantido. Uma nota local guarda os seus comentários em
 arquivo da nota, uma entrada `### autor - hora` cada, então o Obsidian e um shell também os veem.
 
 Na linha de comando, as mesmas conversas são `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit`
-e `comment-delete`, e `hosting review conversation` (veja [a referência da CLI](cli-reference.md)); para agentes, são
+e `comment-delete`, `hosting review conversation`, e `hosting review tasks` / `task-toggle` (veja [a referência da CLI](cli-reference.md)); para agentes, são
 ferramentas MCP de mesmo nome (veja [MCP e agentes](mcp-and-agents.md)).

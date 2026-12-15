@@ -173,7 +173,10 @@ Was das in der Praxis heißt:
   (`hosting_*_comment_edit`) sind gewöhnliche Mutationen, als offene Welt markiert: Sie gehen
   sofort an den Host, unter der Identität des Tokens (`posted_as` in der Antwort; ein
   Bot-Token sendet als der Bot), sodass `allow_mutations` und `mutation_allowlist`
-  entscheiden, ob ein Agent es darf. Das Löschen eines Kommentars (`hosting_*_comment_delete`) ist
+  entscheiden, ob ein Agent es darf. Das Abhaken eines Aufgabenpunkts (`hosting_review_task_toggle`,
+  nachdem `hosting_review_tasks` sie aufgelistet hat) ist ebenfalls eine gewöhnliche Mutation: Der Text
+  wird erneut gelesen, und nichts wird geschrieben, wenn sich der Punkt geändert hat; dasselbe
+  Umschalten noch einmal ist der Weg zurück. Das Löschen eines Kommentars (`hosting_*_comment_delete`) ist
   destruktiv. Nach dem Senden, Bearbeiten oder Löschen wird der Daemon informiert, und ein offenes
   Fenster des Repositorys aktualisiert dieses Element. `ui_show_pr` / `ui_show_issue`
   nehmen `--view conversation`, um die Unterhaltung statt der Zeile zu öffnen.
@@ -369,6 +372,8 @@ Ihr Fenster; *propose* öffnet einen Dialog, den Sie bestätigen.
 | `hosting_review_submit` | `gitpoulpi hosting review submit` | write, network |
 | `hosting_review_submit_change` | `gitpoulpi hosting review submit-change` | write, network |
 | `hosting_review_suggest` | `gitpoulpi hosting review suggest` | read, network |
+| `hosting_review_task_toggle` | `gitpoulpi hosting review task-toggle` | write, network |
+| `hosting_review_tasks` | `gitpoulpi hosting review tasks` | read, network |
 | `hosting_review_threads` | `gitpoulpi hosting review threads` | read, network |
 | `hosting_ssh_key_delete` | `gitpoulpi hosting ssh-key delete` | destructive, network |
 | `hosting_ssh_key_list` | `gitpoulpi hosting ssh-key list` | read, network |
@@ -509,6 +514,7 @@ Ihr Fenster; *propose* öffnet einen Dialog, den Sie bestätigen.
 | `ui_propose_rewrite` | `gitpoulpi ui propose rewrite` | propose |
 | `ui_propose_split` | `gitpoulpi ui propose split` | propose |
 | `ui_propose_tag` | `gitpoulpi ui propose tag` | propose |
+| `ui_sequence_run` | `gitpoulpi ui sequence run` | propose |
 | `ui_show_commit` | `gitpoulpi ui show commit` | view |
 | `ui_show_conflict` | `gitpoulpi ui show conflict` | view |
 | `ui_show_diff` | `gitpoulpi ui show diff` | view |

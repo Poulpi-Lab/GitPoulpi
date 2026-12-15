@@ -501,9 +501,9 @@ die Standardtasten.
 | Navigation: Refs > Tags fokussieren | `Ctrl+N <badge>` |
 | Seitenleiste: Abschnitte ein-/ausblenden... |  |
 | Refs: Bereich maximieren |  |
-| Refs: Bereich nach oben verschieben | `Ctrl+N Shift+Up` |
-| Refs: Bereich nach unten verschieben | `Ctrl+N Shift+Down` |
-| Refs: Reihenfolge der Bereiche zurücksetzen |  |
+| Refs: Abschnitt nach oben verschieben | `Ctrl+N Shift+Up` |
+| Refs: Abschnitt nach unten verschieben | `Ctrl+N Shift+Down` |
+| Refs: Reihenfolge der Abschnitte zurücksetzen |  |
 | Refs: Alle im Bereich ausblenden |  |
 | Refs: Alle im Bereich einblenden |  |
 | Seitenleiste: Abschnitte auf Standard zurücksetzen |  |

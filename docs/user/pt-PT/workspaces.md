@@ -49,7 +49,7 @@ separador Áreas de trabalho ou da paleta.
 
 ## O separador Áreas de trabalho
 
-Abra-o pelo menu do `+`, com `Alt+J` ou com `Área de trabalho: gerir...` na paleta; o seu `x` (ou `Ctrl+W`) fecha-o, e continua aberto entre arranques até o fechar. Cada área de
+Abra-o pelo menu do `+`, com `Alt+Shift+W` ou com `Área de trabalho: gerir...` na paleta; o seu `x` (ou `Ctrl+W`) fecha-o, e continua aberto entre arranques até o fechar. Cada área de
 trabalho é uma linha com o seu ponto colorido, o nome, quantos repositórios lista
 (e quantos estão em falta), o perfil predefinido e «ativa» quando a janela está
 nela. `Right`, `Space` ou um clique desdobra-a até aos seus repositórios.
@@ -141,7 +141,7 @@ perfil já não existe deixa simplesmente de se aplicar. Na CLI,
 | Tecla | Ação |
 |---|---|
 | `Alt+W` | Abrir a lista de áreas de trabalho |
-| `Alt+J` | Abrir o separador Áreas de trabalho |
+| `Alt+Shift+W` | Abrir o separador Áreas de trabalho |
 | `n`, `a` | Nova área de trabalho, nova a partir dos separadores abertos |
 | `e` | Editar a área de trabalho |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch tudo, Pull tudo, Clonar os que faltam, Localizar |

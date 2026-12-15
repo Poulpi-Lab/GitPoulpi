@@ -57,7 +57,7 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `global` | `new_tab` | New Tab | `Alt+T` |
 | `global` | `workspace_switch` | Switch Workspace | `Alt+W` |
 | `global` | `radar` | Open Radar | `Alt+R` |
-| `global` | `workspaces` | Open Workspaces | `Alt+J` |
+| `global` | `workspaces` | Open Workspaces | `Alt+Shift+W` |
 | `global` | `tab_menu` | Tab Menu | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Open In (list) | `Alt+O` |
 | `global` | `tab_open_in_default` | Open in Default | `Ctrl+Alt+O` |
@@ -853,7 +853,7 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Workspace: Switch... | `Alt+W` |
 | Workspace: Edit... | `e` |
 | Workspace: Close (No Workspace) |  |
-| Workspace: Manage... | `Alt+J` |
+| Workspace: Manage... | `Alt+Shift+W` |
 | Workspace: Close Tab |  |
 | Workspace: Locate Missing Repository... | `l` |
 | Workspace: Delete... |  |
@@ -1998,7 +1998,7 @@ Every button has a keyboard twin:
 | The workspace chip in the tab row | `Alt+W` |
 | `+` after the last tab | `Alt+T` |
 | The **Radar** tab | `Alt+R` |
-| The **Workspaces** tab | `Alt+J` |
+| The **Workspaces** tab | `Alt+Shift+W` |
 | **Activity** in the status line | `Ctrl+N Shift+A` |
 | Toolbar: **Undo**, **Redo** | `Ctrl+Z`, `Ctrl+Y` |
 | Toolbar: **Pull** / its `▾` | `Ctrl+G p` / `Git: Pull Options...` |

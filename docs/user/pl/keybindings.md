@@ -57,7 +57,7 @@ prefiksem (`Ctrl+G s`).
 | `global` | `new_tab` | Nowa karta | `Alt+T` |
 | `global` | `workspace_switch` | Zmień obszar roboczy | `Alt+W` |
 | `global` | `radar` | Otwórz Radar | `Alt+R` |
-| `global` | `workspaces` | Otwórz obszary robocze | `Alt+J` |
+| `global` | `workspaces` | Otwórz obszary robocze | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menu karty | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Otwórz w (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Otwórz w domyślnym | `Ctrl+Alt+O` |
@@ -851,7 +851,7 @@ zastosowania. Klawisze są domyślne.
 | Obszar roboczy: Przełącz... | `Alt+W` |
 | Obszar roboczy: Edytuj... | `e` |
 | Obszar roboczy: Zamknij (brak obszaru roboczego) |  |
-| Obszar roboczy: Zarządzaj... | `Alt+J` |
+| Obszar roboczy: Zarządzaj... | `Alt+Shift+W` |
 | Obszar roboczy: Zamknij kartę |  |
 | Obszar roboczy: Wskaż brakujące repozytorium... | `l` |
 | Obszar roboczy: Usuń... |  |
@@ -1992,7 +1992,7 @@ Każdy przycisk ma odpowiednik na klawiaturze:
 | Plakietka obszaru roboczego w rzędzie kart | `Alt+W` |
 | `+` za ostatnią kartą | `Alt+T` |
 | Karta **Radar** | `Alt+R` |
-| Karta **Obszary robocze** | `Alt+J` |
+| Karta **Obszary robocze** | `Alt+Shift+W` |
 | **Aktywność** na pasku stanu | `Ctrl+N Shift+A` |
 | Pasek narzędzi: **Cofnij**, **Ponów** | `Ctrl+Z`, `Ctrl+Y` |
 | Pasek narzędzi: **Pull** / jego `▾` | `Ctrl+G p` / `Git: Opcje pull...` |

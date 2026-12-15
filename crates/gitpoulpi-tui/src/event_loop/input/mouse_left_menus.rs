@@ -474,7 +474,7 @@ pub(super) fn handle(
     } else if let Some(HitTarget::WorkspacesClose) = &hit {
         close_workspaces_tab(&mut tab_ctx!(cx));
     } else if let Some(HitTarget::WorkspacesTab) = &hit {
-        // The same call `Alt+J` and `Workspace: Manage...` make.
+        // The same call `Alt+Shift+W` and `Workspace: Manage...` make.
         go_to_management(ManagementEntry::Workspaces, &mut tab_ctx!(cx));
         *cx.should_quit |= cx.show_management.is_some();
     } else if let Some(HitTarget::NotesClose) = &hit {

@@ -53,7 +53,7 @@ venster groter maakt.
 Het tabblad **Start** (het huispictogram) staat aan het linkeruiteinde, gevolgd door de
 [werkruimtechip](workspaces.md) (zodra je een werkruimte hebt), het vastgezette tabblad
 **Radar** (het sluit zoals elk tabblad; zie [de Radar](radar.md)) en het tabblad
-**Werkruimtes** zodra je het hebt geopend (`Alt+J`; het sluit zoals elk tabblad). Daarna
+**Werkruimtes** zodra je het hebt geopend (`Alt+Shift+W`; het sluit zoals elk tabblad). Daarna
 komt één tabblad per geopende repository. De `x` waarmee je een tabblad sluit, staat alleen
 op het actieve tabblad en op het tabblad onder de aanwijzer. De tabbalk bevat alleen
 tabbladen (de knop voor het [globale zoeken](search.md) staat in de titelbalk).
@@ -74,7 +74,7 @@ rij zolang je het daar houdt, zodat je het voorbij de zichtbare tabbladen kunt n
 
 - De **+** direct na het laatste tabblad opent een klein menu: **Nieuw tabblad** (`Alt+T`,
   palet **Tabblad: Nieuw tabblad**) en, zolang hun tabbladen gesloten zijn, **Radar** en
-  **Werkruimtes** (`Alt+J`), die die tabbladen openen; het palet-item **Tabblad: Nieuw...**
+  **Werkruimtes** (`Alt+Shift+W`), die die tabbladen openen; het palet-item **Tabblad: Nieuw...**
   opent hetzelfde menu. Een **Nieuw tabblad** is de weergave Start met het zoekveld klaar, zodat typen je
   repositories meteen filtert. Kies er een (of Bladeren, Klonen, Init) en zijn tabblad
   verschijnt aan het eind van de balk; een repository die al open is wordt gewoon
@@ -131,7 +131,7 @@ Toetsen: `Enter` openen, `f` favoriet, `x` sluiten of verwijderen, `y` het pad k
 `Space` een sectie in- of uitklappen, `Esc` terug naar je tabblad.
 `Ctrl+N` toont een badge op het zoekveld, elke sectie en elke knop: druk op het teken van een badge om het te focussen of in te drukken (zie [Badges](keybindings.md#badges)).
 
-Eén zoekveld filtert alles eronder, ook de favorieten: een repository blijft staan als de naam, de branch of het pad de tekst bevat. De werkruimtes hebben een eigen tabblad en zijn geen pagina van Start: open het via het menu van de `+`, met `Alt+J` of via het palet, en sluit het met zijn `x`: zie [Werkruimtes](workspaces.md).
+Eén zoekveld filtert alles eronder, ook de favorieten: een repository blijft staan als de naam, de branch of het pad de tekst bevat. De werkruimtes hebben een eigen tabblad en zijn geen pagina van Start: open het via het menu van de `+`, met `Alt+Shift+W` of via het palet, en sluit het met zijn `x`: zie [Werkruimtes](workspaces.md).
 
 **Klonen** toont, voor elk verbonden profiel (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), de repositories waartoe je toegang hebt, één sectie per eigenaar: eerst je eigen, dan één per organisatie of groep (alfabetisch), elk onder een kop. Een slotje markeert een privérepository. Het zoekvak filtert over alle secties; een sectie zonder treffer verdwijnt. `Up` en `Down` slaan de koppen over, en `Home`, `End`, `PgUp` en `PgDn` werken in de lijst.
 

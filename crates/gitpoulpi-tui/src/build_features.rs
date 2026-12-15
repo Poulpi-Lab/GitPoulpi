@@ -547,7 +547,7 @@ mod tests {
         assert_eq!(GLOBAL_SEARCH, on);
     }
 
-    /// Workspaces: the keys (Alt+W, Alt+J, the Home page's), the palette
+    /// Workspaces: the keys (Alt+W, Alt+Shift+W, the Home page's), the palette
     /// rows, the help rows and the Workspaces tab follow the feature.
     #[test]
     fn the_workspaces_surface_follows_the_feature() {

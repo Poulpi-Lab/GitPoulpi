@@ -45,7 +45,7 @@ palette first.
 
 ## The Workspaces tab
 
-Open it from the `+` menu, with `Alt+J`, or with `Workspace: Manage...` in the palette; its `x` (or `Ctrl+W`) closes it, and it stays open across restarts until you close it. Each workspace is a row with
+Open it from the `+` menu, with `Alt+Shift+W`, or with `Workspace: Manage...` in the palette; its `x` (or `Ctrl+W`) closes it, and it stays open across restarts until you close it. Each workspace is a row with
 its color dot, name, how many repositories it lists (and how many are missing),
 its default profile, and "active" when the window is in it. `Right`, `Space` or a
 click unfolds it to its repositories.
@@ -136,7 +136,7 @@ simply stops applying. In the CLI, `commit --workspace <id>` (or
 | Key | Action |
 |---|---|
 | `Alt+W` | Open the workspace dropdown |
-| `Alt+J` | Open the Workspaces tab |
+| `Alt+Shift+W` | Open the Workspaces tab |
 | `n`, `a` | New workspace, new from the open tabs |
 | `e` | Edit the workspace |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch all, Pull all, Clone missing, Locate |

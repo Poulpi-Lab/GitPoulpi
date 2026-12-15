@@ -359,7 +359,7 @@ fn ctrl_n_escape_cancels_the_home_badges() {
 #[test]
 fn ctrl_n_badges_press_the_workspaces_buttons() {
     let (mut term, _c, _fx) = setup();
-    term.send_keys("M-j").unwrap();
+    term.send_keys("M-W").unwrap();
     term.wait_for("the Workspaces page", STEP, |s| s.contains("Workspaces"))
         .unwrap_or_else(|e| panic!("{e}"));
     open_badges(&mut term);

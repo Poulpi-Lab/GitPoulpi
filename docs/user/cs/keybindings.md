@@ -57,7 +57,7 @@ předponou (`Ctrl+G s`).
 | `global` | `new_tab` | Nová karta | `Alt+T` |
 | `global` | `workspace_switch` | Přepnout pracovní prostor | `Alt+W` |
 | `global` | `radar` | Otevřít Radar | `Alt+R` |
-| `global` | `workspaces` | Otevřít pracovní prostory | `Alt+J` |
+| `global` | `workspaces` | Otevřít pracovní prostory | `Alt+Shift+W` |
 | `global` | `tab_menu` | Nabídka karty | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Otevřít v (seznam) | `Alt+O` |
 | `global` | `tab_open_in_default` | Otevřít ve výchozí položce | `Ctrl+Alt+O` |
@@ -852,7 +852,7 @@ Klávesy jsou výchozí.
 | Pracovní prostor: Přepnout... | `Alt+W` |
 | Pracovní prostor: Upravit... | `e` |
 | Pracovní prostor: Zavřít (žádný pracovní prostor) |  |
-| Pracovní prostor: Spravovat... | `Alt+J` |
+| Pracovní prostor: Spravovat... | `Alt+Shift+W` |
 | Pracovní prostor: Zavřít kartu |  |
 | Pracovní prostor: Najít chybějící repozitář... | `l` |
 | Pracovní prostor: Smazat... |  |
@@ -1986,7 +1986,7 @@ Každé tlačítko má klávesový protějšek:
 | Čip pracovního prostoru v řádku karet | `Alt+W` |
 | `+` za poslední kartou | `Alt+T` |
 | Karta **Radar** | `Alt+R` |
-| Karta **Pracovní prostory** | `Alt+J` |
+| Karta **Pracovní prostory** | `Alt+Shift+W` |
 | **Aktivita** ve stavovém řádku | `Ctrl+N Shift+A` |
 | Panel nástrojů: **Zpět**, **Znovu** | `Ctrl+Z`, `Ctrl+Y` |
 | Panel nástrojů: **Pull** / jeho `▾` | `Ctrl+G p` / `Git: Možnosti pullu...` |

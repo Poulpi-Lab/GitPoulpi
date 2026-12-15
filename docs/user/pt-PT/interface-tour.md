@@ -86,7 +86,7 @@ janela.
 O separador **Início** (o ícone da casa) fica na extremidade esquerda, seguido da
 [etiqueta da área de trabalho](workspaces.md) (assim que tiver uma área de trabalho), do separador
 **Radar** afixado (fecha-se como qualquer separador; veja [o Radar](radar.md)) e do separador
-**Áreas de trabalho** depois de o abrir (`Alt+J`; fecha-se como qualquer separador). Depois vem
+**Áreas de trabalho** depois de o abrir (`Alt+Shift+W`; fecha-se como qualquer separador). Depois vem
 um separador por repositório aberto. O `x` que fecha um separador só aparece no separador ativo
 e no que está sob o ponteiro. A linha de separadores só contém separadores (o botão da
 [pesquisa global](search.md) está na barra de título).
@@ -106,7 +106,7 @@ depois dos separadores visíveis. `Ctrl+N` põe um distintivo em cada seta ativa
 
 - O **+** logo a seguir ao último separador abre um pequeno menu: **Novo separador** (`Alt+T`,
   **Separador: novo separador** na paleta) e, enquanto os respetivos separadores estão fechados,
-  **Radar** e **Áreas de trabalho** (`Alt+J`), que abrem esses separadores; o comando **Separador: novo...**
+  **Radar** e **Áreas de trabalho** (`Alt+Shift+W`), que abrem esses separadores; o comando **Separador: novo...**
   da paleta abre o mesmo menu. Um **Novo separador** é a vista Início com o campo de pesquisa pronto, pelo
   que escrever filtra logo os seus repositórios. Escolha um (ou Procurar, Clonar, Iniciar)
   e o seu separador aparece no fim da barra; um repositório que já está aberto limita-se a
@@ -167,7 +167,7 @@ Teclas: `Enter` abrir, `f` favorito, `x` fechar ou remover, `y` copiar o caminho
 `Space` recolher uma secção, `Esc` voltar ao seu separador.
 `Ctrl+N` mostra um selo no campo de pesquisa, em cada secção e em cada botão: prima o carácter de um selo para o focar ou acionar (veja [Selos](keybindings.md#selos)).
 
-Um único campo de pesquisa filtra tudo o que está abaixo, incluindo os favoritos: um repositório fica se o nome, a branch ou o caminho contiver o texto. As áreas de trabalho têm um separador próprio e não são uma página do separador Início: abra-o pelo menu do `+`, com `Alt+J` ou pela paleta, e feche-o com o seu `x`: veja [Áreas de trabalho](workspaces.md).
+Um único campo de pesquisa filtra tudo o que está abaixo, incluindo os favoritos: um repositório fica se o nome, a branch ou o caminho contiver o texto. As áreas de trabalho têm um separador próprio e não são uma página do separador Início: abra-o pelo menu do `+`, com `Alt+Shift+W` ou pela paleta, e feche-o com o seu `x`: veja [Áreas de trabalho](workspaces.md).
 
 **Clonar** lista, para cada perfil ligado (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), os repositórios a que
 tem acesso, uma secção por proprietário: os seus primeiro, depois uma por organização ou

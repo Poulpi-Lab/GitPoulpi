@@ -324,7 +324,7 @@ fn the_plus_menu_radar_row_shows_its_key() {
 #[test]
 fn the_plus_menu_offers_workspaces_when_the_narrow_bar_cannot_draw_its_tab() {
     let mut s = launch("pty-tabbar-plus-narrow");
-    s.term.send_keys("M-j").unwrap();
+    s.term.send_keys("M-W").unwrap();
     s.term
         .wait_for("the Workspaces tab", STEP, |x| {
             x.contains("New workspace...") || x.contains("New workspace (n)")

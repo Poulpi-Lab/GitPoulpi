@@ -47,7 +47,7 @@ paletten först.
 
 ## Fliken Arbetsytor
 
-Öppna den från menyn vid `+`, med `Alt+J` eller med `Arbetsyta: Hantera...` i paletten; dess `x` (eller `Ctrl+W`) stänger den, och den förblir öppen mellan starter tills du stänger den. Varje arbetsyta är en rad
+Öppna den från menyn vid `+`, med `Alt+Shift+W` eller med `Arbetsyta: Hantera...` i paletten; dess `x` (eller `Ctrl+W`) stänger den, och den förblir öppen mellan starter tills du stänger den. Varje arbetsyta är en rad
 med sin färgpunkt, sitt namn, hur många repositories den listar (och hur många
 som saknas), sin standardprofil, och ”aktiv” när fönstret är i den. `Right`,
 `Space` eller ett klick fäller ut den till dess repositories.
@@ -137,7 +137,7 @@ samma sätt.
 | Tangent | Åtgärd |
 |---|---|
 | `Alt+W` | Öppna arbetsytelistan |
-| `Alt+J` | Öppna fliken Arbetsytor |
+| `Alt+Shift+W` | Öppna fliken Arbetsytor |
 | `n`, `a` | Ny arbetsyta, ny från de öppna flikarna |
 | `e` | Redigera arbetsytan |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch alla, Pull alla, Klona de som saknas, Leta upp |

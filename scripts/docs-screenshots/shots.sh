@@ -191,7 +191,7 @@ ws_up() {
 }
 shot_workspaces() {
   ws_up
-  key alt+j; wait_text "New workspace"; sleep 0.6
+  key alt+shift+w; wait_text "New workspace"; sleep 0.6
   key Right; sleep 0.8
   shot workspaces; esc_all
 }
@@ -202,7 +202,7 @@ shot_workspace-switch() {
 }
 shot_workspace-edit() {
   [ -n "${GPD_CONFIG_EXTRA:-}" ] || ws_up
-  esc_all; key alt+j; wait_text "New workspace"; sleep 0.5
+  esc_all; key alt+shift+w; wait_text "New workspace"; sleep 0.5
   key e; sleep 1; shot workspace-edit; esc_all; unset GPD_CONFIG_EXTRA
 }
 # The Radar over two repositories linked to the fake GitLab (its merge

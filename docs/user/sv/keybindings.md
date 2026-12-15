@@ -59,7 +59,7 @@ Varje tangent du kan binda om, med id:t som används i
 | `global` | `new_tab` | Ny flik | `Alt+T` |
 | `global` | `workspace_switch` | Byt arbetsyta | `Alt+W` |
 | `global` | `radar` | Öppna Radar | `Alt+R` |
-| `global` | `workspaces` | Öppna arbetsytor | `Alt+J` |
+| `global` | `workspaces` | Öppna arbetsytor | `Alt+Shift+W` |
 | `global` | `tab_menu` | Flikmeny | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Öppna i (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Öppna i standard | `Ctrl+Alt+O` |
@@ -855,7 +855,7 @@ Tangenterna är standardvärdena.
 | Arbetsyta: Byt... | `Alt+W` |
 | Arbetsyta: Redigera... | `e` |
 | Arbetsyta: Stäng (ingen arbetsyta) |  |
-| Arbetsyta: Hantera... | `Alt+J` |
+| Arbetsyta: Hantera... | `Alt+Shift+W` |
 | Arbetsyta: Stäng fliken |  |
 | Arbetsyta: Leta upp det saknade repositoryt... | `l` |
 | Arbetsyta: Ta bort... |  |
@@ -1990,7 +1990,7 @@ Varje knapp har en tangentbordsmotsvarighet:
 | Arbetsytechipet i flikraden | `Alt+W` |
 | `+` efter den sista fliken | `Alt+T` |
 | Fliken **Radar** | `Alt+R` |
-| Fliken **Arbetsytor** | `Alt+J` |
+| Fliken **Arbetsytor** | `Alt+Shift+W` |
 | **Aktivitet** på statusraden | `Ctrl+N Shift+A` |
 | Verktygsfält: **Ångra**, **Gör om** | `Ctrl+Z`, `Ctrl+Y` |
 | Verktygsfält: **Pull** / dess `▾` | `Ctrl+G p` / `Git: Pull-alternativ...` |

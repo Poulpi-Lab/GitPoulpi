@@ -48,7 +48,7 @@ dalla palette.
 
 ## La scheda Aree di lavoro
 
-Aprila dal menu del `+`, con `Alt+J` o con `Area di lavoro: Gestisci...` nella palette; la sua `x` (o `Ctrl+W`) la chiude, e resta aperta tra un avvio e l'altro finché non la chiudi. Ogni area di lavoro è una riga
+Aprila dal menu del `+`, con `Alt+Shift+W` o con `Area di lavoro: Gestisci...` nella palette; la sua `x` (o `Ctrl+W`) la chiude, e resta aperta tra un avvio e l'altro finché non la chiudi. Ogni area di lavoro è una riga
 con il suo punto colorato, il nome, quanti repository elenca (e quanti mancano), il
 suo profilo predefinito, e «attiva» quando la finestra è in essa. `Destra`, `Space` o
 un clic la espande nei suoi repository.
@@ -146,7 +146,7 @@ non esiste più semplicemente smette di applicarlo. Nella CLI, `commit --workspa
 | Tasto | Azione |
 |---|---|
 | `Alt+W` | Apre il menu a discesa delle aree di lavoro |
-| `Alt+J` | Apri la scheda Aree di lavoro |
+| `Alt+Shift+W` | Apri la scheda Aree di lavoro |
 | `n`, `a` | Nuova area di lavoro, nuova dalle schede aperte |
 | `e` | Modifica l'area di lavoro |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch tutto, Pull tutto, Clona i mancanti, Individua |

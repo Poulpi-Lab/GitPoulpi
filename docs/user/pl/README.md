@@ -44,7 +44,7 @@ przechodź wtedy, gdy będą potrzebne.
 | Śledzić duże pliki przez Git LFS | [Git LFS](lfs.md) | Paleta **LFS: Śledź wzorzec...**, **LFS: Zainicjuj dla tego repozytorium** |
 | Znaleźć gałąź, commit, pull request lub zgłoszenie w wielu repozytoriach | [Wyszukiwanie](search.md) | `Ctrl+Alt+F` albo przycisk Szukaj wszędzie na pasku tytułu; `f` przeszukuje graf commitów bieżącego repozytorium |
 | Zobaczyć wszystko, co na mnie czeka, w jednej liście | [Radar](radar.md) | `Alt+R`; paleta **Radar: Otwórz** |
-| Pogrupować repozytoria i pobierać je lub aktualizować razem | [Obszary robocze](workspaces.md) | `Alt+W` przełącza, `Alt+J` otwiera kartę Obszary robocze; paleta **Obszar roboczy: Zarządzaj...** |
+| Pogrupować repozytoria i pobierać je lub aktualizować razem | [Obszary robocze](workspaces.md) | `Alt+W` przełącza, `Alt+Shift+W` otwiera kartę Obszary robocze; paleta **Obszar roboczy: Zarządzaj...** |
 | Dostać pomoc AI (komunikaty commitów, wyjaśnienia, opisy) | [Wsparcie AI](ai.md) | `Ctrl+,` > **AI** > **Włącz AI**, potem `Ctrl+G i` pisze komunikat commita; paleta **AI: ...** |
 | Znaleźć dowolne polecenie lub klawisz | [Skróty klawiszowe](keybindings.md) | `?` w aplikacji wyświetla klawisze, `Ctrl+P` znajduje dowolne polecenie |
 

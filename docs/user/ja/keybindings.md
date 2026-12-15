@@ -42,7 +42,7 @@ stage_file = "z"
 | `global` | `new_tab` | 新しいタブ | `Alt+T` |
 | `global` | `workspace_switch` | ワークスペースを切り替え | `Alt+W` |
 | `global` | `radar` | Radar を開く | `Alt+R` |
-| `global` | `workspaces` | ワークスペースを開く | `Alt+J` |
+| `global` | `workspaces` | ワークスペースを開く | `Alt+Shift+W` |
 | `global` | `tab_menu` | タブメニュー | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | 開く先（一覧） | `Alt+O` |
 | `global` | `tab_open_in_default` | 既定の開く先で開く | `Ctrl+Alt+O` |
@@ -818,7 +818,7 @@ Windows のコンソールは修飾キーを自分で報告するので、この
 | ワークスペース: 切り替え... | `Alt+W` |
 | ワークスペース: 編集... | `e` |
 | ワークスペース: 閉じる（ワークスペースなし） |  |
-| ワークスペース: 管理... | `Alt+J` |
+| ワークスペース: 管理... | `Alt+Shift+W` |
 | ワークスペース: タブを閉じる |  |
 | ワークスペース: 見つからないリポジトリの場所を指定... | `l` |
 | ワークスペース: 削除... |  |
@@ -1838,7 +1838,7 @@ commit コンポーザーでは次のとおりです。
 | タブ行のワークスペースのチップ | `Alt+W` |
 | 最後のタブの後の `+` | `Alt+T` |
 | **Radar** タブ | `Alt+R` |
-| **ワークスペース** タブ | `Alt+J` |
+| **ワークスペース** タブ | `Alt+Shift+W` |
 | ステータスバーの **アクティビティ** | `Ctrl+N Shift+A` |
 | ツールバー：**元に戻す**、**やり直す** | `Ctrl+Z`、`Ctrl+Y` |
 | ツールバー：**Pull** / その `▾` | `Ctrl+G p` / `Git: Pullのオプション...` |

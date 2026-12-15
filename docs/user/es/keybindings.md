@@ -60,7 +60,7 @@ se muestran con el prefijo (`Ctrl+G s`).
 | `global` | `new_tab` | Nueva pestaña | `Alt+T` |
 | `global` | `workspace_switch` | Cambiar de espacio de trabajo | `Alt+W` |
 | `global` | `radar` | Abrir Radar | `Alt+R` |
-| `global` | `workspaces` | Abrir espacios de trabajo | `Alt+J` |
+| `global` | `workspaces` | Abrir espacios de trabajo | `Alt+Shift+W` |
 | `global` | `tab_menu` | Menú de pestaña | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Abrir en (lista) | `Alt+O` |
 | `global` | `tab_open_in_default` | Abrir en el predeterminado | `Ctrl+Alt+O` |
@@ -857,7 +857,7 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Espacio de trabajo: Cambiar... | `Alt+W` |
 | Espacio de trabajo: Editar... | `e` |
 | Espacio de trabajo: Cerrar (sin espacio de trabajo) |  |
-| Espacio de trabajo: Gestionar... | `Alt+J` |
+| Espacio de trabajo: Gestionar... | `Alt+Shift+W` |
 | Espacio de trabajo: Cerrar pestaña |  |
 | Espacio de trabajo: Localizar el repositorio ausente... | `l` |
 | Espacio de trabajo: Eliminar... |  |
@@ -2007,7 +2007,7 @@ Cada botón tiene su equivalente de teclado:
 | El chip del espacio de trabajo en la fila de pestañas | `Alt+W` |
 | `+` tras la última pestaña | `Alt+T` |
 | La pestaña **Radar** | `Alt+R` |
-| La pestaña **Espacios de trabajo** | `Alt+J` |
+| La pestaña **Espacios de trabajo** | `Alt+Shift+W` |
 | **Actividad** en la barra de estado | `Ctrl+N Shift+A` |
 | Barra de herramientas: **Deshacer**, **Rehacer** | `Ctrl+Z`, `Ctrl+Y` |
 | Barra de herramientas: **Pull** / su `▾` | `Ctrl+G p` / `Git: Opciones de pull...` |

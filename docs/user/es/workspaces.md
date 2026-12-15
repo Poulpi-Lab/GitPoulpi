@@ -50,7 +50,7 @@ pestaña Espacios de trabajo o la paleta.
 
 ## La pestaña Espacios de trabajo
 
-Ábrela desde el menú del `+`, con `Alt+J` o con `Espacio de trabajo: Gestionar...` en la paleta; su `x` (o `Ctrl+W`) la cierra, y sigue abierta entre sesiones hasta que la cierres. Cada
+Ábrela desde el menú del `+`, con `Alt+Shift+W` o con `Espacio de trabajo: Gestionar...` en la paleta; su `x` (o `Ctrl+W`) la cierra, y sigue abierta entre sesiones hasta que la cierres. Cada
 espacio de trabajo es una fila con su punto de color, su nombre, cuántos
 repositorios lista (y cuántos faltan), su perfil predeterminado y "activo" cuando
 la ventana está en él. `Right`, `Space` o un clic lo despliegan hasta sus
@@ -143,7 +143,7 @@ CLI, `commit --workspace <id>` (o `GITPOULPI_WORKSPACE`) se resuelve igual.
 | Tecla | Acción |
 |---|---|
 | `Alt+W` | Abrir el desplegable de espacios de trabajo |
-| `Alt+J` | Abrir la pestaña Espacios de trabajo |
+| `Alt+Shift+W` | Abrir la pestaña Espacios de trabajo |
 | `n`, `a` | Nuevo espacio de trabajo, nuevo desde las pestañas abiertas |
 | `e` | Editar el espacio de trabajo |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch todo, Pull todo, Clonar los ausentes, Localizar |

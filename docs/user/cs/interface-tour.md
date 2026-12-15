@@ -73,7 +73,7 @@ zvětšení okna se vrátí celý.
 Karta **Domů** (ikona domku) je na levém konci, za ní
 [čip pracovního prostoru](workspaces.md) (jakmile nějaký pracovní prostor máte), připnutá karta
 **Radar** (zavírá se jako každá karta; viz [Radar](radar.md)) a karta
-**Pracovní prostory**, jakmile jste ji otevřeli (`Alt+J`; zavírá se jako každá karta). Potom
+**Pracovní prostory**, jakmile jste ji otevřeli (`Alt+Shift+W`; zavírá se jako každá karta). Potom
 následuje jedna karta pro každý otevřený repozitář. Křížek `x`, který zavírá kartu, se zobrazuje
 jen na aktivní kartě a na kartě pod ukazatelem. Řádek karet nese jen karty
 (tlačítko [globálního hledání](search.md) je v záhlaví okna).
@@ -93,7 +93,7 @@ za karty viditelné na obrazovce. `Ctrl+N` dá na každou živou šipku odznak.
 
 - **+** hned za poslední kartou otevře malou nabídku: **Nová karta** (`Alt+T`,
   paleta **Karta: Nová karta**) a, dokud jsou jejich karty zavřené, **Radar** a
-  **Pracovní prostory** (`Alt+J`), které tyto karty otevřou; **Karta: Nová...**
+  **Pracovní prostory** (`Alt+Shift+W`), které tyto karty otevřou; **Karta: Nová...**
   v paletě otevře tutéž nabídku. **Nová karta** je zobrazení Domů s připraveným polem hledání, takže psaní
   hned filtruje vaše repozitáře. Vyberte jeden (nebo Procházet, Klonovat, Init) a
   jeho karta se objeví na konci lišty; repozitář, který už je otevřený, se jen
@@ -153,7 +153,7 @@ Klávesy: `Enter` otevřít, `f` oblíbené, `x` zavřít nebo odebrat, `y` zkop
 `/` hledání, `Space` sbalit sekci, `Esc` zpět na vaši kartu.
 `Ctrl+N` zobrazí odznak u vyhledávacího pole, každé sekce a každého tlačítka: stiskněte znak odznaku a prvek se zaměří nebo stiskne (viz [Odznaky](keybindings.md#odznaky)).
 
-Jedno vyhledávací pole filtruje všechno pod ním, včetně Oblíbených: repozitář zůstane, pokud jeho název, větev nebo cesta obsahuje zadaný text. Pracovní prostory mají vlastní kartu a nejsou stránkou karty Domů: otevřete ji z nabídky u `+`, klávesou `Alt+J` nebo z palety příkazů a zavřete ji jejím `x`: viz [Pracovní prostory](workspaces.md).
+Jedno vyhledávací pole filtruje všechno pod ním, včetně Oblíbených: repozitář zůstane, pokud jeho název, větev nebo cesta obsahuje zadaný text. Pracovní prostory mají vlastní kartu a nejsou stránkou karty Domů: otevřete ji z nabídky u `+`, klávesou `Alt+Shift+W` nebo z palety příkazů a zavřete ji jejím `x`: viz [Pracovní prostory](workspaces.md).
 
 **Klonovat** vypisuje pro každý připojený profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) repozitáře, ke kterým máte přístup, po jedné sekci na vlastníka: nejdřív vaše vlastní, pak po jedné na organizaci nebo skupinu (abecedně), každá pod nadpisem. Zámek označuje soukromý repozitář. Pole hledání filtruje všechny sekce; sekce bez shody zmizí. `Up` a `Down` přeskakují nadpisy a `Home`, `End`, `PgUp` a `PgDn` fungují v seznamu.
 

@@ -323,6 +323,40 @@ mod altgr_tests {
         assert_eq!(k.code, KeyCode::Char('\u{df}'));
     }
 
+    /// `Alt+Shift+W` arrives as `Char('W')` with ALT | SHIFT (legacy ESC W,
+    /// which crossterm marks Shift for a capital, and the Windows console),
+    /// or as `Char('w')` with ALT | SHIFT (kitty's `CSI 119 ; 4 u`, which
+    /// `normalize_event` capitalizes). Every spelling is the Workspaces tab
+    /// in `global`; `Alt+W` stays the switcher and `Alt+J` is free.
+    #[test]
+    fn alt_shift_w_is_the_workspaces_tab_on_every_transport() {
+        use super::{Action, Ctx, Keymap, TermKeymap};
+        use crossterm::event::Event;
+        let km = Keymap::defaults();
+        let alt_shift = KeyModifiers::ALT | KeyModifiers::SHIFT;
+        for code in [KeyCode::Char('W'), KeyCode::Char('w')] {
+            let Event::Key(ev) = super::normalize_event(Event::Key(KeyEvent::new(code, alt_shift)))
+            else {
+                panic!("key stays a key")
+            };
+            assert!(km.is(Action::GlobalWorkspaces, &ev), "{code:?}");
+            assert_eq!(
+                km.action_in(Ctx::Global, &ev),
+                Some(Action::GlobalWorkspaces),
+                "{code:?}"
+            );
+        }
+        let alt_w = KeyEvent::new(KeyCode::Char('w'), KeyModifiers::ALT);
+        assert!(!km.is(Action::GlobalWorkspaces, &alt_w));
+        assert_eq!(
+            km.action_in(Ctx::Global, &alt_w),
+            Some(Action::GlobalWorkspaceSwitch)
+        );
+        let alt_j = KeyEvent::new(KeyCode::Char('j'), KeyModifiers::ALT);
+        assert!(!km.is(Action::GlobalWorkspaces, &alt_j));
+        assert_eq!(km.action_in(Ctx::Global, &alt_j), None);
+    }
+
     #[test]
     fn no_chord_can_be_ctrl_alt_punctuation_so_none_is_shadowed() {
         assert!(super::KeyChord::parse("Ctrl+Alt+[").is_err());

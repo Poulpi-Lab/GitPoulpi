@@ -475,7 +475,7 @@ actions! {
     GlobalNewTab => (Global, "global.new_tab", GLOBAL_NEW_TAB, ["Alt+T"]),
     GlobalWorkspaceSwitch => (Global, "global.workspace_switch", GLOBAL_WORKSPACE_SWITCH, ["Alt+W"], @Workspaces),
     GlobalRadar => (Global, "global.radar", GLOBAL_RADAR, ["Alt+R"], @Radar),
-    GlobalWorkspaces => (Global, "global.workspaces", GLOBAL_WORKSPACES, ["Alt+J"], @Workspaces),
+    GlobalWorkspaces => (Global, "global.workspaces", GLOBAL_WORKSPACES, ["Alt+Shift+W"], @Workspaces),
     GlobalTabMenu => (Global, "global.tab_menu", GLOBAL_TAB_MENU, ["Ctrl+T"]),
     TabOpenInPopup => (Global, "global.tab_open_in_popup", GLOBAL_TAB_OPEN_IN_POPUP, ["Alt+O"]),
     TabOpenInDefault => (Global, "global.tab_open_in_default", GLOBAL_TAB_OPEN_IN_DEFAULT, ["Ctrl+Alt+O"]),

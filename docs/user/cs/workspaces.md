@@ -48,7 +48,7 @@ nebo v paletě.
 
 ## Karta Pracovní prostory
 
-Otevřete ji z nabídky u `+`, klávesou `Alt+J` nebo příkazem `Pracovní prostor: Spravovat...` v paletě; její `x` (nebo `Ctrl+W`) ji zavře a zůstává otevřená i po restartu, dokud ji nezavřete. Každý
+Otevřete ji z nabídky u `+`, klávesou `Alt+Shift+W` nebo příkazem `Pracovní prostor: Spravovat...` v paletě; její `x` (nebo `Ctrl+W`) ji zavře a zůstává otevřená i po restartu, dokud ji nezavřete. Každý
 pracovní prostor je řádek s barevnou tečkou, názvem, počtem repozitářů, které
 uvádí (a kolik jich chybí), výchozím profilem a slovem „aktivní“, když je v něm
 okno. `Right`, `Space` nebo klik ho rozbalí na jeho repozitáře.
@@ -140,7 +140,7 @@ neexistuje, se prostě přestane uplatňovat. V CLI se stejně rozhoduje
 | Klávesa | Akce |
 |---|---|
 | `Alt+W` | Otevřít nabídku pracovních prostorů |
-| `Alt+J` | Otevřít kartu Pracovní prostory |
+| `Alt+Shift+W` | Otevřít kartu Pracovní prostory |
 | `n`, `a` | Nový pracovní prostor, nový z otevřených karet |
 | `e` | Upravit pracovní prostor |
 | `Shift+F`, `Shift+P`, `m`, `l` | Fetch vše, Pull vše, Naklonovat chybějící, Najít |

@@ -58,7 +58,7 @@ tutar). Bir önekten sonraki tuşlar önekle birlikte gösterilir (`Ctrl+G s`).
 | `global` | `new_tab` | Yeni Sekme | `Alt+T` |
 | `global` | `workspace_switch` | Çalışma Alanını Değiştir | `Alt+W` |
 | `global` | `radar` | Radar'ı Aç | `Alt+R` |
-| `global` | `workspaces` | Çalışma Alanlarını Aç | `Alt+J` |
+| `global` | `workspaces` | Çalışma Alanlarını Aç | `Alt+Shift+W` |
 | `global` | `tab_menu` | Sekme Menüsü | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | Şurada aç (liste) | `Alt+O` |
 | `global` | `tab_open_in_default` | Varsayılanda aç | `Ctrl+Alt+O` |
@@ -852,7 +852,7 @@ Tuşlar varsayılanlardır.
 | Çalışma Alanı: Değiştir... | `Alt+W` |
 | Çalışma Alanı: Düzenle... | `e` |
 | Çalışma Alanı: Kapat (Çalışma Alanı Yok) |  |
-| Çalışma Alanı: Yönet... | `Alt+J` |
+| Çalışma Alanı: Yönet... | `Alt+Shift+W` |
 | Çalışma Alanı: Sekmeyi Kapat |  |
 | Çalışma Alanı: Eksik Depoyu Bul... | `l` |
 | Çalışma Alanı: Sil... |  |
@@ -1990,7 +1990,7 @@ Her düğmenin bir klavye karşılığı vardır:
 | Sekme satırındaki çalışma alanı rozeti | `Alt+W` |
 | Son sekmeden sonraki `+` | `Alt+T` |
 | **Radar** sekmesi | `Alt+R` |
-| **Çalışma alanları** sekmesi | `Alt+J` |
+| **Çalışma alanları** sekmesi | `Alt+Shift+W` |
 | Durum çubuğundaki **Etkinlik** | `Ctrl+N Shift+A` |
 | Araç çubuğu: **Geri al**, **Yinele** | `Ctrl+Z`, `Ctrl+Y` |
 | Araç çubuğu: **Pull** / `▾` düğmesi | `Ctrl+G p` / `Git: Pull Seçenekleri...` |

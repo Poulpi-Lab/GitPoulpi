@@ -42,7 +42,7 @@ stage_file = "z"
 | `global` | `new_tab` | 新标签页 | `Alt+T` |
 | `global` | `workspace_switch` | 切换工作空间 | `Alt+W` |
 | `global` | `radar` | 打开 Radar | `Alt+R` |
-| `global` | `workspaces` | 打开工作空间 | `Alt+J` |
+| `global` | `workspaces` | 打开工作空间 | `Alt+Shift+W` |
 | `global` | `tab_menu` | 标签页菜单 | `Ctrl+T` |
 | `global` | `tab_open_in_popup` | 打开方式（列表） | `Alt+O` |
 | `global` | `tab_open_in_default` | 用默认方式打开 | `Ctrl+Alt+O` |
@@ -818,7 +818,7 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 工作空间：切换… | `Alt+W` |
 | 工作空间：编辑… | `e` |
 | 工作空间：关闭（无工作空间） |  |
-| 工作空间：管理… | `Alt+J` |
+| 工作空间：管理… | `Alt+Shift+W` |
 | 工作空间：关闭标签页 |  |
 | 工作空间：定位缺失的仓库… | `l` |
 | 工作空间：删除… |  |
@@ -1834,7 +1834,7 @@ AI 按键仅在 AI 开启时有效（参见 [AI 辅助](ai.md)）。`Esc` 取消
 | 标签行中的工作空间标记 | `Alt+W` |
 | 最后一个标签页之后的 `+` | `Alt+T` |
 | **Radar** 标签页 | `Alt+R` |
-| **工作空间**标签页 | `Alt+J` |
+| **工作空间**标签页 | `Alt+Shift+W` |
 | 状态栏中的**活动** | `Ctrl+N Shift+A` |
 | 工具栏：**撤销**、**重做** | `Ctrl+Z`, `Ctrl+Y` |
 | 工具栏：**Pull** / 它的 `▾` | `Ctrl+G p` / `Git: Pull Options...` |

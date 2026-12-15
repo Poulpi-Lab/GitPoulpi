@@ -74,6 +74,7 @@ nos botões.
 | `l`, `Enter` | As ligações da entrada: `Enter` segue a única, ou abre o menu delas |
 | `y`, `o` | Copiar o endereço da entrada, abri-la no navegador |
 | `n` | Próxima entrada nova |
+| `Space`, `T` | Marcar ou desmarcar a caixa onde está o teclado, passar à caixa seguinte da entrada (veja [Itens de checklist](#itens-de-checklist)) |
 | `v`, `m`, `F5` | Mostrar ou ocultar eventos, Carregar mais antigos, Atualizar |
 | `Alt+Esquerda`, `Backspace` | Voltar pela pilha de Voltar |
 | `q`, `Esc` | Fechar (pergunta primeiro quando a caixa tem texto) |
@@ -110,6 +111,40 @@ uma conta de bot. Enquanto o login de um bot de GitHub App não é conhecido, s�
 publicou (o repositório guarda os seus ids): nada é adivinhado a partir de um nome. Num tópico, **Editar** e **Eliminar**
 atuam sobre o último comentário dele que é seu. Um host que não consegue editar ou eliminar (veja [a
 tabela](#o-que-cada-host-não-consegue-fazer)) mostra os botões a cinzento com o motivo.
+
+### Itens de checklist
+
+As caixas de checklist de um pull/merge request (linhas `- [ ]` e `- [x]`, também com marcadores `*` ou `+`, aninhadas
+ou numa citação) podem ser marcadas a partir da vista, na descrição e nos comentários. Clicar numa caixa marca-a ou
+desmarca-a; na entrada selecionada, `Space` faz o mesmo à caixa onde está o teclado (mostrada em vídeo inverso,
+começando na primeira caixa da entrada) e `T` passa à caixa seguinte. A paleta tem *Conversa: marcar ou desmarcar o
+item de checklist* e *Conversa: item de checklist seguinte*. Uma linha `- [ ]` dentro de um bloco de código é texto
+simples, não uma caixa.
+
+- Marcar uma caixa edita o texto no host: a descrição (ou o comentário) é reenviada só com essa caixa alterada, para que
+  a contagem de itens do próprio host continue certa. Antes de escrever, o GitPoulpi volta a ler o texto e encontra o
+  item pela posição e pelo texto: se alguém o alterou ou removeu entretanto, **nada é escrito**, a mensagem diz isso e
+  a vista recarrega o item. As outras janelas do mesmo repositório atualizam-se depois de uma marcação.
+- A caixa muda de imediato e volta ao estado anterior se o host recusar, com o motivo dado pelo host.
+- Uma caixa que não pode ser marcada fica esbatida; clicar nela, ou premir `Space`, diz porquê: uma issue (só as caixas
+  de um pedido podem ser marcadas), um host que não consegue editar este texto (veja abaixo), um comentário que o host
+  diz que não pode editar, um texto que não está em Markdown, um resumo de revisão, ou a falta de ligação.
+- Marcar uma caixa é uma ação para o exterior, como um comentário: **não fica no histórico de desfazer**. Marcar de novo
+  a mesma caixa reverte-a e repõe exatamente o texto original; Desfazer indica-o quando não tem mais nada para oferecer.
+
+| Host | Descrição | Comentários |
+|---|---|---|
+| GitHub, GitHub Enterprise | sim | sim |
+| GitLab (incl. self-managed) | sim | sim |
+| Gitea, Forgejo | sim | sim |
+| Azure DevOps | sim (até 4.000 carateres, o limite do host) | sim |
+| Bitbucket (Cloud, Data Center) | sim | sim |
+| Gerrit | não (a descrição é a mensagem do commit: um texto novo é um novo patch set) | não (os comentários não se podem editar) |
+| Gestores de issues | não (só issues, sem pedidos) | não |
+
+Na linha de comandos, `gitpoulpi hosting review tasks <n>` lista os itens com o seu índice e indica se cada texto pode
+ser editado, e `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+marca ou desmarca um deles (veja [a referência da CLI](cli-reference.md)).
 
 ### Publicar como
 
@@ -212,5 +247,5 @@ mensagem do próprio host e o seu texto é mantido. Uma nota local guarda os seu
 verem.
 
 Na linha de comandos as mesmas conversas são `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` e
-`comment-delete`, e `hosting review conversation` (veja [a referência da CLI](cli-reference.md)); para os agentes são
+`comment-delete`, `hosting review conversation`, e `hosting review tasks` / `task-toggle` (veja [a referência da CLI](cli-reference.md)); para os agentes são
 ferramentas MCP com os mesmos nomes (veja [MCP e agentes](mcp-and-agents.md)).

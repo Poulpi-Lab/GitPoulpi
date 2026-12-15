@@ -158,15 +158,15 @@ mod tests {
         assert!(ready.starts_with("Undo Commit"), "{ready}");
     }
 
-    /// A task tick is outward like a comment, and Undo names its way back:
+    /// A task toggle is outward like a comment, and Undo names its way back:
     /// the same toggle again.
     #[test]
-    fn a_task_ticked_on_a_host_is_not_undoable_and_undo_names_the_way_back() {
+    fn a_task_toggled_on_a_host_is_not_undoable_and_undo_names_the_way_back() {
         let s = JournalState::default();
         note_outward_task();
         let tip = tooltip(&s, Direction::Undo, false);
-        assert!(tip.contains("task item ticked on a host"), "{tip}");
-        assert!(tip.contains("tick it again"), "{tip}");
+        assert!(tip.contains("task item toggled on a host"), "{tip}");
+        assert!(tip.contains("toggle it again"), "{tip}");
         let why = reason(&s, Direction::Undo, false).unwrap();
         assert_eq!(nothing_to_undo(), why);
         // The newest outward write is the one Undo speaks of.

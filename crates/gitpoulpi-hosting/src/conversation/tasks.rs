@@ -95,7 +95,7 @@ impl Blocked {
     /// maps the value to its own catalog).
     pub fn english(self) -> &'static str {
         match self {
-            Self::NotARequest => "task items are ticked on pull/merge requests only",
+            Self::NotARequest => "task items can only be ticked on pull/merge requests",
             Self::DescriptionReadOnly => "this host does not let the description be edited",
             Self::CommentsReadOnly => "this host does not let comments be edited",
             Self::NoPermission => "the host says this token may not edit this comment",

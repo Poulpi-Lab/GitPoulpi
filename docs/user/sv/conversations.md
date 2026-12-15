@@ -69,6 +69,7 @@ En helfönstervy: rubriken (tillstånd, vem som öppnade det och när, etiketter
 | `l`, `Enter` | Postens länkar: `Enter` följer den enda, eller öppnar menyn med dem |
 | `y`, `o` | Kopiera postens adress, öppna den i webbläsaren |
 | `n` | Nästa olästa post |
+| `Space`, `T` | Bocka i eller ur kryssrutan som tangentbordet står på, gå till postens nästa kryssruta (se [Checklistepunkter](#checklistepunkter)) |
 | `v`, `m`, `F5` | Visa eller dölj händelser, Läs in äldre, Uppdatera |
 | `Alt+Left`, `Backspace` | Tillbaka längs Tillbaka-stacken |
 | `q`, `Esc` | Stäng (frågar först när rutan innehåller text) |
@@ -102,6 +103,39 @@ kommentarens författare, jämfört utan hänsyn till versaler; en App-bots komm
 loginet för en GitHub App-bot inte är känt räknas bara kommentarer som den här installationen publicerade (repositoryt behåller deras id:n):
 inget gissas utifrån ett namn. I en tråd verkar **Redigera** och **Ta bort** på den sista kommentaren i den som är din. En värd
 som inte kan redigera eller ta bort (se [tabellen](#vad-varje-värd-inte-kan-göra)) visar knapparna nedtonade med orsaken.
+
+### Checklistepunkter
+
+Kryssrutorna i en pull/merge request (raderna `- [ ]` och `- [x]`, även med punkterna `*` eller `+`, nästlade eller i ett citat)
+kan bockas i från vyn, både i beskrivningen och i kommentarerna. Ett klick på en kryssruta bockar i eller ur den; på den
+valda posten gör `Space` detsamma för kryssrutan som tangentbordet står på (visas i omvänd video, med start på postens
+första kryssruta) och `T` går till nästa. Paletten har *Konversation: Bocka i eller ur checklistepunkt* och *Konversation:
+Nästa checklistepunkt*. En rad `- [ ]` i ett kodblock är vanlig text, ingen kryssruta.
+
+- En ibockning redigerar texten på värden: beskrivningen (eller kommentaren) skickas tillbaka med bara den kryssrutan
+  ändrad, så att värdens egen räkning av punkterna stämmer. Innan något skrivs läser GitPoulpi in texten igen och hittar
+  punkten genom dess position och dess text: om någon har ändrat eller tagit bort den under tiden **skrivs ingenting**,
+  meddelandet säger det och vyn läser in posten igen. Andra fönster på samma repository uppdateras efter en ibockning.
+- Kryssrutan ändras direkt och går tillbaka om värden vägrar, med värdens orsak.
+- En kryssruta som inte går att bocka i är nedtonad; ett klick på den, eller `Space`, säger varför: ett ärende (bara
+  kryssrutor i en pull/merge request kan bockas i), en värd som inte kan redigera texten (se nedan), en kommentar som
+  värden säger att du inte får redigera, en text som inte är Markdown, en granskningssammanfattning, eller ingen anslutning.
+- En ibockning är en utåtriktad åtgärd, precis som en kommentar: den **journalförs inte**. Att bocka i samma kryssruta
+  igen återställer den och den exakta ursprungliga texten; Ångra säger det när den inte har något annat att erbjuda.
+
+| Värd | Beskrivning | Kommentarer |
+|---|---|---|
+| GitHub, GitHub Enterprise | ja | ja |
+| GitLab (även egen drift) | ja | ja |
+| Gitea, Forgejo | ja | ja |
+| Azure DevOps | ja (upp till 4 000 tecken, värdens gräns) | ja |
+| Bitbucket (Cloud, Data Center) | ja | ja |
+| Gerrit | nej (beskrivningen är commit-meddelandet: en ny text är ett nytt patch set) | nej (kommentarer kan inte redigeras) |
+| Ärendehanterare | nej (bara ärenden, inga pull/merge requests) | nej |
+
+På kommandoraden listar `gitpoulpi hosting review tasks <n>` punkterna med deras index och om varje text kan
+redigeras, och `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]`
+bockar i eller ur en av dem (se [CLI-referensen](cli-reference.md)).
 
 ### Publicera som
 
@@ -200,5 +234,5 @@ text sparas. En lokal anteckning behåller sina kommentarer i ett avslutande avs
 post `### författare - tid` var, så att Obsidian och ett skal ser dem också.
 
 På kommandoraden är samma konversationer `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit`
-och `comment-delete`, och `hosting review conversation` (se [CLI-referensen](cli-reference.md)); för agenter är de
+och `comment-delete`, `hosting review conversation` och `hosting review tasks` / `task-toggle` (se [CLI-referensen](cli-reference.md)); för agenter är de
 MCP-verktyg med samma namn (se [MCP och agenter](mcp-and-agents.md)).

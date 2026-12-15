@@ -4,21 +4,21 @@
 //!
 //! The box numbering is the text's own (`gitpoulpi_core::task_list`), the
 //! same the Markdown render counts, so box N on screen is item N of the text
-//! the host edits. The write goes through the shared flow
-//! (`gitpoulpi_hosting::conversation::tasks::toggle`): the text is read
+//! the host edits. The reasons, the toggle and the write are the shared
+//! ones (`gitpoulpi_link::conversation_tasks`, over
+//! `gitpoulpi_hosting::conversation::tasks::toggle`): the text is read
 //! again, and nothing is written when the item changed meanwhile. A tick is
 //! outward like a comment: not journaled, the same tick again is the way
 //! back (`undo_ui::note_outward_task`).
 
 use gitpoulpi_core::task_list;
-use gitpoulpi_hosting::conversation::tasks::{
-    self as host, Blocked, TaskError, TaskExpect, TaskTarget, TaskToggle,
-};
+use gitpoulpi_hosting::conversation::tasks::TaskTarget;
 use gitpoulpi_hosting::conversation::{Markup, TimelineEntry};
 use gitpoulpi_i18n::msg::item_view as m;
+use gitpoulpi_link::conversation_tasks::{self as shared, TaskOwner, TaskState};
 
 use super::rows::{Text, What};
-use super::write::{is_pending, WriteOp};
+use super::write::WriteOp;
 use super::Conversation;
 
 /// One task box of an item.
@@ -40,24 +40,15 @@ struct Source<'a> {
     can_edit: Option<bool>,
 }
 
-/// Why a host refuses this kind of text, worded for the user.
-pub(crate) fn blocked_text(b: Blocked) -> &'static str {
-    match b {
-        Blocked::NotARequest => m::WHY_TASK_NOT_REQUEST.get(),
-        Blocked::DescriptionReadOnly => m::WHY_TASK_DESCRIPTION.get(),
-        Blocked::CommentsReadOnly => m::WHY_TASK_COMMENTS.get(),
-        Blocked::NoPermission => m::WHY_TASK_PERMISSION.get(),
-        Blocked::NotMarkdown => m::WHY_TASK_MARKUP.get(),
-    }
-}
-
-/// A refused or failed tick, worded for the user.
-pub(crate) fn error_text(e: &TaskError) -> String {
-    match e {
-        TaskError::Blocked(b) => blocked_text(*b).to_string(),
-        TaskError::NoComment(_) | TaskError::Gone { .. } => m::TASK_GONE.get().to_string(),
-        TaskError::Changed { .. } => m::TASK_CHANGED.get().to_string(),
-        TaskError::Host(e) => crate::hosting_task::error_text(e),
+impl Source<'_> {
+    fn owner(&self) -> TaskOwner {
+        match &self.target {
+            TaskTarget::Description => TaskOwner::Description,
+            TaskTarget::Comment { id } => TaskOwner::Comment {
+                id: id.clone(),
+                can_edit: self.can_edit,
+            },
+        }
     }
 }
 
@@ -176,34 +167,18 @@ impl Conversation {
     /// Why the boxes of `text` in item `item` cannot be ticked now (`None`:
     /// they can).
     pub(crate) fn task_reason(&self, item: usize, text: Text) -> Option<&'static str> {
-        let Some(caps) = &self.caps else {
-            return Some(m::WHY_NOT_LOADED.get());
+        let state = TaskState {
+            kind: self.source.key.kind,
+            caps: self.caps.as_ref(),
+            offline: self.is_offline(),
+            writing: self.writing.is_some(),
         };
         if text == Text::Review {
-            return Some(m::WHY_TASK_COMMENTS.get());
+            return shared::reason(state, Some((&TaskOwner::Review, &Markup::default())));
         }
-        let src = self.task_source(item, text)?;
-        if let TaskTarget::Comment { id } = &src.target {
-            if is_pending(id) {
-                return Some(m::WHY_UNSENT.get());
-            }
-        }
-        if let Some(b) = host::blocked(
-            self.source.key.kind,
-            caps,
-            &src.target,
-            src.markup.flavor,
-            src.can_edit,
-        ) {
-            return Some(blocked_text(b));
-        }
-        if self.is_offline() {
-            return Some(m::WHY_OFFLINE.get());
-        }
-        if self.writing.is_some() {
-            return Some(m::WHY_SENDING.get());
-        }
-        None
+        let src = self.task_source(item, text);
+        let owner = src.as_ref().map(Source::owner);
+        shared::reason(state, owner.as_ref().zip(src.as_ref().map(|s| s.markup)))
     }
 
     /// Why the keyboard's box cannot be ticked (`None`: it can).
@@ -230,18 +205,7 @@ impl Conversation {
             return Err(m::WHY_NO_TASK.get());
         };
         let body = super::rows::markdown_of(src.markup);
-        let Some(task) = task_list::items(&body).into_iter().nth(index) else {
-            return Err(m::TASK_GONE.get());
-        };
-        let toggle = TaskToggle {
-            target: src.target,
-            index,
-            expect: Some(TaskExpect {
-                text: task.text,
-                checked: Some(task.checked),
-            }),
-            to: Some(!task.checked),
-        };
+        let toggle = shared::toggle_of(&src.owner(), &body, index)?;
         if self.submit(WriteOp::Task(toggle)) {
             Ok(())
         } else {

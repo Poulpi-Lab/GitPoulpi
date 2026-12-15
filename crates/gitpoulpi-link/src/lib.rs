@@ -97,6 +97,8 @@ pub mod commit_settings;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod conversation_cache;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
+pub mod conversation_tasks;
+#[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod conversation_unread;
 #[cfg(all(feature = "conversation", feature = "hosting"))]
 pub mod conversation_worker;

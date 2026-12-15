@@ -122,6 +122,32 @@ fn focus_refs_filter_puts_the_caret_in_the_filter(cx: &mut TestAppContext) {
     assert!(editing, "the Refs filter has the caret");
 }
 
+/// A focused text field (here the Refs filter) has a thin focus line: the kit's thick band around fields is
+/// off, so the field's own 1 px border takes the focus colour. It stays off when another theme is put on.
+#[gpui_kit::test]
+fn a_focused_text_field_has_a_thin_focus_line(cx: &mut TestAppContext) {
+    let repo = fixture();
+    let dir = tempfile::tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), dir.path());
+    run_palette(cx, window, "Navigation: Focus Refs Filter");
+    assert!(cx
+        .update_window(window, |_, w, cx| ws
+            .read(cx)
+            .refs
+            .read(cx)
+            .filter_focused(w, cx))
+        .unwrap());
+    let band =
+        |cx: &mut TestAppContext| cx.update(|cx| gpui_kit::component::Theme::global(cx).focus_ring);
+    assert!(
+        !band(cx),
+        "no 3 px focus band: the 1 px border is the focus line"
+    );
+    cx.update(|cx| gitpoulpi_desktop::app::preview_theme("light", cx));
+    cx.update(gitpoulpi_desktop::app::restore_theme);
+    assert!(!band(cx), "a theme change keeps the thin line");
+}
+
 #[gpui_kit::test]
 fn the_lfs_rows_run_with_the_default_configuration(cx: &mut TestAppContext) {
     let repo = fixture();

@@ -47,6 +47,9 @@ pub(super) fn apply_kit_colors(spec: &ThemeSpec, fallback: Hsla, cx: &mut App) {
         t.font_family = fonts::UI_FAMILY.into();
         t.mono_font_family = fonts::MONO_FAMILY.into();
         t.radius = gpui_kit::px(5.);
+        // A focused field shows a thin line: its own 1 px border in the focus colour (`ring`), not the
+        // kit's 3 px half-transparent band around it. Every text input (and every kit control) follows.
+        t.focus_ring = false;
         t.colors.background = bg;
         t.colors.foreground = text;
         t.colors.muted = panel;

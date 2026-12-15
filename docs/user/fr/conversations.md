@@ -50,6 +50,7 @@ Une vue plein écran : l'en-tête (état, qui l'a ouvert et quand, les étiquet
 | `l`, `Enter` | Les liens de l'entrée : `Enter` suit le seul lien, ou ouvre le menu des liens |
 | `y`, `o` | Copier l'adresse de l'entrée, l'ouvrir dans le navigateur |
 | `n` | Entrée non lue suivante |
+| `Space`, `T` | Cocher ou décocher la case de tâche de l'entrée où se trouve le clavier, passer à sa case suivante (voir [Éléments de tâche](#éléments-de-tâche)) |
 | `v`, `m`, `F5` | Afficher ou masquer les événements, Charger les plus anciens, Actualiser |
 | `Alt+Left`, `Backspace` | Retour dans la pile Retour |
 | `q`, `Esc` | Fermer (demande d'abord quand la zone contient du texte) |
@@ -67,6 +68,27 @@ Une vue plein écran : l'en-tête (état, qui l'a ouvert et quand, les étiquet
 - Publier est une action sortante : rien n'est journalisé et **rien ne peut être annulé depuis GitPoulpi**. Sans connexion, la zone reste, **Envoyer** est grisé avec la raison, et l'en-tête dit que la copie enregistrée est affichée.
 
 **Qui peut modifier ou supprimer.** Seuls vos propres commentaires portent **Modifier** et **Supprimer**. Le mot de l'hébergeur lui-même passe d'abord quand il en donne un (`viewerCanUpdate` et `viewerCanDelete` de GitHub, `can_edit` ailleurs), puis votre login est comparé à l'auteur du commentaire, sans tenir compte de la casse ; les commentaires d'un bot d'App doivent aussi venir d'un compte bot. Tant que le login d'un bot de GitHub App n'est pas connu, seuls comptent les commentaires que cette installation a publiés (le dépôt garde leurs identifiants) : rien n'est deviné d'après un nom. Dans un fil, **Modifier** et **Supprimer** agissent sur le dernier commentaire du fil qui est le vôtre. Un hébergeur qui ne peut ni modifier ni supprimer (voir [le tableau](#ce-que-chaque-hébergeur-ne-peut-pas-faire)) montre les boutons grisés avec la raison.
+
+### Éléments de tâche
+
+Les cases de tâche d'une pull/merge request (lignes `- [ ]` et `- [x]`, aussi avec des puces `*` ou `+`, imbriquées ou dans une citation) se cochent depuis la vue, dans sa description et dans ses commentaires. Un clic sur une case la coche ou la décoche ; sur l'entrée sélectionnée, `Space` fait de même pour la case où se trouve le clavier (affichée en inverse vidéo, la première de l'entrée au départ) et `T` passe à sa case suivante. La palette a *Conversation : Cocher ou décocher l'élément de tâche* et *Conversation : Élément de tâche suivant*. Une case dans un bloc de code est du texte, pas une case.
+
+- Cocher modifie le texte sur l'hébergeur : la description (ou le commentaire) est renvoyée avec seulement cette case changée, si bien que le compteur de la liste de tâches de l'hébergeur suit. Avant d'écrire, GitPoulpi relit le texte et retrouve l'élément par sa place et ses mots : si quelqu'un l'a modifié (ou supprimé) entre-temps, **rien n'est écrit**, le message le dit et la vue relit l'élément. Une autre fenêtre du dépôt s'actualise après une coche.
+- La case change aussitôt et revient en arrière quand l'hébergeur refuse, avec la raison de l'hébergeur.
+- Une case qui ne peut pas être cochée garde l'aspect atténué ordinaire ; un clic dessus, ou `Space`, dit pourquoi : un ticket (seules les cases des demandes se cochent), un hébergeur qui ne permet pas de modifier ce texte (ci-dessous), un commentaire que l'hébergeur vous interdit de modifier, un texte qui n'est pas en Markdown, un résumé de revue, ou pas de connexion.
+- Cocher est une action sortante comme un commentaire : elle n'est **pas dans le journal d'annulation**. Cocher à nouveau la même case est le moyen de revenir en arrière, et rend le texte exactement tel qu'il était ; Annuler le dit quand il n'a rien d'autre à proposer.
+
+| Hébergeur | Description | Commentaires |
+|---|---|---|
+| GitHub, GitHub Enterprise | oui | oui |
+| GitLab (y compris auto-hébergé) | oui | oui |
+| Gitea, Forgejo | oui | oui |
+| Azure DevOps | oui (jusqu'à 4 000 caractères, la limite de l'hébergeur) | oui |
+| Bitbucket (Cloud, Data Center) | oui | oui |
+| Gerrit | non (la description est le message de commit : un nouveau texte est un nouveau patch set) | non (les commentaires ne se modifient pas) |
+| Outils de suivi de tickets | non (tickets seulement, pas de demandes) | non |
+
+En ligne de commande, `gitpoulpi hosting review tasks <n>` liste les éléments avec leur index et indique si chaque texte peut être modifié, et `hosting review task-toggle <n> <index> [--comment <id>] [--expect <words>] [--check | --uncheck]` en coche un (voir [la référence du CLI](cli-reference.md)).
 
 ### Publier en tant que
 
@@ -140,4 +162,4 @@ Chaque `non` ci-dessous est une vraie limite : le contrôle est masqué ou gris
 
 Aussi : aucun hébergeur ne permet de démarrer un nouveau fil sur une ligne depuis la conversation (faites-le dans la revue), et les réactions ne sont affichées que sur GitHub. Un texte plus long que ce que l'hébergeur accepte est refusé (GitHub 65 536 caractères, GitLab 1 000 000, Azure DevOps 150 000, Jira 32 767, Trello 16 384) : le CLI vérifie d'abord, dans l'application le message de l'hébergeur est affiché et votre texte est gardé. Une note locale garde ses commentaires dans une dernière section `## Comments` du fichier de la note lui-même, une entrée `### auteur - heure` chacune, si bien qu'Obsidian et un shell les voient aussi.
 
-En ligne de commande, les mêmes conversations sont `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` et `comment-delete`, et `hosting review conversation` (voir [la référence du CLI](cli-reference.md)) ; pour les agents ce sont des outils MCP du même nom (voir [MCP et agents](mcp-and-agents.md)).
+En ligne de commande, les mêmes conversations sont `gitpoulpi hosting issue comments`, `issue comment`, `comment-edit` et `comment-delete`, `hosting review conversation`, et `hosting review tasks` / `task-toggle` (voir [la référence du CLI](cli-reference.md)) ; pour les agents ce sont des outils MCP du même nom (voir [MCP et agents](mcp-and-agents.md)).

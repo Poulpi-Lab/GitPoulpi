@@ -340,9 +340,9 @@ fn a_hidden_ref_shows_the_circled_slash_never_bold_even_when_selected() {
     // `signup`: no pill of its own on the selected commit, nothing else
     // on its row.
     let (col, row) = expect_label(&term, "REMOTE (", &["origin"], "signup");
-    // The gutter: checkmark, space, eye, space, name -- the eye is two
-    // cells left of the name.
-    let eye_col = col - 2;
+    // The gutter: checkmark, space, eye, space, kind icon, space, name --
+    // the eye is four cells left of the name.
+    let eye_col = col - 4;
     term.click(eye_col, row).unwrap();
     term.wait_for("signup hidden, with the circled slash", STEP, |s| {
         s.cell(eye_col, row).is_some_and(|c| c.text == HIDDEN)
@@ -386,7 +386,7 @@ fn the_hide_eye_is_never_bold_while_dragging_a_ref() {
     // Hover first, as a real pointer does on its way to the press.
     term.move_to(col + 1, row).unwrap();
     term.wait_for("the hover eye", STEP, |s| {
-        s.cell(col - 2, row).is_some_and(|c| c.text == EYE)
+        s.cell(col - 4, row).is_some_and(|c| c.text == EYE)
     })
     .unwrap_or_else(|e| panic!("{e}"));
     term.press(col + 1, row).unwrap();

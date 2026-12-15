@@ -239,9 +239,11 @@ mod tests {
             kinds(&moved(&all, &shown, Tags, -1).unwrap()),
             vec![Local, Remote, Worktrees, Tags, Stashes, Submodules]
         );
+        // Down lands just before the next shown section but one (the shared rule): the hidden WORKTREES
+        // stays where it was among the shown ones.
         assert_eq!(
             kinds(&moved(&all, &shown, Local, 1).unwrap()),
-            vec![Remote, Local, Worktrees, Stashes, Tags, Submodules]
+            vec![Remote, Worktrees, Local, Stashes, Tags, Submodules]
         );
         assert_eq!(moved(&all, &shown, Local, -1), None);
         assert_eq!(moved(&all, &shown, Tags, 1), None);

@@ -18,7 +18,7 @@ use super::worker::{self, Write};
 use super::ItemView;
 
 /// The texts of the selected item that may hold boxes: the description on the opening, else the entry's.
-fn texts_of<'a>(view: &'a ItemView) -> Vec<(TaskOwner, &'a Markup)> {
+fn texts_of(view: &ItemView) -> Vec<(TaskOwner, &Markup)> {
     let Some(page) = view.page.as_ref() else {
         return Vec::new();
     };

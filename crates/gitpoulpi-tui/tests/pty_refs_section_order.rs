@@ -328,7 +328,9 @@ fn a_dragged_header_lands_on_the_marked_line_and_the_order_survives_a_restart() 
     // The mark goes with the drag.
     let screen = settle(&term);
     assert!(!screen.text().contains('\u{250f}'), "{}", screen.text());
-    wait_saved(&repo, "the order on disk", |s| s.contains("sidebar_order"));
+    wait_saved(&repo, "the order on disk", |s| {
+        s.contains("sidebar_sections_order")
+    });
     exit(term);
 
     // Same repository, a new process: the order is back.
@@ -358,7 +360,7 @@ fn a_dragged_header_lands_on_the_marked_line_and_the_order_survives_a_restart() 
     );
     wait_order(&term, &["LOCAL (", "REMOTE (", "TAGS ("]);
     wait_saved(&repo, "the default order forgotten", |s| {
-        !s.contains("sidebar_order")
+        !s.contains("sidebar_sections_order")
     });
     exit(term);
 }

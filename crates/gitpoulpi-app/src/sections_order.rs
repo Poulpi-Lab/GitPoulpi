@@ -7,9 +7,9 @@
 //! absent ones too, so a section that comes back (a first stash, a hosting
 //! profile) shows where it was left. A move acts on the sections shown: Move
 //! up puts a section before the shown one above it, whatever hidden ones sit
-//! between them. It is remembered per repository by stable names
-//! (`config_name`), next to the folded sections; an empty list is the
-//! default order, and a name a later version drops is ignored.
+//! between them. It is remembered per repository by section title
+//! (`RepoState::sidebar_sections_order`, shared with the desktop); an empty list is the
+//! default order, and a title a later version drops is ignored.
 
 use crate::palette::vocab::refs_sidebar::SidebarSection;
 
@@ -37,22 +37,26 @@ pub fn full_order(stored: &[SidebarSection]) -> Vec<SidebarSection> {
     out
 }
 
-/// The order stored as names (`config_name`); unknown names are ignored.
-pub fn from_names(names: &[String]) -> Vec<SidebarSection> {
-    let known: Vec<SidebarSection> = names
+/// The order stored as titles (`TAGS`, `LOCAL`, ...); unknown ones are ignored.
+pub fn from_titles(titles: &[String]) -> Vec<SidebarSection> {
+    let known: Vec<SidebarSection> = titles
         .iter()
-        .filter_map(|n| SidebarSection::from_config_name(n))
+        .filter_map(|t| {
+            SidebarSection::ORDER
+                .into_iter()
+                .find(|s| s.title() == t.as_str())
+        })
         .collect();
     full_order(&known)
 }
 
-/// The names to store: empty for the default order.
-pub fn to_names(order: &[SidebarSection]) -> Vec<String> {
+/// The titles to store: empty for the default order.
+pub fn to_titles(order: &[SidebarSection]) -> Vec<String> {
     let order = full_order(order);
     if is_default(&order) {
         return Vec::new();
     }
-    order.iter().map(|s| s.config_name().to_string()).collect()
+    order.iter().map(|s| s.title().to_string()).collect()
 }
 
 /// Whether `order` is the default one.
@@ -161,7 +165,7 @@ mod tests {
     #[test]
     fn an_empty_store_is_the_default_order_and_stores_nothing() {
         assert_eq!(full_order(&[]), SidebarSection::ORDER);
-        assert!(to_names(&SidebarSection::ORDER).is_empty());
+        assert!(to_titles(&SidebarSection::ORDER).is_empty());
         assert!(is_default(&[]));
     }
 
@@ -184,15 +188,15 @@ mod tests {
     }
 
     #[test]
-    fn names_round_trip_and_unknown_ones_are_ignored() {
+    fn titles_round_trip_and_unknown_ones_are_ignored() {
         let mut order = full_order(&[]);
         let shown = [Local, Remote, Tags];
         assert!(move_section(&mut order, &shown, Tags, true));
-        let names = to_names(&order);
-        assert_eq!(names[0], "local");
+        let names = to_titles(&order);
+        assert_eq!(names[0], "LOCAL");
         let mut with_unknown = names.clone();
         with_unknown.insert(0, "nope".into());
-        assert_eq!(from_names(&with_unknown), order);
+        assert_eq!(from_titles(&with_unknown), order);
     }
 
     #[test]

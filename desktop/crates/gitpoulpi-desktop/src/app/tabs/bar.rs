@@ -105,6 +105,7 @@ impl Shell {
     /// The tab bar, for a row (`vertical == false`) or the left column.
     pub(super) fn tab_bar(&mut self, vertical: bool, cx: &mut Context<Self>) -> AnyElement {
         let skin = cx.global::<Skin>().clone();
+        let ground = skin.bg;
         let (text, muted, accent, selection, border, hover, _warning, danger) = (
             skin.text,
             skin.muted,
@@ -209,9 +210,18 @@ impl Shell {
                 .copy_drag(
                     Hand::Point,
                     DraggedTab { from: ix },
-                    // Picked up under the pointer, it shows its close cross as a hovered tab does.
+                    // Picked up under the pointer, it shows its close cross and its fill as a hovered tab
+                    // does, on the bar's ground: the copy reads as the tab over whatever it passes.
                     drag_copy::look(move |_, _| {
-                        copy().child(close().opacity(1.0)).into_any_element()
+                        drag_copy::on_ground(
+                            copy()
+                                .when(!active, |d| d.bg(hover))
+                                .child(close().opacity(1.0)),
+                            ground,
+                            None,
+                        )
+                        .rounded(zpx(3.0))
+                        .into_any_element()
                     }),
                     |_, _, _| {},
                 )

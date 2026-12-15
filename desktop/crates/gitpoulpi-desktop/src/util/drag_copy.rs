@@ -16,9 +16,9 @@ use std::rc::Rc;
 
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    canvas, div, AnyElement, App, AppContext as _, Bounds, Context, Div, InteractiveElement as _,
-    IntoElement, ParentElement, Pixels, Point, Render, Size, StatefulInteractiveElement, Styled,
-    WeakEntity, Window,
+    canvas, div, AnyElement, App, AppContext as _, Bounds, Context, Div, Hsla,
+    InteractiveElement as _, IntoElement, ParentElement, Pixels, Point, Render, Size,
+    StatefulInteractiveElement, Styled, WeakEntity, Window,
 };
 
 use super::grab::Grab;
@@ -94,6 +94,32 @@ pub fn frame(size: Option<Size<Pixels>>, look: AnyElement) -> Div {
         .overflow_hidden()
         .opacity(OPACITY)
         .child(look)
+}
+
+/// The copy of an element that shows the ground it stands on rather than a fill of its own (a Log column
+/// header on its row, a tab on its bar): `look` laid on `ground`, inside an `edge` line when the element
+/// shows one there, so the copy reads as the element over whatever it passes, as a Refs row's copy does,
+/// and not as loose text.
+pub fn on_ground(look: impl IntoElement, ground: Hsla, edge: Option<Hsla>) -> Div {
+    div()
+        .size_full()
+        .flex()
+        .items_center()
+        .relative()
+        .bg(ground)
+        .child(look)
+        // Drawn over the element, not around it: the element keeps its own size and places.
+        .when_some(edge, |d, c| {
+            d.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full()
+                    .border_1()
+                    .border_color(c),
+            )
+        })
 }
 
 /// The drag's view: the copy, drawn by the toolkit where the element was, moved as the pointer moves.

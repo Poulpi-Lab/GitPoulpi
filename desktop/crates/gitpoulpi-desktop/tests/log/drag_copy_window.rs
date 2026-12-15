@@ -129,6 +129,37 @@ fn assert_faded_copy(
     }
 }
 
+/// The copy stands on `ground` (faded to the copy's opacity) over its whole box, as the element stands on
+/// it in place: fills that colour reaching every side of the copy (a rounded fill is painted in pieces).
+fn assert_copy_ground(cx: &mut TestAppContext, win: &mut Win, what: &str, ground: Hsla) {
+    let copy = bounds(win, SELECTOR);
+    let now = gesture_common::fills(cx, win.window);
+    let pieces: Vec<Bounds<Pixels>> = now
+        .iter()
+        .filter(|p| {
+            gesture_common::within(&p.bounds, &copy)
+                && same_rgb(p.color, ground)
+                && (p.color.a - ground.a * OPACITY).abs() < 0.02
+        })
+        .map(|p| p.bounds)
+        .collect();
+    let whole = pieces.iter().copied().reduce(|a, b| a.union(&b));
+    // Most of the box, not only its rim: the ground lies under the element.
+    let area: f32 = pieces
+        .iter()
+        .map(|b| b.size.width.as_f32() * b.size.height.as_f32())
+        .sum();
+    let full = copy.size.width.as_f32() * copy.size.height.as_f32();
+    assert!(
+        whole.is_some_and(|w| close(w, copy)) && area >= full * 0.8,
+        "{what}: the copy carries its ground {ground:?} over its whole box {copy:?}; drawn: {:?}",
+        now.iter()
+            .filter(|p| gesture_common::within(&p.bounds, &copy))
+            .map(|p| (p.bounds, p.color))
+            .collect::<Vec<_>>()
+    );
+}
+
 fn release(cx: &mut TestAppContext, win: &mut Win, from: Point<Pixels>) {
     press_key(cx, win, "escape");
     win.v.simulate_mouse_up(
@@ -188,6 +219,55 @@ fn a_carried_column_header_is_its_own_faded_copy(cx: &mut TestAppContext) {
             "the underline is painted again in the copy at {OPACITY} opacity"
         );
     }
+    // The cell as it stands on its row: the row's ground under it and its edge line all around it.
+    let skin = gesture_common::window_skin(cx);
+    assert_copy_ground(cx, &mut win, "header", skin.bg);
+    // Edge lines are painted as thin fills of the border colour, faded with the copy.
+    let copy = bounds(&mut win, SELECTOR);
+    let edges: Vec<Painted> = gesture_common::fills(cx, win.window)
+        .into_iter()
+        .filter(|p| {
+            gesture_common::within(&p.bounds, &copy)
+                && same_rgb(p.color, skin.border)
+                && (p.color.a - skin.border.a * OPACITY).abs() < 0.02
+                && p.bounds.size.width.min(p.bounds.size.height) <= px(2.0)
+        })
+        .collect();
+    let near = |a: Pixels, b: Pixels| (a - b).abs() <= px(1.0);
+    let flat = |p: &Painted| p.bounds.size.width > px(4.0);
+    let tall = |p: &Painted| p.bounds.size.height > px(4.0);
+    let sides = [
+        (
+            "top",
+            edges
+                .iter()
+                .any(|p| near(p.bounds.top(), copy.top()) && flat(p)),
+        ),
+        (
+            "bottom",
+            edges
+                .iter()
+                .any(|p| near(p.bounds.bottom(), copy.bottom()) && flat(p)),
+        ),
+        (
+            "left",
+            edges
+                .iter()
+                .any(|p| near(p.bounds.left(), copy.left()) && tall(p)),
+        ),
+        (
+            "right",
+            edges
+                .iter()
+                .any(|p| near(p.bounds.right(), copy.right()) && tall(p)),
+        ),
+    ];
+    for (side, found) in sides {
+        assert!(
+            found,
+            "the header copy has its edge line on the {side}: {edges:?} in {copy:?}"
+        );
+    }
     press_key(cx, &mut win, "escape");
     win.v
         .simulate_mouse_up(point(from.x + px(DX), from.y), MouseButton::Left, NO_MODS);
@@ -231,5 +311,8 @@ fn a_carried_tab_is_its_own_faded_copy(cx: &mut TestAppContext) {
     carry(cx, &mut win, src.center());
     assert!(cx.update(|cx| cx.has_active_drag()), "the tab is carried");
     assert_faded_copy(cx, &mut win, "tab", src, &own);
+    // On the bar's ground: the copy is never bare text over what it passes.
+    let ground = gesture_common::window_skin(cx).bg;
+    assert_copy_ground(cx, &mut win, "tab", ground);
     release(cx, &mut win, src.center());
 }

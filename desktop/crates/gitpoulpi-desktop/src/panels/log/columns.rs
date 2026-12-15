@@ -1113,9 +1113,14 @@ impl LogPanel {
                     .find(|(c, ..)| *c == h.col)?;
                 let left = at - self.columns.hscroll() + (h.at_x - h.start_x);
                 let label: SharedString = order::title(h.col).into();
-                let look = Self::header_look(label, None, self.columns.picked == Some(h.col), skin)
-                    .w_full()
-                    .into_any_element();
+                // On the header row's ground, inside the cell's edge line: the cell as it stands there.
+                let look = crate::util::drag_copy::on_ground(
+                    Self::header_look(label, None, self.columns.picked == Some(h.col), skin)
+                        .w_full(),
+                    skin.bg,
+                    Some(skin.border),
+                )
+                .into_any_element();
                 Some(
                     div()
                         .debug_selector(|| "log-head-ghost".to_string())
@@ -1123,8 +1128,13 @@ impl LogPanel {
                         .top_0()
                         .left(px(left))
                         .h_full()
+                        // The cells' own height: the row less its bottom line, so the copy's edge line is
+                        // drawn whole (the row clips what passes its line).
                         .child(crate::util::drag_copy::frame(
-                            Some(gpui_kit::size(px(w), px(crate::zoom::scale(HEADER_H)))),
+                            Some(gpui_kit::size(
+                                px(w),
+                                px(crate::zoom::scale(HEADER_H) - 1.0),
+                            )),
                             look,
                         )),
                 )

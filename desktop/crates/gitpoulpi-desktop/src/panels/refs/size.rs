@@ -70,31 +70,37 @@ pub(super) struct SplitDrag {
 }
 
 impl RefsPanel {
-    /// The sections of the stack in drawing order: the Refs ones, then the hosting lists.
+    /// The sections of the stack in drawing order (`order.rs`), the hosting lists among them.
     pub(super) fn items(&self, cx: &gpui_kit::App) -> Vec<Item> {
         let min = head() + Self::body_px(1);
-        let mut out: Vec<Item> = self
-            .sections
-            .iter()
-            .map(|s| {
-                let ki = Kind::ALL.iter().position(|k| *k == s.kind).unwrap_or(0);
-                Item {
-                    slot: Slot::Refs(ki),
-                    flexible: !self.closed.contains(&s.kind) && !s.rows.is_empty(),
-                    natural: head() + Self::auto_body_px(s.rows.len()),
-                    min,
+        let hosting: Vec<(u8, bool, f32, f32)> = self.hosting.read(cx).stack_items();
+        self.stack(cx)
+            .into_iter()
+            .filter_map(|(_, entry)| match entry {
+                super::order::Entry::Refs(si) => {
+                    let s = &self.sections[si];
+                    let ki = Kind::ALL.iter().position(|k| *k == s.kind).unwrap_or(0);
+                    Some(Item {
+                        slot: Slot::Refs(ki),
+                        flexible: !self.closed.contains(&s.kind) && !s.rows.is_empty(),
+                        natural: head() + Self::auto_body_px(s.rows.len()),
+                        min,
+                    })
+                }
+                super::order::Entry::Hosting(list) => {
+                    let key = crate::panels::hosting::key(list);
+                    hosting
+                        .iter()
+                        .find(|(k, ..)| *k == key)
+                        .map(|&(key, flexible, body, least)| Item {
+                            slot: Slot::Hosting(key),
+                            flexible,
+                            natural: head() + body,
+                            min: head() + least,
+                        })
                 }
             })
-            .collect();
-        out.extend(self.hosting.read(cx).stack_items().into_iter().map(
-            |(key, flexible, body, least)| Item {
-                slot: Slot::Hosting(key),
-                flexible,
-                natural: head() + body,
-                min: head() + least,
-            },
-        ));
-        out
+            .collect()
     }
 
     /// The size the user gave `slot`: this session's exact one, else the stored rows.
@@ -225,8 +231,8 @@ impl RefsPanel {
         }
     }
 
-    /// The line under section `si`: a splitter when it can move space between open sections, else the
-    /// plain hairline.
+    /// The line under the stack's place `si` (a Refs section or a hosting list): a splitter when it can move
+    /// space between open sections, else the plain hairline.
     pub(super) fn section_splitter(
         &mut self,
         si: usize,
@@ -282,25 +288,6 @@ impl RefsPanel {
         si + 1 < self.items(cx).len()
     }
 
-    /// Tells the hosting lists which of their lines move space this frame.
-    pub(super) fn share_lines(&mut self, cx: &mut Context<Self>) {
-        let first = self.sections.len();
-        let n = self.items(cx).len();
-        let movable: Vec<bool> = (0..n).map(|i| self.line_movable(i, cx)).collect();
-        let held = self.held_line();
-        let changed = {
-            let mut lines = self.lines.borrow_mut();
-            let changed = lines.first != first || lines.movable != movable || lines.held != held;
-            lines.first = first;
-            lines.movable = movable;
-            lines.held = held;
-            changed
-        };
-        if changed {
-            self.hosting.update(cx, |_, cx| cx.notify());
-        }
-    }
-
     /// The window-wide pointer listeners while a line is held, so the drag follows the pointer off the pane
     /// and ends wherever the button goes up (the commit column's `drag_tracker`).
     pub(super) fn drag_tracker(&self, cx: &mut Context<Self>) -> impl gpui_kit::IntoElement {
@@ -344,9 +331,9 @@ impl RefsPanel {
     }
 
     /// Scrolls the stack so section `kind` is on screen (the keyboard moved to it).
-    pub(super) fn reveal_section(&mut self, kind: Kind) {
-        if let Some(si) = self.sections.iter().position(|s| s.kind == kind) {
-            self.pane_scroll.scroll_to_item(2 * si);
+    pub(super) fn reveal_section(&mut self, kind: Kind, cx: &gpui_kit::App) {
+        if let Some(pos) = self.stack_pos(kind.section(), cx) {
+            self.pane_scroll.scroll_to_item(2 * pos);
         }
     }
 

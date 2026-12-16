@@ -37,7 +37,7 @@ pub struct SectionMenuState {
 
 impl RefsPanel {
     /// The menu of `kind`'s header, or of the empty space under its rows.
-    pub fn section_menu(&self, kind: Kind) -> PaneMenu {
+    pub fn section_menu(&self, kind: Kind, cx: &App) -> PaneMenu {
         let has_folders = kind.ref_kind().is_some()
             && self.section(kind).is_some_and(|s| {
                 s.rows
@@ -58,7 +58,7 @@ impl RefsPanel {
                 has_folders,
                 maximized: self.maximized.is_some(),
                 hidden,
-                can_move: super::order::can_move(&self.shown_sections(), kind),
+                can_move: super::order::can_move(&self.shown_stack(cx), kind.section()),
                 custom_order: self.has_custom_order(),
             },
         }

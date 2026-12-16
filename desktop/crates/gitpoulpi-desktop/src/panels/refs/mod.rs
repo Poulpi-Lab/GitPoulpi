@@ -205,12 +205,15 @@ pub struct RefsPanel {
     fold_saver: folds::Saver,
     /// The sections' own heights (`size.rs`).
     heights: Vec<u16>,
-    /// The user's order of the sections, whole: the shared sections the desktop draws apart (the hosting
-    /// lists) and the hidden ones included (`order.rs`).
+    /// The user's order of the sections, whole: the hosting lists and the hidden sections included
+    /// (`order.rs`).
     order: Vec<gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection>,
-    /// While a section header is carried: the gap between two shown sections it would land in, where the
-    /// drop line is drawn (`rows.rs`).
-    section_drop: Option<(Kind, usize)>,
+    /// While a section header is carried: the gap between two sections of the stack it would land in, where
+    /// the drop line is drawn (`rows.rs`, `size.rs`).
+    section_drop: Option<(
+        gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection,
+        usize,
+    )>,
     sections: Vec<Arc<Section>>,
     scrolls: HashMap<Kind, UniformListScrollHandle>,
     /// The whole stack of sections scrolls when they do not fit (every section stays reachable).
@@ -225,8 +228,6 @@ pub struct RefsPanel {
     drawn: fit::Drawn,
     /// Each open section's body height as last drawn (its list fills it; the status line counts its whole rows).
     bodies: fit::Drawn,
-    /// The lines between the hosting lists, for the hosting lists to draw (`fit.rs`).
-    lines: fit::SharedLines,
     /// A line between two sections being dragged.
     split: Option<size::SplitDrag>,
     /// The selected row: its section and `Row::key`, so a rebuild keeps it.
@@ -235,6 +236,8 @@ pub struct RefsPanel {
     pane_focused: bool,
     /// Whether the active section wears the focus mark (the pane has the keys, not a hosting list).
     mark_sections: bool,
+    /// Whether the hosting lists had the keyboard when the pane was last drawn (the order keys act on them).
+    hosting_had_focus: bool,
     /// A line the last action wants to say (a hide that did nothing, and why).
     note: Option<String>,
     /// Bumped by every change made here: a read of the stored sets taken under an older value is
@@ -254,7 +257,7 @@ pub struct RefsPanel {
     body_cells: std::rc::Rc<std::cell::Cell<usize>>,
     filter: Entity<InputState>,
     query: String,
-    /// The PULL REQUESTS and ISSUES sections, drawn below the ref sections.
+    /// The PULL REQUESTS and ISSUES sections, drawn among the ref sections in the user's order (`order.rs`).
     hosting: Entity<super::hosting::HostingSections>,
     /// A branch renamed in place over its LOCAL row (`rename.rs`).
     rename: Option<rename::Rename>,
@@ -358,14 +361,12 @@ impl RefsPanel {
         let (hidden, solo) = load_ref_visibility(&root);
         let heights = gitpoulpi_link::session_store::layout(backend.session()).sidebar_heights;
         let fitted: fit::Fitted = Default::default();
-        let lines: fit::SharedLines = Default::default();
-        lines.borrow_mut().pane = Some(cx.entity().downgrade());
         let drawn: fit::Drawn = Default::default();
         let folded = folds::load(&root);
         let hosting_folded = super::hosting::folded_keys(&folded);
         let hosting = cx.new(|cx| {
             super::hosting::HostingSections::new(backend.clone(), window, cx)
-                .with_fitted(fitted.clone(), lines.clone(), drawn.clone())
+                .with_fitted(fitted.clone(), drawn.clone())
                 .with_closed(hosting_folded)
         });
         let mut this = Self {
@@ -400,11 +401,11 @@ impl RefsPanel {
             sizes: HashMap::new(),
             drawn,
             bodies: Default::default(),
-            lines,
             split: None,
             cursor: None,
             pane_focused: false,
             mark_sections: false,
+            hosting_had_focus: false,
             note: None,
             vis_gen: 0,
             vis_pending: 0,
@@ -420,6 +421,11 @@ impl RefsPanel {
             _task: None,
             _subs: subs,
         };
+        this.share_hosting_order(cx);
+        // The hosting lists are drawn in this pane's stack: a change of theirs redraws it.
+        let hosting = this.hosting.clone();
+        this._subs
+            .push(cx.observe(&hosting, |_, _, cx| cx.notify()));
         this.reload(cx);
         this
     }
@@ -632,15 +638,16 @@ impl Render for RefsPanel {
             ],
         };
         // The sections are stacked in a column that scrolls when they do not fit, with a splitter under each
-        // one (child `2 * i` is section `i`, `2 * i + 1` its splitter: `reveal_section` relies on it).
+        // one (child `2 * p` is the stack's place `p`, `2 * p + 1` its splitter: `reveal_section` relies on
+        // it).
         self.fit_sections(cx);
         self.save_folds(cx);
         // The terminal UI bolds the selected row only while the pane has the keyboard.
         self.pane_focused = self.focus.contains_focused(window, cx);
         // The hosting lists sit inside the same keyboard area: while one of them has the keys, the Refs
         // section is not the one marked.
-        self.mark_sections = self.pane_focused && !self.hosting.read(cx).has_focus(window, cx);
-        self.share_lines(cx);
+        self.hosting_had_focus = self.hosting.read(cx).has_focus(window, cx);
+        self.mark_sections = self.pane_focused && !self.hosting_had_focus;
         // A header carried and let go elsewhere (or the drag cancelled) leaves no drop line behind.
         if !cx.has_active_drag() {
             self.section_drop = None;
@@ -664,11 +671,33 @@ impl Render for RefsPanel {
             .on_drop(
                 cx.listener(|this, _: &order::DraggedSection, _, cx| this.end_section_drop(cx)),
             );
-        for si in 0..self.sections.len() {
-            stack = stack.child(self.section_box(si, &pal, skin.border, cx));
-            stack = stack.child(self.section_splitter(si, cx));
+        // Every section of the stack in the user's order, the hosting lists among them (`order.rs`).
+        let entries = self.stack(cx);
+        let n = entries.len();
+        let pane = cx.entity().downgrade();
+        for (pos, (section, entry)) in entries.into_iter().enumerate() {
+            // The drop line of a gap with no line between two sections: the stack's top edge (above the
+            // first) and its bottom edge (under the last). Every other gap is drawn on its line (`size.rs`).
+            let edge = match self.section_drop {
+                Some((_, 0)) if pos == 0 => Some(true),
+                Some((_, gap)) if gap == n && pos + 1 == n => Some(false),
+                _ => None,
+            };
+            let item = match entry {
+                order::Entry::Refs(si) => self
+                    .section_box(si, pos, edge, &pal, skin.border, cx)
+                    .into_any_element(),
+                order::Entry::Hosting(list) => {
+                    let last = pos + 1 == n;
+                    let pane = pane.clone();
+                    self.hosting.update(cx, |h, cx| {
+                        h.list_box(list, section, pos, edge, last, pane, window, cx)
+                    })
+                }
+            };
+            stack = stack.child(item);
+            stack = stack.child(self.section_splitter(pos, cx));
         }
-        stack = stack.child(self.hosting.clone());
         let sections = div()
             .relative()
             .flex_1()

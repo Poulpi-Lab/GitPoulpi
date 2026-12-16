@@ -554,9 +554,13 @@ impl RefsPanel {
             .into_any_element()
     }
 
+    /// Refs section `si`, at place `pos` of the pane's stack (`order.rs`); `edge` draws the drop line on its
+    /// top (`true`) or bottom edge.
     pub(super) fn section_box(
         &mut self,
         si: usize,
+        pos: usize,
+        edge: Option<bool>,
         pal: &Palette,
         border: Hsla,
         cx: &mut Context<Self>,
@@ -664,7 +668,7 @@ impl RefsPanel {
                 cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     cx.stop_propagation();
                     cx.emit(RefsEvent::PaneMenu {
-                        menu: this.section_menu(kind),
+                        menu: this.section_menu(kind, cx),
                         at: ev.position,
                     });
                 }),
@@ -679,7 +683,7 @@ impl RefsPanel {
             // shows where it lands (`section_drop`), the drop moves it there.
             .copy_drag(
                 Hand::Row,
-                super::order::DraggedSection(kind),
+                super::order::DraggedSection(kind.section()),
                 head_copy,
                 |_, _, _| {},
             )
@@ -728,7 +732,7 @@ impl RefsPanel {
                     if !b.contains(&p) {
                         return;
                     }
-                    let gap = if p.y < b.center().y { si } else { si + 1 };
+                    let gap = if p.y < b.center().y { pos } else { pos + 1 };
                     this.note_section_drop(ev.drag(cx).0, gap, cx);
                 },
             ))
@@ -744,7 +748,7 @@ impl RefsPanel {
                         cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                             cx.stop_propagation();
                             cx.emit(RefsEvent::PaneMenu {
-                                menu: this.section_menu(kind),
+                                menu: this.section_menu(kind, cx),
                                 at: ev.position,
                             });
                         }),
@@ -822,15 +826,8 @@ impl RefsPanel {
             let skin = cx.global::<crate::theme::Skin>().clone();
             boxed = boxed.child(crate::commands::nav_badges::chip(c, &skin));
         }
-        // The drop line of a gap with no line between two sections: above the first one (the stack's top
-        // edge) and under the last one when nothing follows it. Every other gap is a line between two
-        // sections, and the drop line is drawn on it (`section_splitter`), never inside a section, where it
-        // read as a mark over a header or a row.
-        let edge = match self.section_drop {
-            Some((_, 0)) if si == 0 => Some(true),
-            Some((_, gap)) if gap == si + 1 && !self.has_line_under(si, cx) => Some(false),
-            _ => None,
-        };
+        // The drop line of the stack's top or bottom edge (`edge`); the gaps between two sections have it on
+        // their line (`size.rs`).
         if let Some(top) = edge {
             boxed = boxed.child(
                 div()

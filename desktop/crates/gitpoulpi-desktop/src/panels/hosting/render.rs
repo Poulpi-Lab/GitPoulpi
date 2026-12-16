@@ -13,14 +13,15 @@ use gpui_kit::component::{h_flex, input::Input, scroll::Scrollbar, v_flex, Icon,
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     canvas, div, px, uniform_list, AnyElement, Context, FontWeight, Hsla, InteractiveElement as _,
-    IntoElement, MouseButton, ParentElement as _, Render, SharedString,
-    StatefulInteractiveElement as _, Styled as _, Window,
+    IntoElement, MouseButton, ParentElement as _, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window,
 };
 
 use super::{
     Activate, Collapse, Cursor, Expand, HostingEvent, HostingSections, RowDown, RowUp, CONTEXT,
 };
 use crate::theme::Skin;
+use crate::util::drag_copy::{self, CopyDrag as _, Hand};
 use crate::util::grab::Grab as _;
 
 const ROW_H: f32 = 24.0;
@@ -439,10 +440,11 @@ impl HostingSections {
     fn section_box(
         &mut self,
         list: HostingList,
+        section: gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection,
         focused: bool,
         skin: &Skin,
         cx: &mut Context<Self>,
-    ) -> AnyElement {
+    ) -> gpui_kit::Div {
         let open = !self.closed.contains(&super::key(list));
         let rows = self.rows(list);
         let views: Vec<RowView> = rows.iter().map(|r| self.row_view(list, r, skin)).collect();
@@ -508,6 +510,18 @@ impl HostingSections {
         // while the pointer is on the header (the terminal UI's `hover_style`).
         let group: SharedString = format!("hosting-head-{}", list as usize).into();
         let title_hover = skin.hover;
+        // What follows the pointer while the header is carried: its title as it looks, faded.
+        let head_copy = {
+            let (skin, title) = (skin.clone(), title.clone());
+            drag_copy::look(move |_, _| {
+                h_flex()
+                    .h(zpx(28.0))
+                    .px(zpx(4.0))
+                    .items_center()
+                    .child(title_span(list, open, &title, &skin))
+                    .into_any_element()
+            })
+        };
         let header = h_flex()
             .id(("hosting-head", list as usize))
             .debug_selector(move || format!("hosting-head-{}", list as usize))
@@ -521,43 +535,17 @@ impl HostingSections {
             .point_hover()
             .on_click(cx.listener(move |this, _, _, cx| this.toggle_section(list, cx)))
             .child(
-                h_flex()
-                    .min_w_0()
-                    .h(zpx(22.0))
-                    .px(zpx(4.0))
-                    .gap(zpx(6.0))
-                    .items_center()
-                    .rounded(zpx(3.0))
-                    .group_hover(group, move |s| s.bg(title_hover))
-                    .child(
-                        Icon::new(if open {
-                            AssetIcon::ChevronDown
-                        } else {
-                            AssetIcon::ChevronRight
-                        })
-                        .size(zpx(12.0))
-                        .text_color(skin.muted),
-                    )
-                    .child(
-                        Icon::new(if list == HostingList::Pulls {
-                            AssetIcon::GitBranch
-                        } else {
-                            AssetIcon::Info
-                        })
-                        .size(zpx(15.0))
-                        .text_color(skin.accent),
-                    )
-                    .child(
-                        div()
-                            .min_w_0()
-                            .truncate()
-                            .text_xs()
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(skin.text)
-                            .child(SharedString::from(title)),
-                    ),
+                title_span(list, open, &title, skin).group_hover(group, move |s| s.bg(title_hover)),
             )
             .child(div().flex_1())
+            // A drag of the header carries the list to another place of the pane, as a Refs section's
+            // header does: the line between two sections shows where it lands (`refs/order.rs`).
+            .copy_drag(
+                Hand::Row,
+                crate::panels::refs::order::DraggedSection(section),
+                head_copy,
+                |_, _, _| {},
+            )
             // The Board button, left of the ISSUES `+`, once a provider and a project are chosen (the terminal
             // UI's `HostingHit::Board`).
             .when(board, |d| {
@@ -629,14 +617,12 @@ impl HostingSections {
         boxed = boxed.child(crate::panels::refs::probe(self.drawn.clone(), slot, cx));
         // The list the keys act on: the lines around the section lit (`util::focus_mark`), its
         // header as it always is.
-        boxed
-            .when(marked, |d| {
-                d.child(crate::util::focus_mark::area(format!(
-                    "hosting-sec-{}",
-                    list as usize
-                )))
-            })
-            .into_any_element()
+        boxed.when(marked, |d| {
+            d.child(crate::util::focus_mark::area(format!(
+                "hosting-sec-{}",
+                list as usize
+            )))
+        })
     }
 }
 
@@ -651,11 +637,9 @@ impl HostingSections {
     pub(crate) fn with_fitted(
         mut self,
         fitted: crate::panels::refs::fit::Fitted,
-        lines: crate::panels::refs::fit::SharedLines,
         drawn: crate::panels::refs::fit::Drawn,
     ) -> Self {
         self.fitted = fitted;
-        self.lines = lines;
         self.drawn = drawn;
         self
     }
@@ -678,81 +662,32 @@ impl HostingSections {
             .collect()
     }
 
-    /// The line above the list at `i` (over the lists shown): a splitter that moves space between the
-    /// open sections around it when it can, else the plain hairline.
-    fn line_above(&self, i: usize, list: HostingList, skin: &Skin) -> AnyElement {
-        let (item, movable, held, pane) = {
-            let lines = self.lines.borrow();
-            let item = lines.first + i - 1;
-            (
-                item,
-                lines.movable.get(item).copied().unwrap_or(false),
-                lines.held == Some(item),
-                lines.pane.clone(),
-            )
-        };
-        if !movable {
-            return crate::util::splitter::rule(format!("hosting-rule-{}", list as usize), skin)
-                .into_any_element();
-        }
-        crate::util::splitter::grip_bounding(
-            format!("hosting-split-{}", list as usize),
-            crate::util::splitter::Line::Horizontal,
-            held,
-            Some(skin.border),
-            skin,
-        )
-        .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
-            cx.stop_propagation();
-            if let Some(pane) = pane.as_ref() {
-                let y = ev.position.y.as_f32();
-                let _ = pane.update(cx, |p, cx| p.start_split(item, y, cx));
-            }
-        })
-        .into_any_element()
-    }
-
-    /// The root's part of the pane: the sum of its open lists' parts, over the height of the rest.
-    fn root_share(&self) -> Option<(f32, f32, f32)> {
-        let fitted = self.fitted.borrow();
-        let lists = self.visible_lists();
-        let (mut weight, mut min, mut fixed) = (0.0, 0.0, 0.0);
-        for (i, list) in lists.iter().enumerate() {
-            if i > 0 {
-                fixed += crate::zoom::scale(crate::util::splitter::GRIP);
-            }
-            let slot = crate::panels::refs::fit::Slot::Hosting(super::key(*list));
-            match fitted.get(&slot) {
-                Some(share) => {
-                    weight += share.weight;
-                    min += share.min;
-                }
-                None => fixed += crate::zoom::scale(crate::panels::refs::fit::HEAD),
-            }
-        }
-        (weight > 0.0).then_some((weight, fixed, fixed + min))
-    }
-}
-
-impl Render for HostingSections {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    /// List `list` (shared section `section`) as a part of the Refs pane's stack, at its place `pos` (the
+    /// pane draws the lists among its own sections, in the user's order, and the lines between them). Its
+    /// header carries the section to another place as a Refs section's does (`refs/order.rs`); `edge` draws
+    /// the drop line on its top (`true`) or bottom edge. Each list is a key area of its own with the lists'
+    /// keys (one focus for both: the keys act on the cursor, whatever list it is in); `last` carries the
+    /// combobox popup.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn list_box(
+        &mut self,
+        list: HostingList,
+        section: gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection,
+        pos: usize,
+        edge: Option<bool>,
+        last: bool,
+        pane: gpui_kit::WeakEntity<crate::panels::refs::RefsPanel>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        use crate::panels::refs::order::DraggedSection;
         self.sync_hints(window, cx);
         let skin = cx.global::<Skin>().clone();
         let focused = self.focus.contains_focused(window, cx);
-        // A part of the Refs pane's stack (`refs/fit.rs`): grows by its open lists' sizes from the height of
-        // its folded lists and lines.
-        let share = self.root_share();
-        let mut col = v_flex()
-            .id("hosting-sections")
-            .map(|d| match share {
-                Some((weight, fixed, min)) => d
-                    .flex_grow(weight)
-                    .flex_shrink_0()
-                    .flex_basis(px(fixed))
-                    .min_h(px(min)),
-                None => d.flex_none(),
-            })
-            .w_full()
+        let boxed = self.section_box(list, section, focused, &skin, cx);
+        let accent = skin.accent;
+        boxed
+            .debug_selector(move || format!("hosting-box-{}", list as usize))
             .key_context(CONTEXT)
             .track_focus(&self.focus)
             .on_action(cx.listener(|this, _: &RowUp, _, cx| {
@@ -765,21 +700,79 @@ impl Render for HostingSections {
             }))
             .on_action(cx.listener(|this, _: &Activate, window, cx| this.activate(window, cx)))
             .on_action(cx.listener(|this, _: &Collapse, _, cx| this.set_fold(true, cx)))
-            .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)));
-        // No box around the lists: each spans the Refs pane under a hairline (the Refs sections' last
-        // splitter is the line above the first one). The list the keys act on wears the focus mark.
-        for (i, list) in self.visible_lists().into_iter().enumerate() {
-            if i > 0 {
-                col = col.child(self.line_above(i, list, &skin));
-            }
-            col = col.child(self.section_box(list, focused, &skin, cx));
-        }
-        col.children(
-            self.combo
-                .as_ref()
-                .map(|o| crate::combo_popup::overlay(&o.view, window, cx)),
-        )
+            .on_action(cx.listener(|this, _: &Expand, _, cx| this.set_fold(false, cx)))
+            // A carried section header over this list: the upper half means the gap above it, the lower
+            // half the gap under it.
+            .on_drag_move::<DraggedSection>(move |ev, _, cx| {
+                let (b, p) = (ev.bounds, ev.event.position);
+                if !b.contains(&p) {
+                    return;
+                }
+                let gap = if p.y < b.center().y { pos } else { pos + 1 };
+                let carried = ev.drag(cx).0;
+                let _ = pane.update(cx, |pane, cx| pane.note_section_drop(carried, gap, cx));
+            })
+            .when_some(edge, |d, top| {
+                d.child(
+                    div()
+                        .debug_selector(|| "sec-drop-line".into())
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .when(top, |d| d.top_0())
+                        .when(!top, |d| d.bottom_0())
+                        .h(px(crate::util::splitter::LIT_PX))
+                        .bg(accent),
+                )
+            })
+            .when(last, |d| {
+                d.children(
+                    self.combo
+                        .as_ref()
+                        .map(|o| crate::combo_popup::overlay(&o.view, window, cx)),
+                )
+            })
+            .into_any_element()
     }
+}
+
+/// A list header's title: the fold chevron, the list's icon, its name and count. The header draws it, and
+/// so does the copy that follows the pointer while the header is carried.
+fn title_span(list: HostingList, open: bool, title: &str, skin: &Skin) -> gpui_kit::Div {
+    h_flex()
+        .min_w_0()
+        .h(zpx(22.0))
+        .px(zpx(4.0))
+        .gap(zpx(6.0))
+        .items_center()
+        .rounded(zpx(3.0))
+        .child(
+            Icon::new(if open {
+                AssetIcon::ChevronDown
+            } else {
+                AssetIcon::ChevronRight
+            })
+            .size(zpx(12.0))
+            .text_color(skin.muted),
+        )
+        .child(
+            Icon::new(if list == HostingList::Pulls {
+                AssetIcon::GitBranch
+            } else {
+                AssetIcon::Info
+            })
+            .size(zpx(15.0))
+            .text_color(skin.accent),
+        )
+        .child(
+            div()
+                .min_w_0()
+                .truncate()
+                .text_xs()
+                .font_weight(FontWeight::BOLD)
+                .text_color(skin.text)
+                .child(SharedString::from(title.to_string())),
+        )
 }
 
 #[allow(dead_code)]

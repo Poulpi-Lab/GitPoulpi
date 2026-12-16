@@ -119,7 +119,11 @@ impl LogPanel {
                 this.load_error = error;
                 this.refs_real = real;
                 this.remotes = remotes;
-                let kept = this.data.key_at(this.selected);
+                // A Log that gave its commits back goes back to the row it had (`cool.rs`).
+                let kept = match this.take_cold_key() {
+                    Some(key) => key,
+                    None => this.data.key_at(this.selected),
+                };
                 let old_row = this.selected;
                 this.data = LogData::new(
                     held,

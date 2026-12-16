@@ -16,6 +16,7 @@
 //! | `make`        | the clone and init forms |
 //! | `radar`       | the Radar tab, right after the Home: opening, closing, the view's events |
 //! | `worktree_gone` | a removed worktree closes its tabs and shows the repository's |
+//! | `warm`        | which tabs keep their data out of sight; the others give it back and read it again |
 
 mod actions;
 mod agent;
@@ -28,6 +29,8 @@ pub mod menu;
 pub mod model;
 mod notes;
 mod radar;
+pub mod warm;
+use warm::{THAW_POLL, THAW_WAIT};
 mod workspaces;
 pub use workspaces::Chip;
 pub mod startup;
@@ -162,6 +165,10 @@ pub struct Shell {
     _external_tabs: Option<gpui_kit::Task<()>>,
     /// How many frames the window drew (every frame draws the shell).
     renders: std::cell::Cell<u64>,
+    /// The repository tabs that keep their data out of sight (`warm.rs`).
+    warm: warm::Warm,
+    /// A tab whose Log is read again before it is shown: its path and the wait.
+    thawing: Option<(PathBuf, gpui_kit::Task<()>)>,
 }
 
 impl Shell {
@@ -234,6 +241,8 @@ impl Shell {
             session_stamp: None,
             _external_tabs: None,
             renders: std::cell::Cell::new(0),
+            warm: warm::Warm::default(),
+            thawing: None,
         }
     }
 
@@ -435,12 +444,28 @@ impl Shell {
 
     /// Opens the repository enclosing `path` in a tab and shows it, or shows the tab it already has.
     pub fn open_path(&mut self, path: &Path, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_path_as(path, false, window, cx);
+    }
+
+    /// [`Shell::open_path`]; `at_once`: a tab that gave its data back is shown right away (loading its
+    /// Log) rather than once its Log is back, for a caller that acts on the tab next (an agent's intent).
+    fn open_path_as(
+        &mut self,
+        path: &Path,
+        at_once: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(root) = find_root(path) else {
             status::set(cx, msg::tabs::not_in_repo(path.display()));
             return;
         };
         if let Some(i) = self.index_of(&root) {
-            return self.activate(Which::Repo(i), window, cx);
+            return if at_once {
+                self.activate_now(Which::Repo(i), window, cx)
+            } else {
+                self.activate(Which::Repo(i), window, cx)
+            };
         }
         match Backend::start_in(self.session.clone(), &root) {
             Ok(backend) => {
@@ -455,8 +480,62 @@ impl Shell {
     }
 
     /// Shows `which`: the one that was on screen goes quiet, the new one catches up and takes the
-    /// keyboard.
+    /// keyboard. A tab that gave its data back (`warm.rs`) reads its Log first and is shown once it is
+    /// back (at most [`THAW_WAIT`] later), so it never shows a loading Log in between.
     pub fn activate(&mut self, which: Which, window: &mut Window, cx: &mut Context<Self>) {
+        if let Which::Repo(i) = which {
+            let cold = self
+                .workspace_at(i)
+                .filter(|ws| which != self.active && ws.read(cx).is_cold(cx));
+            if let Some(ws) = cold {
+                return self.activate_when_thawed(i, ws, window, cx);
+            }
+        }
+        self.activate_now(which, window, cx);
+    }
+
+    /// The tab at `i` reads its Log again; it is shown when the Log is back or [`THAW_WAIT`] passed,
+    /// unless another tab was asked for meanwhile.
+    fn activate_when_thawed(
+        &mut self,
+        i: usize,
+        ws: Entity<Workspace>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let path = self.tabs[i].path.clone();
+        if self
+            .thawing
+            .as_ref()
+            .is_some_and(|(p, _)| same_repo_path(p, &path))
+        {
+            return;
+        }
+        ws.update(cx, |w, cx| w.thaw(cx));
+        let wait_for = path.clone();
+        let ws = ws.downgrade();
+        let task = cx.spawn_in(window, async move |this, cx| {
+            // Counted in polls rather than read off a clock, so the wait is the same under a test's clock.
+            let polls = (THAW_WAIT.as_millis() / THAW_POLL.as_millis()).max(1);
+            for _ in 0..polls {
+                cx.background_executor().timer(THAW_POLL).await;
+                if ws.read_with(cx, |w, cx| !w.is_cold(cx)).unwrap_or(true) {
+                    break;
+                }
+            }
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.thawing = None;
+                if let Some(i) = this.index_of(&wait_for) {
+                    this.activate_now(Which::Repo(i), window, cx);
+                }
+            });
+        });
+        self.thawing = Some((path, task));
+    }
+
+    fn activate_now(&mut self, which: Which, window: &mut Window, cx: &mut Context<Self>) {
+        // What was asked last wins over a tab still reading its Log.
+        self.thawing = None;
         if let Which::Repo(i) = which {
             if i >= self.tabs.len() {
                 return;
@@ -584,9 +663,17 @@ impl Shell {
                 cx.set_global(WorkspaceHandle(ws.downgrade()));
                 let bar = ws.read(cx).menu_bar().clone();
                 crate::menu::register(&bar, cx);
-                ws.update(cx, |w, cx| w.set_active(true, cx));
+                // Shown without the wait of `activate` (the tab on screen was closed): the Log says it is
+                // loading until its commits are back.
+                ws.update(cx, |w, cx| {
+                    if w.is_cold(cx) {
+                        w.thaw(cx);
+                    }
+                    w.set_active(true, cx);
+                });
                 self.store.activate(i);
                 self.bar.follow = Some(i);
+                self.cool_beyond_warm(i, cx);
                 let focus = {
                     let w = ws.read(cx);
                     if w.diff_is_open() {
@@ -752,11 +839,21 @@ impl Shell {
         for &i in indices.iter().rev() {
             if i < self.tabs.len() {
                 let tab = self.tabs.remove(i);
+                self.warm.closed(&tab.path);
                 if let Some(ws) = tab.ws {
                     ws.update(cx, |w, cx| w.set_active(false, cx));
                 }
             }
         }
+        if self
+            .thawing
+            .as_ref()
+            .is_some_and(|(p, _)| paths.iter().any(|c| same_repo_path(c, p)))
+        {
+            self.thawing = None;
+        }
+        // The closed tabs' workspaces and links are dropped with this update: their memory goes back.
+        crate::memory::trim_soon(cx);
         self.store.close(&paths);
         self.close_menu_quietly(cx);
         if self

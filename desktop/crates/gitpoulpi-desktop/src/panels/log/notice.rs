@@ -55,7 +55,7 @@ impl LogPanel {
         if let Some(e) = &self.load_error {
             return Some(Notice::Error(e.clone()));
         }
-        if !self.loaded_once {
+        if !self.loaded_once || self.is_cold() {
             return Some(Notice::Loading(self.load_started));
         }
         (self.data.entry_count() == 0).then_some(Notice::NoCommits)

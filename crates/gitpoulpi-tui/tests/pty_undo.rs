@@ -614,7 +614,7 @@ fn clicking_undo_brings_back_a_dropped_stash_with_the_same_commit() {
     rig.term.click(mcol + 1, mrow).unwrap();
     rig.term
         .wait_for("the drop confirmation", STEP, |s| {
-            s.contains("Drop stash@{0}?") && s.contains("Ctrl+Z undoes this")
+            s.contains("Drop stash@{0}? You can undo this with Undo (Ctrl+Z).")
         })
         .unwrap_or_else(|e| panic!("{e}"));
     rig.term.send_keys("y").unwrap();

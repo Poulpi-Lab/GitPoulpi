@@ -138,7 +138,8 @@ async fn deleting_an_unmerged_branch_names_the_commits_it_loses() {
             Guidance::DeleteUnmerged {
                 branch: "topic".into(),
                 commits: 1,
-                upstream: None
+                upstream: None,
+                worktree: None
             },
             "{name}"
         );

@@ -1041,7 +1041,7 @@ merge_no_patch = { git = "{$merge} commit はパッチにできません", local
 head_detached = "HEAD は切り離されています"
 confirm_revert = { git = "{short} をリバートしますか？ 対象ファイルの{$commit}されていない変更は失われます。", local = "{short} をリバートしますか？ 対象ファイルのコミットされていない変更は失われます。" }
 confirm_revert_merge = { git = "{$merge} {short} をリバートしますか？ 親 {n} をメインラインとして残します。対象ファイルの{$commit}されていない変更は失われます。", local = "マージ {short} をリバートしますか？ 親 {n} をメインラインとして残します。対象ファイルのコミットされていない変更は失われます。" }
-confirm_reset_hard = { git = "{short} に reset --hard しますか？ {$commit}されていない変更はすべて破棄されます。元に戻せません。", local = "{short} に reset --hard しますか？ コミットされていない変更はすべて破棄されます。元に戻せません。" }
+confirm_reset_hard = { git = "{short} に reset --hard しますか？ {$commit}されていない変更はすべて破棄されます。「元に戻す」で取り消せます。", local = "{short} に reset --hard しますか？ コミットされていない変更はすべて破棄されます。「元に戻す」で取り消せます。" }
 no_uncommitted = { git = "{$commit}されていない変更はありません", local = "コミットされていない変更はありません" }
 wip_patch = "WIP の変更からパッチを作成..."
 apply_patch = "パッチを適用..."
@@ -4234,7 +4234,7 @@ diff_view_ignore_whitespace = "空白の変更を無視（バーの ⋯ メニ�
 diff_view_replaces_13 = { git = "カーソル位置のハンクを{$stage}/{$unstage}（作業ツリーの{$diff}のみ）", local = "カーソル位置のハンクをステージ/ステージ解除（作業ツリーの差分のみ）" }
 diff_view_replaces_14 = "ビジュアル風の行選択：ここを起点にする（または解除）。j/k で拡張"
 diff_view_replaces_15 = { git = "選択行、またはカーソル位置の行を{$stage}/{$unstage}", local = "選択行、またはカーソル位置の行をステージ/ステージ解除" }
-diff_view_replaces_16 = { git = "（{$unstaged}の{$diff}）カーソル位置のハンクを作業ツリーから破棄 - 確認あり、元に戻せません", local = "（未ステージの差分）カーソル位置のハンクを作業ツリーから破棄 - 確認あり、元に戻せません" }
+diff_view_replaces_16 = { git = "（{$unstaged}の{$diff}）カーソル位置のハンクを作業ツリーから破棄 - 確認あり、「元に戻す」で復元できます", local = "（未ステージの差分）カーソル位置のハンクを作業ツリーから破棄 - 確認あり、「元に戻す」で復元できます" }
 diff_view_replaces_17 = { git = "（{$unstaged}の{$diff}）選択行、またはカーソル位置の行を破棄 - 確認あり", local = "（未ステージの差分）選択行、またはカーソル位置の行を破棄 - 確認あり" }
 diff_view_replaces_18 = { git = "（ハンク上で）専用メニュー：ハンクの{$stage}/{$unstage}、ハンクの破棄、変更行（または選択内）ではこの行 / N 行の{$stage}/{$unstage}/破棄、ファイル履歴、ファイル Blame、ファイルパスのコピー、選択範囲 / 行 / ハンクのコピー", local = "（ハンク上で）専用メニュー：ハンクのステージ/ステージ解除、ハンクの破棄、変更行（または選択内）ではこの行 / N 行のステージ/ステージ解除/破棄、ファイル履歴、ファイル Blame、ファイルパスのコピー、選択範囲 / 行 / ハンクのコピー" }
 diff_view_replaces_19 = "選択したテキストをコピー。なければカーソル位置の行（または選択行）をコピー - ファイルのテキストのみ：行番号、+/-、@@ ヘッダーは含みません"
@@ -4929,14 +4929,17 @@ popping_stash = { git = "stash@{{{id}}} を pop 中...", local = "stash@{{{id}}}
 no_stash_to_pop = { git = "pop する{$stash}がありません", local = "復元する{$stash}がありません" }
 drop_stash = "stash@{{{id}}} を破棄しますか？"
 drop_stash_final = "stash@{{{id}}} を破棄しますか？ 元に戻せません。"
+drop_stash_undo = "stash@{{{id}}} を破棄しますか？ 「元に戻す」{key}で取り消せます。"
 popping_autostash = { git = "自動 stash（stash@{{{id}}}）を pop 中...", local = "自動スタッシュ（stash@{{{id}}}）を復元中..." }
 no_autostash = { git = "保留中の自動{$stash}はありません", local = "保留中の自動{$stash}はありません" }
 autostash_selected = "自動{$stash}：stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} はもう{$stash}の一覧にありません"
 autostash_removed = "自動{$stash}は GitPoulpi の外で破棄または適用されました - バナーを消しました"
 drop_autostash = "自動{$stash}（stash@{{{id}}}）を削除しますか？ 含まれる変更は失われます。"
+drop_autostash_undo = "自動{$stash}（stash@{{{id}}}）を削除しますか？ 「元に戻す」{key}で取り消せます。"
 drop_autostash_conflicted = "自動{$stash}を削除しますか？ 変更はすでに作業ツリーに戻っています（競合あり）。これはコピーにすぎません。"
 drop_autostash_pop_failed = "自動{$stash}を削除しますか？ 何も復元されていません。変更はここにだけ存在し、完全に失われます。"
+drop_autostash_pop_failed_undo = "自動{$stash}を削除しますか？ 何も復元されていません。変更はここにだけ存在します。「元に戻す」{key}で取り消せます。"
 start_over_autostash = "取り消して再適用しますか？ 自動{$stash}のファイルに対する作業ツリーの変更は破棄され（コピーは refs/gitpoulpi-backup/ に残ります）、それを退避した操作が取り消され、その後、自動{$stash}が作成された場所で再適用されます。"
 starting_over_autostash = "取り消して再適用しています..."
 no_stash_selected = { git = "破棄する{$stash}が選択されていません", local = "破棄する{$stash}が選択されていません" }
@@ -5169,7 +5172,9 @@ fo_create_file = "このフォルダーにファイルを作成"
 fo_ignore_named = "'{folder}' 内のすべてのファイルを無視"
 empty_create_file = "ファイルを作成"
 discard_prompt = { one = "{n} 個のファイルを破棄しますか？ 元に戻せません。", other = "{n} 個のファイルを破棄しますか？ 元に戻せません。" }
+discard_prompt_undo = { one = "{n} 個のファイルを破棄しますか？ 「元に戻す」{key}で取り消せます。", other = "{n} 個のファイルを破棄しますか？ 「元に戻す」{key}で取り消せます。" }
 discard_prompt_untracked = { one = "{n} 個のファイル（未追跡 {untracked} 個）を破棄しますか？ 元に戻せません。", other = "{n} 個のファイル（未追跡 {untracked} 個）を破棄しますか？ 元に戻せません。" }
+discard_prompt_untracked_undo = { one = "{n} 個のファイル（未追跡 {untracked} 個）を破棄しますか？ 「元に戻す」{key}で取り消せます。", other = "{n} 個のファイル（未追跡 {untracked} 個）を破棄しますか？ 「元に戻す」{key}で取り消せます。" }
 
 [status_list]
 discard_all = "すべての変更を破棄"
@@ -5194,6 +5199,7 @@ opened_default = "{path} を既定のプログラムで開きました"
 showing_explorer = "{path} をファイルエクスプローラーで表示しています"
 resolving = "{path} を {side} で解決中..."
 discard_file_prompt = "{path} の{$commit}されていない変更をすべて破棄しますか？ 元に戻せません。"
+discard_file_prompt_undo = "{path} の{$commit}されていない変更をすべて破棄しますか？ 「元に戻す」{key}で取り消せます。"
 cant_discard = "破棄できません：HEAD がブランチの先端に解決されません"
 copied_clipboard = "{path} をクリップボードにコピーしました"
 opened_folder = "{path}/ をファイルエクスプローラーで開きました"
@@ -5207,6 +5213,7 @@ selecting_lines = "行を選択中：j/k で拡張、{add_key} で{$stage}、{di
 unbound = "（未割り当て）"
 no_hunk = "カーソル位置にハンクがありません"
 discard_hunk_prompt = "{path} のハンク {hunk} を破棄しますか？ 作業ツリー内のその変更は失われます。元に戻せません。"
+discard_hunk_prompt_undo = "{path} のハンク {hunk} を破棄しますか？ 「元に戻す」{key}で取り消せます。"
 staging_hunk = { git = "{path} のハンク {hunk} を{$stage}中...", local = "{path} のハンク {hunk} をステージ中..." }
 unstaging_hunk = { git = "{path} のハンク {hunk} を{$unstage}中...", local = "{path} のハンク {hunk} をステージ解除中..." }
 confirm_hint = "破棄を確定（y / Enter）、または変更を残す（n / Esc）"
@@ -5214,6 +5221,7 @@ nothing_selected = "何も選択されていません"
 selection_no_lines = "選択範囲に追加または削除された行がありません"
 spill = "（選択範囲が別のハンクにまたがっています。このハンクのみが対象です）"
 discard_lines_prompt = { one = "{path} のハンク {hunk} の変更された {n} 行を破棄しますか{spill}？ 元に戻せません。", other = "{path} のハンク {hunk} の変更された {n} 行を破棄しますか{spill}？ 元に戻せません。" }
+discard_lines_prompt_undo = { one = "{path} のハンク {hunk} の変更された {n} 行を破棄しますか{spill}？ 「元に戻す」{key}で取り消せます。", other = "{path} のハンク {hunk} の変更された {n} 行を破棄しますか{spill}？ 「元に戻す」{key}で取り消せます。" }
 staging_lines = { one = { git = "ハンク {hunk} の {n} 行を{$stage}中{spill}...", local = "ハンク {hunk} の {n} 行をステージ中{spill}..." }, other = { git = "ハンク {hunk} の {n} 行を{$stage}中{spill}...", local = "ハンク {hunk} の {n} 行をステージ中{spill}..." } }
 unstaging_lines = { one = { git = "ハンク {hunk} の {n} 行を{$unstage}中{spill}...", local = "ハンク {hunk} の {n} 行をステージ解除中{spill}..." }, other = { git = "ハンク {hunk} の {n} 行を{$unstage}中{spill}...", local = "ハンク {hunk} の {n} 行をステージ解除中{spill}..." } }
 minimap_on = "ミニマップをオンにしました"
@@ -8357,6 +8365,7 @@ sparse_enable_help = "上に挙げたディレクトリだけを残します。"
 sparse_update_help = "編集した一覧を適用します。一覧から外したディレクトリは作業ディレクトリから消えます。"
 sparse_disable = "スパースチェックアウトを終了"
 sparse_disable_help = "通常のチェックアウトに戻します。すべてのファイルが復元されます。"
+sparse_disable_confirm = "スパースチェックアウトを終了しますか？ すべてのファイルが作業ディレクトリに戻ります。失われるものはありません。「スパースチェックアウトを開始」で再び絞り込めます。"
 sparse_reapply = "スパースチェックアウトを更新"
 sparse_reapply_help = "現在の一覧をそのまま適用します。たとえば、一覧の外にあるファイルが手作業や別のツールで復元された場合に使います。"
 sparse_needs_enabled = "スパースチェックアウトを有効にすると使えます"
@@ -9193,7 +9202,7 @@ confirm_undo = { one = "{n} 件の操作を元に戻せなくなります。", o
 confirm_yes = "完全に消去する"
 confirm_no = "消去しない"
 drop_title = "{name} を破棄しますか？"
-drop_prompt = "{name} には、どの{$commit}にも含まれていない作業内容があります。破棄すると、その作業は完全に失われます。"
+drop_prompt = "{name} には、どの{$commit}にも含まれていない作業内容があります。消去を実行するまでは「元に戻す」で取り戻せますが、消去するとその作業は完全に失われます。"
 drop_yes = "破棄する"
 drop_no = "残す"
 running = "消去中：{step}（{percent}%）"
@@ -9424,13 +9433,13 @@ opt_local = "ローカルのみ削除"
 opt_remote = "{remote} 上で削除"
 opt_both = "ローカルと {remote} の両方で削除"
 detail_local = "このリポジトリからだけ削除します。{remotes} には残るため、次の{$fetch}で戻ってきます。"
-detail_remote = "{remote} から削除します。{remote} を使う全員に影響します。ローカルの{$tag}は残りますが、元に戻しても {remote} 上の{$tag}は復元できません。"
-detail_both = "ここと {remote} の両方から削除します。全員に影響し、{$fetch}しても戻りません。元に戻すと、復元されるのはローカルの{$tag}だけです。{remote} にも戻すには{$push_noun}してください。"
+detail_remote = "{remote} から削除します。{remote} を使う全員に影響します。ローカルの{$tag}は残ります。元に戻すと {remote} 上の{$tag}も復元されます。"
+detail_both = "ここと {remote} の両方から削除します。全員に影響し、{$fetch}しても戻りません。元に戻すと、両方に復元されます。"
 dlg_hint = "Up/Down か 1-9 で選択  Enter 削除  Esc キャンセル"
 confirm_local_warn = "{$tag} '{name}' をローカルで削除しますか？ {remotes} にも残っているため、そちらでも削除しない限り、次の{$fetch}で戻ってきます。"
 confirm_remote = "{remote} 上の{$tag} '{name}' を削除しますか？ {remote} を使う全員が、この{$tag}を失います。ローカルの{$tag}は残ります。"
-confirm_both = "{$tag} '{name}' を、ここと {remote} の両方で削除しますか？ {remote} を使う全員が失います。元に戻すと、復元されるのはここだけです。"
-msg_deleted_both = "{name} をここと {remote} から削除しました。元に戻すと、復元されるのはここだけです。{remote} にも戻すには{$push_noun}してください。"
+confirm_both = "{$tag} '{name}' を、ここと {remote} の両方で削除しますか？ {remote} を使う全員が失います。元に戻すと、両方に復元されます。"
+msg_deleted_both = "{name} をここと {remote} から削除しました。元に戻すと、両方に復元されます。"
 msg_deleted_remote = "{remote} 上の {name} を削除しました。ローカルの{$tag}は残っています。"
 msg_deleted_local_still = "{name} をここから削除しました。{remotes} にはまだあるため、次の{$fetch}で戻ってきます。"
 msg_fetching = "{remote} から {name} をダウンロード中..."
@@ -10509,7 +10518,7 @@ remove_title = { git = "worktree {name} を削除", local = "ワークツリー 
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{branch} を別のブランチに{$merge}", local = "{branch} を別のブランチにマージ" }
 loading = "ワークツリーを確認中..."
-clean_text = "{path} を削除しますか？ そのフォルダーは削除されます。ブランチ {branch} は残ります。"
+clean_text = "{path} を削除しますか？ そのフォルダーは削除されます。"
 clean_text_detached = "{path} を削除しますか？ そのフォルダーは削除されます。HEAD が切り離されているため、ブランチには影響しません。"
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{path} に{$commit}されていない変更が {n} 件あります", other = "{path} に{$commit}されていない変更が {n} 件あります" }
@@ -10529,7 +10538,11 @@ branch_hint = "HEAD が切り離されています：{$commit}用のブランチ
 need_message = "{$commit}メッセージを入力してください"
 need_branch = "{$commit}用のブランチ名を入力してください（HEAD が切り離されています）"
 delete_branch = "ブランチ {branch} も削除（{into} に{$merge}済み）"
-branch_not_merged = "ブランチ {branch} は{$merge}されていないため残ります。"
+delete_branch_unmerged = "ブランチ {branch} も削除（{$merge}されていないため残ります）"
+delete_branch_elsewhere = "ブランチ {branch} も削除（{path} でチェックアウト中）"
+delete_branch_detached = "ブランチも削除（HEAD が切り離されているため、ブランチはありません）"
+delete_branch_checking = "ブランチ {branch} も削除（{$merge}済みか確認中...）"
+delete_branch_unknown = "ブランチ {branch} も削除（確認できません：{why}）"
 # context: button
 commit_remove = { git = "{$commit}して削除", local = "コミットして削除" }
 # context: button
@@ -11373,6 +11386,7 @@ choice_other_name = "別の名前を選ぶ..."
 choice_track = "{local} に {remote_branch} を追跡させる"
 worktree_elsewhere = { git = "{branch} は別の worktree でチェックアウトされています：{path}", local = "{branch} は別のワークツリーでチェックアウトされています：{path}" }
 choice_open_worktree = { git = "その worktree を開く", local = "そのワークツリーを開く" }
+choice_remove_keep_branch = { git = "worktree を削除し、ブランチは残す", local = "ワークツリーを削除し、ブランチは残す" }
 submodule_not_initialised = "サブモジュール {path} はまだ初期化されていません"
 choice_update_submodule = "初期化して更新"
 stale_lock = "別の git プログラムが .git/index.lock を残しました（現在実行中の git プログラムはありません）"

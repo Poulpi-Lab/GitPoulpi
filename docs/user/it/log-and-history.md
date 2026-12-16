@@ -175,10 +175,9 @@ sono in `gitpoulpi tag list` (campi `local`, `remote`, `differs_on`, `where`).
    ancora. **Il prossimo fetch lo riporta** (git segue i tag del remote), a meno che tu non lo elimini anche sul
    remote.
 2. **Elimina su `<remote>`**: lo rimuove lì per tutti (`git push <remote> --delete`). Chiede una conferma che nomina
-   il remote. Il tag locale resta. Non si può annullare.
+   il remote. Il tag locale resta. Annulla rimette lo stesso tag (rifiutato se il remote lo ha cambiato nel frattempo).
 3. **Elimina in locale e su `<remote>`**: entrambe le cose, dopo la stessa conferma, quindi un fetch non può
-   riportarlo. **L'annullamento ripristina solo il tag locale** (lo stesso oggetto tag); torna a essere solo locale e
-   *Push* lo rimette sul remote.
+   riportarlo. **Annulla lo ripristina in entrambi i posti** (lo stesso oggetto tag), in un solo passo.
 
 ![Il dialogo Elimina tag con le sue tre righe, Elimina in locale, Elimina su origin ed Elimina in locale e su origin, sopra la sezione Tag del pannello Refs, dove ogni tag ha un indicatore che dice se è solo locale o anche su origin](../images/tag-delete.png)
 

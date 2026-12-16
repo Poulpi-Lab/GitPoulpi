@@ -1040,7 +1040,7 @@ merge_no_patch = { git = "{$merge} {$commit} 无法生成补丁", local = "合�
 head_detached = "HEAD 已分离"
 confirm_revert = { git = "Revert {short}？它所涉及文件中尚未 {$commit} 的更改将会丢失。", local = "还原 {short}？它所涉及文件中尚未提交的更改将会丢失。" }
 confirm_revert_merge = { git = "Revert {$merge} {short}，保留第 {n} 个父 {$commit} 作为主线？它所涉及文件中尚未 {$commit} 的更改将会丢失。", local = "还原{$merge} {short}，保留第 {n} 个父{$commit}作为主线？它所涉及文件中尚未提交的更改将会丢失。" }
-confirm_reset_hard = { git = "Reset --hard 到 {short}？所有未 {$commit} 的更改都将被丢弃，且无法撤销。", local = "重置 --hard 到 {short}？所有未提交的更改都将被丢弃，且无法撤销。" }
+confirm_reset_hard = { git = "Reset --hard 到 {short}？所有未 {$commit} 的更改都将被丢弃。可以用“撤销”恢复。", local = "重置 --hard 到 {short}？所有未提交的更改都将被丢弃。可以用“撤销”恢复。" }
 no_uncommitted = { git = "没有未 {$commit} 的更改", local = "没有未提交的更改" }
 wip_patch = "从 WIP 更改创建补丁…"
 apply_patch = "应用补丁…"
@@ -4233,7 +4233,7 @@ diff_view_ignore_whitespace = "忽略空白字符的更改（也在工具栏的 
 diff_view_replaces_13 = { git = "{$stage}/{$unstage} 光标处的 hunk（仅限工作区 {$diff}）", local = "暂存/取消暂存光标处的代码块（仅限工作区{$diff}）" }
 diff_view_replaces_14 = "可视风格的行选择：在此处设定锚点（或取消），j/k 扩展"
 diff_view_replaces_15 = { git = "{$stage}/{$unstage} 所选行，或光标所在行", local = "暂存/取消暂存所选行，或光标所在行" }
-diff_view_replaces_16 = { git = "（{$unstaged} {$diff}）丢弃工作区中光标处的 hunk - 需确认，无法撤销", local = "（未暂存{$diff}）丢弃工作区中光标处的代码块 - 需确认，无法撤销" }
+diff_view_replaces_16 = { git = "（{$unstaged} {$diff}）丢弃工作区中光标处的 hunk - 需确认，可用撤销恢复", local = "（未暂存{$diff}）丢弃工作区中光标处的代码块 - 需确认，可用撤销恢复" }
 diff_view_replaces_17 = { git = "（{$unstaged} {$diff}）丢弃所选行，或光标所在行 - 需确认", local = "（未暂存{$diff}）丢弃所选行，或光标所在行 - 需确认" }
 diff_view_replaces_18 = { git = "（在 hunk 上）它自己的菜单：{$stage}/{$unstage} Hunk、丢弃 Hunk，在已更改的行上（或选区内）为 {$stage}/{$unstage}/丢弃此行或 N 行；文件历史、文件 Blame、复制文件路径；复制所选内容 / 复制行 / 复制 hunk", local = "（在代码块上）它自己的菜单：暂存/取消暂存代码块、丢弃代码块，在已更改的行上（或选区内）为 暂存/取消暂存/丢弃此行或 N 行；文件历史、文件追溯、复制文件路径；复制所选内容 / 复制行 / 复制代码块" }
 diff_view_replaces_19 = "复制所选文本；没有选区时复制光标所在行（或所选行）- 仅文件文本：没有行号、没有 +/-、没有 @@ 头"
@@ -4930,14 +4930,17 @@ popping_stash = { git = "正在 pop stash@{{{id}}}…", local = "正在弹出 st
 no_stash_to_pop = { git = "没有可 pop 的 {$stash}", local = "没有可弹出的{$stash}" }
 drop_stash = "丢弃 stash@{{{id}}}？"
 drop_stash_final = { git = "Drop stash@{{{id}}}？此操作无法撤销。", local = "丢弃 stash@{{{id}}}？此操作无法撤销。" }
+drop_stash_undo = { git = "Drop stash@{{{id}}}？可以用“撤销”{key}恢复。", local = "丢弃 stash@{{{id}}}？可以用“撤销”{key}恢复。" }
 popping_autostash = { git = "正在 pop 自动 {$stash}（stash@{{{id}}}）…", local = "正在弹出自动贮藏（stash@{{{id}}}）…" }
 no_autostash = { git = "没有待处理的自动 {$stash}", local = "没有待处理的自动{$stash}" }
 autostash_selected = { git = "自动 {$stash}：stash@{{{id}}}", local = "自动{$stash}：stash@{{{id}}}" }
 autostash_gone = { git = "stash@{{{id}}} 已不在 {$stash} 列表中", local = "stash@{{{id}}} 已不在{$stash}列表中" }
 autostash_removed = { git = "自动 {$stash} 已在 GitPoulpi 之外被丢弃或应用 - 横幅已清除", local = "自动{$stash}已在 GitPoulpi 之外被丢弃或应用 - 横幅已清除" }
 drop_autostash = { git = "删除自动 {$stash}（stash@{{{id}}}）？它所保存的更改将会丢失。", local = "删除自动{$stash}（stash@{{{id}}}）？它所保存的更改将会丢失。" }
+drop_autostash_undo = { git = "删除自动 {$stash}（stash@{{{id}}}）？可以用“撤销”{key}恢复。", local = "删除自动{$stash}（stash@{{{id}}}）？可以用“撤销”{key}恢复。" }
 drop_autostash_conflicted = { git = "删除自动 {$stash}？你的更改已回到工作区（含冲突），它只保存一份副本。", local = "删除自动{$stash}？你的更改已回到工作区（含冲突），它只保存一份副本。" }
 drop_autostash_pop_failed = { git = "删除自动 {$stash}？没有恢复任何内容：你的更改只存在于其中，将永久丢失。", local = "删除自动{$stash}？没有恢复任何内容：你的更改只存在于其中，将永久丢失。" }
+drop_autostash_pop_failed_undo = { git = "删除自动 {$stash}？没有恢复任何内容：你的更改只存在于其中。可以用“撤销”{key}恢复。", local = "删除自动{$stash}？没有恢复任何内容：你的更改只存在于其中。可以用“撤销”{key}恢复。" }
 start_over_autostash = { git = "撤销并重新应用？自动 {$stash} 所含文件在工作区中的更改将被丢弃（副本保存在 refs/gitpoulpi-backup/ 下），把这些更改搁置起来的那个操作会被撤销，然后自动 {$stash} 会在创建它的位置重新应用。", local = "撤销并重新应用？自动{$stash}所含文件在工作区中的更改将被丢弃（副本保存在 refs/gitpoulpi-backup/ 下），把这些更改搁置起来的那个操作会被撤销，然后自动{$stash}会在创建它的位置重新应用。" }
 starting_over_autostash = "正在撤销并重新应用…"
 no_stash_selected = { git = "没有选中要 drop 的 {$stash}", local = "没有选中要丢弃的{$stash}" }
@@ -5170,7 +5173,9 @@ fo_create_file = "在此文件夹中创建文件"
 fo_ignore_named = "忽略“{folder}”中的所有文件"
 empty_create_file = "创建文件"
 discard_prompt = { one = "丢弃 {n} 个文件？此操作无法撤销。", other = "丢弃 {n} 个文件？此操作无法撤销。" }
+discard_prompt_undo = { one = "丢弃 {n} 个文件？可以用“撤销”{key}恢复。", other = "丢弃 {n} 个文件？可以用“撤销”{key}恢复。" }
 discard_prompt_untracked = { one = "丢弃 {n} 个文件（其中 {untracked} 个未跟踪）？此操作无法撤销。", other = "丢弃 {n} 个文件（其中 {untracked} 个未跟踪）？此操作无法撤销。" }
+discard_prompt_untracked_undo = { one = "丢弃 {n} 个文件（其中 {untracked} 个未跟踪）？可以用“撤销”{key}恢复。", other = "丢弃 {n} 个文件（其中 {untracked} 个未跟踪）？可以用“撤销”{key}恢复。" }
 
 [status_list]
 discard_all = "丢弃所有更改"
@@ -5195,6 +5200,7 @@ opened_default = "已用默认程序打开 {path}"
 showing_explorer = "正在文件管理器中显示 {path}"
 resolving = "正在用 {side} 解决 {path}…"
 discard_file_prompt = { git = "丢弃对 {path} 的所有未 {$commit} 的更改？此操作无法撤销。", local = "丢弃对 {path} 的所有未提交更改？此操作无法撤销。" }
+discard_file_prompt_undo = { git = "丢弃对 {path} 的所有未 {$commit} 的更改？可以用“撤销”{key}恢复。", local = "丢弃对 {path} 的所有未提交更改？可以用“撤销”{key}恢复。" }
 cant_discard = "无法丢弃：HEAD 尚未指向分支末端"
 copied_clipboard = "已将 {path} 复制到剪贴板"
 opened_folder = "已在文件管理器中打开 {path}/"
@@ -5208,6 +5214,7 @@ selecting_lines = "正在选择行：j/k 扩展，{add_key} {$stage}，{discard_
 unbound = "（未绑定）"
 no_hunk = { git = "光标处没有 hunk", local = "光标处没有代码块" }
 discard_hunk_prompt = { git = "丢弃 {path} 的 hunk {hunk}？它在工作区中的更改将会丢失。此操作无法撤销。", local = "丢弃 {path} 的代码块 {hunk}？它在工作区中的更改将会丢失。此操作无法撤销。" }
+discard_hunk_prompt_undo = { git = "丢弃 {path} 的 hunk {hunk}？可以用“撤销”{key}恢复。", local = "丢弃 {path} 的代码块 {hunk}？可以用“撤销”{key}恢复。" }
 staging_hunk = { git = "正在 {$stage} {path} 的 hunk {hunk}…", local = "正在暂存 {path} 的代码块 {hunk}…" }
 unstaging_hunk = { git = "正在 {$unstage} {path} 的 hunk {hunk}…", local = "正在取消暂存 {path} 的代码块 {hunk}…" }
 confirm_hint = "确认丢弃（y / Enter），或保留更改（n / Esc）"
@@ -5215,6 +5222,7 @@ nothing_selected = "未选择任何内容"
 selection_no_lines = "所选内容不包含新增或删除的行"
 spill = { git = "（所选内容延伸到了另一个 hunk；只对这一个 hunk 操作）", local = "（所选内容延伸到了另一个代码块；只对这一个代码块操作）" }
 discard_lines_prompt = { one = { git = "丢弃 {path} 中 hunk {hunk} 的 {n} 行更改{spill}？此操作无法撤销。", local = "丢弃 {path} 中代码块 {hunk} 的 {n} 行更改{spill}？此操作无法撤销。" }, other = { git = "丢弃 {path} 中 hunk {hunk} 的 {n} 行更改{spill}？此操作无法撤销。", local = "丢弃 {path} 中代码块 {hunk} 的 {n} 行更改{spill}？此操作无法撤销。" } }
+discard_lines_prompt_undo = { one = { git = "丢弃 {path} 中 hunk {hunk} 的 {n} 行更改{spill}？可以用“撤销”{key}恢复。", local = "丢弃 {path} 中代码块 {hunk} 的 {n} 行更改{spill}？可以用“撤销”{key}恢复。" }, other = { git = "丢弃 {path} 中 hunk {hunk} 的 {n} 行更改{spill}？可以用“撤销”{key}恢复。", local = "丢弃 {path} 中代码块 {hunk} 的 {n} 行更改{spill}？可以用“撤销”{key}恢复。" } }
 staging_lines = { one = { git = "正在 {$stage} hunk {hunk} 的 {n} 行{spill}…", local = "正在暂存代码块 {hunk} 的 {n} 行{spill}…" }, other = { git = "正在 {$stage} hunk {hunk} 的 {n} 行{spill}…", local = "正在暂存代码块 {hunk} 的 {n} 行{spill}…" } }
 unstaging_lines = { one = { git = "正在 {$unstage} hunk {hunk} 的 {n} 行{spill}…", local = "正在取消暂存代码块 {hunk} 的 {n} 行{spill}…" }, other = { git = "正在 {$unstage} hunk {hunk} 的 {n} 行{spill}…", local = "正在取消暂存代码块 {hunk} 的 {n} 行{spill}…" } }
 minimap_on = "缩略图已开启"
@@ -8357,6 +8365,7 @@ sparse_enable_help = "只保留上面列出的目录。"
 sparse_update_help = "应用编辑后的列表：不再列出的目录会从工作目录中消失。"
 sparse_disable = "停止稀疏检出"
 sparse_disable_help = "回到完整检出：所有文件都会恢复。"
+sparse_disable_confirm = "停止稀疏检出？所有文件都会回到工作目录。不会丢失任何内容：“开始稀疏检出”可以再次缩小范围。"
 sparse_reapply = "刷新稀疏检出"
 sparse_reapply_help = "按当前列表再应用一次，例如列表之外的文件被手动或被其他工具恢复之后。"
 sparse_needs_enabled = "启用稀疏检出后可用"
@@ -9193,7 +9202,7 @@ confirm_undo = { one = "有 {n} 项操作将无法再撤销。", other = "有 {n
 confirm_yes = "永久清除"
 confirm_no = "不清除"
 drop_title = "丢弃 {name}？"
-drop_prompt = { git = "{name} 中保存着不在任何 {$commit} 里的工作。丢弃它会永久删除这些工作。", local = "{name} 中保存着不在任何{$commit}里的工作。丢弃它会永久删除这些工作。" }
+drop_prompt = { git = "{name} 中保存着不在任何 {$commit} 里的工作。在清除之前，撤销仍可找回它；清除后这些工作将被永久删除。", local = "{name} 中保存着不在任何{$commit}里的工作。在清除之前，撤销仍可找回它；清除后这些工作将被永久删除。" }
 drop_yes = "丢弃"
 drop_no = "保留"
 running = "正在清除：{step}（{percent}%）"
@@ -9424,13 +9433,13 @@ opt_local = "仅在本地删除"
 opt_remote = "在 {remote} 上删除"
 opt_both = "在本地和 {remote} 上都删除"
 detail_local = { git = "只从本仓库移除。{remotes} 上仍有它，所以下次 {$fetch} 会把它找回来。", local = "只从本仓库移除。{remotes} 上仍有它，所以下次{$fetch}会把它找回来。" }
-detail_remote = { git = "对所有使用 {remote} 的人移除它。本地的 {$tag} 保留；撤销无法把它放回 {remote}。", local = "对所有使用 {remote} 的人移除它。本地的{$tag}保留；撤销无法把它放回 {remote}。" }
-detail_both = { git = "在本地和 {remote} 上对所有人移除，因此 {$fetch} 无法再找回它。撤销只会恢复本地的 {$tag}；要把它放回 {remote}，请执行一次 {$push_noun}。", local = "在本地和 {remote} 上对所有人移除，因此{$fetch}无法再找回它。撤销只会恢复本地的{$tag}；要把它放回 {remote}，请执行一次{$push_noun}。" }
+detail_remote = { git = "对所有使用 {remote} 的人移除它。本地的 {$tag} 保留；撤销会把它放回 {remote}。", local = "对所有使用 {remote} 的人移除它。本地的{$tag}保留；撤销会把它放回 {remote}。" }
+detail_both = { git = "在本地和 {remote} 上对所有人移除，因此 {$fetch} 无法再找回它。撤销会在两处都恢复它。", local = "在本地和 {remote} 上对所有人移除，因此{$fetch}无法再找回它。撤销会在两处都恢复它。" }
 dlg_hint = "↑/↓ 或 1-9：选择  Enter：删除  Esc：取消"
 confirm_local_warn = { git = "要在本地删除 {$tag}“{name}”吗？{remotes} 上仍有它：除非你也在那里删除，否则下次 {$fetch} 会把它找回来。", local = "要在本地删除{$tag}“{name}”吗？{remotes} 上仍有它：除非你也在那里删除，否则下次{$fetch}会把它找回来。" }
 confirm_remote = { git = "要在 {remote} 上删除 {$tag}“{name}”吗？所有从 {remote} {$fetch} 的人都会失去它。本地的 {$tag} 保留。", local = "要在 {remote} 上删除{$tag}“{name}”吗？所有从 {remote} {$fetch}的人都会失去它。本地的{$tag}保留。" }
-confirm_both = { git = "要在本地和 {remote} 上都删除 {$tag}“{name}”吗？所有从 {remote} {$fetch} 的人都会失去它。撤销只会在本地恢复它。", local = "要在本地和 {remote} 上都删除{$tag}“{name}”吗？所有从 {remote} {$fetch}的人都会失去它。撤销只会在本地恢复它。" }
-msg_deleted_both = { git = "已在本地和 {remote} 上删除 {name}。撤销只会在本地恢复它；要把它放回 {remote}，请执行一次 {$push_noun}。", local = "已在本地和 {remote} 上删除 {name}。撤销只会在本地恢复它；要把它放回 {remote}，请执行一次{$push_noun}。" }
+confirm_both = { git = "要在本地和 {remote} 上都删除 {$tag}“{name}”吗？所有从 {remote} {$fetch} 的人都会失去它。撤销会在两处都恢复它。", local = "要在本地和 {remote} 上都删除{$tag}“{name}”吗？所有从 {remote} {$fetch}的人都会失去它。撤销会在两处都恢复它。" }
+msg_deleted_both = { git = "已在本地和 {remote} 上删除 {name}。撤销会在两处都恢复它。", local = "已在本地和 {remote} 上删除 {name}。撤销会在两处都恢复它。" }
 msg_deleted_remote = { git = "已在 {remote} 上删除 {name}。本地的 {$tag} 保留。", local = "已在 {remote} 上删除 {name}。本地的{$tag}保留。" }
 msg_deleted_local_still = { git = "已在本地删除 {name}。{remotes} 上仍有它：下次 {$fetch} 会把它找回来。", local = "已在本地删除 {name}。{remotes} 上仍有它：下次{$fetch}会把它找回来。" }
 msg_fetching = "正在从 {remote} 下载 {name}…"
@@ -10509,7 +10518,7 @@ remove_title = { git = "移除 worktree {name}", local = "移除工作树 {name}
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "将 {branch} {$merge} 到另一个分支", local = "将 {branch} {$merge}到另一个分支" }
 loading = { git = "正在检查 worktree…", local = "正在检查工作树…" }
-clean_text = "移除 {path}？其文件夹将被删除，分支 {branch} 保留。"
+clean_text = "移除 {path}？其文件夹将被删除。"
 clean_text_detached = "移除 {path}？其文件夹将被删除。它处于 detached HEAD，因此不影响任何分支。"
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = { git = "{path} 中有 {n} 处未 {$commit} 的更改", local = "{path} 中有 {n} 处未{$commit}的更改" }, other = { git = "{path} 中有 {n} 处未 {$commit} 的更改", local = "{path} 中有 {n} 处未{$commit}的更改" } }
@@ -10529,7 +10538,11 @@ branch_hint = { git = "HEAD 已分离：请为该 {$commit} 指定一个分支�
 need_message = { git = "请填写 {$commit} 消息", local = "请填写{$commit}消息" }
 need_branch = { git = "请为该 {$commit} 指定一个分支名（HEAD 已分离）", local = "请为该{$commit}指定一个分支名（HEAD 已分离）" }
 delete_branch = { git = "同时删除分支 {branch}（已 {$merge} 到 {into}）", local = "同时删除分支 {branch}（已{$merge}到 {into}）" }
-branch_not_merged = { git = "分支 {branch} 尚未 {$merge}：将保留。", local = "分支 {branch} 尚未{$merge}：将保留。" }
+delete_branch_unmerged = { git = "同时删除分支 {branch}（尚未 {$merge}：将保留）", local = "同时删除分支 {branch}（尚未{$merge}：将保留）" }
+delete_branch_elsewhere = "同时删除分支 {branch}（已在 {path} 中检出）"
+delete_branch_detached = "同时删除分支（HEAD 已分离：没有分支）"
+delete_branch_checking = { git = "同时删除分支 {branch}（正在检查是否已 {$merge}…）", local = "同时删除分支 {branch}（正在检查是否已{$merge}…）" }
+delete_branch_unknown = "同时删除分支 {branch}（无法检查：{why}）"
 # context: button
 commit_remove = { git = "{$Commit} 并移除", local = "{$Commit}并移除" }
 # context: button
@@ -11373,6 +11386,7 @@ choice_other_name = "选择其他名称…"
 choice_track = "让 {local} 跟踪 {remote_branch}"
 worktree_elsewhere = { git = "{branch} 已在另一个 worktree 中检出：{path}", local = "{branch} 已在另一个工作树中检出：{path}" }
 choice_open_worktree = { git = "打开那个 worktree", local = "打开那个工作树" }
+choice_remove_keep_branch = { git = "移除 worktree，保留分支", local = "移除工作树，保留分支" }
 submodule_not_initialised = "子模块 {path} 尚未初始化"
 choice_update_submodule = "初始化并更新它"
 stale_lock = "另一个 git 程序遗留了 .git/index.lock，而现在没有 git 程序在运行"

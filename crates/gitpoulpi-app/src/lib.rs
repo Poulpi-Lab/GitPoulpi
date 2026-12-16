@@ -83,5 +83,6 @@ pub mod tag_where;
 pub mod terminology;
 pub mod text;
 pub mod theme_picker;
+pub mod undo_note;
 pub mod workspace_switcher;
 pub mod worktree_form;

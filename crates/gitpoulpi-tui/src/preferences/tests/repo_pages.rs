@@ -363,3 +363,24 @@ fn a_repo_that_uses_lfs_without_hooks_is_not_initialized_and_says_why() {
         .any(|f| f.label.contains("hooks are not installed")));
     assert!(has(&fields, "Set up LFS here"));
 }
+
+/// Stopping sparse checkout loses nothing and is undone by starting it
+/// again, so its question says so instead of the generic "cannot be undone"
+/// the irreversible buttons (forget the credentials, ...) keep.
+#[test]
+fn stopping_sparse_checkout_asks_without_claiming_it_cannot_be_undone() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut st = sparse_page(dir.path());
+    st.set_sparse(&on(&["src"]));
+    let label = gitpoulpi_i18n::msg::settings_repo::SPARSE_DISABLE.get();
+    st.press_button(&Btn::new(label, PrefAction::RepoPage(RpButton::Disable)));
+    assert!(st.confirm_action.is_some(), "it still asks first");
+    let screen = draw_screen(&mut st);
+    assert!(screen.contains("Nothing is lost"), "{screen}");
+    assert!(!screen.contains("cannot be undone"), "{screen}");
+    assert_eq!(
+        st.take_sparse_request(),
+        None,
+        "nothing sent before the answer"
+    );
+}

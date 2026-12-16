@@ -649,10 +649,7 @@ pub(crate) fn apply_ref_context_action(
         RefContextAction::StashDrop => {
             if let Some(id) = parse_stash_id(&full_name) {
                 *input_mode = InputMode::Confirm {
-                    prompt: msg::confirm_drop_stash(
-                        id.0,
-                        crate::keymap::current().shown(crate::keymap::Action::GlobalUndo),
-                    ),
+                    prompt: crate::undo_ui::drop_stash_prompt(id.0),
                     action: ConfirmAction::Destructive(PendingDestructive::StashDrop(id)),
                 };
             }

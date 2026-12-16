@@ -200,6 +200,7 @@ pub fn worktree_remove_action(path: PathBuf, force: bool) -> Action {
             ..Default::default()
         }),
         delete_branch: None,
+        force_branch: false,
     }
 }
 

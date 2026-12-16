@@ -447,6 +447,9 @@ pub struct FormView {
     warnings: Vec<(usize, String)>,
     /// Fields not drawn now (the plain http box while the address is not an http:// one).
     hidden: Vec<usize>,
+    /// Check boxes drawn off and dimmed, which nothing ticks (the worktree removal's "Also delete branch"
+    /// when the branch is not merged: the label says why).
+    disabled_checks: Vec<usize>,
     /// The "Write with AI" help of a description (made when the form is opened over one).
     #[cfg(feature = "ai")]
     write: Option<ai::FormAi>,
@@ -762,6 +765,7 @@ impl FormView {
             notes: Vec::new(),
             warnings: Vec::new(),
             hidden: Vec::new(),
+            disabled_checks: Vec::new(),
             #[cfg(feature = "ai")]
             write: None,
             md: None,
@@ -1010,6 +1014,22 @@ impl FormView {
             self.hidden.retain(|at| *at != ix);
         }
         cx.notify();
+    }
+
+    /// Draws check box `ix` off and dimmed: nothing ticks it.
+    pub fn set_check_disabled(&mut self, ix: usize, cx: &mut Context<Self>) {
+        if !self.disabled_checks.contains(&ix) {
+            self.disabled_checks.push(ix);
+        }
+        if let Some(c) = self.checks.get_mut(ix) {
+            *c = false;
+        }
+        cx.notify();
+    }
+
+    /// Whether check box `ix` is disabled (tests).
+    pub fn check_disabled(&self, ix: usize) -> bool {
+        self.disabled_checks.contains(&ix)
     }
 
     /// Whether field `ix` is drawn (tests).
@@ -1640,6 +1660,9 @@ impl FormView {
     }
 
     pub fn set_check(&mut self, ix: usize, on: bool, cx: &mut Context<Self>) {
+        if self.disabled_checks.contains(&ix) {
+            return;
+        }
         if let Some(c) = self.checks.get_mut(ix) {
             *c = on;
             cx.notify();
@@ -2457,6 +2480,7 @@ impl Render for FormView {
                                 Checkbox::new(("form-check", ix))
                                     .label(label.clone())
                                     .checked(self.checks[ix])
+                                    .disabled(self.disabled_checks.contains(&ix))
                                     .on_click(move |on, window, cx| {
                                         let on = *on;
                                         let _ = me.update(cx, |this, cx| {

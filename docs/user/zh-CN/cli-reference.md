@@ -126,14 +126,14 @@
 | `reset <target> --mode soft\|mixed\|hard [--stash]` | 移动分支。`--stash` 先将本地更改存入 stash（有自己的撤销条目）。 |
 | `tag move <name> <target> [--force-non-ff]`、`tag merge-branch <name> <branch> [-m M]` | `tag move` 把本地 tag 移到某个 commit、分支或 tag，保持其类型（附注 tag 保留其消息和打标签者；签名 tag 会被拒绝）。不带 `--force-non-ff` 时，目标必须是该 tag 所指 commit 的后代。不会 push 任何内容：拥有该 tag 的远程现在是 `differs`。`tag merge-branch` 把一个分支 merge 到该 tag 的 commit 中（分离状态，不移动任何分支，工作区不受影响），并把该 tag 移到 merge commit 上；有冲突时不会更改任何内容。各为一个撤销步骤。JSON：`{moved, to, forced}` 和 `{merged, tag, commit}`。 |
 | `tag list [--unpushed]`、`tag create <name> [at] [-m M]`、`tag annotate <name> -m M` | Tag。`tag list` 会输出每个 tag 及其所在位置，信息来自上一次 fetch 或 tag push（从不访问网络）：`local`（本地有）、`remote`（拥有它的远程）、`differs_on`（持有它但指向其他 commit 的远程）以及 `where`：`local`、`remote`（某个远程有它而本仓库没有）、`both` 或 `differs`。 |
-| `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | 删除一个 tag：在本地（默认）、只在某个远程上（`git push R --delete`；会影响他人，且无法撤销），或同时在本地和拥有它的远程上。输出带有 `scope`（`local`、`remote`、`both`）；对于某个远程仍有的 tag 只在本地删除的情况，还有 `still_on`（下一次 `fetch` 会把它带回来）。同时删除时先删远程；之后 `undo` 只恢复本地 tag，`tag push` 可以把它放回去。 |
+| `tag delete <name> [--local \| --remote R \| --both [--remote R]]` | 删除一个 tag：在本地（默认）、只在某个远程上（`git push R --delete`；会影响他人，`undo` 会把同一个 tag 推回去，如果远程之后改过它则拒绝），或同时在本地和拥有它的远程上。输出带有 `scope`（`local`、`remote`、`both`）；对于某个远程仍有的 tag 只在本地删除的情况，还有 `still_on`（下一次 `fetch` 会把它带回来）。同时删除时先删远程；在撤销历史中是一条记录，`undo` 会在两处都恢复这个 tag。 |
 | `tag take-remote <name> [--remote R]` | 针对 `where` 为 `differs` 的 tag：把本地 tag 移到远程的版本，依据上次 fetch 或 push 所知（不联网）。附注 tag 会变成同一个 tag 对象。可撤销。只有一个远程有差异时 `--remote` 可省略。 |
 | `tag force-push <name> [--remote R] [--yes]` | 针对 `where` 为 `differs` 的 tag：把本地 tag 强制 push 到该远程，以上次 fetch 所见的值作租约（此后已移动的远程会被拒绝，“fetch first”，不会覆盖任何内容）。面向外部：不带 `--yes` 时不会更改任何内容，退出码为 3（`needs_confirmation`）。可撤销（`undo --yes` 会带租约把旧值 push 回去）。 |
 | `tag fetch <name> [--remote R]` | 从某个远程（默认是拥有它的那个）fetch 一个 tag，例如 `where: remote` 的 tag。绝不会覆盖指向其他 commit 的本地 tag。 |
 | `tag push [names...] [--remote R]`、`tag delete-remote <name> [--remote R]` | 远程上的 tag（不给名称：push 所有尚无远程拥有的 tag）。在远程上删除 tag 是可以撤销的（`undo --yes`）。 |
 | `worktree list`、`worktree add <path> <start> [-b BRANCH]` | 关联的 worktree。 |
 | `worktree changes <path>` | worktree 的未提交更改（`path`、`untracked`）；干净时为空。 |
-| `worktree remove <path> [--force] [--commit-message M [--commit-branch B]] [--stash-message M] [--delete-branch]` | 移除一个关联的 worktree。有未提交更改的会被拒绝，除非使用 `--force`（更改会丢失）、`--commit-message`（先把更改提交到它的分支）或 `--stash-message`（先把更改连同未跟踪文件一起 stash）。`--delete-branch` 还会删除它的分支（有日志）。移除本身无法撤销。 |
+| `worktree remove <path> [--force] [--commit-message M [--commit-branch B]] [--stash-message M] [--delete-branch \| --force-delete-branch]` | 移除一个关联的 worktree。有未提交更改的会被拒绝，除非使用 `--force`（更改会丢失）、`--commit-message`（先把更改提交到它的分支）或 `--stash-message`（先把更改连同未跟踪文件一起 stash）。`--delete-branch` 还会删除它的分支（有日志）。移除本身无法撤销。 `--delete-branch` 遵循 `branch delete` 的规则：如果分支中有既不在 HEAD 也不在其 upstream 中的提交，或 worktree 处于分离状态，或分支已在另一个 worktree 中检出，会在移除任何内容之前拒绝（退出码 2）；`--force-delete-branch` 则照样删除未 merge 的分支。撤销可找回分支，但找不回文件夹。 |
 | `submodule list`、`submodule init [paths]`、`submodule update [paths] [--init] [--recursive]` | 子模块（[子模块](submodules.md)）。 |
 
 `--autostash` 会把阻碍该操作的本地更改 stash 起来，运行操作，然后弹出 stash，不论 `general.auto_stash` 如何设置（[Auto-stash](log-and-history.md#自动-stash)）。

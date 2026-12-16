@@ -189,10 +189,10 @@ en surbrillance s'explique juste dessous :
    les tags du distant), sauf si vous le supprimez aussi sur le distant.
 2. **Supprimer sur `<remote>`** : le retire de là-bas pour tout le monde (`git push <remote>
    --delete`). Une confirmation qui nomme le distant est demandée. Votre tag local
-   reste. Cette action est irréversible.
+   reste. Annuler remet le même tag sur le distant (refusé si le distant l'a changé depuis).
 3. **Supprimer en local et sur `<remote>`** : les deux, après la même confirmation, de sorte
-   qu'un fetch ne puisse plus le rapporter. **Annuler ne restaure que le tag local** (le même
-   objet tag) ; il redevient alors local seulement et *Push* le remet sur le distant.
+   qu'un fetch ne puisse plus le rapporter. **Annuler le remet aux deux endroits** (le même
+   objet tag), en une seule étape.
 
 ![La boîte de dialogue Supprimer le tag avec ses trois lignes, Supprimer en local, Supprimer sur origin et Supprimer en local et sur origin, au-dessus de la section Tags du panneau des refs où chaque tag porte un marqueur : local seulement, ou aussi sur origin](../images/tag-delete.png)
 

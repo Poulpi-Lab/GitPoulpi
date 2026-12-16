@@ -1040,7 +1040,7 @@ merge_no_patch = { git = "un commit di merge non può diventare una patch", loca
 head_detached = "HEAD è scollegato"
 confirm_revert = { git = "Revert di {short}? Le modifiche non committate ai file che tocca andranno perse.", local = "Annullare gli effetti di {short}? Le modifiche non registrate ai file che tocca andranno perse." }
 confirm_revert_merge = { git = "Revert del merge {short}, tenendo il genitore {n} come mainline? Le modifiche non committate ai file che tocca andranno perse.", local = "Annullare gli effetti dell'unione {short}, tenendo il genitore {n} come linea principale? Le modifiche non registrate ai file che tocca andranno perse." }
-confirm_reset_hard = { git = "Reset --hard a {short}? Ogni modifica non committata viene scartata. L'azione non si può annullare.", local = "Reimpostare --hard a {short}? Ogni modifica non registrata viene scartata. L'azione non si può annullare." }
+confirm_reset_hard = { git = "Reset --hard a {short}? Ogni modifica non committata viene scartata. Puoi annullarlo con Annulla.", local = "Reimpostare --hard a {short}? Ogni modifica non registrata viene scartata. Puoi annullarlo con Annulla." }
 no_uncommitted = { git = "nessuna modifica non committata", local = "nessuna modifica non registrata" }
 wip_patch = "Crea una patch dalle modifiche WIP..."
 apply_patch = "Applica una patch..."
@@ -4233,7 +4233,7 @@ diff_view_ignore_whitespace = "ignora le modifiche agli spazi (anche nel menu �
 diff_view_replaces_13 = "stage/unstage dell'hunk sotto il cursore (solo diff della directory di lavoro)"
 diff_view_replaces_14 = "selezione di righe in stile visual: ancora qui (o la lascia), j/k la estendono"
 diff_view_replaces_15 = "stage/unstage delle righe selezionate, o della riga sotto il cursore"
-diff_view_replaces_16 = "(diff Non in stage) scarta l'hunk sotto il cursore nella directory di lavoro - con conferma, non si può annullare"
+diff_view_replaces_16 = "(diff Non in stage) scarta l'hunk sotto il cursore nella directory di lavoro - con conferma, Annulla lo ripristina"
 diff_view_replaces_17 = "(diff Non in stage) scarta le righe selezionate, o la riga sotto il cursore - con conferma"
 diff_view_replaces_18 = "(su un hunk) il suo menu: Stage/Unstage dell'hunk, Scarta l'hunk, e su una riga modificata (o dentro la selezione) Stage/Unstage/Scarta questa riga o N righe; Cronologia del file, Blame del file, Copia percorso del file; Copia selezione / riga / hunk"
 diff_view_replaces_19 = "copia il testo selezionato; senza selezione, la riga sotto il cursore (o le righe selezionate) - solo testo del file: senza numeri di riga, senza +/-, senza intestazione @@"
@@ -4928,15 +4928,18 @@ popping_stash = { git = "pop di stash@{{{id}}}...", local = "estrazione di stash
 no_stash_to_pop = { git = "nessuno stash da ripristinare", local = "nessun accantonamento da estrarre" }
 drop_stash = { git = "Drop di stash@{{{id}}}?", local = "Scartare stash@{{{id}}}?" }
 drop_stash_final = { git = "Drop di stash@{{{id}}}? Non si può annullare.", local = "Scartare stash@{{{id}}}? Non si può annullare." }
+drop_stash_undo = { git = "Drop di stash@{{{id}}}? Puoi annullarlo con Annulla{key}.", local = "Scartare stash@{{{id}}}? Puoi annullarlo con Annulla{key}." }
 popping_autostash = { git = "pop dell'auto-stash (stash@{{{id}}})...", local = "estrazione dell'auto-accantonamento (stash@{{{id}}})..." }
 no_autostash = { git = "nessun auto-{$stash} in sospeso", local = "nessun auto-accantonamento in sospeso" }
 autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} non è più nell'elenco degli {$stashes}"
 autostash_removed = "l'auto-{$stash} è stato scartato o applicato fuori da GitPoulpi - il banner è stato rimosso"
 drop_autostash = "Eliminare l'auto-{$stash} (stash@{{{id}}})? Le modifiche che contiene andranno perse."
-drop_autostash_conflicted = "Eliminare l'auto-{$stash}? Le tue modifiche sono già tornate nella directory di lavoro (con i conflitti); ne tiene solo una copia."
+drop_autostash_undo = "Eliminare l'auto-{$stash} (stash@{{{id}}})? Puoi annullarlo con Annulla{key}."
+drop_autostash_conflicted = "Eliminare l'auto-{$stash}? Le tue modifiche sono già tornate nell'albero di lavoro (con i conflitti); ne tiene solo una copia."
 drop_autostash_pop_failed = "Eliminare l'auto-{$stash}? Nulla è stato ripristinato: le tue modifiche esistono SOLO lì e andranno perse per sempre."
-start_over_autostash = "Annullare e riapplicare? Le modifiche della directory di lavoro sui file dell'auto-{$stash} vengono scartate (una copia resta in refs/gitpoulpi-backup/), l'operazione che l'ha messo da parte viene annullata, poi l'auto-{$stash} viene riapplicato dove è stato creato."
+drop_autostash_pop_failed_undo = "Eliminare l'auto-{$stash}? Nulla è stato ripristinato: le tue modifiche esistono SOLO lì. Puoi annullarlo con Annulla{key}."
+start_over_autostash = "Annullare e riapplicare? Le modifiche dell'albero di lavoro sui file dell'auto-{$stash} vengono scartate (una copia resta in refs/gitpoulpi-backup/), l'operazione che l'ha messo da parte viene annullata, poi l'auto-{$stash} viene riapplicato dove è stato creato."
 starting_over_autostash = "annullamento e riapplicazione..."
 no_stash_selected = { git = "nessuno stash selezionato da scartare", local = "nessun accantonamento selezionato da scartare" }
 continuing_rebase = { git = "ripresa del {$rebase}...", local = "ripresa del ribasamento..." }
@@ -5168,7 +5171,9 @@ fo_create_file = "Crea un file in questa cartella"
 fo_ignore_named = "Ignora tutti i file in '{folder}'"
 empty_create_file = "Crea file"
 discard_prompt = { one = "Scartare {n} file? Non si può annullare.", other = "Scartare {n} file? Non si può annullare." }
+discard_prompt_undo = { one = "Scartare {n} file? Puoi annullarlo con Annulla{key}.", other = "Scartare {n} file? Puoi annullarlo con Annulla{key}." }
 discard_prompt_untracked = { one = "Scartare {n} file ({untracked} non tracciati)? Non si può annullare.", other = "Scartare {n} file ({untracked} non tracciati)? Non si può annullare." }
+discard_prompt_untracked_undo = { one = "Scartare {n} file ({untracked} non tracciati)? Puoi annullarlo con Annulla{key}.", other = "Scartare {n} file ({untracked} non tracciati)? Puoi annullarlo con Annulla{key}." }
 
 [status_list]
 discard_all = "Scarta tutte le modifiche"
@@ -5193,6 +5198,7 @@ opened_default = "{path} aperto con il programma predefinito"
 showing_explorer = "{path} mostrato nel gestore file"
 resolving = "risoluzione di {path} con {side}..."
 discard_file_prompt = "Scartare tutte le modifiche non committate a {path}? Non si può annullare."
+discard_file_prompt_undo = "Scartare tutte le modifiche non committate a {path}? Puoi annullarlo con Annulla{key}."
 cant_discard = "impossibile scartare: HEAD non punta alla punta di un branch"
 copied_clipboard = "{path} copiato negli appunti"
 opened_folder = "{path}/ aperto nel gestore file"
@@ -5206,6 +5212,7 @@ selecting_lines = "selezione delle righe: j/k per estendere, {add_key} per fare 
 unbound = "(non assegnata)"
 no_hunk = "nessun hunk sotto il cursore"
 discard_hunk_prompt = "Scartare l'hunk {hunk} di {path}? Le sue modifiche nella directory di lavoro andranno perse. Non si può annullare."
+discard_hunk_prompt_undo = "Scartare l'hunk {hunk} di {path}? Puoi annullarlo con Annulla{key}."
 staging_hunk = "stage dell'hunk {hunk} di {path}..."
 unstaging_hunk = "unstage dell'hunk {hunk} di {path}..."
 confirm_hint = "conferma lo scarto (y / Enter), oppure tieni le modifiche (n / Esc)"
@@ -5213,6 +5220,7 @@ nothing_selected = "nulla di selezionato"
 selection_no_lines = "la selezione non comprende righe aggiunte o rimosse"
 spill = " (la selezione arrivava in un altro hunk; si agisce solo su questo)"
 discard_lines_prompt = { one = "Scartare {n} riga modificata dell'hunk {hunk} in {path}{spill}? Non si può annullare.", other = "Scartare {n} righe modificate dell'hunk {hunk} in {path}{spill}? Non si può annullare." }
+discard_lines_prompt_undo = { one = "Scartare {n} riga modificata dell'hunk {hunk} in {path}{spill}? Puoi annullarlo con Annulla{key}.", other = "Scartare {n} righe modificate dell'hunk {hunk} in {path}{spill}? Puoi annullarlo con Annulla{key}." }
 staging_lines = { one = "stage di {n} riga dell'hunk {hunk}{spill}...", other = "stage di {n} righe dell'hunk {hunk}{spill}..." }
 unstaging_lines = { one = "unstage di {n} riga dell'hunk {hunk}{spill}...", other = "unstage di {n} righe dell'hunk {hunk}{spill}..." }
 minimap_on = "minimappa attiva"
@@ -8354,6 +8362,7 @@ sparse_enable_help = "Mantiene solo le cartelle elencate sopra."
 sparse_update_help = "Applica l'elenco modificato: una cartella che non è più nell'elenco scompare dalla directory di lavoro."
 sparse_disable = "Interrompi il checkout parziale"
 sparse_disable_help = "Torna a un checkout completo: tutti i file vengono ripristinati."
+sparse_disable_confirm = "Interrompere il checkout parziale? Tutti i file tornano nella directory di lavoro. Non si perde nulla: Avvia il checkout parziale la limita di nuovo."
 sparse_reapply = "Aggiorna il checkout parziale"
 sparse_reapply_help = "Applica l'elenco così com'è, per esempio dopo che file esterni all'elenco sono stati ripristinati a mano o da un altro strumento."
 sparse_needs_enabled = "disponibile dopo aver attivato il checkout parziale"
@@ -9190,7 +9199,7 @@ confirm_undo = { one = "L'annullamento va perso per {n} operazione.", other = "L
 confirm_yes = "Elimina definitivamente"
 confirm_no = "Non eliminare"
 drop_title = "Scartare {name}?"
-drop_prompt = "{name} contiene lavoro che non è in alcun {$commit}. Scartarlo elimina quel lavoro per sempre."
+drop_prompt = "{name} contiene lavoro che non è in alcun {$commit}. Annulla lo recupera finché l'eliminazione non viene eseguita; l'eliminazione cancella poi quel lavoro per sempre."
 drop_yes = "Scartalo"
 drop_no = "Tienilo"
 running = "Eliminazione in corso: {step} ({percent}%)"
@@ -9421,13 +9430,13 @@ opt_local = "Elimina in locale"
 opt_remote = "Elimina su {remote}"
 opt_both = "Elimina in locale e su {remote}"
 detail_local = "Lo rimuove solo da questo repository. {remotes} lo ha ancora, quindi il prossimo {$fetch_noun} lo riporta."
-detail_remote = "Lo rimuove da {remote} per chiunque lo usi. Il {$tag} locale resta; l'annullamento non può ripristinarlo su {remote}."
-detail_both = "Lo rimuove qui e su {remote} per tutti, quindi un {$fetch_noun} non può riportarlo. L'annullamento ripristina solo il {$tag} locale; fai un {$push_noun} per rimetterlo su {remote}."
+detail_remote = "Lo rimuove da {remote} per chiunque lo usi. Il {$tag} locale resta. Annulla lo ripristina su {remote}."
+detail_both = "Lo rimuove qui e su {remote} per tutti, quindi un {$fetch_noun} non può riportarlo. Annulla lo ripristina in entrambi i posti."
 dlg_hint = "Su/Giù o 1-9: scegli  Enter: elimina  Esc: annulla"
 confirm_local_warn = "Eliminare in locale il {$tag} '{name}'? {remotes} lo ha ancora: il prossimo {$fetch_noun} lo riporta, a meno che tu non lo elimini anche lì."
 confirm_remote = "Eliminare il {$tag} '{name}' su {remote}? Chiunque faccia un {$fetch_noun} da {remote} lo perde. Il {$tag} locale resta."
-confirm_both = "Eliminare il {$tag} '{name}' qui E su {remote}? Chiunque faccia un {$fetch_noun} da {remote} lo perde. L'annullamento lo ripristina solo qui."
-msg_deleted_both = "Eliminato {name} qui e su {remote}. L'annullamento lo ripristina solo qui; fai un {$push_noun} per rimetterlo su {remote}."
+confirm_both = "Eliminare il {$tag} '{name}' qui E su {remote}? Chiunque faccia un {$fetch_noun} da {remote} lo perde. Annulla lo ripristina in entrambi i posti."
+msg_deleted_both = "Eliminato {name} qui e su {remote}. Annulla lo ripristina in entrambi i posti."
 msg_deleted_remote = "Eliminato {name} su {remote}. Il {$tag} locale resta."
 msg_deleted_local_still = "Eliminato {name} qui. È ancora su {remotes}: il prossimo {$fetch_noun} lo riporta."
 msg_fetching = "Scaricamento di {name} da {remote}..."
@@ -10506,7 +10515,7 @@ remove_title = { git = "Rimuovi il worktree {name}", local = "Rimuovi l'albero d
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge di {branch} in un altro branch", local = "Unisci {branch} in un altro branch" }
 loading = "Controllo del worktree..."
-clean_text = "Rimuovere {path}? La sua cartella viene eliminata. Il branch {branch} resta."
+clean_text = "Rimuovere {path}? La sua cartella viene eliminata."
 clean_text_detached = "Rimuovere {path}? La sua cartella viene eliminata. È su un HEAD scollegato, quindi nessun branch è coinvolto."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} modifica non salvata in {path}", other = "{n} modifiche non salvate in {path}" }
@@ -10526,7 +10535,11 @@ branch_hint = "HEAD è scollegato: dai un nome a un branch per il commit"
 need_message = "scrivi un messaggio di commit"
 need_branch = "dai un nome a un branch per il commit (HEAD è scollegato)"
 delete_branch = "Elimina anche il branch {branch} (già integrato in {into} tramite {$merge_noun})"
-branch_not_merged = "Il branch {branch} non è ancora integrato tramite {$merge_noun}: resta."
+delete_branch_unmerged = "Elimina anche il branch {branch} (non ancora integrato tramite {$merge_noun}: resta)"
+delete_branch_elsewhere = "Elimina anche il branch {branch} (attivo in {path})"
+delete_branch_detached = "Elimina anche il branch (HEAD è scollegato: non ce n'è nessuno)"
+delete_branch_checking = "Elimina anche il branch {branch} (verifica dell'integrazione tramite {$merge_noun}...)"
+delete_branch_unknown = "Elimina anche il branch {branch} (impossibile verificare: {why})"
 # context: button
 commit_remove = { git = "{$Commit} e rimuovi", local = "{$Commit} e rimuovi" }
 # context: button
@@ -11370,6 +11383,7 @@ choice_other_name = "Scegli un altro nome..."
 choice_track = "Fai tracciare {remote_branch} a {local}"
 worktree_elsewhere = "{branch} è attivo in un altro worktree: {path}"
 choice_open_worktree = "Apri quel worktree"
+choice_remove_keep_branch = "Rimuovi il worktree, mantieni il branch"
 submodule_not_initialised = "Il sottomodulo {path} non è ancora inizializzato"
 choice_update_submodule = "Inizializzalo e aggiornalo"
 stale_lock = "Un altro programma git ha lasciato .git/index.lock e ora nessuno è in esecuzione"

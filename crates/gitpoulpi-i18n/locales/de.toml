@@ -1041,7 +1041,7 @@ merge_no_patch = { git = "ein Merge-Commit kann kein Patch werden", local = "ein
 head_detached = "HEAD ist losgelöst"
 confirm_revert = { git = "{short} rückgängig machen? Nicht committete Änderungen an den betroffenen Dateien gehen verloren.", local = "{short} rückgängig machen? Nicht committete Änderungen an den betroffenen Dateien gehen verloren." }
 confirm_revert_merge = { git = "Merge {short} rückgängig machen und Elternteil {n} als Hauptlinie behalten? Nicht committete Änderungen an den betroffenen Dateien gehen verloren.", local = "Zusammenführung {short} rückgängig machen und Elternteil {n} als Hauptlinie behalten? Nicht committete Änderungen an den betroffenen Dateien gehen verloren." }
-confirm_reset_hard = { git = "Reset --hard auf {short}? Jede nicht committete Änderung wird verworfen. Das lässt sich nicht rückgängig machen.", local = "Reset --hard auf {short}? Jede nicht committete Änderung wird verworfen. Das lässt sich nicht rückgängig machen." }
+confirm_reset_hard = { git = "Reset --hard auf {short}? Jede nicht committete Änderung wird verworfen. Mit Rückgängig lässt sich das zurücknehmen.", local = "Reset --hard auf {short}? Jede nicht committete Änderung wird verworfen. Mit Rückgängig lässt sich das zurücknehmen." }
 no_uncommitted = { git = "keine nicht committeten Änderungen", local = "keine nicht committeten Änderungen" }
 wip_patch = "Patch aus WIP-Änderungen erstellen..."
 apply_patch = "Patch anwenden..."
@@ -4235,7 +4235,7 @@ diff_view_ignore_whitespace = "Leerraum-Änderungen ignorieren (auch im ⋯-Men�
 diff_view_replaces_13 = { git = "den Hunk unter dem Cursor stagen/unstagen (nur Diffs des Arbeitsverzeichnisses)", local = "den Hunk unter dem Cursor bereitstellen/Bereitstellung aufheben (nur Unterschiede des Arbeitsverzeichnisses)" }
 diff_view_replaces_14 = "Zeilenauswahl im Visual-Stil: verankert hier (oder gibt sie auf), j/k erweitern sie"
 diff_view_replaces_15 = { git = "die ausgewählten Zeilen oder die Zeile unter dem Cursor stagen/unstagen", local = "die ausgewählten Zeilen oder die Zeile unter dem Cursor bereitstellen/Bereitstellung aufheben" }
-diff_view_replaces_16 = { git = "(Diff Unstaged) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt, nicht rückgängig zu machen", local = "(Unterschiede, nicht bereitgestellt) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt, nicht rückgängig zu machen" }
+diff_view_replaces_16 = { git = "(Diff Unstaged) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt, Rückgängig holt ihn zurück", local = "(Unterschiede, nicht bereitgestellt) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt, Rückgängig holt ihn zurück" }
 diff_view_replaces_17 = { git = "(Diff Unstaged) die ausgewählten Zeilen oder die Zeile unter dem Cursor verwerfen - bestätigt", local = "(Unterschiede, nicht bereitgestellt) die ausgewählten Zeilen oder die Zeile unter dem Cursor verwerfen - bestätigt" }
 diff_view_replaces_18 = { git = "(auf einem Hunk) sein eigenes Menü: Hunk stagen/unstagen, Hunk verwerfen, und auf einer geänderten Zeile (oder innerhalb der Auswahl) diese Zeile bzw. N Zeilen stagen/unstagen/verwerfen; Dateiverlauf, Datei-Blame, Dateipfad kopieren; Auswahl / Zeile / Hunk kopieren", local = "(auf einem Hunk) sein eigenes Menü: Hunk bereitstellen/Bereitstellung aufheben, Hunk verwerfen, und auf einer geänderten Zeile (oder innerhalb der Auswahl) diese Zeile bzw. N Zeilen bereitstellen/Bereitstellung aufheben/verwerfen; Dateiverlauf, Datei-Blame, Dateipfad kopieren; Auswahl / Zeile / Hunk kopieren" }
 diff_view_replaces_19 = "den ausgewählten Text kopieren; ohne Auswahl die Zeile unter dem Cursor (oder die ausgewählten Zeilen) - nur Dateitext: keine Zeilennummern, kein +/-, kein @@-Kopf"
@@ -4931,14 +4931,17 @@ popping_stash = { git = "stash@{{{id}}} wird gepoppt...", local = "Zwischenspeic
 no_stash_to_pop = "kein {$Stash} zum Poppen"
 drop_stash = { git = "stash@{{{id}}} verwerfen?", local = "Zwischenspeicher {id} verwerfen?" }
 drop_stash_final = { git = "stash@{{{id}}} verwerfen? Das lässt sich nicht rückgängig machen.", local = "Zwischenspeicher {id} verwerfen? Das lässt sich nicht rückgängig machen." }
+drop_stash_undo = { git = "stash@{{{id}}} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen.", local = "Zwischenspeicher {id} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 popping_autostash = { git = "Auto-Stash wird gepoppt (stash@{{{id}}})...", local = "Auto-Zwischenspeicher wird wiederhergestellt (Nr. {id})..." }
 no_autostash = "kein Auto-{$Stash} steht aus"
 autostash_selected = { git = "Auto-{$Stash}: stash@{{{id}}}", local = "Auto-{$Stash}: Nr. {id}" }
 autostash_gone = { git = "stash@{{{id}}} ist nicht mehr in der {$Stash}-Liste", local = "Zwischenspeicher {id} ist nicht mehr in der Liste" }
 autostash_removed = "der Auto-{$Stash} wurde außerhalb von GitPoulpi verworfen oder angewendet - das Banner wurde entfernt"
 drop_autostash = { git = "Auto-{$Stash} (stash@{{{id}}}) löschen? Die darin enthaltenen Änderungen gehen verloren.", local = "Auto-{$Stash} (Nr. {id}) löschen? Die darin enthaltenen Änderungen gehen verloren." }
+drop_autostash_undo = { git = "Auto-{$Stash} (stash@{{{id}}}) löschen? Mit Rückgängig{key} lässt sich das zurücknehmen.", local = "Auto-{$Stash} (Nr. {id}) löschen? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 drop_autostash_conflicted = "Auto-{$Stash} löschen? Ihre Änderungen sind bereits wieder im Arbeitsverzeichnis (mit den Konflikten); er enthält nur eine Kopie."
 drop_autostash_pop_failed = "Auto-{$Stash} löschen? Nichts wurde wiederhergestellt: Ihre Änderungen existieren NUR darin und gehen endgültig verloren."
+drop_autostash_pop_failed_undo = "Auto-{$Stash} löschen? Nichts wurde wiederhergestellt: Ihre Änderungen existieren NUR darin. Mit Rückgängig{key} lässt sich das zurücknehmen."
 start_over_autostash = "Rückgängig machen und neu anwenden? Die Änderungen im Arbeitsverzeichnis an den Dateien des Auto-{$Stash} werden verworfen (eine Kopie bleibt unter refs/gitpoulpi-backup/), der Vorgang, der ihn beiseitegelegt hat, wird rückgängig gemacht, dann wird der Auto-{$Stash} dort neu angewendet, wo er erstellt wurde."
 starting_over_autostash = "wird rückgängig gemacht und neu angewendet..."
 no_stash_selected = "kein {$Stash} zum Verwerfen ausgewählt"
@@ -5174,7 +5177,9 @@ fo_create_file = "Eine Datei in diesem Ordner erstellen"
 fo_ignore_named = "Alle Dateien in „{folder}“ ignorieren"
 empty_create_file = "Datei erstellen"
 discard_prompt = { one = "{n} Datei verwerfen? Das lässt sich nicht rückgängig machen.", other = "{n} Dateien verwerfen? Das lässt sich nicht rückgängig machen." }
+discard_prompt_undo = { one = "{n} Datei verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen.", other = "{n} Dateien verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 discard_prompt_untracked = { one = "{n} Datei verwerfen ({untracked} unversioniert)? Das lässt sich nicht rückgängig machen.", other = "{n} Dateien verwerfen ({untracked} unversioniert)? Das lässt sich nicht rückgängig machen." }
+discard_prompt_untracked_undo = { one = "{n} Datei verwerfen ({untracked} unversioniert)? Mit Rückgängig{key} lässt sich das zurücknehmen.", other = "{n} Dateien verwerfen ({untracked} unversioniert)? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 
 [status_list]
 discard_all = "Alle Änderungen verwerfen"
@@ -5199,6 +5204,7 @@ opened_default = "{path} mit dem Standardprogramm geöffnet"
 showing_explorer = "{path} wird im Dateimanager angezeigt"
 resolving = "{path} wird mit {side} gelöst..."
 discard_file_prompt = "Alle nicht committeten Änderungen an {path} verwerfen? Das lässt sich nicht rückgängig machen."
+discard_file_prompt_undo = "Alle nicht committeten Änderungen an {path} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen."
 cant_discard = "Verwerfen nicht möglich: HEAD zeigt nicht auf die Spitze eines Branches"
 copied_clipboard = "{path} in die Zwischenablage kopiert"
 opened_folder = "{path}/ im Dateimanager geöffnet"
@@ -5212,6 +5218,7 @@ selecting_lines = { git = "Zeilen werden ausgewählt: j/k erweitern, {add_key} z
 unbound = "(frei)"
 no_hunk = "kein Hunk unter dem Cursor"
 discard_hunk_prompt = "Hunk {hunk} von {path} verwerfen? Seine Änderungen im Arbeitsverzeichnis gehen verloren. Das lässt sich nicht rückgängig machen."
+discard_hunk_prompt_undo = "Hunk {hunk} von {path} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen."
 staging_hunk = { git = "Hunk {hunk} von {path} wird gestaged...", local = "Hunk {hunk} von {path} wird bereitgestellt..." }
 unstaging_hunk = { git = "Hunk {hunk} von {path} wird unstaged...", local = "Bereitstellung von Hunk {hunk} von {path} wird aufgehoben..." }
 confirm_hint = "das Verwerfen bestätigen (y / Enter) oder die Änderungen behalten (n / Esc)"
@@ -5219,6 +5226,7 @@ nothing_selected = "nichts ausgewählt"
 selection_no_lines = "die Auswahl umfasst keine hinzugefügten oder entfernten Zeilen"
 spill = " (die Auswahl reichte in einen anderen Hunk; nur dieser wird bearbeitet)"
 discard_lines_prompt = { one = "{n} geänderte Zeile von Hunk {hunk} in {path}{spill} verwerfen? Das lässt sich nicht rückgängig machen.", other = "{n} geänderte Zeilen von Hunk {hunk} in {path}{spill} verwerfen? Das lässt sich nicht rückgängig machen." }
+discard_lines_prompt_undo = { one = "{n} geänderte Zeile von Hunk {hunk} in {path}{spill} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen.", other = "{n} geänderte Zeilen von Hunk {hunk} in {path}{spill} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 staging_lines = { one = { git = "{n} Zeile von Hunk {hunk}{spill} wird gestaged...", local = "{n} Zeile von Hunk {hunk}{spill} wird bereitgestellt..." }, other = { git = "{n} Zeilen von Hunk {hunk}{spill} werden gestaged...", local = "{n} Zeilen von Hunk {hunk}{spill} werden bereitgestellt..." } }
 unstaging_lines = { one = { git = "{n} Zeile von Hunk {hunk}{spill} wird unstaged...", local = "Bereitstellung von {n} Zeile von Hunk {hunk}{spill} wird aufgehoben..." }, other = { git = "{n} Zeilen von Hunk {hunk}{spill} werden unstaged...", local = "Bereitstellung von {n} Zeilen von Hunk {hunk}{spill} wird aufgehoben..." } }
 minimap_on = "Minimap an"
@@ -8358,6 +8366,7 @@ sparse_enable_help = "Behält nur die oben aufgeführten Verzeichnisse."
 sparse_update_help = "Wendet die bearbeitete Liste an: Ein Verzeichnis, das nicht mehr aufgeführt ist, verschwindet aus Ihrem Arbeitsverzeichnis."
 sparse_disable = "Sparse Checkout beenden"
 sparse_disable_help = "Kehrt zu einem vollständigen Checkout zurück: Alle Dateien werden wiederhergestellt."
+sparse_disable_confirm = "Sparse Checkout beenden? Alle Dateien kommen in Ihr Arbeitsverzeichnis zurück. Nichts geht verloren: Sparse Checkout starten schränkt es wieder ein."
 sparse_reapply = "Sparse Checkout auffrischen"
 sparse_reapply_help = "Wendet die Liste so an, wie sie ist, zum Beispiel nachdem Dateien außerhalb davon von Hand oder durch ein anderes Werkzeug wiederhergestellt wurden."
 sparse_needs_enabled = "erst verfügbar, wenn Sparse Checkout aktiviert ist"
@@ -9194,7 +9203,7 @@ confirm_undo = { one = "Rückgängig geht für {n} Vorgang verloren.", other = "
 confirm_yes = "Endgültig bereinigen"
 confirm_no = "Nicht bereinigen"
 drop_title = "{name} verwerfen?"
-drop_prompt = "{name} enthält Arbeit, die in keinem {$commit} steckt. Beim Verwerfen geht diese Arbeit endgültig verloren."
+drop_prompt = "{name} enthält Arbeit, die in keinem {$commit} steckt. Bis zur Bereinigung holt Rückgängig sie zurück; die Bereinigung löscht diese Arbeit dann endgültig."
 drop_yes = "Verwerfen"
 drop_no = "Behalten"
 running = "Bereinigen: {step} ({percent}%)"
@@ -9425,13 +9434,13 @@ opt_local = "Lokal löschen"
 opt_remote = "Auf {remote} löschen"
 opt_both = "Lokal und auf {remote} löschen"
 detail_local = "Entfernt ihn nur aus diesem Repository. {remotes} hat ihn noch, daher bringt ihn der nächste {$fetch} zurück."
-detail_remote = "Entfernt ihn von {remote} für alle, die ihn nutzen. Ihr lokaler {$tag} bleibt; Rückgängig kann ihn auf {remote} nicht wiederherstellen."
-detail_both = "Entfernt ihn hier und auf {remote} für alle, daher kann ihn kein {$fetch} zurückbringen. Rückgängig stellt nur den lokalen {$tag} wieder her; per {$push_noun} lässt er sich auf {remote} wieder anlegen."
+detail_remote = "Entfernt ihn von {remote} für alle, die ihn nutzen. Ihr lokaler {$tag} bleibt. Rückgängig stellt ihn auf {remote} wieder her."
+detail_both = "Entfernt ihn hier und auf {remote} für alle, daher kann ihn kein {$fetch} zurückbringen. Rückgängig stellt ihn an beiden Orten wieder her."
 dlg_hint = "Auf/Ab oder 1-9 wählen  Enter löschen  Esc abbrechen"
 confirm_local_warn = "{$Tag} „{name}“ lokal löschen? {remotes} hat ihn noch: Der nächste {$fetch} bringt ihn zurück, wenn Sie ihn dort nicht ebenfalls löschen."
 confirm_remote = "{$Tag} „{name}“ auf {remote} löschen? Wer ein {$fetch} von {remote} ausführt, verliert ihn. Der lokale {$tag} bleibt."
-confirm_both = "{$Tag} „{name}“ hier UND auf {remote} löschen? Wer ein {$fetch} von {remote} ausführt, verliert ihn. Rückgängig stellt ihn nur hier wieder her."
-msg_deleted_both = "{name} hier und auf {remote} gelöscht. Rückgängig stellt ihn nur hier wieder her; per {$push_noun} lässt er sich auf {remote} wieder anlegen."
+confirm_both = "{$Tag} „{name}“ hier UND auf {remote} löschen? Wer ein {$fetch} von {remote} ausführt, verliert ihn. Rückgängig stellt ihn an beiden Orten wieder her."
+msg_deleted_both = "{name} hier und auf {remote} gelöscht. Rückgängig stellt ihn an beiden Orten wieder her."
 msg_deleted_remote = "{name} auf {remote} gelöscht. Der lokale {$tag} bleibt."
 msg_deleted_local_still = "{name} hier gelöscht. Er liegt noch auf {remotes}: Der nächste {$fetch} bringt ihn zurück."
 msg_fetching = "{name} wird von {remote} geladen..."
@@ -10641,7 +10650,7 @@ remove_title = { git = "Worktree {name} entfernen", local = "Worktree {name} ent
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} von {branch} in einen anderen Branch", local = "{$Merge} von {branch} in einen anderen Branch" }
 loading = "Worktree wird geprüft..."
-clean_text = "{path} entfernen? Der Ordner wird gelöscht. Der Branch {branch} bleibt."
+clean_text = "{path} entfernen? Der Ordner wird gelöscht."
 clean_text_detached = "{path} entfernen? Der Ordner wird gelöscht. HEAD ist losgelöst, es ist also kein Branch betroffen."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} nicht committete Änderung in {path}", other = "{n} nicht committete Änderungen in {path}" }
@@ -10661,7 +10670,11 @@ branch_hint = "HEAD ist losgelöst: einen Branch für den {$Commit} benennen"
 need_message = "eine {$Commit}-Nachricht schreiben"
 need_branch = "einen Branch für den {$Commit} benennen (HEAD ist losgelöst)"
 delete_branch = "Auch Branch {branch} löschen (per {$Merge} in {into} übernommen)"
-branch_not_merged = "Branch {branch} ist nicht per {$Merge} übernommen: er bleibt."
+delete_branch_unmerged = "Auch Branch {branch} löschen (nicht per {$Merge} übernommen: er bleibt)"
+delete_branch_elsewhere = "Auch Branch {branch} löschen (ausgecheckt in {path})"
+delete_branch_detached = "Auch den Branch löschen (HEAD ist losgelöst: es gibt keinen)"
+delete_branch_checking = "Auch Branch {branch} löschen (Prüfung, ob er per {$Merge} übernommen ist...)"
+delete_branch_unknown = "Auch Branch {branch} löschen (Prüfung fehlgeschlagen: {why})"
 # context: button
 commit_remove = { git = "Committen und entfernen", local = "Committen und entfernen" }
 # context: button
@@ -11505,6 +11518,7 @@ choice_other_name = "Anderen Namen wählen..."
 choice_track = "Upstream von {local} auf {remote_branch} setzen"
 worktree_elsewhere = "{branch} ist in einem anderen Worktree ausgecheckt: {path}"
 choice_open_worktree = "Diesen Worktree öffnen"
+choice_remove_keep_branch = "Worktree entfernen, Branch behalten"
 submodule_not_initialised = "Das Submodul {path} ist noch nicht initialisiert"
 choice_update_submodule = "Initialisieren und aktualisieren"
 stale_lock = "Ein anderes git-Programm hat .git/index.lock zurückgelassen, und es läuft keines mehr"

@@ -102,12 +102,15 @@ entfernen...**, **Refs: Worktree in Tab öffnen**).
 
 ## Einen Worktree entfernen
 
-Ein sauberer Worktree bekommt eine einfache Bestätigung. Ist sein Branch bereits
-übernommen (in seinen Upstream, den Branch des Haupt-Worktrees oder
-`main` / `master`), ist das Kästchen **Auch Branch <b> löschen** standardmäßig
-angehakt; ein nicht übernommener Branch meldet, dass er bleibt. **Merge in...,
-dann entfernen** führt zuerst zusammen und entfernt erst, wenn der Merge ohne
-Konflikte durchgelaufen ist.
+Ein sauberer Worktree bekommt eine einfache Bestätigung. Das Kästchen **Auch
+Branch <b> löschen** folgt der Regel des **Löschen** am Branch selbst: Ist der
+Branch übernommen (jeder seiner Commits ist in HEAD oder in seinem Upstream), ist
+es standardmäßig angehakt. Es ist aus und deaktiviert, mit dem Grund, wenn der
+Branch nicht übernommen ist, in einem anderen Worktree ausgecheckt ist oder der
+Worktree auf einem losgelösten HEAD steht. Ein nicht übernommener Branch wird
+nur über sein eigenes **Löschen** im Refs-Bereich gelöscht, das die verlorenen
+Commits bestätigen lässt. **Merge in..., dann entfernen** führt zuerst zusammen
+und entfernt erst, wenn der Merge ohne Konflikte durchgelaufen ist.
 
 Bei nicht committeten Änderungen (getrackt oder ungetrackt) listet der Dialog sie
 auf (Anzahl, scrollbar) und bietet an:
@@ -143,3 +146,7 @@ MCP-Tools heißen `worktree_changes` und `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` gibt die Worktree- und Branch-Namen aus, die die
 KI vorschlägt (`{ name, worktree, branch }`), und erstellt nichts; das MCP-Tool ist
 `ai_worktree_name`. Siehe die [CLI-Referenz](cli-reference.md).
+
+
+Mit `--delete-branch` wird ein nicht übernommener Branch abgelehnt, bevor etwas
+entfernt wird (Exit-Code 2); `--force-delete-branch` löscht ihn trotzdem.

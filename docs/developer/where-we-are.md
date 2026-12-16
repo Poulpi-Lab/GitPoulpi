@@ -1472,6 +1472,15 @@ touching date patterns).
 
 ### State, persistence, daemon
 
+- **A confirmation says whether Undo takes the action back, and only what is
+  true.** Discards (untracked files included), hunk and line discards and
+  stash drops are journaled: with Undo on they use the `*_undo` messages
+  ("You can undo this with Undo (Ctrl+Z).", the key from the keymap through
+  `gitpoulpi_app::undo_note::key`); with `general.undo_enabled` off nothing is
+  recorded and they keep "This cannot be undone." (`undo_note::enabled`, fed
+  by the link's journal cell). Before writing "cannot be undone" for a new
+  action, check `journal::capture::is_journaled`; tests pin the setting with
+  `undo_note::with_test_enabled`.
 - **`RepoId` comes from the repo root, never the cwd**, or a TUI in a
   subdirectory and a CLI beside it are two repos to the daemon. The default
   session name is derived from the root (`default_session_name`).

@@ -2806,6 +2806,7 @@ pub(crate) fn apply_dialog_effect(effect: DialogEffect, ctx: &mut TabCtx) -> Opt
                 path,
                 opts: Box::new(opts),
                 delete_branch,
+                force_branch: false,
             });
             Some(msg::worktree_manage::removing(shown))
         }

@@ -16,8 +16,14 @@
 //! worktree gets a plain confirmation, a dirty one the choices that keep
 //! the work (commit it on its branch, stash it, open the worktree to
 //! commit later) or throw it away (a second, explicit confirmation), and
-//! a branch that is already merged offers to go with it. The same dialog,
-//! in [`Mode::Merge`], is the target picker of "Merge <branch> into...".
+//! "Also delete branch" offers the branch too: ticked when the branch is
+//! merged (the branch delete's own check, `BranchDelete` with `check`:
+//! merged into HEAD or its upstream), shown off and disabled with the
+//! reason when it is not merged, checked out in another worktree, or the
+//! worktree is detached. An unmerged branch goes only through the branch
+//! delete's force path (its menu's Delete, which confirms the loss). The
+//! same dialog, in [`Mode::Merge`], is the target picker of "Merge <branch>
+//! into...".
 //!
 //! Pure like `worktree_dialog`: the daemon's answers arrive as
 //! [`Reply`]s the paint polls (nothing here waits), and the owner turns a
@@ -28,8 +34,7 @@ use std::path::{Path, PathBuf};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use gitpoulpi_core::domain::{
-    Oid, OperationKind, Ref, RefKind, Worktree, WorktreeChange, WorktreeCommit,
-    WorktreeRemoveOptions,
+    OperationKind, Ref, RefKind, Worktree, WorktreeChange, WorktreeCommit, WorktreeRemoveOptions,
 };
 use gitpoulpi_core::Result as GitResult;
 use gitpoulpi_i18n::msg::worktree_manage as msg;
@@ -102,13 +107,31 @@ pub(crate) enum RemoveOutcome {
     },
 }
 
-/// A branch the worktree's own branch is checked against: if the branch's
-/// tip is an ancestor of `oid`, the branch is merged into `label`.
-struct Probe {
-    label: String,
-    reply: Option<Reply<Option<Oid>>>,
-    /// The answered merge base (`Some(None)`: no common history).
-    base: Option<Option<Oid>>,
+/// The branch delete's check (`BranchDelete` with `check: true`): how many
+/// commits deleting the branch would lose, and what it is merged into.
+#[derive(Debug, Clone, serde::Deserialize)]
+struct BranchCheck {
+    commits: u32,
+    #[serde(default)]
+    merged_into: Option<String>,
+}
+
+/// Whether "Also delete branch" can be ticked, and why not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum BranchState {
+    /// The worktree is on a detached HEAD: there is no branch.
+    Detached,
+    /// The check has not answered yet.
+    Checking,
+    /// Nothing would be lost: merged into this (HEAD's branch or the
+    /// upstream).
+    Merged(String),
+    /// This many commits would be lost.
+    Unmerged(u32),
+    /// Another worktree has the branch checked out (git refuses the delete).
+    Elsewhere(PathBuf),
+    /// The check failed.
+    Unknown(String),
 }
 
 /// What `WorktreeRemoveDialog::new` needs from the window.
@@ -130,9 +153,8 @@ pub(crate) struct WorktreeRemoveDialog {
     changes_reply: Option<Reply<Vec<WorktreeChange>>>,
     changes: Vec<WorktreeChange>,
     load_error: Option<String>,
-    probes: Vec<Probe>,
-    /// The branch the worktree's branch is merged into, once known.
-    pub(crate) merged_into: Option<String>,
+    branch_reply: Option<Reply<BranchCheck>>,
+    pub(crate) branch_state: BranchState,
     pub(crate) delete_branch: bool,
     pub(crate) commit_msg: String,
     pub(crate) stash_msg: String,
@@ -214,53 +236,25 @@ impl WorktreeRemoveDialog {
             .filter(|n| Some(n.as_str()) != own.as_deref())
             .collect();
         let target = default_target(&worktrees, own.as_deref(), &targets);
-        // Merged-ness: the branch's tip must be an ancestor of its
-        // upstream, of the main worktree's branch, or of main / master.
-        let mut probes = Vec::new();
-        if let Some(branch) = own.as_deref() {
-            let tip = local_branches(&refs)
-                .into_iter()
-                .find(|(n, _)| *n == branch)
-                .map(|(_, r)| r.clone());
-            if let Some(tip) = tip {
-                let mut candidates: Vec<(String, Oid)> = Vec::new();
-                if let Some(up) = &tip.upstream {
-                    if let Some(r) = refs.iter().find(|r| match &r.kind {
-                        RefKind::RemoteBranch { remote, name } => format!("{remote}/{name}") == *up,
-                        _ => false,
-                    }) {
-                        candidates.push((up.clone(), r.target));
-                    }
-                }
-                let main = worktrees
-                    .iter()
-                    .find(|w| w.is_main)
-                    .and_then(|w| w.branch.clone());
-                for name in main
-                    .into_iter()
-                    .chain(["main".to_string(), "master".to_string()])
-                {
-                    if name == branch || candidates.iter().any(|(n, _)| *n == name) {
-                        continue;
-                    }
-                    if let Some((_, r)) =
-                        local_branches(&refs).into_iter().find(|(n, _)| *n == name)
-                    {
-                        candidates.push((name, r.target));
-                    }
-                }
-                for (label, oid) in candidates {
-                    probes.push(Probe {
-                        label,
-                        reply: Some(requester.call::<Option<Oid>>(
-                            OperationKind::MergeBase,
-                            serde_json::json!({ "a": tip.target, "b": oid }),
-                        )),
-                        base: None,
-                    });
-                }
-            }
-        }
+        // "Also delete branch": the branch delete's own rule, asked of the
+        // daemon (nothing is deleted by the check).
+        let elsewhere = own.as_deref().and_then(|b| {
+            worktrees
+                .iter()
+                .find(|w| w.path != worktree.path && w.branch.as_deref() == Some(b))
+                .map(|w| w.path.clone())
+        });
+        let (branch_state, branch_reply) = match (own.as_deref(), elsewhere) {
+            (None, _) => (BranchState::Detached, None),
+            (Some(_), Some(path)) => (BranchState::Elsewhere(path), None),
+            (Some(branch), None) => (
+                BranchState::Checking,
+                Some(requester.call::<BranchCheck>(
+                    OperationKind::BranchDelete,
+                    serde_json::json!({ "name": branch, "check": true }),
+                )),
+            ),
+        };
         let changes_reply = (mode == Mode::Remove).then(|| {
             requester.call::<Vec<WorktreeChange>>(
                 OperationKind::WorktreeChanges,
@@ -282,8 +276,8 @@ impl WorktreeRemoveDialog {
             changes_reply,
             changes: Vec::new(),
             load_error: None,
-            probes,
-            merged_into: None,
+            branch_reply,
+            branch_state,
             delete_branch: false,
             commit_msg: String::new(),
             stash_msg,
@@ -335,39 +329,25 @@ impl WorktreeRemoveDialog {
                 }
             }
         }
-        let mut found = None;
-        let tip = self
-            .wt
-            .branch
-            .as_deref()
-            .and_then(|b| {
-                local_branches(&self.refs)
-                    .into_iter()
-                    .find(|(n, _)| *n == b)
-            })
-            .map(|(_, r)| r.target);
-        for probe in &mut self.probes {
-            if let Some(reply) = &probe.reply {
-                if let Some(result) = reply.take() {
-                    probe.reply = None;
-                    probe.base = result.ok();
-                }
+        if let Some(reply) = &self.branch_reply {
+            if let Some(result) = reply.take() {
+                self.branch_reply = None;
+                self.branch_state = match result {
+                    Ok(check) if check.commits == 0 => {
+                        BranchState::Merged(check.merged_into.unwrap_or_else(|| "HEAD".to_string()))
+                    }
+                    Ok(check) => BranchState::Unmerged(check.commits),
+                    Err(e) => BranchState::Unknown(e.to_string()),
+                };
+                // Ticked by default only when nothing would be lost.
+                self.delete_branch = self.merged();
             }
-            if let Some(base) = probe.base {
-                if base.is_some() && base == tip && found.is_none() {
-                    found = Some(probe.label.clone());
-                }
-            }
-        }
-        if found.is_some() && self.merged_into.is_none() {
-            self.merged_into = found;
-            self.delete_branch = true;
         }
     }
 
     /// Whether the worktree's branch is known to be merged.
     pub(crate) fn merged(&self) -> bool {
-        self.merged_into.is_some()
+        matches!(self.branch_state, BranchState::Merged(_))
     }
 
     fn dirty_text(&self) -> String {
@@ -524,8 +504,11 @@ impl WorktreeRemoveDialog {
                 self.focus = Focus::RemoveAnyway;
                 RemoveOutcome::Stay
             }
+            // Disabled (not merged, elsewhere, detached): nothing to toggle.
             Focus::DeleteBranch => {
-                self.delete_branch = !self.delete_branch;
+                if self.merged() {
+                    self.delete_branch = !self.delete_branch;
+                }
                 RemoveOutcome::Stay
             }
             Focus::Remove => RemoveOutcome::Remove {
@@ -795,7 +778,7 @@ impl WorktreeRemoveDialog {
             }
             Stage::Clean => {
                 let line = match self.wt.branch.as_deref() {
-                    Some(b) => msg::clean_text(self.wt.path.display(), b),
+                    Some(_) => msg::clean_text(self.wt.path.display()),
                     None => msg::clean_text_detached(self.wt.path.display()),
                 };
                 for part in crate::ui_kit::wrap_words(&line, inner.width as usize) {
@@ -918,7 +901,21 @@ impl WorktreeRemoveDialog {
         self.hits = hits;
     }
 
-    /// The "Also delete branch" checkbox or the reason there is none.
+    /// The label of the "Also delete branch" checkbox, with its state.
+    pub(crate) fn branch_label(&self) -> String {
+        let branch = self.wt.branch.as_deref().unwrap_or("");
+        match &self.branch_state {
+            BranchState::Detached => msg::DELETE_BRANCH_DETACHED.get().to_string(),
+            BranchState::Checking => msg::delete_branch_checking(branch),
+            BranchState::Merged(into) => msg::delete_branch(branch, into),
+            BranchState::Unmerged(_) => msg::delete_branch_unmerged(branch),
+            BranchState::Elsewhere(path) => msg::delete_branch_elsewhere(branch, path.display()),
+            BranchState::Unknown(why) => msg::delete_branch_unknown(branch, why),
+        }
+    }
+
+    /// The "Also delete branch" checkbox: enabled only when the branch is
+    /// merged, else off and disabled, its label saying why.
     fn paint_branch_option(
         &mut self,
         buf: &mut Buffer,
@@ -926,36 +923,31 @@ impl WorktreeRemoveDialog {
         y: u16,
         hits: &mut Vec<(Rect, Focus)>,
     ) -> u16 {
-        let Some(branch) = self.wt.branch.clone() else {
-            return y;
-        };
-        let muted = Style::default().fg(th().ui.muted).bg(th().ui.panel);
-        match self.merged_into.clone() {
-            Some(into) => {
-                let r = dialog_kit::checkbox(
-                    buf,
-                    inner.x,
-                    y,
-                    inner.width,
-                    &msg::delete_branch(&branch, &into),
-                    self.delete_branch,
-                    CheckState::Enabled {
-                        hovered: self.hover == Some(Focus::DeleteBranch),
-                        focused: self.focus == Focus::DeleteBranch,
-                    },
-                );
-                hits.push((r, Focus::DeleteBranch));
-            }
-            None => {
-                dialog_kit::put(
-                    buf,
-                    inner.x,
-                    y,
-                    &msg::branch_not_merged(&branch),
-                    inner.width,
-                    muted,
-                );
-            }
+        let label = self.branch_label();
+        if self.merged() {
+            let r = dialog_kit::checkbox(
+                buf,
+                inner.x,
+                y,
+                inner.width,
+                &label,
+                self.delete_branch,
+                CheckState::Enabled {
+                    hovered: self.hover == Some(Focus::DeleteBranch),
+                    focused: self.focus == Focus::DeleteBranch,
+                },
+            );
+            hits.push((r, Focus::DeleteBranch));
+        } else {
+            dialog_kit::checkbox(
+                buf,
+                inner.x,
+                y,
+                inner.width,
+                &label,
+                false,
+                CheckState::Disabled,
+            );
         }
         y + 1
     }
@@ -1243,7 +1235,7 @@ pub(crate) fn take_request() -> Option<Request> {
 mod tests {
     use super::*;
     use crate::daemon_link::RawQueue;
-    use gitpoulpi_core::domain::RefVisibility;
+    use gitpoulpi_core::domain::{Oid, RefVisibility};
 
     fn branch(name: &str, byte: u8) -> Ref {
         Ref {
@@ -1367,7 +1359,7 @@ mod tests {
             RemoveOutcome::Remove { delete_branch, .. } => assert_eq!(delete_branch, None),
             other => panic!("{other:?}"),
         }
-        d.merged_into = Some("main".into());
+        d.branch_state = BranchState::Merged("main".into());
         d.delete_branch = true;
         match d.activate(Focus::Remove) {
             RemoveOutcome::Remove { delete_branch, .. } => {
@@ -1380,6 +1372,65 @@ mod tests {
             RemoveOutcome::Remove { delete_branch, .. } => assert_eq!(delete_branch, None),
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn the_box_is_ticked_only_when_merged_and_disabled_with_its_reason_otherwise() {
+        let mut d = dialog(Mode::Remove, 1);
+        d.stage = Stage::Clean;
+        // Still checking: off, disabled, not in the Tab order.
+        assert_eq!(d.branch_state, BranchState::Checking);
+        assert!(!d.order().contains(&Focus::DeleteBranch));
+        // Unmerged: off, and ticking it does nothing.
+        d.branch_state = BranchState::Unmerged(3);
+        d.activate(Focus::DeleteBranch);
+        assert!(!d.delete_branch);
+        assert!(!d.order().contains(&Focus::DeleteBranch));
+        assert!(d.branch_label().contains("feature"), "{}", d.branch_label());
+        match d.activate(Focus::Remove) {
+            RemoveOutcome::Remove { delete_branch, .. } => assert_eq!(delete_branch, None),
+            other => panic!("{other:?}"),
+        }
+        // Checked out elsewhere, or a detached worktree: off too.
+        d.branch_state = BranchState::Elsewhere(PathBuf::from("/other"));
+        d.delete_branch = true;
+        assert!(d.branch_label().contains("/other"), "{}", d.branch_label());
+        match d.activate(Focus::Remove) {
+            RemoveOutcome::Remove { delete_branch, .. } => assert_eq!(delete_branch, None),
+            other => panic!("{other:?}"),
+        }
+        // Merged: in the Tab order, toggled by Space.
+        d.branch_state = BranchState::Merged("main".into());
+        d.delete_branch = true;
+        assert!(d.order().contains(&Focus::DeleteBranch));
+        d.focus = Focus::DeleteBranch;
+        d.on_key(key(KeyCode::Char(' ')));
+        assert!(!d.delete_branch);
+    }
+
+    #[test]
+    fn a_branch_checked_out_in_another_worktree_is_not_offered() {
+        let queue = RawQueue::default();
+        let mut all = worktrees();
+        all.push(Worktree {
+            path: PathBuf::from("/wt-feature-2"),
+            branch: Some("feature".into()),
+            is_main: false,
+            is_locked: false,
+        });
+        let d = WorktreeRemoveDialog::new(
+            Seed {
+                worktree: all[1].clone(),
+                worktrees: all,
+                refs: vec![branch("main", 1), branch("feature", 2)],
+                mode: Mode::Remove,
+            },
+            &queue.requester(),
+        );
+        assert_eq!(
+            d.branch_state,
+            BranchState::Elsewhere(PathBuf::from("/wt-feature-2"))
+        );
     }
 
     #[test]

@@ -1036,12 +1036,12 @@ fn the_header_trash_confirms_a_discard_and_the_explain_button_explains() {
 
     term.click(tc + 1, tr).expect("click the trash");
     term.wait_for("the discard confirmation", STEP, |s| {
-        s.contains("Discard 1 file? This cannot be undone")
+        s.contains("Discard 1 file? You can undo this with Undo (Ctrl+Z)")
     })
     .unwrap_or_else(|e| panic!("{e}"));
     term.send_keys("Escape").expect("cancel");
     term.wait_for("the confirmation closed", STEP, |s| {
-        !s.contains("Discard 1 file? This cannot be undone")
+        !s.contains("Discard 1 file? You can undo this with Undo (Ctrl+Z)")
     })
     .unwrap_or_else(|e| panic!("{e}"));
 

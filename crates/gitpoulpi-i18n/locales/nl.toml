@@ -1040,7 +1040,7 @@ merge_no_patch = { git = "een merge-commit kan geen patch worden", local = "een 
 head_detached = "HEAD is losgekoppeld"
 confirm_revert = { git = "{short} reverten? Niet-gecommitte wijzigingen aan de bestanden die hij raakt gaan verloren.", local = "{short} reverten? Niet-gecommitte wijzigingen aan de bestanden die hij raakt gaan verloren." }
 confirm_revert_merge = { git = "Merge {short} reverten en parent {n} als mainline behouden? Niet-gecommitte wijzigingen aan de bestanden die hij raakt gaan verloren.", local = "Samenvoeging {short} reverten en parent {n} als mainline behouden? Niet-gecommitte wijzigingen aan de bestanden die hij raakt gaan verloren." }
-confirm_reset_hard = { git = "Reset --hard naar {short}? Elke niet-gecommitte wijziging wordt verworpen. Dit kan niet ongedaan worden gemaakt.", local = "Reset --hard naar {short}? Elke niet-gecommitte wijziging wordt verworpen. Dit kan niet ongedaan worden gemaakt." }
+confirm_reset_hard = { git = "Reset --hard naar {short}? Elke niet-gecommitte wijziging wordt verworpen. Je kunt dit terugdraaien met Ongedaan maken.", local = "Reset --hard naar {short}? Elke niet-gecommitte wijziging wordt verworpen. Je kunt dit terugdraaien met Ongedaan maken." }
 no_uncommitted = { git = "geen niet-gecommitte wijzigingen", local = "geen niet-gecommitte wijzigingen" }
 wip_patch = "Patch maken van WIP-wijzigingen..."
 apply_patch = "Patch toepassen..."
@@ -4234,7 +4234,7 @@ diff_view_ignore_whitespace = "witruimtewijzigingen negeren (ook in het ⋯-menu
 diff_view_replaces_13 = { git = "de hunk onder de cursor stagen/unstagen (alleen werkmap-diffs)", local = "de hunk onder de cursor stagen/unstagen (alleen werkmapdiffs)" }
 diff_view_replaces_14 = "regelselectie in visuele stijl: verankert hier (of laat los), j/k breiden uit"
 diff_view_replaces_15 = "de geselecteerde regels stagen/unstagen, of de regel onder de cursor"
-diff_view_replaces_16 = { git = "(Unstaged diff) de hunk onder de cursor in de werkmap verwerpen - bevestigd, kan niet ongedaan worden gemaakt", local = "(Unstaged verschil) de hunk onder de cursor in de werkmap verwerpen - bevestigd, kan niet ongedaan worden gemaakt" }
+diff_view_replaces_16 = { git = "(Unstaged diff) de hunk onder de cursor in de werkmap verwerpen - bevestigd, Ongedaan maken zet hem terug", local = "(Unstaged verschil) de hunk onder de cursor in de werkmap verwerpen - bevestigd, Ongedaan maken zet hem terug" }
 diff_view_replaces_17 = { git = "(Unstaged diff) de geselecteerde regels verwerpen, of de regel onder de cursor - bevestigd", local = "(Unstaged verschil) de geselecteerde regels verwerpen, of de regel onder de cursor - bevestigd" }
 diff_view_replaces_18 = "(op een hunk) zijn eigen menu: Hunk stagen/unstagen, Hunk verwerpen, en op een gewijzigde regel (of binnen de selectie) Deze regel of N regels stagen/unstagen/verwerpen; Bestandsgeschiedenis, Bestands-blame, Bestandspad kopiëren; Selectie / Regel / Hunk kopiëren"
 diff_view_replaces_19 = "de geselecteerde tekst kopiëren; zonder selectie de regel onder de cursor (of de geselecteerde regels) - alleen bestandstekst: geen regelnummers, geen +/-, geen @@-kop"
@@ -4929,14 +4929,17 @@ popping_stash = { git = "stash@{{{id}}} poppen...", local = "berging {id} terugz
 no_stash_to_pop = "geen {$stash} om te poppen"
 drop_stash = { git = "stash@{{{id}}} droppen?", local = "berging {id} verwijderen?" }
 drop_stash_final = { git = "stash@{{{id}}} droppen? Dit kan niet ongedaan worden gemaakt.", local = "berging {id} verwijderen? Dit kan niet ongedaan worden gemaakt." }
+drop_stash_undo = { git = "stash@{{{id}}} droppen? Je kunt dit terugdraaien met Ongedaan maken{key}.", local = "berging {id} verwijderen? Je kunt dit terugdraaien met Ongedaan maken{key}." }
 popping_autostash = { git = "de auto-stash poppen (stash@{{{id}}})...", local = "de auto-berging terugzetten (berging {id})..." }
 no_autostash = "er staat geen auto-{$stash} open"
 autostash_selected = { git = "auto-{$stash}: stash@{{{id}}}", local = "auto-{$stash}: nr. {id}" }
 autostash_gone = { git = "stash@{{{id}}} staat niet meer in de {$stash}-lijst", local = "berging {id} staat niet meer in de lijst met bergingen" }
 autostash_removed = "de auto-{$stash} is buiten GitPoulpi om verwijderd of toegepast - de banner is weggehaald"
 drop_autostash = { git = "De auto-{$stash} (stash@{{{id}}}) verwijderen? De wijzigingen erin gaan verloren.", local = "De auto-{$stash} (nr. {id}) verwijderen? De wijzigingen erin gaan verloren." }
+drop_autostash_undo = { git = "De auto-{$stash} (stash@{{{id}}}) verwijderen? Je kunt dit terugdraaien met Ongedaan maken{key}.", local = "De auto-{$stash} (nr. {id}) verwijderen? Je kunt dit terugdraaien met Ongedaan maken{key}." }
 drop_autostash_conflicted = "De auto-{$stash} verwijderen? Je wijzigingen staan al weer in de werkmap (met de conflicten); hij bewaart alleen een kopie."
 drop_autostash_pop_failed = "De auto-{$stash} verwijderen? Er is niets hersteld: je wijzigingen bestaan ALLEEN daarin en gaan definitief verloren."
+drop_autostash_pop_failed_undo = "De auto-{$stash} verwijderen? Er is niets hersteld: je wijzigingen bestaan ALLEEN daarin. Je kunt dit terugdraaien met Ongedaan maken{key}."
 start_over_autostash = "Ongedaan maken en opnieuw toepassen? De wijzigingen in de werkmap op de bestanden van de auto-{$stash} worden weggegooid (een kopie blijft onder refs/gitpoulpi-backup/), de bewerking die hem opzijzette wordt ongedaan gemaakt en daarna wordt de auto-{$stash} opnieuw toegepast waar hij gemaakt is."
 starting_over_autostash = "ongedaan maken en opnieuw toepassen..."
 no_stash_selected = "geen {$stash} geselecteerd om te droppen"
@@ -5169,7 +5172,9 @@ fo_create_file = "Een bestand in deze map maken"
 fo_ignore_named = "Alle bestanden in '{folder}' negeren"
 empty_create_file = "Bestand maken"
 discard_prompt = { one = "{n} bestand verwerpen? Dit kan niet ongedaan worden gemaakt.", other = "{n} bestanden verwerpen? Dit kan niet ongedaan worden gemaakt." }
+discard_prompt_undo = { one = "{n} bestand verwerpen? Je kunt dit terugdraaien met Ongedaan maken{key}.", other = "{n} bestanden verwerpen? Je kunt dit terugdraaien met Ongedaan maken{key}." }
 discard_prompt_untracked = { one = "{n} bestand verwerpen ({untracked} niet gevolgd)? Dit kan niet ongedaan worden gemaakt.", other = "{n} bestanden verwerpen ({untracked} niet gevolgd)? Dit kan niet ongedaan worden gemaakt." }
+discard_prompt_untracked_undo = { one = "{n} bestand verwerpen ({untracked} niet gevolgd)? Je kunt dit terugdraaien met Ongedaan maken{key}.", other = "{n} bestanden verwerpen ({untracked} niet gevolgd)? Je kunt dit terugdraaien met Ongedaan maken{key}." }
 
 [status_list]
 discard_all = "Alle wijzigingen verwerpen"
@@ -5194,6 +5199,7 @@ opened_default = "{path} geopend met het standaardprogramma"
 showing_explorer = "{path} tonen in bestandsbeheer"
 resolving = "{path} oplossen met {side}..."
 discard_file_prompt = "Alle niet-gecommitte wijzigingen aan {path} verwerpen? Dit kan niet ongedaan worden gemaakt."
+discard_file_prompt_undo = "Alle niet-gecommitte wijzigingen aan {path} verwerpen? Je kunt dit terugdraaien met Ongedaan maken{key}."
 cant_discard = "kan niet verwerpen: HEAD verwijst niet naar de tip van een branch"
 copied_clipboard = "{path} naar het klembord gekopieerd"
 opened_folder = "{path}/ geopend in bestandsbeheer"
@@ -5207,6 +5213,7 @@ selecting_lines = "regels selecteren: j/k om uit te breiden, {add_key} om te sta
 unbound = "(niet gebonden)"
 no_hunk = "geen hunk onder de cursor"
 discard_hunk_prompt = "Hunk {hunk} van {path} verwerpen? De wijzigingen ervan in de werkmap gaan verloren. Dit kan niet ongedaan worden gemaakt."
+discard_hunk_prompt_undo = "Hunk {hunk} van {path} verwerpen? Je kunt dit terugdraaien met Ongedaan maken{key}."
 staging_hunk = "hunk {hunk} van {path} stagen..."
 unstaging_hunk = "hunk {hunk} van {path} unstagen..."
 confirm_hint = "het verwerpen bevestigen (y / Enter), of de wijzigingen behouden (n / Esc)"
@@ -5214,6 +5221,7 @@ nothing_selected = "niets geselecteerd"
 selection_no_lines = "de selectie omvat geen toegevoegde of verwijderde regels"
 spill = " (de selectie reikte in een andere hunk; alleen deze wordt behandeld)"
 discard_lines_prompt = { one = "{n} gewijzigde regel van hunk {hunk} in {path}{spill} verwerpen? Dit kan niet ongedaan worden gemaakt.", other = "{n} gewijzigde regels van hunk {hunk} in {path}{spill} verwerpen? Dit kan niet ongedaan worden gemaakt." }
+discard_lines_prompt_undo = { one = "{n} gewijzigde regel van hunk {hunk} in {path}{spill} verwerpen? Je kunt dit terugdraaien met Ongedaan maken{key}.", other = "{n} gewijzigde regels van hunk {hunk} in {path}{spill} verwerpen? Je kunt dit terugdraaien met Ongedaan maken{key}." }
 staging_lines = { one = "{n} regel van hunk {hunk}{spill} stagen...", other = "{n} regels van hunk {hunk}{spill} stagen..." }
 unstaging_lines = { one = "{n} regel van hunk {hunk}{spill} unstagen...", other = "{n} regels van hunk {hunk}{spill} unstagen..." }
 minimap_on = "minimap aan"
@@ -8355,6 +8363,7 @@ sparse_enable_help = "Behoudt alleen de hierboven genoemde mappen."
 sparse_update_help = "Past de bewerkte lijst toe: een map die niet meer in de lijst staat, verdwijnt uit je werkmap."
 sparse_disable = "Gedeeltelijke checkout stoppen"
 sparse_disable_help = "Keert terug naar een volledige checkout: alle bestanden worden hersteld."
+sparse_disable_confirm = "Gedeeltelijke checkout stoppen? Alle bestanden komen terug in je werkmap. Er gaat niets verloren: Gedeeltelijke checkout starten beperkt hem weer."
 sparse_reapply = "Gedeeltelijke checkout vernieuwen"
 sparse_reapply_help = "Past de lijst toe zoals die nu is, bijvoorbeeld nadat bestanden buiten de lijst met de hand of door een ander programma zijn hersteld."
 sparse_needs_enabled = "beschikbaar zodra de gedeeltelijke checkout is ingeschakeld"
@@ -9191,7 +9200,7 @@ confirm_undo = { one = "Ongedaan maken gaat verloren voor {n} bewerking.", other
 confirm_yes = "Voorgoed opruimen"
 confirm_no = "Niet opruimen"
 drop_title = "{name} verwijderen?"
-drop_prompt = "{name} bevat werk dat in geen enkele {$commit} staat. Verwijderen wist dat werk voorgoed."
+drop_prompt = "{name} bevat werk dat in geen enkele {$commit} staat. Tot het opruimen draait, haalt Ongedaan maken het terug; het opruimen wist dat werk daarna voorgoed."
 drop_yes = "Verwijderen"
 drop_no = "Behouden"
 running = "Opruimen: {step} ({percent}%)"
@@ -9422,13 +9431,13 @@ opt_local = "Lokaal verwijderen"
 opt_remote = "Verwijderen op {remote}"
 opt_both = "Lokaal en op {remote} verwijderen"
 detail_local = { git = "Verwijdert hem alleen uit deze repository. {remotes} heeft hem nog, dus de volgende {$fetch_noun} brengt hem terug.", local = "Verwijdert het alleen uit deze repository. {remotes} heeft het nog, dus bij het volgende ophalen komt het terug." }
-detail_remote = { git = "Verwijdert hem van {remote} voor iedereen die hem gebruikt. Je lokale {$tag} blijft staan; ongedaan maken kan hem niet terugzetten op {remote}.", local = "Verwijdert het van {remote} voor iedereen die het gebruikt. Je lokale {$tag} blijft staan; ongedaan maken kan het niet terugzetten op {remote}." }
-detail_both = { git = "Verwijdert hem hier en op {remote} voor iedereen, dus een {$fetch_noun} kan hem niet terugbrengen. Ongedaan maken herstelt alleen de lokale {$tag}; doe een {$push_noun} om hem weer op {remote} te zetten.", local = "Verwijdert het hier en op {remote} voor iedereen, dus ophalen kan het niet terugbrengen. Ongedaan maken herstelt alleen het lokale {$tag}; doe een {$push_noun} om het weer op {remote} te zetten." }
+detail_remote = { git = "Verwijdert hem van {remote} voor iedereen die hem gebruikt. Je lokale {$tag} blijft staan. Ongedaan maken zet hem terug op {remote}.", local = "Verwijdert het van {remote} voor iedereen die het gebruikt. Je lokale {$tag} blijft staan. Ongedaan maken zet het terug op {remote}." }
+detail_both = { git = "Verwijdert hem hier en op {remote} voor iedereen, dus een {$fetch_noun} kan hem niet terugbrengen. Ongedaan maken zet hem op beide plekken terug.", local = "Verwijdert het hier en op {remote} voor iedereen, dus ophalen kan het niet terugbrengen. Ongedaan maken zet het op beide plekken terug." }
 dlg_hint = "Omhoog/omlaag of 1-9 kiezen  Enter verwijderen  Esc annuleren"
 confirm_local_warn = { git = "{$Tag} '{name}' lokaal verwijderen? {remotes} heeft hem nog: de volgende {$fetch_noun} brengt hem terug, tenzij je hem daar ook verwijdert.", local = "{$Tag} '{name}' lokaal verwijderen? {remotes} heeft het nog: bij het volgende ophalen komt het terug, tenzij je het daar ook verwijdert." }
 confirm_remote = { git = "{$Tag} '{name}' verwijderen op {remote}? Iedereen die van {remote} fetcht, raakt hem kwijt. De lokale {$tag} blijft staan.", local = "{$Tag} '{name}' verwijderen op {remote}? Iedereen die van {remote} ophaalt, raakt het kwijt. Het lokale {$tag} blijft staan." }
-confirm_both = { git = "{$Tag} '{name}' hier EN op {remote} verwijderen? Iedereen die van {remote} fetcht, raakt hem kwijt. Ongedaan maken herstelt hem alleen hier.", local = "{$Tag} '{name}' hier EN op {remote} verwijderen? Iedereen die van {remote} ophaalt, raakt het kwijt. Ongedaan maken herstelt het alleen hier." }
-msg_deleted_both = { git = "{name} hier en op {remote} verwijderd. Ongedaan maken herstelt hem alleen hier; doe een {$push_noun} om hem weer op {remote} te zetten.", local = "{name} hier en op {remote} verwijderd. Ongedaan maken herstelt het alleen hier; doe een {$push_noun} om het weer op {remote} te zetten." }
+confirm_both = { git = "{$Tag} '{name}' hier EN op {remote} verwijderen? Iedereen die van {remote} fetcht, raakt hem kwijt. Ongedaan maken zet hem op beide plekken terug.", local = "{$Tag} '{name}' hier EN op {remote} verwijderen? Iedereen die van {remote} ophaalt, raakt het kwijt. Ongedaan maken zet het op beide plekken terug." }
+msg_deleted_both = { git = "{name} hier en op {remote} verwijderd. Ongedaan maken zet hem op beide plekken terug.", local = "{name} hier en op {remote} verwijderd. Ongedaan maken zet het op beide plekken terug." }
 msg_deleted_remote = "{name} op {remote} verwijderd. De lokale {$tag} blijft staan."
 msg_deleted_local_still = { git = "{name} hier verwijderd. Hij staat nog op {remotes}: de volgende {$fetch_noun} brengt hem terug.", local = "{name} hier verwijderd. Het staat nog op {remotes}: bij het volgende ophalen komt het terug." }
 msg_fetching = "{name} wordt gedownload van {remote}..."
@@ -10507,7 +10516,7 @@ remove_title = { git = "Worktree {name} verwijderen", local = "Worktree {name} v
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} {branch} in een andere branch", local = "{$Merge} {branch} in een andere branch" }
 loading = "De worktree controleren..."
-clean_text = "{path} verwijderen? De map wordt gewist. De branch {branch} blijft bestaan."
+clean_text = "{path} verwijderen? De map wordt gewist."
 clean_text_detached = "{path} verwijderen? De map wordt gewist. De HEAD is losgekoppeld, dus er is geen branch die geraakt wordt."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} niet-gecommitte wijziging in {path}", other = "{n} niet-gecommitte wijzigingen in {path}" }
@@ -10527,7 +10536,11 @@ branch_hint = "HEAD is losgekoppeld: geef een branch een naam voor de commit"
 need_message = "schrijf een {$commit}-bericht"
 need_branch = "geef een branch een naam voor de commit (HEAD is losgekoppeld)"
 delete_branch = { git = "Ook branch {branch} verwijderen (gemerged in {into})", local = "Ook branch {branch} verwijderen (samengevoegd in {into})" }
-branch_not_merged = { git = "Branch {branch} is niet gemerged: hij blijft bestaan.", local = "Branch {branch} is niet samengevoegd: hij blijft bestaan." }
+delete_branch_unmerged = { git = "Ook branch {branch} verwijderen (niet gemerged: hij blijft bestaan)", local = "Ook branch {branch} verwijderen (niet samengevoegd: hij blijft bestaan)" }
+delete_branch_elsewhere = "Ook branch {branch} verwijderen (uitgecheckt in {path})"
+delete_branch_detached = "Ook de branch verwijderen (HEAD is losgekoppeld: er is er geen)"
+delete_branch_checking = { git = "Ook branch {branch} verwijderen (controleren of hij gemerged is...)", local = "Ook branch {branch} verwijderen (controleren of hij samengevoegd is...)" }
+delete_branch_unknown = "Ook branch {branch} verwijderen (controle mislukt: {why})"
 # context: button
 commit_remove = { git = "Committen en verwijderen", local = "Committen en verwijderen" }
 # context: button
@@ -11371,6 +11384,7 @@ choice_other_name = "Andere naam kiezen..."
 choice_track = "{local} {remote_branch} laten volgen"
 worktree_elsewhere = "{branch} is uitgecheckt in een andere worktree: {path}"
 choice_open_worktree = "Die worktree openen"
+choice_remove_keep_branch = "Worktree verwijderen, branch behouden"
 submodule_not_initialised = "De submodule {path} is nog niet geïnitialiseerd"
 choice_update_submodule = "Initialiseren en bijwerken"
 stale_lock = "Een ander git-programma heeft .git/index.lock achtergelaten en er draait er nu geen meer"

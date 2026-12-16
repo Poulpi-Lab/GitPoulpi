@@ -6,6 +6,7 @@
 use super::*;
 use crate::clipboard_route::Delivery;
 use crate::diff_view::DiffCopy;
+use gitpoulpi_app::undo_note;
 use gitpoulpi_i18n::msg::diff_actions as msg;
 
 /// Runs one of the Diff view's staging / discarding affordances on the
@@ -135,7 +136,11 @@ pub(crate) fn diff_stage_action_at(
                 path: path.clone(),
                 hunk,
             }),
-            msg::discard_hunk_prompt(hunk.0, &shown),
+            if undo_note::enabled() {
+                msg::discard_hunk_prompt_undo(hunk.0, &shown, undo_note::key())
+            } else {
+                msg::discard_hunk_prompt(hunk.0, &shown)
+            },
         ),
         LineOp::Stage | LineOp::Unstage => (
             Some(if staging {
@@ -256,7 +261,17 @@ pub(crate) fn diff_lines_action(
     match op {
         LineOp::Discard => (
             Some(Action::DiscardLines { path, selector }),
-            msg::discard_lines_prompt(count as u64, hunk.0, state.path.display(), spill),
+            if undo_note::enabled() {
+                msg::discard_lines_prompt_undo(
+                    count as u64,
+                    hunk.0,
+                    state.path.display(),
+                    spill,
+                    undo_note::key(),
+                )
+            } else {
+                msg::discard_lines_prompt(count as u64, hunk.0, state.path.display(), spill)
+            },
         ),
         LineOp::Stage | LineOp::Unstage => {
             let staging = op == LineOp::Stage;
@@ -1373,6 +1388,47 @@ mod tests {
         assert!(message.contains("no added or removed lines"), "{message}");
     }
 
+    /// Discarding a hunk or lines is journaled (a file snapshot): with Undo
+    /// on the confirmation says Undo takes it back and names its key, with
+    /// Undo off nothing is recorded and it warns.
+    #[test]
+    fn the_discard_confirmations_say_undo_takes_them_back_only_while_undo_is_on() {
+        let (rendered, _) = staging_rows();
+        let prompts = |on: bool| {
+            gitpoulpi_app::undo_note::with_test_enabled(on, || {
+                let mut state =
+                    DiffViewState::for_working(DiffSource::Unstaged, "multi.txt".into());
+                state.cursor = rendered.hunk_starts[1] + 3;
+                let (hunk, hunk_prompt) = diff_stage_action(
+                    DiffStageAction::DiscardHunk,
+                    &mut state,
+                    &rendered.rows,
+                    None,
+                );
+                assert!(matches!(hunk, Some(Action::DiscardHunk { .. })));
+                let (lines, lines_prompt) = diff_stage_action(
+                    DiffStageAction::DiscardLines,
+                    &mut state,
+                    &rendered.rows,
+                    None,
+                );
+                assert!(matches!(lines, Some(Action::DiscardLines { .. })));
+                (hunk_prompt, lines_prompt)
+            })
+        };
+        assert_eq!(
+            prompts(true),
+            (
+                "Discard hunk 1 of multi.txt? You can undo this with Undo (Ctrl+Z).".to_string(),
+                "Discard 1 changed line of hunk 1 in multi.txt? You can undo this with Undo (Ctrl+Z)."
+                    .to_string()
+            )
+        );
+        let (hunk, lines) = prompts(false);
+        assert!(hunk.ends_with("This cannot be undone."), "{hunk}");
+        assert!(lines.ends_with("This cannot be undone."), "{lines}");
+    }
+
     /// A commit's diff has no index to stage into, and the hunk ids in it
     /// mean something else entirely - so the affordance refuses, and
     /// says why, rather than sending a request that would silently stage
@@ -1513,12 +1569,14 @@ mod tests {
         let (rendered, _) = staging_rows();
         let mut state = DiffViewState::for_working(DiffSource::Unstaged, "multi.txt".into());
         state.cursor = rendered.hunk_starts[1] + 2;
-        let (action, prompt) = diff_stage_action(
-            DiffStageAction::DiscardHunk,
-            &mut state,
-            &rendered.rows,
-            None,
-        );
+        let (action, prompt) = gitpoulpi_app::undo_note::with_test_enabled(true, || {
+            diff_stage_action(
+                DiffStageAction::DiscardHunk,
+                &mut state,
+                &rendered.rows,
+                None,
+            )
+        });
         let action = action.expect("a hunk under the cursor is discardable");
         assert_eq!(
             action,
@@ -1529,7 +1587,7 @@ mod tests {
         );
         assert!(
             prompt.starts_with("Discard hunk 1 of multi.txt?")
-                && prompt.contains("cannot be undone"),
+                && prompt.contains("You can undo this with Undo (Ctrl+Z)"),
             "{prompt}"
         );
         // Never submitted as is: it goes to the confirm modal, and the

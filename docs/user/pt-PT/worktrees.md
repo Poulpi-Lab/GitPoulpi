@@ -98,12 +98,15 @@ worktree...**, **Refs: abrir worktree num separador**).
 
 ## Remover um worktree
 
-Um worktree limpo recebe uma confirmação simples. Se a sua branch já tem o merge
-feito (no seu upstream, na branch do worktree principal ou em `main` /
-`master`), a caixa **Eliminar também a branch <b> (o merge em <destino> já foi
-feito)** vem marcada por predefinição; uma branch sem merge indica que se mantém.
-**Merge em... e depois remover** faz primeiro o merge e só remove quando o merge
-terminou sem conflitos.
+Um worktree limpo recebe uma confirmação simples. A caixa **Eliminar também a
+branch <b>** segue a regra do **Eliminar** da própria branch: se a branch já tem
+o merge feito (cada um dos seus commits está em HEAD ou no seu upstream), vem
+marcada por predefinição. Fica desmarcada e desativada, com o motivo, quando a
+branch não tem o merge feito, quando está em checkout noutro worktree ou quando o
+worktree está com HEAD desanexado. Uma branch sem merge só se elimina com o seu
+próprio **Eliminar** no painel Refs, que pede para confirmar os commits
+perdidos. **Merge em... e depois remover** faz primeiro o merge e só remove
+quando o merge terminou sem conflitos.
 
 Com alterações por registar (com ou sem seguimento), o diálogo lista-as
 (contagem, com deslocamento) e oferece:
@@ -139,3 +142,7 @@ ferramentas MCP são `worktree_changes` e `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<tarefa>"` imprime os nomes de worktree e de branch
 que a IA propõe (`{ name, worktree, branch }`) e não cria nada; a ferramenta
 MCP é `ai_worktree_name`. Veja a [referência da CLI](cli-reference.md).
+
+
+Com `--delete-branch`, uma branch sem merge é recusada antes de se remover o que
+quer que seja (código de saída 2); `--force-delete-branch` elimina-a na mesma.

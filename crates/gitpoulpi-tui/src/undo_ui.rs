@@ -15,6 +15,40 @@ use gitpoulpi_i18n::msg;
 
 pub(crate) use gitpoulpi_link::undo_ui::*;
 
+/// The question before dropping `stash@{id}`, from the Stashes menu or its
+/// key alike: a drop is journaled, so with Undo on it says Undo brings the
+/// stash back; with Undo off nothing is recorded and it warns.
+pub(crate) fn drop_stash_prompt(id: u32) -> String {
+    if gitpoulpi_app::undo_note::enabled() {
+        msg::input::drop_stash_undo(id, gitpoulpi_app::undo_note::key())
+    } else {
+        msg::input::drop_stash_final(id)
+    }
+}
+
+/// The question before dropping the pending auto-stash. After a conflicted
+/// pop the changes are in the working tree already: the stash is a copy,
+/// and the prompt must not say they would be lost. Otherwise the drop is a
+/// journaled stash drop: with Undo on, Undo brings the stash back (even
+/// after a failed pop, where it holds the only copy); with Undo off the
+/// changes it holds are lost.
+pub(crate) fn drop_autostash_prompt(
+    state: gitpoulpi_session::PendingAutoStashState,
+    id: u32,
+) -> String {
+    use gitpoulpi_session::PendingAutoStashState as S;
+    let undo = gitpoulpi_app::undo_note::enabled();
+    match state {
+        S::Conflicted => msg::input::DROP_AUTOSTASH_CONFLICTED.get().to_string(),
+        S::PopFailed if undo => {
+            msg::input::drop_autostash_pop_failed_undo(gitpoulpi_app::undo_note::key())
+        }
+        S::PopFailed => msg::input::DROP_AUTOSTASH_POP_FAILED.get().to_string(),
+        _ if undo => msg::input::drop_autostash_undo(id, gitpoulpi_app::undo_note::key()),
+        _ => msg::input::drop_autostash(id),
+    }
+}
+
 /// What *Forget* asks the user to confirm for the latest undo entry.
 pub(crate) fn forget_prompt(state: &JournalState) -> Option<String> {
     let entry = state.undo.as_ref()?;
@@ -195,6 +229,49 @@ mod tests {
         assert!(reason(&s, Direction::Undo, false)
             .unwrap()
             .contains("outside"));
+    }
+
+    /// A stash drop (auto-stash or not) is journaled: with Undo on every
+    /// prompt says Undo brings it back and names the key; with Undo off
+    /// they warn. A conflicted auto-stash is only a copy either way.
+    #[test]
+    fn the_stash_drop_prompts_say_undo_brings_it_back_only_while_undo_is_on() {
+        use gitpoulpi_session::PendingAutoStashState as S;
+        let tail = "You can undo this with Undo (Ctrl+Z).";
+        let on = gitpoulpi_app::undo_note::with_test_enabled(true, || {
+            [
+                drop_stash_prompt(2),
+                drop_autostash_prompt(S::Applied, 0),
+                drop_autostash_prompt(S::PopFailed, 0),
+            ]
+        });
+        assert_eq!(on[0], format!("Drop stash@{{2}}? {tail}"));
+        assert_eq!(
+            on[1],
+            format!("Delete the auto-stash (stash@{{0}})? {tail}")
+        );
+        assert!(on[2].contains("exist ONLY in it."), "{}", on[2]);
+        assert!(on[2].ends_with(tail), "{}", on[2]);
+        let off = gitpoulpi_app::undo_note::with_test_enabled(false, || {
+            [
+                drop_stash_prompt(2),
+                drop_autostash_prompt(S::Applied, 0),
+                drop_autostash_prompt(S::PopFailed, 0),
+            ]
+        });
+        assert_eq!(off[0], "Drop stash@{2}? This cannot be undone.");
+        assert!(
+            off[1].ends_with("The changes it holds are lost."),
+            "{}",
+            off[1]
+        );
+        assert!(off[2].ends_with("lost for good."), "{}", off[2]);
+        for on in [true, false] {
+            let copy = gitpoulpi_app::undo_note::with_test_enabled(on, || {
+                drop_autostash_prompt(S::Conflicted, 0)
+            });
+            assert!(copy.contains("only holds a copy"), "{copy}");
+        }
     }
 
     #[test]

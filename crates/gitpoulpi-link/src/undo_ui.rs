@@ -102,6 +102,7 @@ impl JournalCell {
     pub fn seeded(undo_enabled: bool) -> Self {
         let cell = Self::default();
         cell.lock().state.disabled = !undo_enabled;
+        gitpoulpi_app::undo_note::set_enabled(undo_enabled);
         cell
     }
 
@@ -113,6 +114,7 @@ impl JournalCell {
     pub fn set(&self, state: JournalState) -> bool {
         let mut held = self.lock();
         let changed = held.state != state;
+        gitpoulpi_app::undo_note::set_enabled(!state.disabled);
         // One notice per new outside entry, so a burst is one line.
         let top = outside_top(&state);
         match (held.outside_seen, top) {

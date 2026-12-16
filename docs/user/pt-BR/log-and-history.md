@@ -182,10 +182,9 @@ explica logo abaixo:
    remoto ainda a tem. **O próximo fetch a traz de volta** (o git acompanha as tags do remoto),
    a menos que você a exclua também no remoto.
 2. **Excluir em `<remoto>`**: remove lá para todos (`git push <remoto> --delete`). Pede uma
-   confirmação que cita o remoto. A sua tag local continua. Não dá para desfazer.
+   confirmação que cita o remoto. A sua tag local continua. Desfazer envia a mesma tag de volta (recusado se o remoto a mudou desde então).
 3. **Excluir localmente e em `<remoto>`**: as duas, depois da mesma confirmação, então um fetch
-   não a traz de volta. **Desfazer restaura só a tag local** (o mesmo objeto de tag); ela volta a
-   ser só local e *Push* a coloca de novo no remoto.
+   não a traz de volta. **Desfazer a restaura nos dois lugares** (o mesmo objeto de tag), em um passo.
 
 ![A caixa Excluir tag com suas três linhas, Excluir localmente, Excluir em origin e Excluir localmente e em origin, acima da seção Tags do painel de refs, onde cada tag tem uma marca que indica se está só local ou também em origin](../images/tag-delete.png)
 

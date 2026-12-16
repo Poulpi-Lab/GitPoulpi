@@ -65,8 +65,13 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // A branch delete asked with a worktree removal (`worktree` set) is a question of its own: delete it
+        // anyway or keep it (the link's rows).
         if let Guidance::DeleteUnmerged {
-            branch, commits, ..
+            branch,
+            commits,
+            worktree: None,
+            ..
         } = &offer.guidance
         {
             return self.confirm_branch_delete(branch.clone(), *commits, window, cx);
@@ -146,6 +151,11 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         match step {
+            // A worktree removal again (forced, or keeping the branch): parks and closes the worktree's
+            // tabs as the dialog's own removal does.
+            Step::Submit(action @ Action::WorktreeRemove { .. }) => {
+                self.send_worktree_remove(action, cx)
+            }
             Step::Submit(action) => {
                 let said = action.activity_label();
                 self.backend.submit(action);

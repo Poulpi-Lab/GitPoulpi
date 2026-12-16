@@ -1040,7 +1040,7 @@ merge_no_patch = { git = "merge commit은 패치로 만들 수 없습니다", lo
 head_detached = "HEAD가 분리되어 있음"
 confirm_revert = "{short}을(를) 되돌리시겠습니까? 해당 파일에서 {$commit}하지 않은 변경 사항은 사라집니다."
 confirm_revert_merge = "{$Merge} {short}을(를) 되돌리고 부모 {n}을(를) 메인라인으로 유지하시겠습니까? 해당 파일에서 {$commit}하지 않은 변경 사항은 사라집니다."
-confirm_reset_hard = "{short}(으)로 Reset --hard 하시겠습니까? {$commit}하지 않은 모든 변경 사항이 버려지며 되돌릴 수 없습니다."
+confirm_reset_hard = "{short}(으)로 Reset --hard 하시겠습니까? {$commit}하지 않은 모든 변경 사항이 버려집니다. 실행 취소로 되돌릴 수 있습니다."
 no_uncommitted = "{$commit}하지 않은 변경 사항 없음"
 wip_patch = "WIP 변경 사항으로 패치 만들기..."
 apply_patch = "패치 적용..."
@@ -4232,7 +4232,7 @@ diff_view_ignore_whitespace = "공백 변경 무시 ({$diff} 막대의 ⋯ 메�
 diff_view_replaces_13 = "커서 위치의 hunk {$stage}/{$unstage} (작업 트리 {$diff}만)"
 diff_view_replaces_14 = "visual 방식 줄 선택: 여기서 시작 (또는 해제), j/k로 확장"
 diff_view_replaces_15 = "선택한 줄 또는 커서 위치의 줄 {$stage}/{$unstage}"
-diff_view_replaces_16 = "({$stage} 안 된 {$diff}) 작업 트리에서 커서 위치의 hunk 버리기 - 확인 후, 되돌릴 수 없음"
+diff_view_replaces_16 = "({$stage} 안 된 {$diff}) 작업 트리에서 커서 위치의 hunk 버리기 - 확인 후, 실행 취소로 복원 가능"
 diff_view_replaces_17 = "({$stage} 안 된 {$diff}) 선택한 줄 또는 커서 위치의 줄 버리기 - 확인 후"
 diff_view_replaces_18 = "(hunk에서) 자체 메뉴: Hunk {$stage}/{$unstage}, Hunk 버리기, 변경된 줄에서 (또는 선택 영역 안에서) 이 줄 또는 N줄 {$stage}/{$unstage}/버리기. 파일 기록, 파일 Blame, 파일 경로 복사. 선택 영역 / 줄 / hunk 복사"
 diff_view_replaces_19 = "선택한 텍스트 복사. 없으면 커서 위치의 줄 (또는 선택한 줄) - 파일 텍스트만: 줄 번호, +/-, @@ 헤더 없음"
@@ -4927,14 +4927,17 @@ popping_stash = { git = "stash@{{{id}}} pop 중...", local = "stash@{{{id}}} 꺼
 no_stash_to_pop = "pop할 {$stash}가 없습니다"
 drop_stash = { git = "stash@{{{id}}}을(를) drop하시겠습니까?", local = "stash@{{{id}}}을(를) 삭제하시겠습니까?" }
 drop_stash_final = { git = "stash@{{{id}}}을(를) drop하시겠습니까? 되돌릴 수 없습니다.", local = "stash@{{{id}}}을(를) 삭제하시겠습니까? 되돌릴 수 없습니다." }
+drop_stash_undo = { git = "stash@{{{id}}}을(를) drop하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다.", local = "stash@{{{id}}}을(를) 삭제하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다." }
 popping_autostash = { git = "자동 {$stash} pop 중 (stash@{{{id}}})...", local = "자동 {$stash} 꺼내는 중 (stash@{{{id}}})..." }
 no_autostash = "대기 중인 자동 {$stash}가 없습니다"
 autostash_selected = "자동 {$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}}이(가) 더 이상 {$stash} 목록에 없습니다"
 autostash_removed = "자동 {$stash}가 GitPoulpi 밖에서 drop 또는 pop되었습니다 - 배너를 지웠습니다"
 drop_autostash = "자동 {$stash}(stash@{{{id}}})를 삭제하시겠습니까? 담겨 있는 변경 사항은 사라집니다."
+drop_autostash_undo = "자동 {$stash}(stash@{{{id}}})를 삭제하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다."
 drop_autostash_conflicted = "자동 {$stash}를 삭제하시겠습니까? 변경 사항은 이미 작업 트리로 돌아왔습니다(충돌 포함). 이것은 사본일 뿐입니다."
 drop_autostash_pop_failed = "자동 {$stash}를 삭제하시겠습니까? 아무것도 복원되지 않았습니다. 변경 사항은 여기에만 있으며 영구히 사라집니다."
+drop_autostash_pop_failed_undo = "자동 {$stash}를 삭제하시겠습니까? 아무것도 복원되지 않았습니다. 변경 사항은 여기에만 있습니다. 실행 취소{key}로 되돌릴 수 있습니다."
 start_over_autostash = "취소하고 다시 적용하시겠습니까? 자동 {$stash}에 든 파일의 작업 트리 변경은 버려지고(사본은 refs/gitpoulpi-backup/에 남습니다), 그것을 따로 보관한 작업이 취소된 뒤, 자동 {$stash}가 만들어진 곳에 다시 적용됩니다."
 starting_over_autostash = "취소하고 다시 적용하는 중..."
 no_stash_selected = "drop할 {$stash}가 선택되지 않았습니다"
@@ -5167,7 +5170,9 @@ fo_create_file = "이 폴더에 파일 만들기"
 fo_ignore_named = "'{folder}'의 모든 파일 무시"
 empty_create_file = "파일 만들기"
 discard_prompt = { one = "파일 {n}개를 버리시겠습니까? 되돌릴 수 없습니다.", other = "파일 {n}개를 버리시겠습니까? 되돌릴 수 없습니다." }
+discard_prompt_undo = { one = "파일 {n}개를 버리시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다.", other = "파일 {n}개를 버리시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다." }
 discard_prompt_untracked = { one = "파일 {n}개(추적되지 않음 {untracked}개)를 버리시겠습니까? 되돌릴 수 없습니다.", other = "파일 {n}개(추적되지 않음 {untracked}개)를 버리시겠습니까? 되돌릴 수 없습니다." }
+discard_prompt_untracked_undo = { one = "파일 {n}개(추적되지 않음 {untracked}개)를 버리시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다.", other = "파일 {n}개(추적되지 않음 {untracked}개)를 버리시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다." }
 
 [status_list]
 discard_all = "모든 변경 사항 버리기"
@@ -5192,6 +5197,7 @@ opened_default = "기본 프로그램으로 {path}을(를) 열었습니다"
 showing_explorer = "파일 탐색기에서 {path}을(를) 표시합니다"
 resolving = "{side}(으)로 {path} 해결 중..."
 discard_file_prompt = "{path}의 {$commit}하지 않은 모든 변경 사항을 버리시겠습니까? 되돌릴 수 없습니다."
+discard_file_prompt_undo = "{path}의 {$commit}하지 않은 모든 변경 사항을 버리시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다."
 cant_discard = "버릴 수 없습니다: HEAD가 브랜치 끝으로 확인되지 않습니다"
 copied_clipboard = "{path}을(를) 클립보드에 복사했습니다"
 opened_folder = "파일 탐색기에서 {path}/을(를) 열었습니다"
@@ -5205,6 +5211,7 @@ selecting_lines = "줄 선택 중: j/k로 확장, {add_key}로 {$stage}, {discar
 unbound = "(지정 안 됨)"
 no_hunk = "커서 위치에 hunk가 없습니다"
 discard_hunk_prompt = "{path}의 hunk {hunk}을(를) 버리시겠습니까? 작업 트리의 변경 사항이 사라집니다. 되돌릴 수 없습니다."
+discard_hunk_prompt_undo = "{path}의 hunk {hunk}을(를) 버리시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다."
 staging_hunk = "{path}의 hunk {hunk} {$stage} 중..."
 unstaging_hunk = "{path}의 hunk {hunk} {$unstage} 중..."
 confirm_hint = "버리기를 확인하려면 (y / Enter), 변경 사항을 유지하려면 (n / Esc)"
@@ -5212,6 +5219,7 @@ nothing_selected = "선택한 것이 없습니다"
 selection_no_lines = "선택 영역에 추가되거나 삭제된 줄이 없습니다"
 spill = " (선택 영역이 다른 hunk까지 이어졌습니다. 이 hunk에만 적용됩니다)"
 discard_lines_prompt = { one = "{path}의 hunk {hunk}에서 변경된 줄 {n}개를 버리시겠습니까{spill}? 되돌릴 수 없습니다.", other = "{path}의 hunk {hunk}에서 변경된 줄 {n}개를 버리시겠습니까{spill}? 되돌릴 수 없습니다." }
+discard_lines_prompt_undo = { one = "{path}의 hunk {hunk}에서 변경된 줄 {n}개를 버리시겠습니까{spill}? 실행 취소{key}로 되돌릴 수 있습니다.", other = "{path}의 hunk {hunk}에서 변경된 줄 {n}개를 버리시겠습니까{spill}? 실행 취소{key}로 되돌릴 수 있습니다." }
 staging_lines = { one = { git = "hunk {hunk}의 줄 {n}개 {$stage} 중{spill}...", local = "hunk {hunk}의 줄 {n}개 스테이징 중{spill}..." }, other = { git = "hunk {hunk}의 줄 {n}개 {$stage} 중{spill}...", local = "hunk {hunk}의 줄 {n}개 스테이징 중{spill}..." } }
 unstaging_lines = { one = { git = "hunk {hunk}의 줄 {n}개 {$unstage} 중{spill}...", local = "hunk {hunk}의 줄 {n}개 스테이징 해제 중{spill}..." }, other = { git = "hunk {hunk}의 줄 {n}개 {$unstage} 중{spill}...", local = "hunk {hunk}의 줄 {n}개 스테이징 해제 중{spill}..." } }
 minimap_on = "미니맵 켬"
@@ -8351,6 +8359,7 @@ sparse_enable_help = "위에 나열한 디렉터리만 유지합니다."
 sparse_update_help = "편집한 목록을 적용합니다. 목록에서 빠진 디렉터리는 작업 트리에서 사라집니다."
 sparse_disable = "스파스 체크아웃 중지"
 sparse_disable_help = "전체 체크아웃으로 돌아가며 모든 파일이 복원됩니다."
+sparse_disable_confirm = "스파스 체크아웃을 중지하시겠습니까? 모든 파일이 작업 디렉터리로 돌아옵니다. 잃는 것은 없으며, 스파스 체크아웃 시작으로 다시 범위를 좁힐 수 있습니다."
 sparse_reapply = "스파스 체크아웃 새로 고침"
 sparse_reapply_help = "현재 목록을 그대로 적용합니다. 예를 들어 목록 밖의 파일을 직접 또는 다른 도구로 복원한 뒤에 사용하세요."
 sparse_needs_enabled = "스파스 체크아웃을 사용하면 쓸 수 있음"
@@ -9187,7 +9196,7 @@ confirm_undo = { one = "작업 {n}개의 실행 취소가 사라집니다.", oth
 confirm_yes = "완전히 삭제"
 confirm_no = "삭제 안 함"
 drop_title = "{name}을(를) 삭제할까요?"
-drop_prompt = "{name}에는 어떤 {$commit}에도 없는 작업 내용이 있습니다. 삭제하면 그 내용이 완전히 사라집니다."
+drop_prompt = "{name}에는 어떤 {$commit}에도 없는 작업 내용이 있습니다. 완전 삭제를 실행하기 전까지는 실행 취소로 되살릴 수 있지만, 완전 삭제 후에는 그 내용이 영구히 사라집니다."
 drop_yes = "삭제"
 drop_no = "유지"
 running = "영구 삭제 중: {step} ({percent}%)"
@@ -9418,13 +9427,13 @@ opt_local = "로컬에서 삭제"
 opt_remote = "{remote}에서 삭제"
 opt_both = "로컬과 {remote}에서 삭제"
 detail_local = "이 저장소에서만 지웁니다. {remotes}에는 남아 있으므로 다음 {$fetch}에서 되살아납니다."
-detail_remote = "{remote}를 쓰는 모든 사람에게서 사라집니다. 로컬 {$tag}는 남으며, 실행 취소로도 {remote}에는 되살릴 수 없습니다."
-detail_both = "여기와 {remote}에서 모든 사용자에게 삭제되므로 {$fetch}해도 되살아나지 않습니다. 실행 취소는 로컬 {$tag}만 복원하며, {remote}에 되돌리려면 {$push_noun}하세요."
+detail_remote = "{remote}를 쓰는 모든 사람에게서 사라집니다. 로컬 {$tag}는 남으며, 실행 취소로 {remote}에 되살릴 수 있습니다."
+detail_both = "여기와 {remote}에서 모든 사용자에게 삭제되므로 {$fetch}해도 되살아나지 않습니다. 실행 취소는 두 곳 모두에 복원합니다."
 dlg_hint = "Up/Down 또는 1-9: 선택  Enter: 삭제  Esc: 취소"
 confirm_local_warn = "{$tag} '{name}'을(를) 로컬에서 삭제할까요? {remotes}에는 남아 있어 그곳에서도 삭제하지 않으면 다음 {$fetch}에서 되살아납니다."
 confirm_remote = "{remote}에서 {$tag} '{name}'을(를) 삭제할까요? {remote}에서 {$fetch}하는 모든 사람이 이 {$tag}를 잃습니다. 로컬 {$tag}는 남습니다."
-confirm_both = "{$tag} '{name}'을(를) 여기와 {remote}에서 모두 삭제할까요? {remote}에서 {$fetch}하는 모든 사람이 이 {$tag}를 잃습니다. 실행 취소는 여기에서만 복원합니다."
-msg_deleted_both = "{name}을(를) 여기와 {remote}에서 삭제했습니다. 실행 취소는 여기에서만 복원하며, {remote}에 되돌리려면 {$push_noun}하세요."
+confirm_both = "{$tag} '{name}'을(를) 여기와 {remote}에서 모두 삭제할까요? {remote}에서 {$fetch}하는 모든 사람이 이 {$tag}를 잃습니다. 실행 취소는 두 곳 모두에 복원합니다."
+msg_deleted_both = "{name}을(를) 여기와 {remote}에서 삭제했습니다. 실행 취소는 두 곳 모두에 복원합니다."
 msg_deleted_remote = "{remote}에서 {name}을(를) 삭제했습니다. 로컬 {$tag}는 남아 있습니다."
 msg_deleted_local_still = "여기서 {name}을(를) 삭제했습니다. {remotes}에는 아직 있어 다음 {$fetch}에서 되살아납니다."
 msg_fetching = "{remote}에서 {name}을(를) 다운로드하는 중..."
@@ -10633,7 +10642,7 @@ remove_title = "워크트리 {name} 제거"
 # context: dialog title; {branch} is a branch name
 merge_title = "{branch}을(를) 다른 브랜치로 {$merge}"
 loading = "워크트리 확인 중..."
-clean_text = "{path}을(를) 제거할까요? 폴더가 삭제됩니다. 브랜치 {branch}은(는) 유지됩니다."
+clean_text = "{path}을(를) 제거할까요? 폴더가 삭제됩니다."
 clean_text_detached = "{path}을(를) 제거할까요? 폴더가 삭제됩니다. 분리된 HEAD이므로 영향받는 브랜치는 없습니다."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{path}에 {$commit}하지 않은 변경 {n}개", other = "{path}에 {$commit}하지 않은 변경 {n}개" }
@@ -10653,7 +10662,11 @@ branch_hint = "HEAD가 분리됨: {$commit}에 쓸 브랜치 이름을 입력하
 need_message = "{$commit} 메시지를 입력하세요"
 need_branch = "{$commit}에 쓸 브랜치 이름을 입력하세요 (HEAD가 분리됨)"
 delete_branch = "브랜치 {branch}도 삭제 ({into}에 {$merge}됨)"
-branch_not_merged = "브랜치 {branch}은(는) {$merge}되지 않았으므로 유지됩니다."
+delete_branch_unmerged = "브랜치 {branch}도 삭제 ({$merge}되지 않아 유지됨)"
+delete_branch_elsewhere = "브랜치 {branch}도 삭제 ({path}에 체크아웃되어 있음)"
+delete_branch_detached = "브랜치도 삭제 (HEAD가 분리되어 브랜치가 없음)"
+delete_branch_checking = "브랜치 {branch}도 삭제 ({$merge} 여부 확인 중...)"
+delete_branch_unknown = "브랜치 {branch}도 삭제 (확인할 수 없음: {why})"
 # context: button
 commit_remove = "{$Commit} 후 제거"
 # context: button
@@ -11497,6 +11510,7 @@ choice_other_name = "다른 이름 선택..."
 choice_track = "{local}이(가) {remote_branch}을(를) 추적하게 하기"
 worktree_elsewhere = { git = "{branch}은(는) 다른 worktree에 체크아웃되어 있습니다: {path}", local = "{branch}은(는) 다른 워크트리에 체크아웃되어 있습니다: {path}" }
 choice_open_worktree = { git = "그 worktree 열기", local = "그 워크트리 열기" }
+choice_remove_keep_branch = { git = "worktree 제거, 브랜치는 유지", local = "워크트리 제거, 브랜치는 유지" }
 submodule_not_initialised = "서브모듈 {path}은(는) 아직 초기화되지 않았습니다"
 choice_update_submodule = "초기화하고 업데이트"
 stale_lock = "다른 git 프로그램이 .git/index.lock을 남겼으며, 지금 실행 중인 git 프로그램은 없습니다"

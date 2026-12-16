@@ -101,11 +101,15 @@ Retirer le worktree...**, **Refs : Ouvrir le worktree dans un onglet**).
 
 ## Retirer un worktree
 
-Un worktree propre reçoit une simple confirmation. Si sa branche est déjà mergée
-(dans son amont, la branche du worktree principal ou `main` / `master`), la case
-**Supprimer aussi la branch <b> (mergée dans <into>)** est cochée par défaut ; une
-branche non mergée indique qu'elle reste. **Merge dans... puis retirer** merge
-d'abord et ne retire qu'une fois le merge passé sans conflit.
+Un worktree propre reçoit une simple confirmation. La case **Supprimer aussi la
+branch <b>** suit la règle du **Supprimer** de la branche elle-même : quand la
+branche est mergée (chacun de ses commits est dans HEAD ou dans son amont), elle
+est cochée par défaut. Elle est décochée et désactivée, avec la raison, quand la
+branche n'est pas mergée, quand elle est extraite dans un autre worktree, ou
+quand le worktree est sur un HEAD détaché. Une branche non mergée ne se supprime
+que par son propre **Supprimer** dans le panneau Refs, qui demande de confirmer
+les commits perdus. **Merge dans... puis retirer** merge d'abord et ne retire
+qu'une fois le merge passé sans conflit.
 
 Avec des modifications non commitées (suivies ou non), la boîte de dialogue les
 liste (nombre, défilement) et propose :
@@ -141,3 +145,7 @@ outils MCP sont `worktree_changes` et `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<tâche>"` affiche le nom de worktree et le nom de branche
 que l'IA propose (`{ name, worktree, branch }`) sans rien créer ; l'outil MCP est
 `ai_worktree_name`. Voir la [référence de la CLI](cli-reference.md).
+
+
+Avec `--delete-branch`, une branche non mergée est refusée avant que rien ne
+soit retiré (code de sortie 2) ; `--force-delete-branch` la supprime quand même.

@@ -90,9 +90,12 @@ GitPoulpi는 이 선택을 그 저장소에 대해 기억합니다([설정](sett
 
 ## 워크트리 제거하기
 
-깨끗한 워크트리는 간단한 확인만 거칩니다. 그 브랜치가 이미 merge되었다면(upstream,
-메인 워크트리의 브랜치 또는 `main` / `master`에) **브랜치 <b>도 삭제** 상자가 기본적으로
-선택되어 있고, merge되지 않은 브랜치는 유지된다고 표시됩니다.
+깨끗한 워크트리는 간단한 확인만 거칩니다. **브랜치 <b>도 삭제** 상자는 브랜치 자체의
+**삭제**와 같은 규칙을 따릅니다. 브랜치가 merge되었다면(모든 commit이 HEAD 또는 그
+upstream에 있음) 기본적으로 선택되어 있습니다. 브랜치가 merge되지 않았거나, 다른
+워크트리에 체크아웃되어 있거나, 워크트리가 분리된 HEAD에 있으면 이유와 함께 선택 해제된
+채 비활성화됩니다. merge되지 않은 브랜치는 Refs 창에서 그 브랜치의 **삭제**로만 지울 수
+있으며, 잃게 되는 commit을 확인하라고 묻습니다.
 **Merge 후 제거...**는 먼저 merge하고, 충돌 없이 merge가 끝난 뒤에만 제거합니다.
 
 commit하지 않은 변경 사항(추적 대상 또는 추적되지 않는 파일)이 있으면 대화상자가
@@ -125,3 +128,7 @@ MCP 도구는 `worktree_changes`와 `worktree_remove`입니다. `gitpoulpi ai
 worktree-name --describe "<task>"`는 AI가 제안하는 워크트리와 브랜치 이름
 (`{ name, worktree, branch }`)을 출력하며 아무것도 만들지 않습니다. MCP 도구는
 `ai_worktree_name`입니다. [CLI 참조](cli-reference.md)를 참고하세요.
+
+
+`--delete-branch`를 쓰면 merge되지 않은 브랜치는 아무것도 제거하기 전에
+거부됩니다(종료 코드 2). `--force-delete-branch`를 쓰면 그래도 삭제합니다.

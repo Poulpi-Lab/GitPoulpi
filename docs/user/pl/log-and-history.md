@@ -178,10 +178,9 @@ spodem:
    nadal go ma. **Następny fetch go przywróci** (git podąża za tagami zdalnego), chyba że usuniesz go także
    na zdalnym.
 2. **Usuń w `<remote>`**: usuwa go tam dla wszystkich (`git push <remote> --delete`). Pyta o potwierdzenie
-   z nazwą zdalnego. Twój lokalny tag zostaje. Tego nie można cofnąć.
+   z nazwą zdalnego. Twój lokalny tag zostaje. Cofnięcie wypycha ten sam tag z powrotem (odmawia, jeśli zdalne go w międzyczasie zmieniło).
 3. **Usuń lokalnie i w `<remote>`**: oba, po tym samym potwierdzeniu, więc fetch go nie przywróci.
-   **Cofnięcie przywraca tylko tag lokalny** (ten sam obiekt taga); jest wtedy znowu tylko lokalny, a *Push*
-   przywraca go na zdalnym.
+   **Cofnięcie przywraca go w obu miejscach** (ten sam obiekt taga), w jednym kroku.
 
 ![Okno Usuń tag z trzema wierszami: Usuń lokalnie, Usuń w origin i Usuń lokalnie i w origin, nad sekcją Tagi w panelu refs, w której każdy tag ma znacznik: tylko lokalnie albo także w origin](../images/tag-delete.png)
 

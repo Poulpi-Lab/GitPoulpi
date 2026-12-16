@@ -1040,7 +1040,7 @@ merge_no_patch = { git = "merge commit nie może stać się patchem", local = "z
 head_detached = "HEAD jest odłączony"
 confirm_revert = { git = "Revert {short}? Niezatwierdzone zmiany w plikach, których dotyczy, zostaną utracone.", local = "Revert {short}? Niezatwierdzone zmiany w plikach, których dotyczy, zostaną utracone." }
 confirm_revert_merge = { git = "Revert merge {short} z zachowaniem rodzica {n} jako linii głównej? Niezatwierdzone zmiany w plikach, których dotyczy, zostaną utracone.", local = "Revert scalenia {short} z zachowaniem rodzica {n} jako linii głównej? Niezatwierdzone zmiany w plikach, których dotyczy, zostaną utracone." }
-confirm_reset_hard = { git = "Reset --hard do {short}? Każda niezatwierdzona zmiana zostanie odrzucona. Tego nie można cofnąć.", local = "Reset --hard do {short}? Każda niezatwierdzona zmiana zostanie odrzucona. Tego nie można cofnąć." }
+confirm_reset_hard = { git = "Reset --hard do {short}? Każda niezatwierdzona zmiana zostanie odrzucona. Możesz to cofnąć poleceniem Cofnij.", local = "Reset --hard do {short}? Każda niezatwierdzona zmiana zostanie odrzucona. Możesz to cofnąć poleceniem Cofnij." }
 no_uncommitted = { git = "brak niezatwierdzonych zmian", local = "brak niezatwierdzonych zmian" }
 wip_patch = "Utwórz patch ze zmian WIP..."
 apply_patch = "Zastosuj patch..."
@@ -4232,7 +4232,7 @@ diff_view_ignore_whitespace = "ignoruj zmiany białych znaków (także w menu �
 diff_view_replaces_13 = { git = "stage/unstage hunk pod kursorem (tylko diffy drzewa roboczego)", local = "dodaj/usuń z poczekalni hunk pod kursorem (tylko różnice drzewa roboczego)" }
 diff_view_replaces_14 = "zaznaczanie linii w stylu visual: kotwiczy tu (lub porzuca), j/k je rozszerzają"
 diff_view_replaces_15 = { git = "stage/unstage zaznaczone linie lub linię pod kursorem", local = "dodaj/usuń z poczekalni zaznaczone linie lub linię pod kursorem" }
-diff_view_replaces_16 = { git = "(diff Unstaged) odrzuć hunk pod kursorem w drzewie roboczym - z potwierdzeniem, nie da się cofnąć", local = "(różnice spoza poczekalni) odrzuć hunk pod kursorem w drzewie roboczym - z potwierdzeniem, nie da się cofnąć" }
+diff_view_replaces_16 = { git = "(diff Unstaged) odrzuć hunk pod kursorem w drzewie roboczym - z potwierdzeniem, Cofnij go przywraca", local = "(różnice spoza poczekalni) odrzuć hunk pod kursorem w drzewie roboczym - z potwierdzeniem, Cofnij go przywraca" }
 diff_view_replaces_17 = { git = "(diff Unstaged) odrzuć zaznaczone linie lub linię pod kursorem - z potwierdzeniem", local = "(różnice spoza poczekalni) odrzuć zaznaczone linie lub linię pod kursorem - z potwierdzeniem" }
 diff_view_replaces_18 = { git = "(na hunku) jego własne menu: Stage/Unstage hunk, Odrzuć hunk, a na zmienionej linii (lub w zaznaczeniu) Stage/Unstage/Odrzuć tę linię lub N linii; Historia pliku, Blame pliku, Kopiuj ścieżkę pliku; Kopiuj zaznaczenie / linię / hunk", local = "(na hunku) jego własne menu: Dodaj/Usuń hunk, Odrzuć hunk, a na zmienionej linii (lub w zaznaczeniu) Dodaj/Usuń/Odrzuć tę linię lub N linii; Historia pliku, Blame pliku, Kopiuj ścieżkę pliku; Kopiuj zaznaczenie / linię / hunk" }
 diff_view_replaces_19 = "kopiuj zaznaczony tekst; bez niego linię pod kursorem (lub zaznaczone linie) - tylko tekst pliku: bez numerów linii, bez +/-, bez nagłówka @@"
@@ -4928,14 +4928,17 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "pop stash@{{{id}}}..."
 no_stash_to_pop = { git = "brak stasha do pop", local = "brak schowka do przywrócenia" }
 drop_stash = "Usunąć stash@{{{id}}}?"
 drop_stash_final = "Usunąć stash@{{{id}}}? Tego nie można cofnąć."
+drop_stash_undo = "Usunąć stash@{{{id}}}? Możesz to cofnąć poleceniem Cofnij{key}."
 popping_autostash = { git = "pop auto-stasha (stash@{{{id}}})...", local = "przywracanie automatycznego schowka (stash@{{{id}}})..." }
 no_autostash = { git = "brak oczekującego auto-stasha", local = "brak oczekującego automatycznego schowka" }
 autostash_selected = { git = "auto-stash: stash@{{{id}}}", local = "automatyczny schowek: stash@{{{id}}}" }
 autostash_gone = { git = "stash@{{{id}}} nie ma już na liście stashy", local = "stash@{{{id}}} nie ma już na liście schowków" }
 autostash_removed = { git = "auto-stash został usunięty lub zastosowany poza GitPoulpi - baner zniknął", local = "automatyczny schowek został usunięty lub zastosowany poza GitPoulpi - baner zniknął" }
 drop_autostash = { git = "Usunąć auto-stash (stash@{{{id}}})? Zmiany, które zawiera, zostaną utracone.", local = "Usunąć automatyczny schowek (stash@{{{id}}})? Zmiany, które zawiera, zostaną utracone." }
+drop_autostash_undo = { git = "Usunąć auto-stash (stash@{{{id}}})? Możesz to cofnąć poleceniem Cofnij{key}.", local = "Usunąć automatyczny schowek (stash@{{{id}}})? Możesz to cofnąć poleceniem Cofnij{key}." }
 drop_autostash_conflicted = { git = "Usunąć auto-stash? Twoje zmiany już wróciły do drzewa roboczego (z konfliktami); to tylko kopia.", local = "Usunąć automatyczny schowek? Twoje zmiany już wróciły do drzewa roboczego (z konfliktami); to tylko kopia." }
 drop_autostash_pop_failed = { git = "Usunąć auto-stash? Nic nie zostało przywrócone: twoje zmiany istnieją TYLKO w nim i zostaną bezpowrotnie utracone.", local = "Usunąć automatyczny schowek? Nic nie zostało przywrócone: twoje zmiany istnieją TYLKO w nim i zostaną bezpowrotnie utracone." }
+drop_autostash_pop_failed_undo = { git = "Usunąć auto-stash? Nic nie zostało przywrócone: twoje zmiany istnieją TYLKO w nim. Możesz to cofnąć poleceniem Cofnij{key}.", local = "Usunąć automatyczny schowek? Nic nie zostało przywrócone: twoje zmiany istnieją TYLKO w nim. Możesz to cofnąć poleceniem Cofnij{key}." }
 start_over_autostash = { git = "Cofnąć i zastosować ponownie? Zmiany w drzewie roboczym w plikach auto-stasha zostaną odrzucone (kopia zostaje w refs/gitpoulpi-backup/), operacja, która je odłożyła, zostanie cofnięta, a potem auto-stash zostanie ponownie zastosowany tam, gdzie powstał.", local = "Cofnąć i zastosować ponownie? Zmiany w drzewie roboczym w plikach automatycznego schowka zostaną odrzucone (kopia zostaje w refs/gitpoulpi-backup/), operacja, która je odłożyła, zostanie cofnięta, a potem automatyczny schowek zostanie ponownie zastosowany tam, gdzie powstał." }
 starting_over_autostash = "cofanie i ponowne stosowanie..."
 no_stash_selected = { git = "nie zaznaczono stasha do drop", local = "nie zaznaczono schowka do porzucenia" }
@@ -5171,7 +5174,9 @@ fo_create_file = "Utwórz plik w tym folderze"
 fo_ignore_named = "Ignoruj wszystkie pliki w „{folder}”"
 empty_create_file = "Utwórz plik"
 discard_prompt = { one = "Odrzucić {n} plik? Tego nie można cofnąć.", few = "Odrzucić {n} pliki? Tego nie można cofnąć.", many = "Odrzucić {n} plików? Tego nie można cofnąć.", other = "Odrzucić {n} pliku? Tego nie można cofnąć." }
+discard_prompt_undo = { one = "Odrzucić {n} plik? Możesz to cofnąć poleceniem Cofnij{key}.", few = "Odrzucić {n} pliki? Możesz to cofnąć poleceniem Cofnij{key}.", many = "Odrzucić {n} plików? Możesz to cofnąć poleceniem Cofnij{key}.", other = "Odrzucić {n} pliku? Możesz to cofnąć poleceniem Cofnij{key}." }
 discard_prompt_untracked = { one = "Odrzucić {n} plik (nieśledzone: {untracked})? Tego nie można cofnąć.", few = "Odrzucić {n} pliki (nieśledzone: {untracked})? Tego nie można cofnąć.", many = "Odrzucić {n} plików (nieśledzone: {untracked})? Tego nie można cofnąć.", other = "Odrzucić {n} pliku (nieśledzone: {untracked})? Tego nie można cofnąć." }
+discard_prompt_untracked_undo = { one = "Odrzucić {n} plik (nieśledzone: {untracked})? Możesz to cofnąć poleceniem Cofnij{key}.", few = "Odrzucić {n} pliki (nieśledzone: {untracked})? Możesz to cofnąć poleceniem Cofnij{key}.", many = "Odrzucić {n} plików (nieśledzone: {untracked})? Możesz to cofnąć poleceniem Cofnij{key}.", other = "Odrzucić {n} pliku (nieśledzone: {untracked})? Możesz to cofnąć poleceniem Cofnij{key}." }
 
 [status_list]
 discard_all = "Odrzuć wszystkie zmiany"
@@ -5196,6 +5201,7 @@ opened_default = "otwarto {path} w programie domyślnym"
 showing_explorer = "pokazano {path} w menedżerze plików"
 resolving = "rozwiązywanie {path} przez {side}..."
 discard_file_prompt = "Odrzucić wszystkie niezatwierdzone zmiany w {path}? Tego nie można cofnąć."
+discard_file_prompt_undo = "Odrzucić wszystkie niezatwierdzone zmiany w {path}? Możesz to cofnąć poleceniem Cofnij{key}."
 cant_discard = "nie można odrzucić: HEAD nie wskazuje końca gałęzi"
 copied_clipboard = "skopiowano {path} do schowka"
 opened_folder = "otwarto {path}/ w menedżerze plików"
@@ -5209,6 +5215,7 @@ selecting_lines = "zaznaczanie linii: j/k rozszerza, {add_key}: {$stage}, {disca
 unbound = "(nieprzypisany)"
 no_hunk = "brak hunka pod kursorem"
 discard_hunk_prompt = "Odrzucić hunk {hunk} w {path}? Jego zmiany w drzewie roboczym zostaną utracone. Tego nie można cofnąć."
+discard_hunk_prompt_undo = "Odrzucić hunk {hunk} w {path}? Możesz to cofnąć poleceniem Cofnij{key}."
 staging_hunk = { git = "stage hunka {hunk} z {path}...", local = "dodawanie hunka {hunk} z {path} do poczekalni..." }
 unstaging_hunk = { git = "unstage hunka {hunk} z {path}...", local = "usuwanie hunka {hunk} z {path} z poczekalni..." }
 confirm_hint = "potwierdź odrzucenie (y / Enter) lub zachowaj zmiany (n / Esc)"
@@ -5216,6 +5223,7 @@ nothing_selected = "nic nie zaznaczono"
 selection_no_lines = "zaznaczenie nie obejmuje dodanych ani usuniętych linii"
 spill = " (zaznaczenie sięgnęło do innego hunka; działa tylko ten)"
 discard_lines_prompt = { one = "Odrzucić {n} zmienioną linię hunka {hunk} w {path}{spill}? Tego nie można cofnąć.", few = "Odrzucić {n} zmienione linie hunka {hunk} w {path}{spill}? Tego nie można cofnąć.", many = "Odrzucić {n} zmienionych linii hunka {hunk} w {path}{spill}? Tego nie można cofnąć.", other = "Odrzucić {n} zmienionej linii hunka {hunk} w {path}{spill}? Tego nie można cofnąć." }
+discard_lines_prompt_undo = { one = "Odrzucić {n} zmienioną linię hunka {hunk} w {path}{spill}? Możesz to cofnąć poleceniem Cofnij{key}.", few = "Odrzucić {n} zmienione linie hunka {hunk} w {path}{spill}? Możesz to cofnąć poleceniem Cofnij{key}.", many = "Odrzucić {n} zmienionych linii hunka {hunk} w {path}{spill}? Możesz to cofnąć poleceniem Cofnij{key}.", other = "Odrzucić {n} zmienionej linii hunka {hunk} w {path}{spill}? Możesz to cofnąć poleceniem Cofnij{key}." }
 staging_lines = { one = { git = "stage {n} linii hunka {hunk}{spill}...", local = "dodawanie {n} linii hunka {hunk}{spill} do poczekalni..." }, few = { git = "stage {n} linii hunka {hunk}{spill}...", local = "dodawanie {n} linii hunka {hunk}{spill} do poczekalni..." }, many = { git = "stage {n} linii hunka {hunk}{spill}...", local = "dodawanie {n} linii hunka {hunk}{spill} do poczekalni..." }, other = { git = "stage {n} linii hunka {hunk}{spill}...", local = "dodawanie {n} linii hunka {hunk}{spill} do poczekalni..." } }
 unstaging_lines = { one = { git = "unstage {n} linii hunka {hunk}{spill}...", local = "usuwanie {n} linii hunka {hunk}{spill} z poczekalni..." }, few = { git = "unstage {n} linii hunka {hunk}{spill}...", local = "usuwanie {n} linii hunka {hunk}{spill} z poczekalni..." }, many = { git = "unstage {n} linii hunka {hunk}{spill}...", local = "usuwanie {n} linii hunka {hunk}{spill} z poczekalni..." }, other = { git = "unstage {n} linii hunka {hunk}{spill}...", local = "usuwanie {n} linii hunka {hunk}{spill} z poczekalni..." } }
 minimap_on = "minimapa włączona"
@@ -8344,6 +8352,7 @@ sparse_enable_help = "Zostawia tylko katalogi wymienione powyżej."
 sparse_update_help = "Stosuje edytowaną listę: katalog, którego już na niej nie ma, znika z drzewa roboczego."
 sparse_disable = "Zakończ częściowy checkout"
 sparse_disable_help = "Wraca do pełnego checkoutu: wszystkie pliki zostają przywrócone."
+sparse_disable_confirm = "Zakończyć częściowy checkout? Wszystkie pliki wracają do katalogu roboczego. Nic nie zostaje utracone: Rozpocznij częściowy checkout znów go ograniczy."
 sparse_reapply = "Odśwież częściowy checkout"
 sparse_reapply_help = "Stosuje listę w obecnym kształcie, na przykład gdy pliki spoza niej przywrócono ręcznie lub innym narzędziem."
 sparse_needs_enabled = "dostępne po włączeniu częściowego checkoutu"
@@ -9180,7 +9189,7 @@ confirm_undo = { one = "Cofnięcie przepada dla {n} operacji.", few = "Cofnięci
 confirm_yes = "Usuń na stałe"
 confirm_no = "Nie usuwaj"
 drop_title = "Porzucić {name}?"
-drop_prompt = { git = "{name} zawiera pracę, której nie zawiera żaden commit. Porzucenie usuwa tę pracę na zawsze.", local = "{name} zawiera pracę, której nie zawiera żadne zatwierdzenie. Porzucenie usuwa tę pracę na zawsze." }
+drop_prompt = { git = "{name} zawiera pracę, której nie zawiera żaden commit. Do usunięcia na stałe Cofnij może ją przywrócić; potem ta praca znika na zawsze.", local = "{name} zawiera pracę, której nie zawiera żadne zatwierdzenie. Do usunięcia na stałe Cofnij może ją przywrócić; potem ta praca znika na zawsze." }
 drop_yes = "Porzuć"
 drop_no = "Zachowaj"
 running = "Usuwanie: {step} ({percent}%)"
@@ -9411,13 +9420,13 @@ opt_local = "Usuń lokalnie"
 opt_remote = "Usuń w {remote}"
 opt_both = "Usuń lokalnie i w {remote}"
 detail_local = { git = "Usuwa go tylko z tego repozytorium. {remotes} nadal go ma, więc następny fetch go przywróci.", local = "Usuwa go tylko z tego repozytorium. {remotes} nadal go ma, więc następne pobranie go przywróci." }
-detail_remote = "Usuwa go z {remote} dla wszystkich, którzy z niego korzystają. Twój lokalny {$tag} zostaje; cofnięcie nie przywróci go w {remote}."
-detail_both = { git = "Usuwa go tutaj i w {remote} dla wszystkich, więc fetch go nie przywróci. Cofnięcie przywraca tylko lokalny {$tag}; zrób push, aby przywrócić go w {remote}.", local = "Usuwa go tutaj i w {remote} dla wszystkich, więc pobranie go nie przywróci. Cofnięcie przywraca tylko lokalny {$tag}; wypchnij go ponownie, aby przywrócić go w {remote}." }
+detail_remote = "Usuwa go z {remote} dla wszystkich, którzy z niego korzystają. Twój lokalny {$tag} zostaje. Cofnięcie przywróci go w {remote}."
+detail_both = { git = "Usuwa go tutaj i w {remote} dla wszystkich, więc fetch go nie przywróci. Cofnięcie przywraca go w obu miejscach.", local = "Usuwa go tutaj i w {remote} dla wszystkich, więc pobranie go nie przywróci. Cofnięcie przywraca go w obu miejscach." }
 dlg_hint = "Up/Down lub 1-9: wybór  Enter: usuń  Esc: anuluj"
 confirm_local_warn = { git = "Usunąć {$tag} „{name}” lokalnie? {remotes} nadal go ma: następny fetch go przywróci, chyba że usuniesz go także tam.", local = "Usunąć {$tag} „{name}” lokalnie? {remotes} nadal go ma: następne pobranie go przywróci, chyba że usuniesz go także tam." }
 confirm_remote = { git = "Usunąć {$tag} „{name}” w {remote}? Wszyscy, którzy robią fetch z {remote}, go stracą. Lokalny {$tag} zostaje.", local = "Usunąć {$tag} „{name}” w {remote}? Wszyscy, którzy pobierają z {remote}, go stracą. Lokalny {$tag} zostaje." }
-confirm_both = { git = "Usunąć {$tag} „{name}” tutaj ORAZ w {remote}? Wszyscy, którzy robią fetch z {remote}, go stracą. Cofnięcie przywróci go tylko tutaj.", local = "Usunąć {$tag} „{name}” tutaj ORAZ w {remote}? Wszyscy, którzy pobierają z {remote}, go stracą. Cofnięcie przywróci go tylko tutaj." }
-msg_deleted_both = { git = "Usunięto {name} tutaj i w {remote}. Cofnięcie przywraca go tylko tutaj; zrób push, aby przywrócić go w {remote}.", local = "Usunięto {name} tutaj i w {remote}. Cofnięcie przywraca go tylko tutaj; wypchnij go ponownie, aby przywrócić go w {remote}." }
+confirm_both = { git = "Usunąć {$tag} „{name}” tutaj ORAZ w {remote}? Wszyscy, którzy robią fetch z {remote}, go stracą. Cofnięcie przywróci go w obu miejscach.", local = "Usunąć {$tag} „{name}” tutaj ORAZ w {remote}? Wszyscy, którzy pobierają z {remote}, go stracą. Cofnięcie przywróci go w obu miejscach." }
+msg_deleted_both = { git = "Usunięto {name} tutaj i w {remote}. Cofnięcie przywraca go w obu miejscach.", local = "Usunięto {name} tutaj i w {remote}. Cofnięcie przywraca go w obu miejscach." }
 msg_deleted_remote = "Usunięto {name} w {remote}. Lokalny {$tag} zostaje."
 msg_deleted_local_still = { git = "Usunięto {name} tutaj. Nadal jest w {remotes}: następny fetch go przywróci.", local = "Usunięto {name} tutaj. Nadal jest w {remotes}: następne pobranie go przywróci." }
 msg_fetching = "Pobieranie {name} z {remote}..."
@@ -10496,7 +10505,7 @@ remove_title = { git = "Usuń worktree {name}", local = "Usuń worktree {name}" 
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge {branch} do innej gałęzi", local = "Scal {branch} do innej gałęzi" }
 loading = "Sprawdzanie worktree..."
-clean_text = "Usunąć {path}? Jego folder zostanie skasowany. Gałąź {branch} zostaje."
+clean_text = "Usunąć {path}? Jego folder zostanie skasowany."
 clean_text_detached = "Usunąć {path}? Jego folder zostanie skasowany. Jest na odłączonym HEAD, więc żadna gałąź nie jest dotknięta."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} niezatwierdzona zmiana w {path}", few = "{n} niezatwierdzone zmiany w {path}", many = "{n} niezatwierdzonych zmian w {path}", other = "{n} niezatwierdzonych zmian w {path}" }
@@ -10516,7 +10525,11 @@ branch_hint = { git = "HEAD jest odłączony: nazwij gałąź dla commita", loca
 need_message = { git = "napisz opis commita", local = "napisz opis zatwierdzenia" }
 need_branch = { git = "nazwij gałąź dla commita (HEAD jest odłączony)", local = "nazwij gałąź dla zatwierdzenia (HEAD jest odłączony)" }
 delete_branch = { git = "Skasuj też gałąź {branch} (merged do {into})", local = "Skasuj też gałąź {branch} (scaloną z {into})" }
-branch_not_merged = { git = "Gałąź {branch} nie jest merged: zostaje.", local = "Gałąź {branch} nie jest scalona: zostaje." }
+delete_branch_unmerged = { git = "Skasuj też gałąź {branch} (nie jest merged: zostaje)", local = "Skasuj też gałąź {branch} (nie jest scalona: zostaje)" }
+delete_branch_elsewhere = "Skasuj też gałąź {branch} (wybrana w {path})"
+delete_branch_detached = "Skasuj też gałąź (HEAD jest odłączony: nie ma żadnej)"
+delete_branch_checking = { git = "Skasuj też gałąź {branch} (sprawdzanie, czy jest merged...)", local = "Skasuj też gałąź {branch} (sprawdzanie, czy jest scalona...)" }
+delete_branch_unknown = "Skasuj też gałąź {branch} (nie można sprawdzić: {why})"
 # context: button
 commit_remove = { git = "Commit i usuń", local = "Zatwierdź i usuń" }
 # context: button
@@ -11360,6 +11373,7 @@ choice_other_name = "Wybierz inną nazwę..."
 choice_track = "Niech {local} śledzi {remote_branch}"
 worktree_elsewhere = "{branch} jest wybrana w innym drzewie roboczym: {path}"
 choice_open_worktree = "Otwórz to drzewo robocze"
+choice_remove_keep_branch = "Usuń drzewo robocze, zachowaj gałąź"
 submodule_not_initialised = "Podmoduł {path} nie jest jeszcze zainicjowany"
 choice_update_submodule = "Zainicjuj i zaktualizuj"
 stale_lock = "Inny program git zostawił plik .git/index.lock, a teraz żaden nie działa"

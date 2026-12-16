@@ -59,7 +59,7 @@ WORKTREE 标题上的 **+**（键盘：在该分区中按 `+`；命令面板：*
 
 ## 移除 worktree
 
-干净的 worktree 只需一次普通确认。如果它的分支已经 merge（到它的 upstream、主 worktree 的分支或 `main` / `master`），**同时删除分支 <b>** 这个复选框默认勾选；未 merge 的分支会说明它将保留。**Merge 到…后移除** 会先 merge，只有 merge 无冲突完成后才移除。
+干净的 worktree 只需一次普通确认。**同时删除分支 <b>** 这个复选框遵循分支自身 **删除** 的规则：如果分支已经 merge（它的每个提交都在 HEAD 或其 upstream 中），默认勾选。如果分支尚未 merge、已在另一个 worktree 中检出，或者 worktree 处于分离的 HEAD，复选框不勾选且不可用，并显示原因。未 merge 的分支只能通过 Refs 面板中它自己的 **删除** 来删除，该操作会要求确认将丢失的提交。**Merge 到…后移除** 会先 merge，只有 merge 无冲突完成后才移除。
 
 有未提交的更改（已跟踪或未跟踪）时，对话框会列出它们（带数量，可滚动），并提供：
 
@@ -75,3 +75,6 @@ WORKTREE 标题上的 **+**（键盘：在该分区中按 `+`；命令面板：*
 ## 来自脚本或代理
 
 `gitpoulpi worktree changes <path>` 列出某个 worktree 的未提交更改。`gitpoulpi worktree remove <path> [--force] [--commit-message M [--commit-branch B]] [--stash-message M] [--delete-branch]` 用来移除它；对应的 MCP 工具是 `worktree_changes` 和 `worktree_remove`。`gitpoulpi ai worktree-name --describe "<task>"` 会输出 AI 为任务建议的 worktree 名称和分支名称（`{ name, worktree, branch }`），不创建任何内容；对应的 MCP 工具是 `ai_worktree_name`。参见 [CLI 参考](cli-reference.md)。
+
+
+使用 `--delete-branch` 时，未 merge 的分支会在移除任何内容之前被拒绝（退出码 2）；`--force-delete-branch` 则照样删除。

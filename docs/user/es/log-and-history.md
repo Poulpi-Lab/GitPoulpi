@@ -176,10 +176,10 @@ la fila resaltada se explica debajo:
    (git sigue los tags del remoto), salvo que lo elimines también en el remoto.
 2. **Eliminar en `<remote>`**: lo quita allí para todo el mundo (`git push <remote>
    --delete`). Pide una confirmación que nombra el remoto. Tu tag local
-   se queda. No se puede deshacer.
+   se queda. Deshacer vuelve a subir el mismo tag (rechazado si el remoto lo cambió desde entonces).
 3. **Eliminar en local y en `<remote>`**: las dos cosas, tras la misma confirmación, así que
-   un fetch no puede recuperarlo. **Deshacer restaura solo el tag local** (el mismo objeto
-   tag); queda de nuevo solo en local y *Push* lo devuelve al remoto.
+   un fetch no puede recuperarlo. **Deshacer lo restaura en ambos sitios** (el mismo objeto
+   tag), en un solo paso.
 
 ![El diálogo Eliminar tag con sus tres filas, Eliminar en local, Eliminar en origin y Eliminar en local y en origin, sobre la sección Tags del panel de refs, donde cada tag lleva una marca que indica si está solo en local o también en origin](../images/tag-delete.png)
 

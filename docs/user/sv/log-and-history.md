@@ -178,11 +178,10 @@ avbryter), och den markerade raden förklarar sig själv under listan:
    remoten.
 2. **Ta bort på `<remote>`**: tar bort den där för alla (`git push <remote>
    --delete`). Det ber om en bekräftelse som nämner remoten. Din lokala tag finns
-   kvar. Det går inte att ångra.
+   kvar. Ångra pushar tillbaka samma tag (nekas om remoten ändrat den sedan dess).
 3. **Ta bort lokalt och på `<remote>`**: båda, efter samma bekräftelse, så att en
-   fetch inte kan ta tillbaka den. **Ångra återställer bara den lokala taggen**
-   (samma tag-objekt); den är då bara lokal igen och *Push* lägger tillbaka den på
-   remoten.
+   fetch inte kan ta tillbaka den. **Ångra återställer den på båda ställena**
+   (samma tag-objekt), i ett steg.
 
 ![Dialogrutan Ta bort tag med tre rader, Ta bort lokalt, Ta bort på origin och Ta bort lokalt och på origin, över avsnittet Tags i refs-panelen där varje tagg har en markering för om den bara är lokal eller också finns på origin](../images/tag-delete.png)
 

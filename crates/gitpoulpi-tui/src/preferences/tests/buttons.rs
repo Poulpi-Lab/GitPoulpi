@@ -66,7 +66,8 @@ fn forget_credentials_asks_and_cancel_keeps_the_tokens() {
     assert!(st.confirm_action.is_some(), "a destructive button asks");
     assert!(st.tokens.has(&token_ref), "nothing is forgotten yet");
     let screen = draw_screen(&mut st);
-    assert!(screen.contains("undone"), "{screen}");
+    // Not in the undo history: the irreversible question.
+    assert!(screen.contains("cannot be undone"), "{screen}");
 
     // Cancel is focused: Enter keeps the tokens.
     press(&mut st, KeyCode::Enter);

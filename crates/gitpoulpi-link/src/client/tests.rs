@@ -1455,5 +1455,7 @@ async fn concurrent_starts_of_one_session_spawn_one_daemon() {
     );
     let (a, b) = (a.unwrap(), b.unwrap());
     assert_eq!(a.port, b.port, "one daemon, not two");
-    conn::remove_published_port_files();
+    // Its own file only: `remove_published_port_files` takes down every file the
+    // process published, those of the tests running beside this one included.
+    gitpoulpi_ipc::discovery::remove_if_ours(&port_file, a.port);
 }

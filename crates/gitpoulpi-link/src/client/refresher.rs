@@ -54,9 +54,17 @@ impl Refresher {
         if self.inflight > 0 && self.latest_started == Some(self.activity.generation()) {
             return;
         }
-        let Some(scope) = self.queued.take() else {
+        let Some(mut scope) = self.queued.take() else {
             return;
         };
+        // A parked link reads everything but the Log (`park`): the status and the refs still say
+        // what changed, and no copy of the Log is made. Resuming reads it.
+        if self.activity.park.is_parked() {
+            scope = super::park::without_log(scope);
+            if scope == ChangeScope::NONE {
+                return;
+            }
+        }
         if let Some(answered) = self.activity.take_answered() {
             self.after = Some(answered);
         }
@@ -80,10 +88,10 @@ impl Refresher {
         let journal = if after.is_some() {
             Some(journal)
         } else {
-            tokio::spawn(journal);
+            shared_rt::spawn(journal);
             None
         };
-        tokio::spawn(async move {
+        shared_rt::spawn(async move {
             let began = std::time::Instant::now();
             let (mut outcome, trace) = super::refresh_trace::traced(after, async {
                 let reads =
@@ -115,6 +123,10 @@ impl Refresher {
         outcome_tx: &OutcomeSender,
     ) {
         self.inflight = self.inflight.saturating_sub(1);
+        // A refresh that started before the link was parked read the Log: its copy goes too.
+        if self.activity.park.is_parked() {
+            self.activity.park.forget_log();
+        }
         if started_at == self.activity.generation() && !self.activity.blocking() {
             outcome.generation = started_at;
             outcome.summary = self.summary.observe(&outcome);

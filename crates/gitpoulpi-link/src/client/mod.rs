@@ -4,9 +4,9 @@
 //! client changed the repo) triggers an immediate refresh, not just the 2 s
 //! poll.
 //!
-//! Everything runs on one dedicated OS thread with its own small tokio
-//! runtime, off the render/input loop, so a slow request never stalls
-//! keypresses. Results come back to the synchronous render loop over plain
+//! Everything runs as tasks of one tokio runtime every link of the process
+//! shares (`shared_rt`), off the render/input loop, so a slow request never
+//! stalls keypresses. Results come back to the synchronous render loop over plain
 //! `std::sync::mpsc` channels it polls every frame.
 //! `docs/architecture/session-and-state.md` ("Daemon/IPC implementation
 //! status") records what is real and what is planned.
@@ -14,7 +14,7 @@
 //! Layout:
 //! - `handle`: `DaemonLink`, the render loop's end, and `start`.
 //! - `messages` and [`action`]: the types that cross between the two.
-//! - `link_loop`: the select loop on the link thread; `reader` is the
+//! - `link_loop`: the link's select loop; `reader` is the
 //!   socket reader task, where an inbound daemon event kind is added.
 //! - `refresher` and [`refresh`]: the single-flight refresh and its reads.
 //! - `run_action`: performs an `Action`; `Action::request` covers the
@@ -26,6 +26,8 @@
 //! - `events`: [`DaemonLink::drain`], every receiver of the link as typed
 //!   [`LinkEvent`]s.
 //! - `summary`: [`RefreshSummary`], what a delivered refresh changed.
+//! - `shared_rt`: the runtime every link shares, and how a task keeps its link.
+//! - `park`: a parked link (a tab out of sight) and what it gives back.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -71,12 +73,14 @@ mod messages;
 mod origin;
 mod outcome;
 mod outcome_queue;
+mod park;
 mod raw;
 mod reader;
 mod refresh;
 pub mod refresh_trace;
 mod refresher;
 mod run_action;
+mod shared_rt;
 mod summary;
 mod takeover;
 mod tickets;
@@ -96,6 +100,7 @@ pub use self::merge::*;
 pub use self::messages::*;
 pub use self::outcome::*;
 pub use self::outcome_queue::{OutcomeReceiver, OutcomeSender};
+pub use self::park::LinkPark;
 use self::raw::spawn_raw;
 pub use self::raw::{RawQueue, Reply, Requester};
 use self::reader::*;
@@ -123,6 +128,8 @@ mod link_guard;
 mod link_lifetime_tests;
 #[cfg(test)]
 mod outcome_tests;
+#[cfg(test)]
+mod park_tests;
 #[cfg(test)]
 mod refresh_timing_tests;
 #[cfg(test)]

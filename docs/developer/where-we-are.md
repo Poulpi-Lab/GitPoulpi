@@ -221,9 +221,14 @@ directory or `*_tests.rs` for the big ones); shared fixtures in
   question, `initial_log_filter`, `undo_key`, `daemon_job_live`,
   `is_own_hosting_change`). Each link keeps the host it was started with and every
   event hook receives its `LinkContext` (`LinkId` + repo root, `link_ctx.rs`), which
-  rides on the thread (runtime threads, the link thread, `DaemonLink` methods that
-  raise a hook from the caller's thread); the host of the latest `start` is also the
-  process-wide fallback for a hook raised off every link (the TUI has one link, so one
+  rides on the task (`shared_rt.rs`: every link of the process runs on one runtime of
+  at most 4 workers, each task enters its link's context around every poll, and a link's
+  tasks are aborted when its loop ends; spawn with `shared_rt::spawn`, never a bare
+  `tokio::spawn`, or the task's hooks lose their link) and on the caller's thread for
+  the `DaemonLink` methods that raise a hook there. `DaemonLink::park`/`resume`
+  (`park.rs`) let a frontend rest the link of a tab out of sight: its copy of the Log
+  and its commit-files cache go, its refreshes leave the Log out until it resumes (the
+  TUI never parks). The host of the latest `start` is also the process-wide fallback for a hook raised off every link (the TUI has one link, so one
   host). `wake_on_journal` (default off, the TUI redraws on the journal cell's poke)
   lets a frontend ask for a wake on undo/redo changes. `DaemonLink::drain` (`events.rs`)
   gathers the receivers into `LinkEvent`s for a frontend; the TUI keeps reading them one

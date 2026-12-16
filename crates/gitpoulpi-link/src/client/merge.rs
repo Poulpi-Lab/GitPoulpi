@@ -146,7 +146,7 @@ pub(super) fn spawn_merge(
     let conn = conn.clone();
     let out_tx = out_tx.clone();
     let action_done_tx = action_done_tx.clone();
-    tokio::spawn(async move {
+    shared_rt::spawn(async move {
         let reply = run_merge(&conn, request).await;
         let ok = match &reply {
             MergeReply::Saved { result, .. } | MergeReply::Unresolved { result, .. } => {

@@ -99,11 +99,11 @@ Worktree - это вторая рабочая копия репозитория:
 
 Для чистого worktree показывается простое подтверждение. Поле **Также удалить
 ветку <b>** следует тому же правилу, что и **Удалить** у самой ветки: если ветка
-влита (каждый её коммит есть в HEAD или в её upstream), поле по умолчанию
+влита (каждый её commit есть в HEAD или в её upstream), поле по умолчанию
 отмечено. Оно снято и недоступно, с указанием причины, если ветка не влита,
-если она активна в другом worktree или если worktree стоит на отсоединённом
+если она открыта в другом worktree или если worktree стоит на отсоединённом
 HEAD. Невлитую ветку можно удалить только её собственным **Удалить** на панели
-Refs, которое просит подтвердить потерю коммитов. **Merge в... и удалить**
+Refs, которое просит подтвердить потерю commit'ов. **Merge в... и удалить**
 сначала выполняет merge и удаляет worktree только после того, как merge прошёл
 без конфликтов.
 
@@ -135,12 +135,10 @@ Refs, которое просит подтвердить потерю комми
 
 `gitpoulpi worktree changes <path>` перечисляет незафиксированные изменения
 worktree. `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` удаляет его;
-инструменты MCP - `worktree_changes` и `worktree_remove`. `gitpoulpi ai
+[--commit-branch B]] [--stash-message M] [--delete-branch]` удаляет его; с
+`--delete-branch` невлитая ветка отклоняется до того, как что-либо будет удалено
+(код выхода 2), а `--force-delete-branch` всё равно её удаляет. Инструменты MCP -
+`worktree_changes` и `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` выводит имена worktree и ветки, которые ИИ
 предлагает (`{ name, worktree, branch }`), и ничего не создаёт; инструмент MCP -
 `ai_worktree_name`. См. [справочник CLI](cli-reference.md).
-
-
-С `--delete-branch` невлитая ветка отклоняется до того, как что-либо будет
-удалено (код выхода 2); `--force-delete-branch` всё равно её удаляет.

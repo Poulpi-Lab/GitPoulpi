@@ -281,6 +281,8 @@ struct Ctx<'a> {
     fillets: Vec<(f32, f32)>,
     /// The radius of the next corner [`paint_cell`] draws.
     corner: f32,
+    /// The x of the row's commit node, where its runs start.
+    node_x: Option<f32>,
     /// The direction a crossed junction curves (towards the commit), for the next [`paint_cell`].
     crossed_sx: f32,
     /// Who owns each stretch of the row's runs ([`run_owners`]): a run is painted in its owner's colour.
@@ -454,11 +456,24 @@ impl Ctx<'_> {
             cuts.push(b);
             cuts.sort_by(f32::total_cmp);
             cuts.dedup();
-            // Two solid pieces meeting end to end (at a cell's edge or where the owner changes) overlap
-            // a little, so their anti-aliased ends leave no faint seam across the line. Where a piece
-            // was clipped (the node, a curve) it ends exactly.
+            // Two solid pieces meeting end to end overlap a little, so their anti-aliased ends leave no
+            // faint seam across the line. At a cell's edge both pieces are one owner's and both run on.
+            // Where the owner changes (a curve meets the run) only the inner piece runs on, outwards,
+            // under the curve in the curve's own colour: the outer piece stops exactly there, so none
+            // of its colour shows on the commit's side of the curve. Where a piece was clipped (the
+            // node, a curve) it ends exactly.
             let seam = 0.3 * live_factor();
-            let joins = |x: f32| x == x0 || x == x1 || (x != a && x != b);
+            let bounds: Vec<f32> = self.owners.iter().flat_map(|o| [o.0, o.1]).collect();
+            let owner_cut = |x: f32| bounds.contains(&x);
+            let node_x = self.node_x;
+            // May the piece end at `x` run on in the direction `dir` (+1 right, -1 left)?
+            let runs_on = |x: f32, dir: f32| {
+                if owner_cut(x) {
+                    node_x.is_some_and(|n| (x - n) * dir > 0.0)
+                } else {
+                    x == x0 || x == x1 || (x != a && x != b)
+                }
+            };
             for w in cuts.windows(2) {
                 let (p, q) = (w[0], w[1]);
                 let color = owner_at(&self.owners, (p + q) / 2.0, color);
@@ -466,8 +481,8 @@ impl Ctx<'_> {
                     (p, q)
                 } else {
                     (
-                        if joins(p) { p - seam } else { p },
-                        if joins(q) { q + seam } else { q },
+                        if runs_on(p, -1.0) { p - seam } else { p },
+                        if runs_on(q, 1.0) { q + seam } else { q },
                     )
                 };
                 if dash {
@@ -607,8 +622,10 @@ pub(super) fn corners(cells: &[TreeCell], node_ix: usize) -> Vec<Corner> {
 /// the commit share is one line, and at each corner along it an edge curves in or out: past that point
 /// (towards the commit) the line belongs to that corner's lane, not to the edges further out that only
 /// ran through it. So the stretch from the commit to the nearest corner takes that corner's colour, the
-/// stretch from there to the next corner the next one's, and so on outwards on each side; each colour
-/// changes where its corner's curve meets the run.
+/// stretch from there to the next corner the next one's, and so on outwards on each side. Each colour
+/// runs on to its corner's lane: the straight run under the curve (between where the curve meets the run
+/// and the lane's centre) is the curve's own colour too, so no outer colour shows on the commit's side
+/// of a curve, along it or under it; the next colour starts under the lane.
 pub(super) fn run_owners(
     cells: &[TreeCell],
     corners: &[Corner],
@@ -627,11 +644,9 @@ pub(super) fn run_owners(
         let mut from = node_x;
         for k in here {
             let lane_x = k.c as f32 * cw() + cw() / 2.0;
-            // Where the curve meets the run: the lane's centre less the radius, towards the commit.
-            let meet = lane_x + k.sx * k.rr;
             let color = pal.color(cells[k.c].color);
-            out.push((from.min(meet), from.max(meet), color));
-            from = meet;
+            out.push((from.min(lane_x), from.max(lane_x), color));
+            from = lane_x;
         }
     }
     out
@@ -853,6 +868,7 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
         corner: corner_r(),
         owners: Vec::new(),
         crossed_sx: 1.0,
+        node_x: None,
         #[cfg(debug_assertions)]
         row: 0,
         look: NodeLook::Dots,
@@ -883,6 +899,7 @@ pub(super) fn paint_row(
         corner: corner_r(),
         owners: Vec::new(),
         crossed_sx: 1.0,
+        node_x: None,
         #[cfg(debug_assertions)]
         row: row_index,
         look,
@@ -897,6 +914,7 @@ pub(super) fn paint_row(
         .filter_map(|k| fillet_span(k.c, k.sx, k.rr))
         .collect();
     ctx.owners = run_owners(&row.cells, &corners, node_ix, pal);
+    ctx.node_x = Some(node_ix as f32 * cw() + cw() / 2.0);
     // The ref-to-commit line, laid after the cells: it is one constant-width line in the node's colour
     // that the lanes crossing it interrupt, never thicken or tint.
     let mut link: Option<(Hsla, Vec<(f32, f32)>)> = None;
@@ -1453,23 +1471,21 @@ mod tests {
         assert_eq!(
             owners,
             vec![
-                (lane_x(0), meet(2), col(1)),
-                (meet(2), meet(4), col(2)),
-                (meet(4), meet(6), col(3)),
+                (lane_x(0), lane_x(2), col(1)),
+                (lane_x(2), lane_x(4), col(2)),
+                (lane_x(4), lane_x(6), col(3)),
             ]
         );
-        // Just past each curve, towards the commit, the run is that curve's lane; just before it the
-        // next lane out still owns it.
+        // Past each curve, towards the commit, and all along the run under the curve, the run is that
+        // curve's lane; past the lane, outwards, the next lane owns it.
         let fallback = col(4);
         for (c, n) in [(2usize, 1usize), (4, 2), (6, 3)] {
-            assert_eq!(
-                owner_at(&owners, meet(c) - 0.5, fallback),
-                col(n),
-                "inside of {c}"
-            );
+            for x in [meet(c) - 0.5, meet(c) + 0.5, lane_x(c) - 0.5] {
+                assert_eq!(owner_at(&owners, x, fallback), col(n), "{x} at {c}");
+            }
         }
-        assert_eq!(owner_at(&owners, meet(2) + 0.5, fallback), col(2));
-        assert_eq!(owner_at(&owners, meet(4) + 0.5, fallback), col(3));
+        assert_eq!(owner_at(&owners, lane_x(2) + 0.5, fallback), col(2));
+        assert_eq!(owner_at(&owners, lane_x(4) + 0.5, fallback), col(3));
         // The mirror: the commit at lane 3, the same edges on its left.
         let mut cells = row.cells.clone();
         cells.reverse();
@@ -1480,13 +1496,12 @@ mod tests {
         }
         let found = corners(&cells, 6);
         let owners = run_owners(&cells, &found, 6, &pal);
-        let meet_l = |c: usize| lane_x(c) + fork_corner_r();
         assert_eq!(
             owners,
             vec![
-                (meet_l(4), lane_x(6), col(1)),
-                (meet_l(2), meet_l(4), col(2)),
-                (meet_l(0), meet_l(2), col(3)),
+                (lane_x(4), lane_x(6), col(1)),
+                (lane_x(2), lane_x(4), col(2)),
+                (lane_x(0), lane_x(2), col(3)),
             ]
         );
     }
@@ -1531,6 +1546,56 @@ mod tests {
             let mid = (l.a.0 + l.b.0) / 2.0 - ox;
             let want = owner_at(&owners, mid, pal.lanes[4]);
             assert_eq!(*color, want, "run piece {l:?}");
+        }
+        // No run piece of another colour reaches past a curve's start onto that curve's stretch: the
+        // outer piece stops exactly where the curve meets the run (only the inner piece runs on a
+        // little, outwards, under its own curve).
+        let node_x = ox + cw() / 2.0;
+        let tuck = 0.5 * live_factor();
+        for &(a, b, color) in &owners {
+            let (a, b) = (a + ox, b + ox);
+            // The curve meets the run at the stretch's outer end; its commit side is the inner end.
+            let (inner, outer) = if (a - node_x).abs() < (b - node_x).abs() {
+                (a, b)
+            } else {
+                (b, a)
+            };
+            let (lo_ok, hi_ok) = (inner.min(outer), inner.max(outer));
+            for (l, c) in &runs {
+                if *c == color {
+                    continue;
+                }
+                let (lo, hi) = (l.a.0.min(l.b.0), l.a.0.max(l.b.0));
+                // Allowed: the inner neighbour's overlap at the commit side of the stretch.
+                let (lo_in, hi_in) = if outer > inner {
+                    (lo_ok + tuck, hi_ok)
+                } else {
+                    (lo_ok, hi_ok - tuck)
+                };
+                assert!(
+                    hi <= lo_in + 1e-3 || lo >= hi_in - 1e-3,
+                    "a {c:?} piece {lo}..{hi} reaches past the curve at {outer} onto the {color:?} \
+                     stretch {lo_ok}..{hi_ok}"
+                );
+            }
+        }
+        // Under each curve (from where it meets the run to its lane) only the curve's colour is on the
+        // run: no sliver of the next run piece shows before or under the curve.
+        for k in corners(&cells, 0) {
+            let lane = ox + k.c as f32 * cw() + cw() / 2.0;
+            let meet = lane + k.sx * k.rr;
+            let (lo_c, hi_c) = (meet.min(lane), meet.max(lane));
+            let own = pal.color(cells[k.c].color);
+            for (l, c) in &runs {
+                let (lo, hi) = (l.a.0.min(l.b.0), l.a.0.max(l.b.0));
+                if *c != own {
+                    assert!(
+                        hi <= lo_c + 1e-3 || lo >= hi_c - 1e-3,
+                        "a {c:?} piece {lo}..{hi} shows under the curve of cell {} ({lo_c}..{hi_c})",
+                        k.c
+                    );
+                }
+            }
         }
         // Every owner's stretch is painted.
         for &(a, b, color) in &owners {

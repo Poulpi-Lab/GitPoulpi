@@ -4879,6 +4879,7 @@ popping_stash = { git = "pop di stash@{{{id}}}...", local = "estrazione di stash
 no_stash_to_pop = { git = "nessuno stash da ripristinare", local = "nessun accantonamento da estrarre" }
 drop_stash = { git = "Drop di stash@{{{id}}}?", local = "Scartare stash@{{{id}}}?" }
 drop_stash_final = { git = "Drop di stash@{{{id}}}? Non si può annullare.", local = "Scartare stash@{{{id}}}? Non si può annullare." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "Drop di stash@{{{id}}}? Puoi annullarlo con Annulla{key}.", local = "Scartare stash@{{{id}}}? Puoi annullarlo con Annulla{key}." }
 popping_autostash = { git = "pop dell'auto-stash (stash@{{{id}}})...", local = "estrazione dell'auto-accantonamento (stash@{{{id}}})..." }
 no_autostash = { git = "nessun auto-{$stash} in sospeso", local = "nessun auto-accantonamento in sospeso" }

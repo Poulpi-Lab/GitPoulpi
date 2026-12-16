@@ -4889,6 +4889,7 @@ popping_stash = { git = "pop de stash@{{{id}}}...", local = "dépilage de stash@
 no_stash_to_pop = { git = "aucun stash à dépiler", local = "aucune remise à dépiler" }
 drop_stash = "Supprimer stash@{{{id}}} ?"
 drop_stash_final = "Supprimer stash@{{{id}}} ? Cette action est irréversible."
+undo_key = " ({key})"
 drop_stash_undo = "Supprimer stash@{{{id}}} ? Vous pouvez revenir en arrière avec Annuler{key}."
 popping_autostash = { git = "pop de l'auto-stash (stash@{{{id}}})...", local = "dépilage de l'auto-remise (stash@{{{id}}})..." }
 no_autostash = { git = "aucun auto-stash en attente", local = "aucune auto-remise en attente" }

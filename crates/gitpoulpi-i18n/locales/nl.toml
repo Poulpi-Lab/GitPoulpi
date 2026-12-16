@@ -4880,6 +4880,7 @@ popping_stash = { git = "stash@{{{id}}} poppen...", local = "berging {id} terugz
 no_stash_to_pop = "geen {$stash} om te poppen"
 drop_stash = { git = "stash@{{{id}}} droppen?", local = "berging {id} verwijderen?" }
 drop_stash_final = { git = "stash@{{{id}}} droppen? Dit kan niet ongedaan worden gemaakt.", local = "berging {id} verwijderen? Dit kan niet ongedaan worden gemaakt." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "stash@{{{id}}} droppen? Je kunt dit terugdraaien met Ongedaan maken{key}.", local = "berging {id} verwijderen? Je kunt dit terugdraaien met Ongedaan maken{key}." }
 popping_autostash = { git = "de auto-stash poppen (stash@{{{id}}})...", local = "de auto-berging terugzetten (berging {id})..." }
 no_autostash = "er staat geen auto-{$stash} open"

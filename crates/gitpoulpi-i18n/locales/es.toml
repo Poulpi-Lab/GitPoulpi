@@ -4879,6 +4879,7 @@ popping_stash = { git = "haciendo pop de stash@{{{id}}}...", local = "sacando el
 no_stash_to_pop = "no hay {$stash} que sacar"
 drop_stash = { git = "¿Eliminar stash@{{{id}}}?", local = "¿Eliminar el guardado rápido {id}?" }
 drop_stash_final = { git = "¿Eliminar stash@{{{id}}}? No se puede deshacer.", local = "¿Eliminar el guardado rápido {id}? No se puede deshacer." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "¿Eliminar stash@{{{id}}}? Puedes deshacerlo con Deshacer{key}.", local = "¿Eliminar el guardado rápido {id}? Puedes deshacerlo con Deshacer{key}." }
 popping_autostash = { git = "haciendo pop del auto-stash (stash@{{{id}}})...", local = "sacando el guardado rápido automático ({id})..." }
 no_autostash = "no hay ningún auto-{$stash} pendiente"

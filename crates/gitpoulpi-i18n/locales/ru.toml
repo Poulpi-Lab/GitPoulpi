@@ -4874,6 +4874,7 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "извлечение s
 no_stash_to_pop = { git = "нет stash'а для pop", local = "нет стэша для извлечения" }
 drop_stash = { git = "Drop stash@{{{id}}}?", local = "Удалить stash@{{{id}}}?" }
 drop_stash_final = { git = "Drop stash@{{{id}}}? Это нельзя отменить.", local = "Удалить stash@{{{id}}}? Это нельзя отменить." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "Drop stash@{{{id}}}? Это можно отменить командой «Отменить»{key}.", local = "Удалить stash@{{{id}}}? Это можно отменить командой «Отменить»{key}." }
 popping_autostash = { git = "pop auto-stash (stash@{{{id}}})...", local = "возврат автостэша (stash@{{{id}}})..." }
 no_autostash = { git = "нет ожидающего auto-stash'а", local = "нет ожидающего автостэша" }

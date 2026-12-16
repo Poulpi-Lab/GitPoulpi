@@ -17,12 +17,13 @@
 //! row toggles it and gives it the keyboard.
 
 use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::scroll::{Scrollbar, ScrollbarMode};
 use gpui_kit::component::{h_flex, v_flex, Sizable as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, point, AnyElement, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
+    div, point, px, AnyElement, App, AppContext as _, Bounds, Context, Entity, FocusHandle,
     Focusable as _, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels,
-    SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
+    ScrollHandle, SharedString, StatefulInteractiveElement as _, Styled as _, Subscription, Window,
 };
 use std::cell::Cell;
 use std::rc::Rc;
@@ -54,13 +55,19 @@ gpui_kit::actions!(
     ]
 );
 
-/// The popup's width in terminal cells, and the most author rows it lists before it scrolls (`render.rs`).
+/// The popup's width in terminal cells, and the most author rows it shows at once (the terminal UI's
+/// `author_filter/render.rs`); more scroll.
 const WIDTH_CELLS: f32 = 54.0;
 const MAX_ROWS: usize = 10;
 /// One terminal cell at 100 %, one row (the menus' row height), and the field's line.
 const CELL_W: f32 = 8.0;
 const ROW_H: f32 = 26.0;
 const FIELD_H: f32 = 30.0;
+/// The space above and below the author rows and the Clear row, the hint band's height, and the margin the
+/// popup keeps from the window's edges.
+const LIST_PAD: f32 = 4.0;
+const HINT_H: f32 = 24.0;
+const MARGIN: f32 = 8.0;
 
 /// Binds the popup's keys: Esc on the whole popup, the list keys on its rows only.
 pub fn init(cx: &mut gpui_kit::App) {
@@ -101,8 +108,8 @@ pub(super) struct AuthorPopup {
     /// The row Enter acts on, and the one that has the keyboard while the rows have it: an index into
     /// [`AuthorPopup::rows`].
     selected: usize,
-    /// The first author row on screen.
-    top: usize,
+    /// The author rows' own scroll (the wheel, the scrollbar, and the keys keeping the selected row in view).
+    scroll: ScrollHandle,
     entries: Vec<AuthorEntry>,
     /// One keyboard focus per row that can be listed (every author and Clear), by its place.
     row_focus: Vec<FocusHandle>,
@@ -136,17 +143,19 @@ impl AuthorPopup {
     /// The text changed: Enter goes to the first author that matches, else to Clear (the only row then).
     fn edited(&mut self) {
         self.selected = 0;
-        self.top = 0;
+        self.to_top();
     }
 
-    /// Keeps the selected author row inside the rows on screen (Clear is always shown).
+    /// The author rows back to their first one.
+    fn to_top(&self) {
+        self.scroll.set_offset(point(px(0.0), px(0.0)));
+    }
+
+    /// Keeps the selected author row inside the rows on screen (Clear is always shown, below them).
     fn reveal(&mut self) {
         let authors = self.rows().len() - 1;
-        let at = self.selected.min(authors.saturating_sub(1));
-        if at < self.top {
-            self.top = at;
-        } else if at >= self.top + MAX_ROWS {
-            self.top = at + 1 - MAX_ROWS;
+        if self.selected < authors {
+            self.scroll.scroll_to_item(self.selected);
         }
     }
 
@@ -194,7 +203,7 @@ impl LogPanel {
             input,
             draft: String::new(),
             selected: 0,
-            top: 0,
+            scroll: ScrollHandle::new(),
             entries,
             row_focus,
             back_to,
@@ -309,7 +318,7 @@ impl LogPanel {
             return;
         };
         p.selected = 0;
-        p.top = 0;
+        p.to_top();
         p.input.update(cx, |s, cx| {
             s.focus(window, cx);
             s.select_all(window, cx);
@@ -391,6 +400,7 @@ impl LogPanel {
                 .id(("author-popup-row", ix))
                 .debug_selector(move || format!("author-popup-row-{ix}"))
                 .h(zpx(ROW_H))
+                .flex_none()
                 .px(zpx(10.0))
                 .gap(zpx(8.0))
                 .items_center()
@@ -425,16 +435,26 @@ impl LogPanel {
                 }))
         };
 
+        // Every author row, in a list of its own scroll (the wheel, its scrollbar, the keys keeping the
+        // selected row in view): up to MAX_ROWS tall, less when the window has no room for them. Its
+        // children are exactly the author rows, so `scroll_to_item` takes a row's place.
+        let shown = if clear_at == 0 && !p.draft.trim().is_empty() {
+            1
+        } else {
+            clear_at
+        };
+        let want = zpx(ROW_H) * shown.min(MAX_ROWS) as f32 + zpx(2.0 * LIST_PAD);
+        let room = window.viewport_size().height
+            - zpx(2.0 * MARGIN + FIELD_H + ROW_H + 2.0 * LIST_PAD + 2.0 + HINT_H);
+        let list_h = want.min(room).max(zpx(ROW_H + 2.0 * LIST_PAD).min(want));
         let mut list = v_flex()
+            .id("author-popup-rows")
             .debug_selector(|| "author-popup-rows".into())
-            .py(zpx(4.0));
-        for (ix, row) in rows
-            .iter()
-            .enumerate()
-            .take(clear_at)
-            .skip(p.top)
-            .take(MAX_ROWS)
-        {
+            .size_full()
+            .py(zpx(LIST_PAD))
+            .overflow_y_scroll()
+            .track_scroll(&p.scroll);
+        for (ix, row) in rows.iter().enumerate().take(clear_at) {
             let Row::Author(i) = *row else { continue };
             let e = &p.entries[i];
             let chosen = self.authors.contains(&e.key);
@@ -520,9 +540,20 @@ impl LogPanel {
                 let ix = this.author_popup.as_ref().map_or(0, |p| p.selected);
                 this.author_popup_activate(ix, window, cx);
             }))
-            .child(list)
+            .child(
+                div().relative().flex_none().h(list_h).child(list).child(
+                    div()
+                        .debug_selector(|| "author-popup-scrollbar".into())
+                        .absolute()
+                        .top_0()
+                        .bottom_0()
+                        .right_0()
+                        .w(zpx(12.0))
+                        .child(Scrollbar::vertical(&p.scroll).mode(ScrollbarMode::Always)),
+                ),
+            )
             .child(rule())
-            .child(v_flex().py(zpx(4.0)).child(clear));
+            .child(v_flex().py(zpx(LIST_PAD)).child(clear));
         let hint = div()
             .debug_selector(|| "author-popup-hint".into())
             .px(zpx(10.0))
@@ -585,7 +616,7 @@ impl LogPanel {
             Some(b) => div().child(
                 gpui_kit::anchored()
                     .position(point(b.left(), b.bottom()))
-                    .snap_to_window_with_margin(zpx(8.0))
+                    .snap_to_window_with_margin(zpx(MARGIN))
                     .child(popup),
             ),
             None => div()

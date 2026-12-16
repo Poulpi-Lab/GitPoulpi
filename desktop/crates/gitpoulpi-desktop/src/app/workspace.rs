@@ -410,6 +410,9 @@ impl Workspace {
                         this.log
                             .update(cx, |l, cx| l.set_visibility(hidden, solo, cx));
                     }
+                    RefsEvent::WorktreesListed(listed) => {
+                        crate::app::tabs::note_worktrees(listed.clone(), cx)
+                    }
                 },
             ),
             cx.subscribe_in(

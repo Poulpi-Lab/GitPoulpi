@@ -172,6 +172,8 @@ pub enum RefsEvent {
         hidden: HashSet<String>,
         solo: HashSet<String>,
     },
+    /// The worktrees were read again: the window closes the tabs of a removed one.
+    WorktreesListed(Vec<Worktree>),
 }
 
 pub struct RefsPanel {
@@ -463,9 +465,10 @@ impl RefsPanel {
                 this.refs = crate::pending_refs::shown(&this.backend, &refs);
                 this.refs_real = refs;
                 this.stashes = stashes;
-                this.worktrees = worktrees;
+                this.worktrees = worktrees.clone();
                 this.submodules = submodules;
                 this.rebuild(cx);
+                cx.emit(RefsEvent::WorktreesListed(worktrees));
             });
         }));
     }

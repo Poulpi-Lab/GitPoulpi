@@ -15,6 +15,7 @@
 //! | `menu`        | the repository menu of a tab and of a Home row |
 //! | `make`        | the clone and init forms |
 //! | `radar`       | the Radar tab, right after the Home: opening, closing, the view's events |
+//! | `worktree_gone` | a removed worktree closes its tabs and shows the repository's |
 
 mod actions;
 mod agent;
@@ -32,6 +33,8 @@ pub use workspaces::Chip;
 pub mod startup;
 pub use startup::{Launch, Plan};
 pub mod store;
+mod worktree_gone;
+pub use worktree_gone::note_worktrees;
 
 use std::path::{Path, PathBuf};
 
@@ -140,6 +143,8 @@ pub struct Shell {
     pub(crate) clone_then: Option<gitpoulpi_link::radar::pending::Pending>,
     /// The same, once its clone started: by destination folder.
     pub(crate) clone_carry: Vec<(PathBuf, gitpoulpi_link::radar::pending::Pending)>,
+    /// The linked worktrees the tabs' Refs panes listed (`worktree_gone.rs`): a gone one closes its tabs.
+    known_worktrees: Vec<worktree_gone::Known>,
     _subs: Vec<Subscription>,
     /// The window as a viewer of an AI agent's view intents (`agent.rs`).
     pub(crate) agent: crate::agent_view::AgentView,
@@ -214,6 +219,7 @@ impl Shell {
             cloning: Vec::new(),
             clone_then: None,
             clone_carry: Vec::new(),
+            known_worktrees: Vec::new(),
             _subs: subs,
             agent: crate::agent_view::AgentView::new(
                 PrefsStore::get(cx).ui().allow_agent_view_control,
@@ -727,27 +733,6 @@ impl Shell {
             .filter(|t| same_repo_path(&t.path, path))
             .filter_map(|t| t.ws.clone())
             .collect()
-    }
-
-    /// Closes the tabs of `workspaces` (a removed worktree's, the terminal UI's
-    /// `close_stale_worktree_tabs`) without asking and without a line of its own: the status line keeps
-    /// what the removal said.
-    pub(crate) fn close_tabs_of(
-        &mut self,
-        workspaces: &[Entity<Workspace>],
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        let indices: Vec<usize> = self
-            .tabs
-            .iter()
-            .enumerate()
-            .filter(|(_, t)| t.ws.as_ref().is_some_and(|w| workspaces.contains(w)))
-            .map(|(i, _)| i)
-            .collect();
-        if !indices.is_empty() {
-            self.close_quietly(indices, window, cx);
-        }
     }
 
     /// [`Shell::close_now`] without the status line; how many tabs closed.

@@ -6,7 +6,7 @@
 //! "Merged" is the terminal UI's rule: the branch's tip is an ancestor of its upstream, of the main worktree's
 //! branch, or of `main` / `master`. The daemon answers the merge-base reads before the dialog opens.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gitpoulpi_core::domain::{
@@ -441,13 +441,20 @@ impl Workspace {
 
     /// Sends a worktree removal (the dialog's, or a Retry's). The tabs showing that worktree stop reading
     /// it while the removal runs (their links are parked: on Windows a folder a refresh reads cannot be
-    /// deleted); once it is over, a worktree that is gone takes its tabs with it (the terminal UI's
-    /// `close_stale_worktree_tabs`), one still there brings them back to life.
+    /// deleted); once it is over, a worktree that is gone takes all its tabs with it, this one included
+    /// (the terminal UI's `close_stale_worktree_tabs`), one still there brings them back to life.
     pub(in crate::app) fn send_worktree_remove(&mut self, action: Action, cx: &mut Context<Self>) {
         let Action::WorktreeRemove { path, .. } = &action else {
             return self.backend.submit(action);
         };
         let path = path.clone();
+        let main = self
+            .refs
+            .read(cx)
+            .worktrees()
+            .iter()
+            .find(|w| w.is_main)
+            .map(|w| w.path.clone());
         let me = cx.entity();
         let parked: Vec<Entity<Workspace>> = crate::app::tabs::shell_of(cx)
             .map(|shell| shell.read(cx).workspaces_on(&path))
@@ -468,7 +475,7 @@ impl Workspace {
                 .into_iter()
                 .any(|o| !matches!(o, gitpoulpi_link::StepOutcome::NeedsUser(_)));
             if over {
-                let _ = this.update(cx, |_, cx| after_worktree_remove(&path, parked, cx));
+                let _ = this.update(cx, |_, cx| after_worktree_remove(&path, main, parked, cx));
                 return;
             }
             notifier.changed(&mut seen).await;
@@ -530,12 +537,16 @@ impl Workspace {
     }
 }
 
-/// The end of a worktree removal for the tabs that were parked: closed when the worktree is gone (its
-/// folder no longer a checkout: removed, or only an emptied folder left), live again otherwise.
-fn after_worktree_remove(path: &Path, parked: Vec<Entity<Workspace>>, cx: &mut gpui_kit::App) {
-    if parked.is_empty() {
-        return;
-    }
+/// The end of a worktree removal this window sent. A worktree still there (its folder still a checkout)
+/// brings the parked tabs back to life. A gone one (removed, or only an emptied folder left) closes every
+/// tab on it, the one the removal was sent from included, and when one was on screen the repository's tab
+/// (`main`, its main worktree) is shown, opened again if it was closed.
+fn after_worktree_remove(
+    path: &Path,
+    main: Option<PathBuf>,
+    parked: Vec<Entity<Workspace>>,
+    cx: &mut gpui_kit::App,
+) {
     if path.join(".git").exists() {
         for ws in parked {
             ws.update(cx, |ws, cx| ws.resume_after_park(cx));
@@ -546,9 +557,13 @@ fn after_worktree_remove(path: &Path, parked: Vec<Entity<Workspace>>, cx: &mut g
         return;
     };
     let window = shell.read(cx).window;
+    let path = path.to_path_buf();
     cx.defer(move |cx| {
         let _ = window.update(cx, move |_, window, cx| {
-            shell.update(cx, |s, cx| s.close_tabs_of(&parked, window, cx));
+            shell.update(cx, |s, cx| match &main {
+                Some(main) => s.close_worktree_tabs(&path, main, window, cx),
+                None => s.close_gone_worktrees(window, cx),
+            });
         });
     });
 }

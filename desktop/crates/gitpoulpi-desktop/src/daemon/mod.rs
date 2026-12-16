@@ -171,6 +171,29 @@ impl Backend {
         self.parked_repo().is_some()
     }
 
+    /// The tab is out of the warm set (`app::tabs::warm`): its link gives back its copy of the Log and its
+    /// cached file lists, and reads everything but the Log until [`Backend::wake_link`]
+    /// ([`DaemonLink::park`]). Its events, jobs and agent requests go on, so the tab mark still follows the
+    /// repository. Not [`Backend::park`], which ends the link while a worktree folder is removed.
+    pub fn rest_link(&self) {
+        self.with_link(|l| l.park());
+    }
+
+    /// The tab is warm again: its link reads everything at once ([`DaemonLink::resume`]).
+    pub fn wake_link(&self) {
+        self.with_link(|l| l.resume());
+    }
+
+    /// The link rests ([`Backend::rest_link`]).
+    pub fn link_rests(&self) -> bool {
+        self.with_link(|l| l.is_parked())
+    }
+
+    /// The link holds a copy of the last Log it read.
+    pub fn link_holds_log(&self) -> bool {
+        self.with_link(|l| l.holds_log_copy())
+    }
+
     pub fn session(&self) -> &str {
         &self.session
     }

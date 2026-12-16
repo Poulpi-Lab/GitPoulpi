@@ -197,7 +197,9 @@ async fn fetch_remotes(
     let mirrors = async {
         let mut pruned = Vec::new();
         for remote in remotes {
-            if let Ok(p) = fetch_mirror(repo, remote, opts.prune_tags).await {
+            // Always asked: a tag the remote lost is either pruned here
+            // (`prune_tags`) or recorded for the user to decide.
+            if let Ok(p) = fetch_mirror(repo, remote, true).await {
                 pruned.extend(p);
             }
         }
@@ -205,14 +207,19 @@ async fn fetch_remotes(
     };
     let (updated, pruned) = tokio::join!(fetch_once(repo, target, opts.prune), mirrors);
     let updated_refs = updated?;
-    let pruned_tags = if opts.prune_tags {
-        crate::tags::delete_local_tags_lost_on_remote(repo, &pruned)?
+    let lost = crate::tags::tags_lost_on_remote(repo, &pruned)?;
+    let (pruned_tags, deleted_on_remote) = if opts.prune_tags {
+        (
+            crate::tags::delete_local_tags_lost_on_remote(repo, &lost)?,
+            Vec::new(),
+        )
     } else {
-        Vec::new()
+        (Vec::new(), crate::deleted_tags::record(repo, &lost)?)
     };
     Ok(FetchOutcome {
         updated_refs,
         pruned_tags,
+        deleted_on_remote,
     })
 }
 
@@ -257,6 +264,7 @@ pub async fn fetch_refspec(repo: &RepoRef, remote: &str, refspec: &str) -> Resul
     Ok(FetchOutcome {
         updated_refs: vec![dst.to_string()],
         pruned_tags: Vec::new(),
+        deleted_on_remote: Vec::new(),
     })
 }
 
@@ -312,6 +320,7 @@ pub async fn fetch_ref_as_branch(
     Ok(FetchOutcome {
         updated_refs: vec![tracking],
         pruned_tags: Vec::new(),
+        deleted_on_remote: Vec::new(),
     })
 }
 

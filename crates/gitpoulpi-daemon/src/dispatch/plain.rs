@@ -599,8 +599,19 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
             to_json!(backend.tag_create(&repo, &name, at, annotated_message.as_deref()))
         }
         OperationKind::TagDelete => {
-            let name: String = arg_or_err!(args, "name", request.id);
-            to_json!(backend.tag_delete(&repo, &name))
+            // `names`: several tags as one request (one undo entry), e.g.
+            // the tags a remote deleted; else the one `name`.
+            let names = crate::journal::tag_delete_names(request);
+            if names.is_empty() {
+                let _name: String = arg_or_err!(args, "name", request.id);
+            }
+            to_json!(names
+                .iter()
+                .try_for_each(|name| backend.tag_delete(&repo, name)))
+        }
+        OperationKind::TagKeepDeletedOnRemote => {
+            let names: Vec<String> = arg_or_err!(args, "names", request.id);
+            to_json!(backend.tag_keep_deleted_on_remote(&repo, &names))
         }
         OperationKind::TagAnnotate => {
             let name: String = arg_or_err!(args, "name", request.id);

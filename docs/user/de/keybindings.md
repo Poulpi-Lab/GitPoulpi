@@ -629,6 +629,8 @@ die Standardtasten.
 | Refs: Ausgewählten Tag an das Standard-Remote pushen |  |
 | Refs: Ausgewählten Tag von seinem Remote löschen... |  |
 | Git: Fetch für den ausgewählten Tag |  |
+| Git: Auf dem Remote gelöschte Tags prüfen... |  |
+| Git: Hinweis zu gelöschten Tags ausblenden |  |
 | Git: Version des Remotes für den ausgewählten Tag übernehmen |  |
 | Git: Ausgewählten Tag erzwungen per Push zu seinem Remote senden |  |
 | Refs: Ausgewählten Tag annotieren... |  |

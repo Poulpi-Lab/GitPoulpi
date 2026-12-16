@@ -3907,6 +3907,9 @@ rewrite_strip_exec = "Przepisanie: Usuń bit wykonywalności..."
 rewrite_file_encoding = "Przepisanie: Konwertuj kodowanie plików..."
 # s22:end
 git_fetch_selected_tag = "Git: {$Fetch} zaznaczony {$tag}"
+git_review_tags_deleted_on_remote = { git = "Git: Przejrzyj tagi usunięte na zdalnym...", local = "Git: Przejrzyj znaczniki usunięte na zdalnym..." }
+git_hide_deleted_tags_notice = { git = "Git: Ukryj powiadomienie o usuniętych tagach", local = "Git: Ukryj powiadomienie o usuniętych znacznikach" }
+why_no_tag_deleted_on_remote = { git = "żaden lokalny tag nie został usunięty na swoim zdalnym", local = "żaden lokalny znacznik nie został usunięty na swoim zdalnym" }
 git_use_remote_version_of_selected_tag = "Git: Użyj wersji zdalnej zaznaczonego {$Tag}"
 git_force_push_selected_tag = { git = "Git: Force {$Push} zaznaczonego {$Tag} do jego zdalnego", local = "Git: Wymuś: {$Push} zaznaczonego {$Tag} do jego zdalnego" }
 # s24:begin
@@ -6954,6 +6957,7 @@ op_discard = "odrzucenie zmian"
 op_delete_file = "usunięcie pliku"
 op_delete_branch = "usunięcie gałęzi"
 op_delete_tag = "usunięcie: {$tag}"
+op_delete_tags = { one = { git = "usunięcie tagów ({n})", local = "usunięcie znaczników ({n})" }, few = { git = "usunięcie tagów ({n})", local = "usunięcie znaczników ({n})" }, many = { git = "usunięcie tagów ({n})", local = "usunięcie znaczników ({n})" }, other = { git = "usunięcie tagów ({n})", local = "usunięcie znaczników ({n})" } }
 op_reset_hard = "reset"
 op_stash_drop = "porzucenie: {$stash}"
 op_remove_remote = "usunięcie zdalnego repozytorium"
@@ -7045,6 +7049,7 @@ sparse_set = "Ustaw sparse checkout"
 sparse_disable = "Wyłącz sparse checkout"
 tag_create = "Utwórz {$tag} {name}"
 tag_delete = "Usuń {$tag} {name}"
+tags_delete = { git = "Usuń tagi {names}", local = "Usuń znaczniki {names}" }
 tag_annotate = "Opisz {$tag} {name}"
 tag_move = { git = "Przenieś {$tag} {name}", local = "Przenieś {$tag} {name}" }
 tag_merge_branch = { git = "Merge {branch} do {$tag} {name}", local = "Scal {branch} do {$tag} {name}" }
@@ -9345,7 +9350,7 @@ tip_local = { git = "Tylko tutaj: żadne zdalne repozytorium nie ma tego tagu. Z
 tip_remote = { git = "Tylko w {remotes}: brak w tym repozytorium. Zrób fetch, aby mieć lokalną kopię.", local = "Tylko w {remotes}: brak w tym repozytorium. Pobierz go, aby mieć lokalną kopię." }
 tip_both = { git = "Tutaj i w {remotes}: wskazuje ten sam commit.", local = "Tutaj i w {remotes}: wskazuje to samo zatwierdzenie." }
 tip_differs = { git = "Tutaj i w {remotes}, ale na różnych commitach: push zostałby odrzucony.", local = "Tutaj i w {remotes}, ale na różnych zatwierdzeniach: wypchnięcie zostałoby odrzucone." }
-tip_fetch_note = { git = "Fetch przywraca tag usunięty tylko lokalnie, jeśli zdalne repozytorium nadal go ma. Tag usunięty na zdalnym znika z tego repozytorium dopiero przy włączonym Auto-prune tagów (Ustawienia).", local = "Pobranie przywraca znacznik usunięty tylko lokalnie, jeśli zdalne repozytorium nadal go ma. Znacznik usunięty na zdalnym znika z tego repozytorium dopiero przy włączonym Auto-prune znaczników (Ustawienia)." }
+tip_fetch_note = { git = "Fetch przywraca tag usunięty tylko lokalnie, jeśli zdalne repozytorium nadal go ma. Tag usunięty na zdalnym zostaje tutaj: fetch zaproponuje usunięcie go także tutaj (Auto-prune tagów w Ustawieniach robi to od razu).", local = "Pobranie przywraca znacznik usunięty tylko lokalnie, jeśli zdalne repozytorium nadal go ma. Znacznik usunięty na zdalnym zostaje tutaj: pobranie zaproponuje usunięcie go także tutaj (Auto-prune znaczników w Ustawieniach robi to od razu)." }
 fetch_tag = "{$Fetch} {name} z {remote}"
 tip_differs_actions = { git = "Z jego menu: użyj tutaj wersji zdalnej albo wymuś {$push} swojej (najpierw zapyta).", local = "Z jego menu: użyj tutaj wersji zdalnej albo wymuś wypchnięcie swojej (najpierw zapyta)." }
 take_remote = "Użyj {name} z {remote}"
@@ -9377,6 +9382,17 @@ msg_fetching = "Pobieranie {name} z {remote}..."
 msg_fetched = "Pobrano {name} z {remote}"
 msg_not_local = { git = "{name} jest tylko w {remotes}: najpierw zrób fetch", local = "{name} jest tylko w {remotes}: najpierw pobierz go" }
 msg_pruned_tags = "Usunięto lokalne {$tags}, których nie ma już na zdalnym: {names}"
+gone_notice = { one = { git = "Usunięte na {remotes}, ale wciąż tutaj: {n} tag", local = "Usunięte na {remotes}, ale wciąż tutaj: {n} znacznik" }, few = { git = "Usunięte na {remotes}, ale wciąż tutaj: {n} tagi", local = "Usunięte na {remotes}, ale wciąż tutaj: {n} znaczniki" }, many = { git = "Usunięte na {remotes}, ale wciąż tutaj: {n} tagów", local = "Usunięte na {remotes}, ale wciąż tutaj: {n} znaczników" }, other = { git = "Usunięte na {remotes}, ale wciąż tutaj: {n} tagu", local = "Usunięte na {remotes}, ale wciąż tutaj: {n} znacznika" } }
+gone_review = "Przejrzyj..."
+gone_later = "Później"
+gone_title = { git = "Tagi usunięte na zdalnym", local = "Znaczniki usunięte na zdalnym" }
+gone_intro = { git = "Fetch wykrył, że te tagi zostały usunięte na swoim zdalnym; tutaj nadal są. Usuń lokalnie usuwa zaznaczone w jednym kroku (Cofnij je przywraca) i zachowuje pozostałe. Zachowane tagi nie będą już proponowane.", local = "Pobranie wykryło, że te znaczniki zostały usunięte na swoim zdalnym; tutaj nadal są. Usuń lokalnie usuwa zaznaczone w jednym kroku (Cofnij je przywraca) i zachowuje pozostałe. Zachowane znaczniki nie będą już proponowane." }
+gone_row_on = "usunięty na {remotes}"
+gone_delete = "Usuń lokalnie"
+gone_keep = "Zachowaj wszystkie"
+gone_hint = "Space zaznacz  A wszystkie/żaden  D usuń lokalnie  K zachowaj wszystkie  Esc później"
+msg_gone_kept = { one = { git = "Zachowano {n} tag: nie będzie już proponowany", local = "Zachowano {n} znacznik: nie będzie już proponowany" }, few = { git = "Zachowano {n} tagi: nie będą już proponowane", local = "Zachowano {n} znaczniki: nie będą już proponowane" }, many = { git = "Zachowano {n} tagów: nie będą już proponowane", local = "Zachowano {n} znaczników: nie będą już proponowane" }, other = { git = "Zachowano {n} tagu: nie będą już proponowane", local = "Zachowano {n} znacznika: nie będą już proponowane" } }
+msg_gone_nothing_ticked = { git = "Nic nie zaznaczono: zaznacz tagi do usunięcia albo Zachowaj wszystkie", local = "Nic nie zaznaczono: zaznacz znaczniki do usunięcia albo Zachowaj wszystkie" }
 why_not_remote_only = "Ten {$tag} już jest w tym repozytorium"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

@@ -109,8 +109,8 @@ pub use reflog::{
 };
 pub use refs::{leftover_remote_refs, split_remote_ref};
 pub use refs::{
-    parse_remote_tag_mirror_ref, remote_tag_mirror_ref, Ref, RefKind, RefVisibility, TagSync,
-    TagWhere, REMOTE_TAG_MIRROR_PREFIX,
+    parse_remote_tag_mirror_ref, remote_tag_mirror_ref, Ref, RefKind, RefVisibility, RemoteTagGone,
+    TagSync, TagWhere, DELETED_REMOTE_TAGS_FILE, REMOTE_TAG_MIRROR_PREFIX,
 };
 pub use remote_group::{
     drop_remote_in, entries_with_remotes, is_remote_group_key, parse_branch_remotes,

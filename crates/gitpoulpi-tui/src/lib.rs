@@ -361,6 +361,7 @@ mod refs_sidebar;
 mod remote_links;
 mod remotes_ui;
 pub(crate) use gitpoulpi_link::rename_pairs;
+mod gone_tags;
 mod repo_dialogs;
 mod revert_mainline;
 mod review_cmd;

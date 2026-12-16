@@ -94,6 +94,7 @@ mod tests {
                 pushed_to: pushed.iter().map(|s| s.to_string()).collect(),
                 differs_on: differs.iter().map(|s| s.to_string()).collect(),
                 local,
+                deleted_on: Box::default(),
             }),
             multi_remote: None,
         }

@@ -147,15 +147,34 @@ pub(super) fn after_state(
                 label: Some(format!("Fast-forward {branch} to {}", short(to))),
             })
         }
+        OperationKind::TagDelete => {
+            // Every tag of the request, as it is now: one that failed to go
+            // keeps its value and records no change.
+            let mut refs = Vec::new();
+            for (name, old) in &before.refs {
+                let new = read_ref(backend, repo, name).ok()?;
+                if *old != new {
+                    refs.push(RefChange {
+                        name: name.clone(),
+                        old: *old,
+                        new,
+                    });
+                }
+            }
+            Some(After {
+                head: None,
+                refs,
+                config: vec![],
+                label: None,
+            })
+        }
         OperationKind::TagCreate
-        | OperationKind::TagDelete
         | OperationKind::TagAnnotate
         | OperationKind::TagMove
         | OperationKind::TagMergeBranch
         | OperationKind::TagTakeRemote => {
             let (name, old) = before.refs.first().cloned()?;
             let new = match request.command {
-                OperationKind::TagDelete => None,
                 // A lightweight tag is its commit; anything else is a tag
                 // object only a read can name.
                 OperationKind::TagCreate

@@ -430,6 +430,9 @@ pub(crate) enum HitTarget {
     /// Review / Trust / Ignore on the notice that the repository defines its
     /// own sequences (`sequence_run/repo_strip.rs`).
     RepoSequences(crate::sequence_run::repo_strip::NoticeButton),
+    /// Review / Later on the notice that tags were deleted on a remote
+    /// (`gone_tags.rs`).
+    GoneTags(crate::gone_tags::NoticeButton),
     /// The proactive conflict badge's button (`conflict_badge.rs`): opens the
     /// predicted conflicts, like the palette's Conflicts: Show predicted
     /// conflicts.
@@ -661,6 +664,7 @@ pub(crate) fn desired_cursor_shape(
             | HitTarget::PushGroupStrip(_)
             | HitTarget::SequenceStrip(_)
             | HitTarget::RepoSequences(_)
+            | HitTarget::GoneTags(_)
             | HitTarget::ConflictBadge
             | HitTarget::RepoTab(_)
             | HitTarget::VirtualHand,

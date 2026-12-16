@@ -636,6 +636,8 @@ Tangenterna är standardvärdena.
 | Refs: Pusha vald tag till standard-remote |  |
 | Refs: Ta bort vald tag från dess remote... |  |
 | Git: Fetch vald tag |  |
+| Git: Granska tags som tagits bort på remoten... |  |
+| Git: Dölj meddelandet om borttagna tags |  |
 | Git: Använd remotens version av vald Tag |  |
 | Git: Force-Pusha vald Tag till dess remote |  |
 | Refs: Annotera vald tag... |  |

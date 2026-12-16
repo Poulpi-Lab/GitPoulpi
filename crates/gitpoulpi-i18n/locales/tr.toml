@@ -3909,6 +3909,9 @@ rewrite_strip_exec = "Yeniden Yaz: Çalıştırma Bitini Kaldır..."
 rewrite_file_encoding = "Yeniden Yaz: Dosya Kodlamasını Dönüştür..."
 # s22:end
 git_fetch_selected_tag = "Git: Seçili {$Tag} için {$Fetch}"
+git_review_tags_deleted_on_remote = { git = "Git: Uzak depoda silinen tag'leri gözden geçir...", local = "Git: Uzak depoda silinen etiketleri gözden geçir..." }
+git_hide_deleted_tags_notice = "Git: Silinen {$tag} bildirimini gizle"
+why_no_tag_deleted_on_remote = "uzak deposunda silinmiş yerel {$tag} yok"
 git_use_remote_version_of_selected_tag = "Git: Seçili {$Tag} İçin Uzak Deponun Sürümünü Kullan"
 git_force_push_selected_tag = "Git: Seçili {$Tag} Uzak Depoya Zorla {$Push} Et"
 # s24:begin
@@ -6968,6 +6971,7 @@ op_discard = "atma"
 op_delete_file = "dosya silme"
 op_delete_branch = "dal silme"
 op_delete_tag = "{$tag} silme"
+op_delete_tags = { one = "{n} {$tag} silme", other = "{n} {$tag} silme" }
 op_reset_hard = "reset"
 op_stash_drop = "{$stash} atma"
 op_remove_remote = "uzak depoyu kaldırma"
@@ -7059,6 +7063,7 @@ sparse_set = "Kısmi checkout'u ayarla"
 sparse_disable = "Kısmi checkout'u kapat"
 tag_create = { git = "{$Tag} oluştur: {name}", local = "{$Tag} oluştur: {name}" }
 tag_delete = { git = "{$Tag} sil: {name}", local = "{$Tag} sil: {name}" }
+tags_delete = "{$Tags} sil: {names}"
 tag_annotate = { git = "{$Tag} açıklamalı yap: {name}", local = "{$Tag} açıklamalı yap: {name}" }
 tag_move = { git = "{$Tag} {name} taşı", local = "{$Tag} {name} taşı" }
 tag_merge_branch = "{$Merge}: {branch} → {$tag} {name}"
@@ -9361,7 +9366,7 @@ tip_local = "Yalnızca burada: hiçbir uzak depoda bu {$tag} yok. Paylaşmak iç
 tip_remote = "Yalnızca {remotes} üzerinde: bu depoda yok. Yerel bir kopyasını almak için {$fetch_noun} gerekir."
 tip_both = "Burada ve {remotes} üzerinde, aynı {$commit} noktasında."
 tip_differs = "Burada ve {remotes} üzerinde, ama farklı {$commits} noktalarında: {$push_noun} reddedilir."
-tip_fetch_note = "Yalnızca burada silinen bir {$tag}, bir uzak depoda hâlâ varsa {$fetch_noun} ile geri gelir. Uzak depoda silinen bir {$tag} bu depodan ancak \"{$Tags} otomatik temizleme\" ayarıyla (Ayarlar) kalkar."
+tip_fetch_note = "Yalnızca burada silinen bir {$tag}, bir uzak depoda hâlâ varsa {$fetch_noun} ile geri gelir. Uzak depoda silinen bir {$tag} burada kalır: {$fetch_noun} onu burada da silmeyi önerir (Ayarlar'daki \"{$Tags} otomatik temizleme\" bunu hemen yapar)."
 fetch_tag = "{$Fetch}: {name} ({remote})"
 tip_differs_actions = "Menüsünden: buradaki yerine uzak deponun sürümünü kullanın veya kendinizinkini zorla {$push} edin (önce sorar)."
 take_remote = "{remote} üzerindeki {name} sürümünü kullan"
@@ -9393,6 +9398,17 @@ msg_fetching = "{name}, {remote} deposundan indiriliyor..."
 msg_fetched = "{name}, {remote} deposundan indirildi"
 msg_not_local = "{name} yalnızca {remotes} üzerinde: önce {$fetch_noun} gerekir"
 msg_pruned_tags = "Uzak depoda silinen yerel {$tags} silindi: {names}"
+gone_notice = { one = "{n} {$tag} {remotes} üzerinde silindi ama burada duruyor", other = "{n} {$tag} {remotes} üzerinde silindi ama burada duruyor" }
+gone_review = "Gözden geçir..."
+gone_later = "Sonra"
+gone_title = "Uzak depoda silinen {$tags}"
+gone_intro = { git = "Bir fetch, bu tag'lerin uzak depolarında silindiğini gösterdi; burada hâlâ duruyorlar. Yerelde sil, işaretlileri tek adımda siler (Geri al onları geri getirir) ve diğerlerini tutar. Tutulan tag'ler bir daha önerilmez.", local = "Bir getirme, bu etiketlerin uzak depolarında silindiğini gösterdi; burada hâlâ duruyorlar. Yerelde sil, işaretlileri tek adımda siler (Geri al onları geri getirir) ve diğerlerini tutar. Tutulan etiketler bir daha önerilmez." }
+gone_row_on = "{remotes} üzerinde silindi"
+gone_delete = "Yerelde sil"
+gone_keep = "Hepsini tut"
+gone_hint = "Space işaretle  A hepsi/hiçbiri  D yerelde sil  K hepsini tut  Esc sonra"
+msg_gone_kept = { one = "{n} {$tag} tutuldu: bir daha önerilmeyecek", other = "{n} {$tag} tutuldu: bir daha önerilmeyecekler" }
+msg_gone_nothing_ticked = { git = "Hiçbir şey işaretli değil: silinecek tag'leri işaretleyin ya da Hepsini tut", local = "Hiçbir şey işaretli değil: silinecek etiketleri işaretleyin ya da Hepsini tut" }
 why_not_remote_only = "Bu {$tag} zaten bu depoda"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

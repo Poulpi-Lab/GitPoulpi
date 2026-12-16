@@ -1404,6 +1404,17 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
                     outcome.pruned_tags.join(", ")
                 ));
             }
+            if !outcome.deleted_on_remote.is_empty() {
+                let names: Vec<String> = outcome
+                    .deleted_on_remote
+                    .iter()
+                    .map(|g| format!("{} (on {})", g.tag, g.remote))
+                    .collect();
+                human.push_str(&format!(
+                    "; tags the remote deleted, still here: {} (`tag delete` them or `tag keep` them)",
+                    names.join(", ")
+                ));
+            }
             Ok(emitted(to_value(&outcome)?, human))
         }
 

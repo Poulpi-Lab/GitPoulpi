@@ -217,6 +217,10 @@ pub enum OperationKind {
     /// (see `GitBackend::tag_take_remote`). Local; journaled like
     /// [`OperationKind::TagAnnotate`] (undo puts the old object back).
     TagTakeRemote,
+    /// "Keep" for local tags a fetch saw their remote delete: forgets that
+    /// record (see `GitBackend::tag_keep_deleted_on_remote`). Local, never
+    /// journaled: it changes no ref, only what is asked again.
+    TagKeepDeletedOnRemote,
     /// Force-push the local tag to a remote, leased on the mirror's value
     /// (see `GitBackend::tag_force_push`). Network, outward-facing; journaled
     /// with a [`crate::journal::RemoteRefChange`] like a remote deletion.
@@ -913,6 +917,8 @@ impl OperationKind {
                 .scope(ChangeScope::INDEX | ChangeScope::WORKTREE | ChangeScope::CONFIG),
             // A display filter only: no git state moved.
             K::SetRefVisibility | K::NotifyHostingChange => OpTraits::NONE.scope(ChangeScope::NONE),
+            // Only `TagSync::deleted_on` changes: the refs read.
+            K::TagKeepDeletedOnRemote => OpTraits::NONE.scope(ChangeScope::REFS),
             K::ResolveConflict | K::ConflictUnresolve => OpTraits::NONE
                 .can_conflict()
                 .scope(ChangeScope::INDEX | ChangeScope::WORKTREE | ChangeScope::CONFLICTS),
@@ -944,7 +950,7 @@ impl OperationKind {
 
 impl OperationKind {
     /// Every variant, for tests and tools that must visit each one.
-    pub const ALL: [OperationKind; 195] = [
+    pub const ALL: [OperationKind; 196] = [
         OperationKind::Discover,
         OperationKind::Init,
         OperationKind::Status,
@@ -1021,6 +1027,7 @@ impl OperationKind {
         OperationKind::TagDeleteRemote,
         OperationKind::TagFetch,
         OperationKind::TagTakeRemote,
+        OperationKind::TagKeepDeletedOnRemote,
         OperationKind::TagForcePush,
         OperationKind::Merge,
         OperationKind::Rebase,

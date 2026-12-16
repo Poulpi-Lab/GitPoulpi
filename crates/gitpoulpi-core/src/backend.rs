@@ -800,6 +800,13 @@ pub trait GitBackend: Send + Sync {
     /// names that tag on that remote, or when there is no local tag to move.
     fn tag_take_remote(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()>;
 
+    /// "Keep" for local tags a fetch saw their remote delete
+    /// (`TagSync::deleted_on`): forgets that record for each of `names`, on
+    /// every remote, so they read as plain local tags and nobody asks
+    /// again. The tags themselves are untouched; not undoable (it only
+    /// forgets a notice). A name with no record is not an error.
+    fn tag_keep_deleted_on_remote(&self, repo: &RepoRef, names: &[String]) -> Result<()>;
+
     /// Force-pushes the local tag `name` to `remote`, leased on the value the
     /// tag mirror says the remote has (`--force-with-lease=<ref>:<mirror>`):
     /// a remote that moved since the last fetch is refused, typed

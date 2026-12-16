@@ -4893,6 +4893,10 @@ rewrite_strip_exec = "Rewrite: Remove the Executable Bit..."
 rewrite_file_encoding = "Rewrite: Convert File Encoding..."
 # s22:end
 git_fetch_selected_tag = "Git: {$Fetch} Selected {$Tag}"
+git_review_tags_deleted_on_remote = "Git: Review {$Tags} Deleted on the Remote..."
+git_hide_deleted_tags_notice = "Git: Hide the Deleted {$Tags} Notice"
+# context: why the two commands above are grayed
+why_no_tag_deleted_on_remote = "no local {$tag} was deleted on its remote"
 git_use_remote_version_of_selected_tag = "Git: Use the Remote's Version of the Selected {$Tag}"
 git_force_push_selected_tag = "Git: Force {$Push} the Selected {$Tag} to Its Remote"
 # s24:begin
@@ -8679,6 +8683,7 @@ op_discard = "discard"
 op_delete_file = "delete file"
 op_delete_branch = "delete branch"
 op_delete_tag = "delete {$tag}"
+op_delete_tags = { one = "delete {n} {$tag}", other = "delete {n} {$tags}" }
 op_reset_hard = "reset"
 op_stash_drop = "drop {$stash}"
 op_remove_remote = "remove remote"
@@ -8799,6 +8804,8 @@ sparse_set = "Set sparse checkout"
 sparse_disable = "Disable sparse checkout"
 tag_create = { git = "Create {$tag} {name}", local = "Create {$tag} {name}" }
 tag_delete = { git = "Delete {$tag} {name}", local = "Delete {$tag} {name}" }
+# context: undo/redo entry label, several tags deleted in one step; names is a comma-separated list
+tags_delete = "Delete {$tags} {names}"
 tag_annotate = { git = "Annotate {$tag} {name}", local = "Annotate {$tag} {name}" }
 # context: undo/redo entry label, a tag moved to another commit
 tag_move = { git = "Move {$tag} {name}", local = "Move {$tag} {name}" }
@@ -11641,7 +11648,7 @@ tip_local = "Only here: no remote has this {$tag}. Do a {$push_noun} to share it
 tip_remote = "Only on {remotes}: not in this repository. {$Fetch} it to get a local copy."
 tip_both = "Here and on {remotes}, at the same {$commit}."
 tip_differs = "Here and on {remotes}, but at different {$commits}: a {$push} would be refused."
-tip_fetch_note = "A {$fetch} brings back a {$tag} deleted only here while a remote still has it. A {$tag} deleted on the remote leaves this repository only with Auto-prune {$tags} (Settings)."
+tip_fetch_note = "A {$fetch} brings back a {$tag} deleted only here while a remote still has it. A {$tag} deleted on the remote stays here: the {$fetch} offers to delete it too (Auto-prune {$tags} in Settings does it at once)."
 fetch_tag = "{$Fetch} {name} from {remote}"
 tip_differs_actions = "From its menu: use the remote's version here, or force {$push} yours (it asks first)."
 take_remote = "Use {name} from {remote}"
@@ -11673,6 +11680,23 @@ msg_fetching = "Downloading {name} from {remote}..."
 msg_fetched = "Downloaded {name} from {remote}"
 msg_not_local = "{name} is only on {remotes}: {$fetch} it first"
 msg_pruned_tags = "Deleted the local {$tags} the remote deleted: {names}"
+# context: notice over the Log after a fetch; remotes is a comma-separated list of remote names
+gone_notice = { one = "{n} {$tag} was deleted on {remotes} and is still here", other = "{n} {$tags} were deleted on {remotes} and are still here" }
+# context: button of that notice, opens the list
+gone_review = "Review..."
+# context: button of that notice, hides it until another tag is deleted on a remote
+gone_later = "Later"
+gone_title = "{$Tags} deleted on the remote"
+gone_intro = "A {$fetch_noun} found these {$tags} deleted on their remote; they are still here. Delete locally removes the ticked ones in one step (Undo brings them back) and keeps the others. Kept {$tags} are not offered again."
+# context: note after a tag's name in that list
+gone_row_on = "deleted on {remotes}"
+# context: button, deletes the ticked tags in this repository
+gone_delete = "Delete locally"
+# context: button, keeps every listed tag and stops offering them
+gone_keep = "Keep all"
+gone_hint = "Space tick  A all/none  D delete locally  K keep all  Esc later"
+msg_gone_kept = { one = "Kept {n} {$tag}: it is not offered again", other = "Kept {n} {$tags}: they are not offered again" }
+msg_gone_nothing_ticked = "Nothing is ticked: tick the {$tags} to delete, or Keep all"
 why_not_remote_only = "This {$tag} is already in this repository"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

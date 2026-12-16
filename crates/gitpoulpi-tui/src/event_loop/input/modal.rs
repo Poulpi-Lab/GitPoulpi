@@ -369,6 +369,17 @@ pub(super) fn handle(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
         return Ok(Flow::Handled);
     }
 
+    // The list of the tags a remote deleted owns the keyboard while open.
+    if key.kind == KeyEventKind::Press
+        && matches!(*cx.input_mode, InputMode::Normal)
+        && crate::gone_tags::is_open()
+    {
+        if let Some(decision) = crate::gone_tags::on_key(key) {
+            crate::gone_tags::apply(decision, cx.link, &mut *cx.last_message);
+        }
+        return Ok(Flow::Handled);
+    }
+
     // The tag delete scope dialog owns the keyboard while open.
     if key.kind == KeyEventKind::Press
         && matches!(*cx.input_mode, InputMode::Normal)

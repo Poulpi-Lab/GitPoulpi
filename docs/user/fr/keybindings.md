@@ -635,6 +635,8 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | Refs : Push du tag sélectionné vers le distant par défaut |  |
 | Refs : Supprimer le tag sélectionné de son distant... |  |
 | Git : Fetch le tag sélectionné |  |
+| Git : Examiner les tags supprimés sur le distant... |  |
+| Git : Masquer l'avis des tags supprimés |  |
 | Git : Utiliser la version distante du tag sélectionné |  |
 | Git : Push forcé du tag sélectionné vers son distant |  |
 | Refs : Annoter le tag sélectionné... |  |

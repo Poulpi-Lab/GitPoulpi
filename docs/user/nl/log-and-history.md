@@ -192,6 +192,8 @@ fetch --prune-tags`) verwijdert zo'n lokale tag ook, maar alleen een tag die op 
 die je nooit hebt gepusht, of die je hebt verplaatst, wordt nooit aangeraakt. Heeft git 2.41 of nieuwer
 nodig om te leren wat is opgeschoond.
 
+**Op de remote verwijderde tags.** Als een fetch zulke tags vindt, zegt een melding boven de Log hoeveel en op welke remote. **Bekijken...** (of *Git: Op de remote verwijderde tags bekijken...* in het palet) toont ze, allemaal aangevinkt: elk stond op die remote op precies deze commit, geen remote heeft hem nu nog, en je hebt hem sindsdien niet verplaatst. **Lokaal verwijderen** verwijdert de aangevinkte in één stap (één `Ctrl+Z` zet ze allemaal terug) en houdt de andere; **Alle houden** houdt ze allemaal. Een gehouden tag wordt niet opnieuw aangeboden, tenzij hij opnieuw wordt gepusht en op de remote verwijderd. **Later**, of `Esc` in de lijst, beslist niets, en de paletopdracht opent de lijst nog steeds. CLI: `gitpoulpi tag list --deleted-on-remote`, daarna `gitpoulpi tag delete <name> <name>...` (één ongedaan-maken-item) of `gitpoulpi tag keep <name>...`.
+
 **Nieuwe branch of tag.** De werkbalkknoppen **Branch** en **Tag**, `Ctrl+G b` en `Ctrl+G t`,
 of *Branch hier maken...* van een commit vragen om de naam in een inline vak in de kolom Ref,
 op de rij van de doelcommit. `Enter` maakt hem aan, `Esc` annuleert, en een naam die git zou

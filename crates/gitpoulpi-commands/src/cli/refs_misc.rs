@@ -726,6 +726,9 @@ pub enum TagAction {
     /// and on the remote that has it (`--both --remote <R>` names one).
     Delete {
         name: String,
+        /// More tags to delete in the same step, locally only (not with
+        /// `--remote` or `--both`): one undo entry for all of them.
+        others: Vec<String>,
         /// Delete only the local tag (the default).
         #[arg(long, conflicts_with_all = ["remote", "both"])]
         local: bool,
@@ -821,6 +824,19 @@ pub enum TagAction {
         /// Only the tags no remote is known to have.
         #[arg(long)]
         unpushed: bool,
+        /// Only the local tags a fetch saw a remote delete (`deleted_on`
+        /// names the remotes): delete them with `tag delete`, or `tag keep`
+        /// them.
+        #[arg(long, conflicts_with = "unpushed")]
+        deleted_on_remote: bool,
+    },
+    /// Keep local tags that a remote deleted (`tag list
+    /// --deleted-on-remote`): they stay here and are no longer listed or
+    /// offered for deletion. The tags do not change; not undoable.
+    Keep {
+        /// The tags to keep.
+        #[arg(required = true, num_args = 1..)]
+        names: Vec<String>,
     },
 }
 

@@ -632,6 +632,8 @@ zastosowania. Klawisze są domyślne.
 | Refs: Push zaznaczonego tagu do domyślnego zdalnego |  |
 | Refs: Usuń zaznaczony tag z jego zdalnego... |  |
 | Git: Fetch zaznaczony tag |  |
+| Git: Przejrzyj tagi usunięte na zdalnym... |  |
+| Git: Ukryj powiadomienie o usuniętych tagach |  |
 | Git: Użyj wersji zdalnej zaznaczonego Tag |  |
 | Git: Force Push zaznaczonego Tag do jego zdalnego |  |
 | Refs: Opisz zaznaczony tag... |  |

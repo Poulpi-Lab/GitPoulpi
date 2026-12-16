@@ -589,6 +589,7 @@ impl GitBackend for RoutedBackend {
         // -- only system git implements these ------------------------------
 
         Network => fn tag_take_remote(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()>;
+        Tags => fn tag_keep_deleted_on_remote(&self, repo: &RepoRef, names: &[String]) -> Result<()>;
 
         Checkout => fn checkout(&self, repo: &RepoRef, target: &CheckoutTarget) -> Result<()>;
         Checkout => fn branch_create_tracking(&self, repo: &RepoRef, local_name: &str, upstream: &str) -> Result<()>;

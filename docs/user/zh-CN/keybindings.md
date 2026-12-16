@@ -599,6 +599,8 @@ Windows 控制台自己会报告修饰键，不需要该协议。
 | 引用：将所选 Tag Push 到默认远程 |  |
 | 引用：从远程删除所选 Tag… |  |
 | Git：Fetch 所选 Tag |  |
+| Git: 查看在远程被删除的 tags... |  |
+| Git: 隐藏已删除 tags 的提示 |  |
 | Git：采用所选 Tag 的远程版本 |  |
 | Git：将所选 Tag 强制 Push 到其远程 |  |
 | 引用：为所选 Tag 添加注释… |  |

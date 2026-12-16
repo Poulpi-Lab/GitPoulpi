@@ -301,18 +301,20 @@ pub async fn tag_fetch(repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// Deletes the local tags that a pruning fetch just saw the remote lose.
+/// The local tags a fetch just saw a remote lose, as `(remote, tag,
+/// commit)`: what the `prune_tags` fetch deletes, and what a plain fetch
+/// records for the user to decide (`crate::deleted_tags`).
 ///
 /// `pruned` is `(mirror ref, old oid)` of each pruned mirror ref. A local
-/// tag goes only when **all** of these hold, so that "the remote deleted
-/// it" is the only reason it disappears: no remote has the name any more
+/// tag is one only when **all** of these hold, so that "the remote deleted
+/// it" is the only reason it is offered: no remote has the name any more
 /// (checked on the post-prune mirror), and it still points at the commit
 /// the remote's tag pointed at (a tag re-made locally since is yours).
 /// A tag that was never on a remote is never a candidate.
-pub(crate) fn delete_local_tags_lost_on_remote(
+pub(crate) fn tags_lost_on_remote(
     repo: &RepoRef,
     pruned: &[(String, String)],
-) -> Result<Vec<String>> {
+) -> Result<Vec<(String, String, Oid)>> {
     if pruned.is_empty() {
         return Ok(Vec::new());
     }
@@ -321,9 +323,9 @@ pub(crate) fn delete_local_tags_lost_on_remote(
         .map(|r| r.name)
         .collect();
     let current = refs(repo)?;
-    let mut gone = Vec::new();
+    let mut gone: Vec<(String, String, Oid)> = Vec::new();
     for (mirror_ref, old) in pruned {
-        let Some((_, tag)) =
+        let Some((remote, tag)) =
             gitpoulpi_core::domain::parse_remote_tag_mirror_ref(mirror_ref, &remote_names)
         else {
             continue;
@@ -353,19 +355,30 @@ pub(crate) fn delete_local_tags_lost_on_remote(
         if peeled.ok().and_then(|o| Oid::from_hex(o.trim())) != Some(local.target) {
             continue;
         }
-        if !gone.iter().any(|g| g == tag) {
-            gone.push(tag.to_string());
+        if !gone.iter().any(|(r, t, _)| *r == remote && t == tag) {
+            gone.push((remote, tag.to_string(), local.target));
+        }
+    }
+    Ok(gone)
+}
+
+/// Deletes the local tags a pruning fetch saw the remote lose (see
+/// [`tags_lost_on_remote`]), in one `update-ref` transaction. Returns their
+/// names.
+pub(crate) fn delete_local_tags_lost_on_remote(
+    repo: &RepoRef,
+    lost: &[(String, String, Oid)],
+) -> Result<Vec<String>> {
+    let mut gone: Vec<String> = Vec::new();
+    for (_, tag, _) in lost {
+        if !gone.contains(tag) {
+            gone.push(tag.clone());
         }
     }
     if !gone.is_empty() {
         let script: String = gone
             .iter()
-            .map(|n| {
-                format!(
-                    "delete refs/tags/{n}
-"
-                )
-            })
+            .map(|n| format!("delete refs/tags/{n}\n"))
             .collect();
         run_with_stdin(&repo.root, &["update-ref", "--stdin"], &script)?;
     }

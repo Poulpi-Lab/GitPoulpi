@@ -632,6 +632,8 @@ As teclas são as padrão.
 | Refs: push da tag selecionada para o remoto padrão |  |
 | Refs: excluir a tag selecionada do seu remoto... |  |
 | Git: Fetch da tag selecionada |  |
+| Git: Revisar tags excluídas no remoto... |  |
+| Git: Ocultar o aviso de tags excluídas |  |
 | Git: usar a versão do remoto da tag selecionada |  |
 | Git: forçar push da tag selecionada para o remoto dela |  |
 | Refs: anotar a tag selecionada... |  |

@@ -350,6 +350,13 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
                 );
             }
         }
+        PaletteCommand::ReviewTagsDeletedOnRemote => {
+            if !crate::gone_tags::open(crate::gone_tags::pending()) {
+                *cx.last_message =
+                    Some(msg::palette::WHY_NO_TAG_DELETED_ON_REMOTE.get().to_string());
+            }
+        }
+        PaletteCommand::HideDeletedTagsNotice => crate::gone_tags::later(),
         PaletteCommand::FetchSelectedTag => {
             if let Some(n) = sel_ref {
                 let remotes = crate::tag_where_ui::lookup(&n)

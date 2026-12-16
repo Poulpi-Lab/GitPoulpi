@@ -30,6 +30,11 @@ pub enum Guidance {
         commits: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         upstream: Option<String>,
+        /// Set when the delete was asked with the removal of the worktree
+        /// at this path (`worktree remove --delete-branch`): nothing was
+        /// removed, and the proposed actions name that removal.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        worktree: Option<PathBuf>,
     },
     /// `branch` and `onto` have diverged, so `operation` (a pull in
     /// fast-forward-only mode, a fast-forward) cannot move the branch.
@@ -153,6 +158,7 @@ impl Guidance {
                 branch,
                 commits,
                 upstream,
+                ..
             } => {
                 let into = match upstream {
                     Some(u) => format!("HEAD or {u}"),
@@ -225,6 +231,22 @@ impl Guidance {
     /// implicit (doing nothing).
     pub fn suggestions(&self) -> Vec<Suggestion> {
         match self {
+            Guidance::DeleteUnmerged {
+                worktree: Some(path),
+                ..
+            } => {
+                let path = sh(&path.display().to_string());
+                vec![
+                    Suggestion::new(
+                        "remove the worktree, keep the branch",
+                        format!("gitpoulpi worktree remove {path}"),
+                    ),
+                    Suggestion::new(
+                        "delete the branch anyway",
+                        format!("gitpoulpi worktree remove {path} --force-delete-branch"),
+                    ),
+                ]
+            }
             Guidance::DeleteUnmerged { branch, .. } => vec![Suggestion::new(
                 "delete it anyway",
                 format!("gitpoulpi branch delete {} --force", sh(branch)),
@@ -366,6 +388,7 @@ mod tests {
             branch: "topic".into(),
             commits: 2,
             upstream: None,
+            worktree: None,
         };
         let json = serde_json::to_value(&g).unwrap();
         assert_eq!(json["case"], "delete_unmerged");

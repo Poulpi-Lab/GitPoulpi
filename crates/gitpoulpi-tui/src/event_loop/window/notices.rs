@@ -370,8 +370,13 @@ impl WindowState {
         offer: gitpoulpi_link::guided::GuidedOffer,
     ) {
         use gitpoulpi_core::domain::guided::Guidance;
+        // A worktree removal's branch (`worktree` set) gets the question
+        // menu: its rows resend the removal, forced or keeping the branch.
         if let Guidance::DeleteUnmerged {
-            branch, commits, ..
+            branch,
+            commits,
+            worktree: None,
+            ..
         } = &offer.guidance
         {
             let prompt = if *commits > 0 {

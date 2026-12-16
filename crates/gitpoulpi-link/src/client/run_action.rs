@@ -1045,6 +1045,7 @@ async fn dispatch(
                         branch: name,
                         commits: check.commits,
                         upstream: check.upstream,
+                        worktree: None,
                     },
                     action: None,
                     ticket: None,
@@ -1402,48 +1403,27 @@ async fn dispatch(
             path,
             opts,
             delete_branch,
+            force_branch,
         } => {
             let shown = path.display().to_string();
-            let removed = match conn
+            let mut args = serde_json::json!({ "path": path, "opts": opts });
+            if delete_branch.is_some() {
+                // The daemon removes the worktree and then deletes its
+                // branch with the journaled branch delete, the Refs menu's.
+                args["delete_branch"] = serde_json::json!(true);
+                args["unmerged"] = serde_json::json!(if force_branch { "force" } else { "refuse" });
+            }
+            let removed = conn
                 .call::<gitpoulpi_core::domain::WorktreeRemoved>(
                     OperationKind::WorktreeRemove,
-                    serde_json::json!({ "path": path, "opts": opts }),
+                    args,
                 )
-                .await
-            {
-                Ok(removed) => removed,
-                // git let the worktree go and only its folder is left: the
-                // branch is free, so "Also delete branch" still happens; the
-                // error (and its Retry for the folder) is what is reported.
-                Err(e @ CoreError::WorktreeFolderLeft { .. }) => {
-                    if let Some(branch) = &delete_branch {
-                        let _ = conn
-                            .call::<()>(
-                                OperationKind::BranchDelete,
-                                serde_json::json!({ "name": branch }),
-                            )
-                            .await;
-                    }
-                    return Err(e);
-                }
-                Err(e) => return Err(e),
-            };
+                .await?;
             let mut message = l::worktree_removed(&shown);
-            if let Some(branch) = &delete_branch {
-                // The worktree is gone, so git lets the branch go: the one
-                // journaled delete, exactly the Refs menu's.
-                match conn
-                    .call::<()>(
-                        OperationKind::BranchDelete,
-                        serde_json::json!({ "name": branch }),
-                    )
-                    .await
-                {
-                    Ok(()) => message = l::worktree_removed_branch_deleted(&shown, branch),
-                    Err(e) => {
-                        message = l::worktree_removed_branch_kept(&shown, branch, e.to_string());
-                    }
-                }
+            if let Some(branch) = &removed.deleted_branch {
+                message = l::worktree_removed_branch_deleted(&shown, branch);
+            } else if let (Some(branch), Some(why)) = (&delete_branch, &removed.branch_kept) {
+                message = l::worktree_removed_branch_kept(&shown, branch, why);
             }
             if removed.stashed {
                 message = format!("{message} - {}", l::WORKTREE_STASHED.get());
@@ -1489,6 +1469,7 @@ async fn dispatch(
                     path,
                     opts: Default::default(),
                     delete_branch,
+                    force_branch: false,
                 },
                 action_error_tx,
                 action_message_tx,

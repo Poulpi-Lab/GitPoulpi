@@ -10453,7 +10453,7 @@ remove_title = { git = "移除 worktree {name}", local = "移除工作树 {name}
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "将 {branch} {$merge} 到另一个分支", local = "将 {branch} {$merge}到另一个分支" }
 loading = { git = "正在检查 worktree…", local = "正在检查工作树…" }
-clean_text = "移除 {path}？其文件夹将被删除，分支 {branch} 保留。"
+clean_text = "移除 {path}？其文件夹将被删除。"
 clean_text_detached = "移除 {path}？其文件夹将被删除。它处于 detached HEAD，因此不影响任何分支。"
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = { git = "{path} 中有 {n} 处未 {$commit} 的更改", local = "{path} 中有 {n} 处未{$commit}的更改" }, other = { git = "{path} 中有 {n} 处未 {$commit} 的更改", local = "{path} 中有 {n} 处未{$commit}的更改" } }
@@ -10473,7 +10473,11 @@ branch_hint = { git = "HEAD 已分离：请为该 {$commit} 指定一个分支�
 need_message = { git = "请填写 {$commit} 消息", local = "请填写{$commit}消息" }
 need_branch = { git = "请为该 {$commit} 指定一个分支名（HEAD 已分离）", local = "请为该{$commit}指定一个分支名（HEAD 已分离）" }
 delete_branch = { git = "同时删除分支 {branch}（已 {$merge} 到 {into}）", local = "同时删除分支 {branch}（已{$merge}到 {into}）" }
-branch_not_merged = { git = "分支 {branch} 尚未 {$merge}：将保留。", local = "分支 {branch} 尚未{$merge}：将保留。" }
+delete_branch_unmerged = { git = "同时删除分支 {branch}（尚未 {$merge}：将保留）", local = "同时删除分支 {branch}（尚未{$merge}：将保留）" }
+delete_branch_elsewhere = "同时删除分支 {branch}（已在 {path} 中检出）"
+delete_branch_detached = "同时删除分支（HEAD 已分离：没有分支）"
+delete_branch_checking = { git = "同时删除分支 {branch}（正在检查是否已 {$merge}…）", local = "同时删除分支 {branch}（正在检查是否已{$merge}…）" }
+delete_branch_unknown = "同时删除分支 {branch}（无法检查：{why}）"
 # context: button
 commit_remove = { git = "{$Commit} 并移除", local = "{$Commit}并移除" }
 # context: button
@@ -11314,6 +11318,7 @@ choice_other_name = "选择其他名称…"
 choice_track = "让 {local} 跟踪 {remote_branch}"
 worktree_elsewhere = { git = "{branch} 已在另一个 worktree 中检出：{path}", local = "{branch} 已在另一个工作树中检出：{path}" }
 choice_open_worktree = { git = "打开那个 worktree", local = "打开那个工作树" }
+choice_remove_keep_branch = { git = "移除 worktree，保留分支", local = "移除工作树，保留分支" }
 submodule_not_initialised = "子模块 {path} 尚未初始化"
 choice_update_submodule = "初始化并更新它"
 stale_lock = "另一个 git 程序遗留了 .git/index.lock，而现在没有 git 程序在运行"

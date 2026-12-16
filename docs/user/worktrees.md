@@ -97,11 +97,15 @@ In...**, **Refs: Merge Worktree Branch Into...**, **Refs: Remove Worktree...**,
 
 ## Removing a worktree
 
-A clean worktree gets a plain confirmation. If its branch is already merged
-(into its upstream, the main worktree's branch or `main` / `master`) the box
-**Also delete branch <b>** is ticked by default; an unmerged branch says it
-stays. **Merge into... then remove** merges first and removes only once the
-merge landed without conflicts.
+A clean worktree gets a plain confirmation. The box **Also delete branch <b>**
+follows the rule of the branch's own **Delete**: when the branch is merged
+(every commit is in HEAD or in its upstream) it is ticked by default. It is
+off and disabled, with the reason, when the branch is not merged, when the
+branch is checked out in another worktree, or when the worktree is on a
+detached HEAD. An unmerged branch is deleted only through its own **Delete**
+in the Refs pane, which asks you to confirm the commits it loses.
+**Merge into... then remove** merges first and removes only once the merge
+landed without conflicts.
 
 With uncommitted changes (tracked or untracked) the dialog lists them
 (count, scrollable) and offers:
@@ -131,8 +135,10 @@ part of the history either.
 
 `gitpoulpi worktree changes <path>` lists the uncommitted changes of a
 worktree. `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` removes it; the
-MCP tools are `worktree_changes` and `worktree_remove`. `gitpoulpi ai
+[--commit-branch B]] [--stash-message M] [--delete-branch]` removes it; with
+`--delete-branch`, an unmerged branch is refused before anything is removed
+(exit 2), and `--force-delete-branch` deletes it anyway. The MCP tools are
+`worktree_changes` and `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` prints the worktree and branch names the AI
 proposes (`{ name, worktree, branch }`) and creates nothing; the MCP tool is
 `ai_worktree_name`. See the [CLI reference](cli-reference.md).

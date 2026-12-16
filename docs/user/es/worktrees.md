@@ -99,12 +99,15 @@ Eliminar worktree...**, **Refs: Abrir worktree en una pestaña**).
 
 ## Eliminar un worktree
 
-Un worktree limpio recibe una confirmación sencilla. Si su rama ya está
-incluida por merge (en su upstream, en la rama del worktree principal o en
-`main` / `master`), la casilla **Borrar también la rama <r>** viene marcada por
-defecto; una rama sin merge avisa de que se conserva. **Merge en... y
-eliminar** hace primero el merge y elimina solo cuando este terminó sin
-conflictos.
+Un worktree limpio recibe una confirmación sencilla. La casilla **Borrar también
+la rama <r>** sigue la regla del **Eliminar** de la propia rama: si la rama ya
+está incluida por merge (cada uno de sus commits está en HEAD o en su upstream),
+viene marcada por defecto. Aparece desmarcada y desactivada, con el motivo,
+cuando la rama no está incluida, cuando está activa en otro worktree o cuando el
+worktree está en un HEAD desacoplado. Una rama sin merge solo se borra con su
+propio **Eliminar** en el panel Refs, que pide confirmar los commits que se
+pierden. **Merge en... y eliminar** hace primero el merge y elimina solo cuando
+este terminó sin conflictos.
 
 Con cambios sin confirmar (con seguimiento o sin él), el diálogo los lista
 (cantidad, con desplazamiento) y ofrece:
@@ -140,3 +143,7 @@ herramientas MCP son `worktree_changes` y `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<tarea>"` imprime los nombres de worktree y de rama
 que propone la IA (`{ name, worktree, branch }`) y no crea nada; la herramienta
 MCP es `ai_worktree_name`. Consulta la [referencia de la CLI](cli-reference.md).
+
+
+Con `--delete-branch`, una rama sin merge se rechaza antes de eliminar nada
+(código de salida 2); `--force-delete-branch` la borra igualmente.

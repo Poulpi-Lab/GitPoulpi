@@ -12899,7 +12899,7 @@ remove_title = { git = "Remove worktree {name}", local = "Remove worktree {name}
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge {branch} into another branch", local = "Merge {branch} into another branch" }
 loading = "Checking the worktree..."
-clean_text = "Remove {path}? Its folder is deleted. The branch {branch} stays."
+clean_text = "Remove {path}? Its folder is deleted."
 clean_text_detached = "Remove {path}? Its folder is deleted. It is on a detached HEAD, so no branch is affected."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} uncommitted change in {path}", other = "{n} uncommitted changes in {path}" }
@@ -12919,7 +12919,16 @@ branch_hint = "HEAD is detached: name a branch for the commit"
 need_message = "write a commit message"
 need_branch = "name a branch for the commit (HEAD is detached)"
 delete_branch = "Also delete branch {branch} (merged into {into})"
-branch_not_merged = "Branch {branch} is not merged: it stays."
+# context: checkbox, disabled: the branch has commits found in neither HEAD nor its upstream
+delete_branch_unmerged = "Also delete branch {branch} (not merged: it stays)"
+# context: checkbox, disabled: {path} is another worktree where the branch is checked out
+delete_branch_elsewhere = "Also delete branch {branch} (checked out in {path})"
+# context: checkbox, disabled: the worktree is on a detached HEAD, so it has no branch
+delete_branch_detached = "Also delete the branch (HEAD is detached: there is none)"
+# context: checkbox, disabled while the check runs
+delete_branch_checking = "Also delete branch {branch} (checking whether it is merged...)"
+# context: checkbox, disabled: {why} is the error of the check
+delete_branch_unknown = "Also delete branch {branch} (could not check it: {why})"
 # context: button
 commit_remove = { git = "Commit and remove", local = "Commit and remove" }
 # context: button
@@ -14046,6 +14055,8 @@ choice_track = "Make {local} track {remote_branch}"
 worktree_elsewhere = "{branch} is checked out in another worktree: {path}"
 # context: menu row; opens the other worktree in a tab
 choice_open_worktree = "Open that worktree"
+# context: menu row after "Delete branch?": removes the worktree without deleting its branch
+choice_remove_keep_branch = "Remove the worktree, keep the branch"
 submodule_not_initialised = "The submodule {path} is not initialized yet"
 # context: menu row; initializes and clones the submodule
 choice_update_submodule = "Initialize and update it"

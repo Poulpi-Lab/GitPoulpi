@@ -217,6 +217,10 @@ pub enum WorktreeAction {
     /// untracked included, first; the stash is shared by all worktrees).
     /// `--delete-branch` also deletes its branch (journaled: undo brings the
     /// branch back; the folder stays gone). The removal itself is not undoable.
+    /// A branch with commits in neither HEAD nor its upstream is refused
+    /// before anything is removed (exit 2, as `branch delete`);
+    /// `--force-delete-branch` deletes it anyway. A detached worktree, or a
+    /// branch checked out in another worktree, is refused too.
     Remove {
         path: String,
         /// Remove even with uncommitted changes; they are lost.
@@ -234,6 +238,10 @@ pub enum WorktreeAction {
         /// Also delete the worktree's branch after removing it.
         #[arg(long)]
         delete_branch: bool,
+        /// `--delete-branch` even when the branch has unmerged commits
+        /// (they are lost; Undo brings the branch back).
+        #[arg(long)]
+        force_delete_branch: bool,
     },
 }
 

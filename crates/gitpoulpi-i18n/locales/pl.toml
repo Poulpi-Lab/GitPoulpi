@@ -10440,7 +10440,7 @@ remove_title = { git = "Usuń worktree {name}", local = "Usuń worktree {name}" 
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge {branch} do innej gałęzi", local = "Scal {branch} do innej gałęzi" }
 loading = "Sprawdzanie worktree..."
-clean_text = "Usunąć {path}? Jego folder zostanie skasowany. Gałąź {branch} zostaje."
+clean_text = "Usunąć {path}? Jego folder zostanie skasowany."
 clean_text_detached = "Usunąć {path}? Jego folder zostanie skasowany. Jest na odłączonym HEAD, więc żadna gałąź nie jest dotknięta."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} niezatwierdzona zmiana w {path}", few = "{n} niezatwierdzone zmiany w {path}", many = "{n} niezatwierdzonych zmian w {path}", other = "{n} niezatwierdzonych zmian w {path}" }
@@ -10460,7 +10460,11 @@ branch_hint = { git = "HEAD jest odłączony: nazwij gałąź dla commita", loca
 need_message = { git = "napisz opis commita", local = "napisz opis zatwierdzenia" }
 need_branch = { git = "nazwij gałąź dla commita (HEAD jest odłączony)", local = "nazwij gałąź dla zatwierdzenia (HEAD jest odłączony)" }
 delete_branch = { git = "Skasuj też gałąź {branch} (merged do {into})", local = "Skasuj też gałąź {branch} (scaloną z {into})" }
-branch_not_merged = { git = "Gałąź {branch} nie jest merged: zostaje.", local = "Gałąź {branch} nie jest scalona: zostaje." }
+delete_branch_unmerged = { git = "Skasuj też gałąź {branch} (nie jest merged: zostaje)", local = "Skasuj też gałąź {branch} (nie jest scalona: zostaje)" }
+delete_branch_elsewhere = "Skasuj też gałąź {branch} (wybrana w {path})"
+delete_branch_detached = "Skasuj też gałąź (HEAD jest odłączony: nie ma żadnej)"
+delete_branch_checking = { git = "Skasuj też gałąź {branch} (sprawdzanie, czy jest merged...)", local = "Skasuj też gałąź {branch} (sprawdzanie, czy jest scalona...)" }
+delete_branch_unknown = "Skasuj też gałąź {branch} (nie można sprawdzić: {why})"
 # context: button
 commit_remove = { git = "Commit i usuń", local = "Zatwierdź i usuń" }
 # context: button
@@ -11301,6 +11305,7 @@ choice_other_name = "Wybierz inną nazwę..."
 choice_track = "Niech {local} śledzi {remote_branch}"
 worktree_elsewhere = "{branch} jest wybrana w innym drzewie roboczym: {path}"
 choice_open_worktree = "Otwórz to drzewo robocze"
+choice_remove_keep_branch = "Usuń drzewo robocze, zachowaj gałąź"
 submodule_not_initialised = "Podmoduł {path} nie jest jeszcze zainicjowany"
 choice_update_submodule = "Zainicjuj i zaktualizuj"
 stale_lock = "Inny program git zostawił plik .git/index.lock, a teraz żaden nie działa"

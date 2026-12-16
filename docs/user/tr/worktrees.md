@@ -96,11 +96,14 @@ Kaldır...**, **Refs: Worktree'yi Sekmede Aç**).
 
 ## Worktree'yi kaldırmak
 
-Temiz bir worktree sade bir onay alır. Dalı zaten merge edilmişse (upstream'ine, ana
-worktree'nin dalına veya `main` / `master`'a) **<b> dalını da sil** kutusu varsayılan
-olarak işaretlidir; merge edilmemiş bir dal kalacağını söyler. **Merge et... sonra
-kaldır** önce merge eder ve worktree'yi yalnızca merge çakışmasız tamamlandıktan sonra
-kaldırır.
+Temiz bir worktree sade bir onay alır. **<b> dalını da sil** kutusu, dalın kendi
+**Sil** komutuyla aynı kurala uyar: dal merge edilmişse (her commit'i HEAD içinde
+ya da upstream'inde ise) varsayılan olarak işaretlidir. Dal merge edilmemişse,
+başka bir worktree içinde etkinse ya da worktree ayrık bir HEAD üzerindeyse kutu
+işaretsiz ve devre dışıdır, nedeni de yazılır. Merge edilmemiş bir dal yalnızca
+Refs bölmesindeki kendi **Sil** komutuyla silinir; bu komut kaybolacak commit'leri
+onaylatır. **Merge et... sonra kaldır** önce merge eder ve worktree'yi yalnızca
+merge çakışmasız tamamlandıktan sonra kaldırır.
 
 Commit edilmemiş değişiklikler (izlenen veya izlenmeyen) varsa iletişim kutusu
 onları listeler (sayı, kaydırılabilir) ve şunları sunar:
@@ -133,3 +136,7 @@ onu kaldırır; MCP araçları `worktree_changes` ve `worktree_remove`'dur.
 `gitpoulpi ai worktree-name --describe "<görev>"` YZ'nin önerdiği worktree ve dal
 adlarını (`{ name, worktree, branch }`) yazdırır ve hiçbir şey oluşturmaz; MCP aracı
 `ai_worktree_name`'dir. Bkz. [CLI başvurusu](cli-reference.md).
+
+
+`--delete-branch` ile merge edilmemiş bir dal, hiçbir şey kaldırılmadan önce
+reddedilir (çıkış kodu 2); `--force-delete-branch` onu yine de siler.

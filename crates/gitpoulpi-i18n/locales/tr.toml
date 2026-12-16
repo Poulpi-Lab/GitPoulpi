@@ -10456,7 +10456,7 @@ remove_title = { git = "{name} worktree'sini kaldır", local = "{name} worktree'
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{branch} dalını başka bir dala merge et", local = "{branch} dalını başka bir dala birleştir" }
 loading = "Worktree denetleniyor..."
-clean_text = "{path} kaldırılsın mı? Klasörü silinir. {branch} dalı kalır."
+clean_text = "{path} kaldırılsın mı? Klasörü silinir."
 clean_text_detached = "{path} kaldırılsın mı? Klasörü silinir. Ayrık HEAD üzerinde olduğundan hiçbir dal etkilenmez."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{path} içinde {n} kaydedilmemiş değişiklik", other = "{path} içinde {n} kaydedilmemiş değişiklik" }
@@ -10476,7 +10476,11 @@ branch_hint = "HEAD ayrık: {$commit} için bir dal adı verin"
 need_message = "bir {$commit} mesajı yazın"
 need_branch = "{$commit} için bir dal adı verin (HEAD ayrık)"
 delete_branch = { git = "{branch} dalını da sil ({into} dalına merge edilmiş)", local = "{branch} dalını da sil ({into} dalına birleştirilmiş)" }
-branch_not_merged = { git = "{branch} dalı merge edilmemiş: kalır.", local = "{branch} dalı birleştirilmemiş: kalır." }
+delete_branch_unmerged = { git = "{branch} dalını da sil (merge edilmemiş: kalır)", local = "{branch} dalını da sil (birleştirilmemiş: kalır)" }
+delete_branch_elsewhere = "{branch} dalını da sil ({path} içinde etkin)"
+delete_branch_detached = "Dalı da sil (HEAD ayrık: dal yok)"
+delete_branch_checking = { git = "{branch} dalını da sil (merge edilip edilmediği denetleniyor...)", local = "{branch} dalını da sil (birleştirilip birleştirilmediği denetleniyor...)" }
+delete_branch_unknown = "{branch} dalını da sil (denetlenemedi: {why})"
 # context: button
 commit_remove = { git = "{$Commit} ve kaldır", local = "{$Commit} ve kaldır" }
 # context: button
@@ -11317,6 +11321,7 @@ choice_other_name = "Başka bir ad seç..."
 choice_track = "{local} dalı {remote_branch} dalını izlesin"
 worktree_elsewhere = "{branch} başka bir worktree içinde etkin: {path}"
 choice_open_worktree = "O worktree'yi aç"
+choice_remove_keep_branch = "Worktree'yi kaldır, dalı tut"
 submodule_not_initialised = "{path} alt modülü henüz başlatılmadı"
 choice_update_submodule = "Başlat ve güncelle"
 stale_lock = "Başka bir git programı .git/index.lock dosyasını geride bıraktı ve şu anda hiçbiri çalışmıyor"

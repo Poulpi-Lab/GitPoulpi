@@ -101,12 +101,15 @@ Rimuovi il worktree...**, **Refs: Apri il worktree in una scheda**).
 
 ## Rimuovere un worktree
 
-Un worktree pulito riceve una semplice conferma. Se il suo branch è già
-integrato con un merge (nel suo upstream, nel branch del worktree principale o
-in `main` / `master`) la casella **Elimina anche il branch <b> (già integrato in
-<into> tramite merge)** è spuntata per impostazione predefinita; un branch non
-integrato dice che resta. **Merge in... poi rimuovi** fa prima il merge e
-rimuove solo quando il merge è andato a buon fine senza conflitti.
+Un worktree pulito riceve una semplice conferma. La casella **Elimina anche il
+branch <b>** segue la regola dell'**Elimina** del branch stesso: se il branch è
+già integrato con un merge (ogni suo commit è in HEAD o nel suo upstream) è
+spuntata per impostazione predefinita. È deselezionata e disattivata, con il
+motivo, quando il branch non è integrato, quando è attivo in un altro worktree o
+quando il worktree è su un HEAD scollegato. Un branch non integrato si elimina
+solo con il suo **Elimina** nel pannello Refs, che chiede di confermare i commit
+persi. **Merge in... poi rimuovi** fa prima il merge e rimuove solo quando il
+merge è andato a buon fine senza conflitti.
 
 Con modifiche non salvate (tracciate o non tracciate) il dialogo le elenca
 (numero, scorrevole) e offre:
@@ -142,3 +145,8 @@ strumenti MCP sono `worktree_changes` e `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` stampa i nomi di worktree e branch che l'IA
 propone (`{ name, worktree, branch }`) e non crea nulla; lo strumento MCP è
 `ai_worktree_name`. Vedi il [riferimento della CLI](cli-reference.md).
+
+
+Con `--delete-branch`, un branch non integrato viene rifiutato prima di
+rimuovere qualsiasi cosa (codice di uscita 2); `--force-delete-branch` lo
+elimina comunque.

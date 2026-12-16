@@ -229,3 +229,60 @@ fn a_stale_lock_is_removed_with_if_idle_once_no_git_runs() {
 
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();
+
+/// `worktree remove --delete-branch` follows `branch delete`'s rule: an
+/// unmerged branch is refused (exit 2) before anything is removed, with the
+/// commands that go on; `--force-delete-branch` is the force path.
+#[cfg(feature = "worktree")]
+#[test]
+fn removing_a_worktree_with_an_unmerged_branch_is_refused_until_forced() {
+    let f = FixtureRepoBuilder::new()
+        .unwrap()
+        .commit_file("a.txt", "1\n", "base")
+        .unwrap()
+        .branch("topic")
+        .unwrap()
+        .checkout("topic")
+        .unwrap()
+        .commit_file("b.txt", "b\n", "topic work")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .build();
+    let s = "cli-guided-worktree-branch";
+    let wt = f.root().parent().unwrap().join("wt-topic-guided");
+    let wt_arg = wt.to_string_lossy().to_string();
+    f.git(&["worktree", "add", &wt_arg, "topic"]);
+
+    let (code, json) = run(
+        f.root(),
+        s,
+        &["worktree", "remove", &wt_arg, "--delete-branch"],
+    );
+    assert_eq!(code, 2, "{json}");
+    assert_eq!(json["refused"]["reason"], "delete_unmerged");
+    let g = &json["refused"]["guidance"];
+    assert_eq!(g["branch"], "topic");
+    assert_eq!(g["commits"], 1);
+    assert!(
+        commands(g)
+            .iter()
+            .any(|c| c.contains("worktree remove") && c.ends_with("--force-delete-branch")),
+        "{g}"
+    );
+    assert!(wt.exists(), "nothing is removed");
+    assert!(!f.git(&["branch", "--list", "topic"]).trim().is_empty());
+
+    let out = ok(
+        f.root(),
+        s,
+        &["worktree", "remove", &wt_arg, "--force-delete-branch"],
+    );
+    assert_eq!(out["deleted_branch"], "topic", "{out}");
+    assert!(!wt.exists());
+    assert!(f.git(&["branch", "--list", "topic"]).trim().is_empty());
+    // One Undo brings the branch back; the folder stays gone.
+    ok(f.root(), s, &["undo"]);
+    assert!(!f.git(&["branch", "--list", "topic"]).trim().is_empty());
+    assert!(!wt.exists());
+}

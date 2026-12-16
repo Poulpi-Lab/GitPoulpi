@@ -50,6 +50,7 @@ pub(crate) fn retry_for(action: &Action, error: &gitpoulpi_core::Error) -> Optio
             path: path.clone(),
             opts: Box::default(),
             delete_branch: None,
+            force_branch: false,
         }),
         _ => None,
     }
@@ -68,6 +69,7 @@ mod tests {
                 ..Default::default()
             }),
             delete_branch: Some("wt-b".into()),
+            force_branch: false,
         }
     }
 
@@ -87,6 +89,7 @@ mod tests {
                 path: "/srv/wt".into(),
                 opts: Box::default(),
                 delete_branch: None,
+                force_branch: false,
             })
         );
         assert_eq!(retry_for(&Action::FetchAll, &in_use), None);

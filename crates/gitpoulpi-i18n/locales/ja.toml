@@ -10453,7 +10453,7 @@ remove_title = { git = "worktree {name} を削除", local = "ワークツリー 
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{branch} を別のブランチに{$merge}", local = "{branch} を別のブランチにマージ" }
 loading = "ワークツリーを確認中..."
-clean_text = "{path} を削除しますか？ そのフォルダーは削除されます。ブランチ {branch} は残ります。"
+clean_text = "{path} を削除しますか？ そのフォルダーは削除されます。"
 clean_text_detached = "{path} を削除しますか？ そのフォルダーは削除されます。HEAD が切り離されているため、ブランチには影響しません。"
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{path} に{$commit}されていない変更が {n} 件あります", other = "{path} に{$commit}されていない変更が {n} 件あります" }
@@ -10473,7 +10473,11 @@ branch_hint = "HEAD が切り離されています：{$commit}用のブランチ
 need_message = "{$commit}メッセージを入力してください"
 need_branch = "{$commit}用のブランチ名を入力してください（HEAD が切り離されています）"
 delete_branch = "ブランチ {branch} も削除（{into} に{$merge}済み）"
-branch_not_merged = "ブランチ {branch} は{$merge}されていないため残ります。"
+delete_branch_unmerged = "ブランチ {branch} も削除（{$merge}されていないため残ります）"
+delete_branch_elsewhere = "ブランチ {branch} も削除（{path} でチェックアウト中）"
+delete_branch_detached = "ブランチも削除（HEAD が切り離されているため、ブランチはありません）"
+delete_branch_checking = "ブランチ {branch} も削除（{$merge}済みか確認中...）"
+delete_branch_unknown = "ブランチ {branch} も削除（確認できません：{why}）"
 # context: button
 commit_remove = { git = "{$commit}して削除", local = "コミットして削除" }
 # context: button
@@ -11314,6 +11318,7 @@ choice_other_name = "別の名前を選ぶ..."
 choice_track = "{local} に {remote_branch} を追跡させる"
 worktree_elsewhere = { git = "{branch} は別の worktree でチェックアウトされています：{path}", local = "{branch} は別のワークツリーでチェックアウトされています：{path}" }
 choice_open_worktree = { git = "その worktree を開く", local = "そのワークツリーを開く" }
+choice_remove_keep_branch = { git = "worktree を削除し、ブランチは残す", local = "ワークツリーを削除し、ブランチは残す" }
 submodule_not_initialised = "サブモジュール {path} はまだ初期化されていません"
 choice_update_submodule = "初期化して更新"
 stale_lock = "別の git プログラムが .git/index.lock を残しました（現在実行中の git プログラムはありません）"

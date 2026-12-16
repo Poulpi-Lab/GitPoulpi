@@ -38,7 +38,7 @@ use serde_json::{json, Value};
 
 use crate::dispatch::{err_kind, ok, repo_ref, Dispatched};
 
-fn refuse(request: &Request, guidance: Guidance) -> Dispatched {
+pub(crate) fn refuse(request: &Request, guidance: Guidance) -> Dispatched {
     let error = gitpoulpi_core::Error::Guided(guidance);
     err_kind(request.id, error.to_string(), false, error.typed())
 }
@@ -84,32 +84,68 @@ fn switch_target(refs: &[Ref], except: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// What deleting a branch would lose (`unmerged`).
+pub(crate) struct Unmerged {
+    /// The commits in neither HEAD nor the upstream (at most).
+    pub(crate) commits: u32,
+    pub(crate) upstream: Option<String>,
+    /// What the branch is merged into when nothing is lost: HEAD's branch
+    /// (`HEAD` when detached), else the upstream.
+    pub(crate) merged_into: Option<String>,
+}
+
 /// How many commits deleting `branch` would lose: none when its tip is in
 /// HEAD or in its upstream, else the smaller of "ahead of HEAD" and "ahead
 /// of the upstream" (the commits found in neither are at most that many).
-fn unmerged(
+pub(crate) fn unmerged(
     backend: &dyn GitBackend,
     repo: &RepoRef,
     refs: &[Ref],
     branch: &Ref,
-) -> gitpoulpi_core::Result<(u32, Option<String>)> {
+) -> gitpoulpi_core::Result<Unmerged> {
     let upstream = branch.upstream.clone();
-    let mut counts = Vec::new();
+    let head_name = || {
+        head_branch(refs)
+            .and_then(|r| match &r.kind {
+                RefKind::LocalBranch { name } => Some(name.clone()),
+                _ => None,
+            })
+            .unwrap_or_else(|| "HEAD".to_string())
+    };
+    let mut counts: Vec<(u32, String)> = Vec::new();
     if let Some(head) = refs.iter().find(|r| r.is_head) {
-        counts.push(backend.ahead_behind(repo, branch.target, head.target)?.0);
+        counts.push((
+            backend.ahead_behind(repo, branch.target, head.target)?.0,
+            head_name(),
+        ));
     } else if let Some(head) = backend
         .resolve(repo, "HEAD")
         .ok()
         .filter(|h| *h != branch.target)
     {
-        counts.push(backend.ahead_behind(repo, branch.target, head)?.0);
+        counts.push((
+            backend.ahead_behind(repo, branch.target, head)?.0,
+            head_name(),
+        ));
     } else {
-        counts.push(0);
+        counts.push((0, head_name()));
     }
     if let Some(up) = upstream.as_deref().and_then(|u| remote_tracking(refs, u)) {
-        counts.push(backend.ahead_behind(repo, branch.target, up.target)?.0);
+        counts.push((
+            backend.ahead_behind(repo, branch.target, up.target)?.0,
+            upstream.clone().unwrap_or_default(),
+        ));
     }
-    Ok((counts.into_iter().min().unwrap_or(0), upstream))
+    let commits = counts.iter().map(|(n, _)| *n).min().unwrap_or(0);
+    let merged_into = counts
+        .into_iter()
+        .find(|(n, _)| *n == 0)
+        .map(|(_, into)| into);
+    Ok(Unmerged {
+        commits,
+        upstream,
+        merged_into,
+    })
 }
 
 /// Checks `request` before it runs: `Some` answers it (a refusal, or the
@@ -131,14 +167,18 @@ pub fn before(backend: &dyn GitBackend, request: &Request) -> Option<Dispatched>
             if branch.is_head {
                 return Some(refuse(request, checked_out(&refs, name)));
             }
-            let (commits, upstream) = match unmerged(backend, &repo, &refs, branch) {
+            let Unmerged {
+                commits,
+                upstream,
+                merged_into,
+            } = match unmerged(backend, &repo, &refs, branch) {
                 Ok(found) => found,
                 Err(e) => return Some(err_kind(request.id, e.to_string(), false, e.typed())),
             };
             if check {
                 return Some(ok(
                     request.id,
-                    json!({ "commits": commits, "upstream": upstream }),
+                    json!({ "commits": commits, "upstream": upstream, "merged_into": merged_into }),
                     false,
                 ));
             }
@@ -149,6 +189,7 @@ pub fn before(backend: &dyn GitBackend, request: &Request) -> Option<Dispatched>
                         branch: name.to_string(),
                         commits,
                         upstream,
+                        worktree: None,
                     },
                 )
             })

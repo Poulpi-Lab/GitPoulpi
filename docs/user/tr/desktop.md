@@ -223,7 +223,9 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-görünümü).
 - **Commit düğümü stili** (Ayarlar > Log ve grafik): Noktalar (küçük daireler,
   varsayılan), Büyük noktalar (her daire hattının rengiyle dolu) veya Avatarlar
-  (her dairede yazarın resmi). Anahtar:
+  (her dairede yazarın resmi). Noktalar ve Büyük noktalar hiçbir zaman resim
+  göstermez; Avatarlar resimleri yalnızca **Yazar avatarları** graph olarak
+  ayarlıysa gösterir, değilse küçük daireler. Anahtar:
   [`ui.log_node_style`](desktop-toml.md#log-görünümü).
 
 ![Masaüstü penceresinde Ayarlar > Görünüm, Menü çubuğu ve Yakınlaştırma (%) satırlarıyla](../images/desktop-settings.png)

@@ -219,7 +219,9 @@ w `crates/gitpoulpi-config/src/split.rs`.
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#wygląd-logu).
 - **Styl węzłów commitów** (Ustawienia > Log i graf): Kropki (małe kółka,
   domyślnie), Duże kropki (każde kółko wypełnione kolorem swojej linii) lub
-  Awatary (obraz autora w każdym kółku). Klucz:
+  Awatary (obraz autora w każdym kółku). Kropki i Duże kropki nigdy nie pokazują obrazu; Awatary
+  pokazują obrazy tylko wtedy, gdy **Awatary autorów** są ustawione na graph,
+  a w przeciwnym razie małe kółka. Klucz:
   [`ui.log_node_style`](desktop-toml.md#wygląd-logu).
 
 ![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](../images/desktop-settings.png)

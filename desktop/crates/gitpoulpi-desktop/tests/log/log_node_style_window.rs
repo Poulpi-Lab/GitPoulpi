@@ -1,7 +1,7 @@
 //! The commit node style (`desktop.ui.log_node_style`), through the real window: Dots (default) keeps
-//! the small circles, Large dots draws one large disc in the lane's colour, Avatars puts the author's
-//! picture in a large circle (the avatar fallback while there is none, made locally when `ui.avatars`
-//! is `off`). Picked from the command palette, it applies at once, round-trips through `desktop.toml`,
+//! the small circles and never a picture, Large dots draws one large disc in the lane's colour, Avatars
+//! puts the author's picture in a large circle only while `ui.avatars` is `graph` (the plain dots
+//! otherwise). Picked from the command palette, it applies at once, round-trips through `desktop.toml`,
 //! is a Settings row of Log & Graph, and a value that cannot be read is the default.
 
 use crate::log_audit_common::*;
@@ -55,23 +55,38 @@ fn outer(m: &Mark) -> f32 {
     }
 }
 
+/// Every node is a small dot and no circle holds a picture.
+fn assert_small_dots(cx: &mut TestAppContext, win: &mut Win, why: &str) {
+    for (row, marks, _) in nodes(cx, win) {
+        let r = outer(marks.first().expect("a circle"));
+        assert!(
+            r < 6.0,
+            "{why}: row {row} is a small dot ({r} px): {marks:?}"
+        );
+    }
+    assert_eq!(avatars_shown(cx, win), 0, "{why}: no picture in the graph");
+}
+
 #[gpui_kit::test]
 fn each_node_style_draws_its_own_nodes_and_applies_at_once(cx: &mut TestAppContext) {
     let mut win = open_drawn(cx, small_repo(), 3);
-    // Avatars off: the default style is the small circles, no picture.
-    set(cx, &mut win, "desktop.ui.avatars", "off");
+    // The default style is Dots, and Dots never holds a picture, even with the desktop's default
+    // `ui.avatars = graph`.
+    assert_eq!(
+        cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::get(cx)
+            .ui()
+            .log_node_style),
+        gitpoulpi_config::LogNodeStyle::Dots
+    );
+    set(cx, &mut win, "desktop.ui.avatars", "graph");
+    assert_small_dots(cx, &mut win, "dots with avatars on the graph");
     let dots = nodes(cx, &mut win);
-    assert_eq!(avatars_shown(cx, &mut win), 0);
-    for (row, marks, _) in &dots {
-        let r = outer(marks.first().expect("a circle"));
-        assert!(r < 6.0, "row {row}: a small dot ({r} px): {marks:?}");
-    }
     let head = dots
         .iter()
         .find(|(_, m, _)| matches!(m[..], [Mark::Ring { .. }]));
     let (head_row, _, lane_color) = head.expect("a plain commit ring").clone();
 
-    // Large dots: one large disc in the lane's colour, still no picture.
+    // Large dots: one large disc in the lane's colour, still no picture with avatars on the graph.
     run_palette(cx, &mut win, "Settings: Commit node style: Large dots");
     let large = nodes(cx, &mut win);
     assert_eq!(avatars_shown(cx, &mut win), 0, "large dots hold no picture");
@@ -85,8 +100,7 @@ fn each_node_style_draws_its_own_nodes_and_applies_at_once(cx: &mut TestAppConte
     }
     assert_eq!(*color, lane_color, "filled with the lane's colour");
 
-    // Avatars: the author's picture in a large ring; with `ui.avatars = off` nothing is looked up, the
-    // fallback stands in.
+    // Avatars with `ui.avatars = graph`: the author's picture (or its fallback) in a large ring.
     run_palette(cx, &mut win, "Settings: Commit node style: Avatars");
     let pics = nodes(cx, &mut win);
     assert!(
@@ -99,16 +113,23 @@ fn each_node_style_draws_its_own_nodes_and_applies_at_once(cx: &mut TestAppConte
         _ => panic!("a ring around the picture: {marks:?}"),
     }
     assert!(
-        on_screen(&mut win, &format!("log-avatar-identicon-{head_row}"))
+        on_screen(&mut win, &format!("log-avatar-picture-{head_row}"))
+            || on_screen(&mut win, &format!("log-avatar-identicon-{head_row}"))
             || on_screen(&mut win, &format!("log-avatar-initials-{head_row}")),
-        "the fallback stands in for the picture"
+        "the picture or its fallback is in the circle"
     );
 
-    // Back to dots: with `ui.avatars = graph` the circles still hold the pictures, as before the style.
-    run_palette(cx, &mut win, "Settings: Commit node style: Dots");
-    assert_eq!(avatars_shown(cx, &mut win), 0);
+    // Avatars with the pictures elsewhere or off: the plain dots, as Dots.
+    set(cx, &mut win, "desktop.ui.avatars", "author");
+    assert_small_dots(cx, &mut win, "avatars with ui.avatars = author");
+    set(cx, &mut win, "desktop.ui.avatars", "off");
+    assert_small_dots(cx, &mut win, "avatars with ui.avatars = off");
+
+    // Back on the graph, the pictures come back at once; Dots takes them away again.
     set(cx, &mut win, "desktop.ui.avatars", "graph");
     assert!(avatars_shown(cx, &mut win) >= 3);
+    run_palette(cx, &mut win, "Settings: Commit node style: Dots");
+    assert_small_dots(cx, &mut win, "dots again");
 }
 
 #[gpui_kit::test]

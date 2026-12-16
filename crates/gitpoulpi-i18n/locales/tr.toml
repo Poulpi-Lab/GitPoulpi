@@ -662,7 +662,7 @@ log_row_spacing_help = "Log'daki iki satır arasındaki boşluk. Sıkışık (va
 log_node_size = "Grafik dairelerinin boyutu"
 log_node_size_help = "Log grafiğindeki dairelerin ve içlerine çizilen avatarların boyutu: Küçük, Normal (varsayılan) veya Büyük. Bir daire satırından asla taşmaz. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 log_node_style = "Commit düğümü stili"
-log_node_style_help = "Her commit'in Log grafiğinde nasıl çizileceği. Noktalar (varsayılan): küçük daireler. Büyük noktalar: hattının rengiyle dolu büyük bir daire. Avatarlar: yazarın resmi büyük bir dairede; resim yokken Avatar yedeği (baş harfler veya desen). Resimler yalnızca Yazar avatarları kapalı değilse aranır. Noktalar seçiliyken Yazar avatarları graph olarak ayarlıysa resimler yine dairelere konur. Hemen uygulanır. Yalnızca masaüstü uygulaması."
+log_node_style_help = "Her commit'in Log grafiğinde nasıl çizileceği. Noktalar (varsayılan): küçük daireler, resim gösterilmez. Büyük noktalar: hattının rengiyle dolu büyük bir daire. Avatarlar: yalnızca Yazar avatarları graph olarak ayarlıysa yazarın resmi büyük bir dairede; resim yokken Avatar yedeği (baş harfler veya desen). Yazar avatarları başka bir değerdeyken Avatarlar, Noktalar gibi küçük daireler gösterir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 
 
 [settings_git]

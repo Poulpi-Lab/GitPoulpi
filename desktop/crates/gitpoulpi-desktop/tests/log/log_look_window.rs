@@ -3,7 +3,8 @@
 //! (`desktop.ui.author_tooltip_avatar`). Their defaults keep the look as it was (22 px rows, the 19 px
 //! avatar circles, a text-only tooltip); every spacing and size keeps the circles, the lanes and the work
 //! in progress circle on the row's centre line; a value that cannot be read is the default; each is a
-//! Settings row and a palette row (the tooltip's avatar is the shared `ui.author_tooltip_avatar`).
+//! Settings row and a palette row (the tooltip's avatar is the shared `ui.author_tooltip_avatar`). The
+//! circles are measured with the Avatars node style, whose circles hold the pictures.
 
 use crate::log_audit_common;
 use std::time::Duration;
@@ -81,6 +82,20 @@ fn look(cx: &mut TestAppContext, win: &mut Win) -> (f32, f32) {
     sizes[0]
 }
 
+/// The window on `repo` with the Avatars node style, so the circles hold the authors' pictures (the
+/// desktop's `ui.avatars` is `graph` by default; the default Dots style never holds one).
+fn open_avatars(cx: &mut TestAppContext, repo: gitpoulpi_testkit::FixtureRepo, rows: usize) -> Win {
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    std::fs::write(
+        prefs.path().join("desktop.toml"),
+        "[ui]\nlog_node_style = \"avatars\"\n",
+    )
+    .unwrap();
+    let path = prefs.path().to_path_buf();
+    std::mem::forget(prefs);
+    open_drawn_in(cx, repo, rows, path)
+}
+
 fn dirty_repo() -> gitpoulpi_testkit::FixtureRepo {
     let repo = small_repo();
     std::fs::write(repo.root().join("wip.txt"), "wip\n").unwrap();
@@ -89,7 +104,7 @@ fn dirty_repo() -> gitpoulpi_testkit::FixtureRepo {
 
 #[gpui_kit::test]
 fn the_defaults_keep_the_compact_rows_and_the_circles(cx: &mut TestAppContext) {
-    let mut win = open_drawn(cx, dirty_repo(), 4);
+    let mut win = open_avatars(cx, dirty_repo(), 4);
     let (row, circle) = look(cx, &mut win);
     assert_eq!(row, 22.0, "compact rows by default");
     let built_in =
@@ -102,7 +117,7 @@ fn the_defaults_keep_the_compact_rows_and_the_circles(cx: &mut TestAppContext) {
 
 #[gpui_kit::test]
 fn the_row_spacing_grows_the_rows_and_keeps_everything_centred(cx: &mut TestAppContext) {
-    let mut win = open_drawn(cx, dirty_repo(), 4);
+    let mut win = open_avatars(cx, dirty_repo(), 4);
     let (_, circle) = look(cx, &mut win);
     set(cx, &mut win, "desktop.ui.log_row_spacing", "comfortable");
     assert_eq!(
@@ -122,7 +137,7 @@ fn the_row_spacing_grows_the_rows_and_keeps_everything_centred(cx: &mut TestAppC
 
 #[gpui_kit::test]
 fn the_circle_size_follows_its_setting_and_never_outgrows_the_row(cx: &mut TestAppContext) {
-    let mut win = open_drawn(cx, dirty_repo(), 4);
+    let mut win = open_avatars(cx, dirty_repo(), 4);
     let (_, normal) = look(cx, &mut win);
     set(cx, &mut win, "desktop.ui.log_node_size", "small");
     let (row, small) = look(cx, &mut win);
@@ -171,7 +186,7 @@ fn look_values_that_cannot_be_read_are_the_default(cx: &mut TestAppContext) {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     std::fs::write(
         prefs.path().join("desktop.toml"),
-        "[ui]\nlog_row_spacing = \"huge\"\nlog_node_size = 3\n",
+        "[ui]\nlog_node_style = \"avatars\"\nlog_row_spacing = \"huge\"\nlog_node_size = 3\n",
     )
     .unwrap();
     let path = prefs.path().to_path_buf();
@@ -243,7 +258,7 @@ fn the_look_settings_are_settings_rows_and_palette_rows(cx: &mut TestAppContext)
 fn the_row_tint_and_the_selection_start_at_the_node_and_keep_the_compact_height(
     cx: &mut TestAppContext,
 ) {
-    let mut win = open_drawn(cx, dirty_repo(), 4);
+    let mut win = open_avatars(cx, dirty_repo(), 4);
     set(cx, &mut win, "desktop.ui.graph_lane_background", "row_tint");
     // A commit row selected (the first row is the work in progress).
     press_key(cx, &mut win, "down");
@@ -352,7 +367,7 @@ fn merge_repo() -> gitpoulpi_testkit::FixtureRepo {
 /// the tint does, and go around the circle. Checked at every spacing and circle size.
 #[gpui_kit::test]
 fn inside_every_circle_is_plain_and_the_highlight_starts_at_its_centre(cx: &mut TestAppContext) {
-    let mut win = open_drawn(cx, merge_repo(), 5);
+    let mut win = open_avatars(cx, merge_repo(), 5);
     set(cx, &mut win, "desktop.ui.graph_lane_background", "row_tint");
     press_key(cx, &mut win, "down");
     let bg = cx.update(|cx| cx.global::<gitpoulpi_desktop::theme::Skin>().bg);

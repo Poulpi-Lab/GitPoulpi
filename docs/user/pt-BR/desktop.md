@@ -225,7 +225,9 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aparência-do-log).
 - **Estilo dos nós de commit** (Configurações > Log e grafo): Pontos (os
   círculos pequenos, padrão), Pontos grandes (cada círculo preenchido com a cor
-  da sua linha) ou Avatares (a imagem do autor em cada círculo). Chave:
+  da sua linha) ou Avatares (a imagem do autor em cada círculo). Pontos e Pontos grandes nunca mostram imagem;
+  Avatares mostra as imagens só quando **Avatares dos autores** está em graph,
+  e senão os círculos pequenos. Chave:
   [`ui.log_node_style`](desktop-toml.md#aparência-do-log).
 
 ![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)

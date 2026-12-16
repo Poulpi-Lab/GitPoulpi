@@ -662,7 +662,7 @@ log_row_spacing_help = "Der Abstand zwischen zwei Zeilen des Logs. Kompakt (Stan
 log_node_size = "Größe der Graph-Kreise"
 log_node_size_help = "Die Größe der Kreise im Graph des Logs und der darin gezeichneten Avatare: Klein, Normal (Standard) oder Groß. Ein Kreis wird nie größer als seine Zeile. Wirkt sofort. Nur Desktop-App."
 log_node_style = "Darstellung der Commit-Knoten"
-log_node_style_help = "Wie jeder Commit im Graph des Logs gezeichnet wird. Punkte (Standard): die kleinen Kreise. Große Punkte: ein großer Kreis, gefüllt mit der Farbe seiner Linie. Avatare: das Bild des Autors in einem großen Kreis; solange keines da ist, der Avatar-Ersatz (Initialen oder Muster). Bilder werden nur gesucht, wenn Autoren-Avatare nicht aus ist. Bei Punkte legt Autoren-Avatare auf graph die Bilder weiterhin in die Kreise. Wirkt sofort. Nur Desktop-App."
+log_node_style_help = "Wie jeder Commit im Graph des Logs gezeichnet wird. Punkte (Standard): die kleinen Kreise, nie ein Bild. Große Punkte: ein großer Kreis, gefüllt mit der Farbe seiner Linie. Avatare: das Bild des Autors in einem großen Kreis, nur wenn Autoren-Avatare auf graph steht; solange keines da ist, der Avatar-Ersatz (Initialen oder Muster). Bei jedem anderen Wert von Autoren-Avatare zeigt Avatare die kleinen Kreise wie Punkte. Wirkt sofort. Nur Desktop-App."
 
 
 [settings_git]

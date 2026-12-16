@@ -148,7 +148,7 @@ default.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | The space between two Log rows: `compact` (22 px rows), `comfortable` (4 px more) or `spacious` (8 px more). The text, the graph's lanes and circles and the ref connectors stay centered. Settings > Log & graph > **Row spacing**. |
 | `ui.log_node_size` | `"normal"` | The size of the graph's circles and of the avatars in them: `small`, `normal` or `large`. A circle never outgrows its row: a large one gets its whole size with a roomier spacing. Settings > Log & graph > **Graph circle size**. |
-| `ui.log_node_style` | `"dots"` | How the graph draws each commit: `dots` (the small circles), `large_dots` (a large disc in the lane's color) or `avatars` (the author's picture in a large circle; the avatar fallback while there is none, and pictures are looked up only when `ui.avatars` is not `off`). With `dots`, `ui.avatars = "graph"` still puts the pictures in the circles. Settings > Log & graph > **Commit node style**. |
+| `ui.log_node_style` | `"dots"` | How the graph draws each commit: `dots` (the small circles, never a picture, even with `ui.avatars = "graph"`), `large_dots` (a large disc in the lane's color, never a picture) or `avatars` (the author's picture in a large circle, only while `ui.avatars` is `graph`, with the avatar fallback while there is none; with any other `ui.avatars` value, the small circles as `dots`). Settings > Log & graph > **Commit node style**. |
 | `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Appearance > **Show the avatar in the author tooltip**. |
 
 ### Window and panes

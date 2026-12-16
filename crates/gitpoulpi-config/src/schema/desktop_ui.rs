@@ -145,12 +145,13 @@ impl LogNodeSize {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LogNodeStyle {
-    /// The small circles (default); `ui.avatars = graph` still puts the pictures in them.
+    /// The small circles (default), never a picture, even with `ui.avatars = graph`.
     #[default]
     Dots,
-    /// A large circle filled with the lane's colour.
+    /// A large circle filled with the lane's colour, never a picture.
     LargeDots,
-    /// The author's picture in a large circle, the avatar fallback while there is none.
+    /// The author's picture in a large circle (the avatar fallback while there is none), only while
+    /// `ui.avatars` is `graph`; otherwise the small circles, as `Dots`.
     Avatars,
 }
 
@@ -750,8 +751,8 @@ pub struct DesktopUiConfig {
     /// other value is the default.
     #[serde(deserialize_with = "lenient_node_size")]
     pub log_node_size: LogNodeSize,
-    /// How the graph draws each commit: `dots` (default), `large_dots`, `avatars`. Any other value is
-    /// the default.
+    /// How the graph draws each commit: `dots` (default), `large_dots`, `avatars` (the pictures
+    /// only while `ui.avatars` is `graph`). Any other value is the default.
     #[serde(deserialize_with = "lenient_node_style")]
     pub log_node_style: LogNodeStyle,
 }

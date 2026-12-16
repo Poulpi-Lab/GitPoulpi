@@ -182,23 +182,6 @@ impl Pictures {
     /// enlarged), the identicon drawn at that size. `0`: the picture at its stored size and the identicon
     /// at [`IDENTICON_PX`].
     pub fn shown_at(&self, email: &str, sha: &str, fallback: AvatarFallback, side: u32) -> Shown {
-        self.show(email, sha, fallback, side, true)
-    }
-
-    /// [`Pictures::shown_at`] without a lookup: the picture when it is already known, else the fallback;
-    /// nothing is queued, so nothing goes over the network.
-    pub fn known_at(&self, email: &str, fallback: AvatarFallback, side: u32) -> Shown {
-        self.show(email, "", fallback, side, false)
-    }
-
-    fn show(
-        &self,
-        email: &str,
-        sha: &str,
-        fallback: AvatarFallback,
-        side: u32,
-        lookup: bool,
-    ) -> Shown {
         let mut st = self.state.lock().unwrap();
         let hash = st
             .hashes
@@ -222,7 +205,7 @@ impl Pictures {
                 .clone();
             return Shown::Picture(image);
         }
-        if lookup && !st.memory.contains_key(&hash) {
+        if !st.memory.contains_key(&hash) {
             if st.inflight.insert(hash.clone()) {
                 let request = Request {
                     hash: hash.clone(),

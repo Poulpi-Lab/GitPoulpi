@@ -112,18 +112,18 @@ pub fn dimmed_text(skin: &Skin) -> Hsla {
 
 /// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
 /// window test can read the colour a cell's text was drawn in.
-/// How the graph draws the commits: `desktop.ui.log_node_style`, where the default dots still hold the
-/// pictures while `ui.avatars` is `graph` (the look before the style existed).
+/// How the graph draws the commits: `desktop.ui.log_node_style`. Dots and Large dots never hold a
+/// picture; Avatars puts the authors' pictures in the circles only while `ui.avatars` is `graph`, and is
+/// the plain dots otherwise (no picture is looked up then).
 pub fn node_look(
     style: gitpoulpi_config::LogNodeStyle,
     avatars: gitpoulpi_config::AvatarPlacement,
 ) -> NodeLook {
     use gitpoulpi_config::{AvatarPlacement, LogNodeStyle};
     match style {
-        LogNodeStyle::Dots if avatars == AvatarPlacement::Graph => NodeLook::Avatars,
-        LogNodeStyle::Dots => NodeLook::Dots,
+        LogNodeStyle::Avatars if avatars == AvatarPlacement::Graph => NodeLook::Avatars,
+        LogNodeStyle::Avatars | LogNodeStyle::Dots => NodeLook::Dots,
         LogNodeStyle::LargeDots => NodeLook::LargeDots,
-        LogNodeStyle::Avatars => NodeLook::Avatars,
     }
 }
 
@@ -478,9 +478,6 @@ impl RowsContext {
                     let palette = self.palette.clone();
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
                     let circle = graphic.avatar_circle().filter(|_| in_graph);
-                    // The pictures are looked up only while avatars are on (`ui.avatars` not `off`);
-                    // otherwise the avatars style shows the fallback, made on this computer.
-                    let lookup = self.avatars != gitpoulpi_config::AvatarPlacement::Off;
                     let avatar =
                         circle
                             .zip(cells.who.as_ref())
@@ -492,7 +489,7 @@ impl RowsContext {
                                     .absolute()
                                     .left(px(cx - d / 2.0))
                                     .top(px(cy - d / 2.0))
-                                    .child(avatar::avatar_with(
+                                    .child(avatar::avatar(
                                         &avatar::Who {
                                             name: n,
                                             email: e,
@@ -503,7 +500,6 @@ impl RowsContext {
                                         d,
                                         skin,
                                         &self.pictures,
-                                        lookup,
                                     ));
                                 match cells.tips.author.clone() {
                                     Some(tip) => self.author_tip(dot, tip, n, e, sha),

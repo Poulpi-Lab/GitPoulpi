@@ -661,7 +661,7 @@ log_row_spacing_help = "De ruimte tussen twee rijen van de Log. Compact (standaa
 log_node_size = "Grootte van de grafiekcirkels"
 log_node_size_help = "De grootte van de cirkels in de grafiek van de Log en van de avatars erin: Klein, Normaal (standaard) of Groot. Een cirkel wordt nooit groter dan zijn rij. Wordt direct toegepast. Alleen in de desktop-app."
 log_node_style = "Knoopstijl van de {$commits}"
-log_node_style_help = "Hoe elke {$commit} in de grafiek van de Log wordt getekend. Stippen (standaard): de kleine cirkels. Grote stippen: een grote cirkel gevuld met de kleur van zijn lijn. Avatars: de afbeelding van de auteur in een grote cirkel; zolang die er niet is, de Avatar-terugval (initialen of patroon). Afbeeldingen worden alleen opgezocht als Avatars van auteurs niet uit staat. Met Stippen zet Avatars van auteurs op graph de afbeeldingen nog steeds in de cirkels. Wordt direct toegepast. Alleen in de desktop-app."
+log_node_style_help = "Hoe elke {$commit} in de grafiek van de Log wordt getekend. Stippen (standaard): de kleine cirkels, nooit een afbeelding. Grote stippen: een grote cirkel gevuld met de kleur van zijn lijn. Avatars: de afbeelding van de auteur in een grote cirkel, alleen als Avatars van auteurs op graph staat; zolang die er niet is, de Avatar-terugval (initialen of patroon). Bij elke andere waarde van Avatars van auteurs toont Avatars de kleine cirkels, net als Stippen. Wordt direct toegepast. Alleen in de desktop-app."
 
 
 [settings_git]

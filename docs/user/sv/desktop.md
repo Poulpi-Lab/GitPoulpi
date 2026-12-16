@@ -217,7 +217,9 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   Nycklar: [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#loggens-utseende).
 - **Stil för commitnoder** (Inställningar > Log & graf): Prickar (de små
   cirklarna, standard), Stora prickar (varje cirkel fylld med linjens färg)
-  eller Avatarer (författarens bild i varje cirkel). Nyckel:
+  eller Avatarer (författarens bild i varje cirkel). Prickar och Stora prickar visar aldrig en bild; Avatarer
+  visar bilderna bara när **Författaravatarer** är satt till graph, annars de
+  små cirklarna. Nyckel:
   [`ui.log_node_style`](desktop-toml.md#loggens-utseende).
 
 ![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)

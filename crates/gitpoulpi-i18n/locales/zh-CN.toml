@@ -947,7 +947,7 @@ fast_forwarding = { git = "正在将 {branch} fast-forward 到 {target}…", loc
 nothing_dropped = "这里没有放下任何内容"
 popping_stash = { git = "正在 pop stash@{{{id}}}…", local = "正在弹出 stash@{{{id}}}…" }
 applying_stash = { git = "正在 apply stash@{{{id}}}…", local = "正在应用 stash@{{{id}}}…" }
-confirm_drop_stash = { git = "Drop stash@{{{id}}}？{key} 可撤销此操作。", local = "丢弃 stash@{{{id}}}？{key} 可撤销此操作。" }
+confirm_drop_stash = "丢弃 stash@{{{id}}}？{key} 可撤销此操作。"
 updating_submodule = "正在更新子模块 {name}…"
 registering_submodule = "正在注册子模块 {name}…"
 cannot_delete_checked_out = "无法删除“{branch}”：它已被检出 - 请先检出另一个分支"
@@ -3908,9 +3908,9 @@ rewrite_strip_exec = "重写：移除可执行位…"
 rewrite_file_encoding = "重写：转换文件编码…"
 # s22:end
 git_fetch_selected_tag = { git = "Git：{$Fetch} 所选 {$Tag}", local = "Git：{$Fetch}所选{$Tag}" }
-git_review_tags_deleted_on_remote = { git = "Git: 查看在远程被删除的 {$tags}...", local = "Git: 查看在远程被删除的{$tags}..." }
-git_hide_deleted_tags_notice = { git = "Git: 隐藏已删除 {$tags} 的提示", local = "Git: 隐藏已删除{$tags}的提示" }
-why_no_tag_deleted_on_remote = { git = "没有本地 {$tag} 在其远程被删除", local = "没有本地{$tag}在其远程被删除" }
+git_review_tags_deleted_on_remote = { git = "Git：查看在远程被删除的 {$Tag}…", local = "Git：查看在远程被删除的{$Tag}…" }
+git_hide_deleted_tags_notice = { git = "Git：隐藏已删除 {$Tag} 的提示", local = "Git：隐藏已删除{$Tag}的提示" }
+why_no_tag_deleted_on_remote = { git = "没有在其远程被删除的本地 {$tag}", local = "没有在其远程被删除的本地{$tag}" }
 git_use_remote_version_of_selected_tag = { git = "Git：采用所选 {$Tag} 的远程版本", local = "Git：采用所选{$Tag}的远程版本" }
 git_force_push_selected_tag = { git = "Git：将所选 {$Tag} 强制 {$Push} 到其远程", local = "Git：将所选{$Tag}强制{$Push}到其远程" }
 # s24:begin
@@ -4880,8 +4880,8 @@ stashing = { git = "正在 {$stash}…", local = "正在贮藏…" }
 popping_stash = { git = "正在 pop stash@{{{id}}}…", local = "正在弹出 stash@{{{id}}}…" }
 no_stash_to_pop = { git = "没有可 pop 的 {$stash}", local = "没有可弹出的{$stash}" }
 drop_stash = "丢弃 stash@{{{id}}}？"
-drop_stash_final = { git = "Drop stash@{{{id}}}？此操作无法撤销。", local = "丢弃 stash@{{{id}}}？此操作无法撤销。" }
-drop_stash_undo = { git = "Drop stash@{{{id}}}？可以用“撤销”{key}恢复。", local = "丢弃 stash@{{{id}}}？可以用“撤销”{key}恢复。" }
+drop_stash_final = "丢弃 stash@{{{id}}}？此操作无法撤销。"
+drop_stash_undo = "丢弃 stash@{{{id}}}？可以用“撤销”{key}恢复。"
 popping_autostash = { git = "正在 pop 自动 {$stash}（stash@{{{id}}}）…", local = "正在弹出自动贮藏（stash@{{{id}}}）…" }
 no_autostash = { git = "没有待处理的自动 {$stash}", local = "没有待处理的自动{$stash}" }
 autostash_selected = { git = "自动 {$stash}：stash@{{{id}}}", local = "自动{$stash}：stash@{{{id}}}" }
@@ -9396,14 +9396,14 @@ msg_fetched = "已从 {remote} 下载 {name}"
 msg_not_local = { git = "{name} 仅存在于 {remotes}：请先 {$fetch}", local = "{name} 仅存在于 {remotes}：请先{$fetch}" }
 msg_pruned_tags = { git = "已删除远程已删除的本地 {$tags}：{names}", local = "已删除远程已删除的本地{$tags}：{names}" }
 gone_notice = { one = { git = "{n} 个 {$tag} 已在 {remotes} 上被删除，但仍在本地", local = "{n} 个{$tag}已在 {remotes} 上被删除，但仍在本地" }, other = { git = "{n} 个 {$tags} 已在 {remotes} 上被删除，但仍在本地", local = "{n} 个{$tags}已在 {remotes} 上被删除，但仍在本地" } }
-gone_review = "查看..."
+gone_review = "查看…"
 gone_later = "稍后"
 gone_title = { git = "在远程被删除的 {$tags}", local = "在远程被删除的{$tags}" }
 gone_intro = { git = "一次 {$fetch_noun} 发现这些 {$tags} 已在其远程被删除，但它们仍在本地。“仅在本地删除”会一步删除勾选的 {$tags}（撤销可以恢复），并保留其余的。保留的 {$tags} 不会再被提示。", local = "一次{$fetch_noun}发现这些{$tags}已在其远程被删除，但它们仍在本地。“仅在本地删除”会一步删除勾选的{$tags}（撤销可以恢复），并保留其余的。保留的{$tags}不会再被提示。" }
 gone_row_on = "已在 {remotes} 上删除"
 gone_delete = "仅在本地删除"
 gone_keep = "全部保留"
-gone_hint = "Space 勾选  A 全选/全不选  D 仅在本地删除  K 全部保留  Esc 稍后"
+gone_hint = "Space：勾选  A：全选/全不选  D：仅在本地删除  K：全部保留  Esc：稍后"
 msg_gone_kept = { one = { git = "已保留 {n} 个 {$tag}：不会再提示", local = "已保留 {n} 个{$tag}：不会再提示" }, other = { git = "已保留 {n} 个 {$tags}：不会再提示", local = "已保留 {n} 个{$tags}：不会再提示" } }
 msg_gone_nothing_ticked = { git = "没有勾选任何项：请勾选要删除的 {$tags}，或选择“全部保留”", local = "没有勾选任何项：请勾选要删除的{$tags}，或选择“全部保留”" }
 why_not_remote_only = { git = "此 {$tag} 已在本仓库中", local = "此{$tag}已在本仓库中" }

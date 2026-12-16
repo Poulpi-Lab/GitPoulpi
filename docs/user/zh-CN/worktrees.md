@@ -74,7 +74,4 @@ WORKTREE 标题上的 **+**（键盘：在该分区中按 `+`；命令面板：*
 
 ## 来自脚本或代理
 
-`gitpoulpi worktree changes <path>` 列出某个 worktree 的未提交更改。`gitpoulpi worktree remove <path> [--force] [--commit-message M [--commit-branch B]] [--stash-message M] [--delete-branch]` 用来移除它；对应的 MCP 工具是 `worktree_changes` 和 `worktree_remove`。`gitpoulpi ai worktree-name --describe "<task>"` 会输出 AI 为任务建议的 worktree 名称和分支名称（`{ name, worktree, branch }`），不创建任何内容；对应的 MCP 工具是 `ai_worktree_name`。参见 [CLI 参考](cli-reference.md)。
-
-
-使用 `--delete-branch` 时，未 merge 的分支会在移除任何内容之前被拒绝（退出码 2）；`--force-delete-branch` 则照样删除。
+`gitpoulpi worktree changes <path>` 列出某个 worktree 的未提交更改。`gitpoulpi worktree remove <path> [--force] [--commit-message M [--commit-branch B]] [--stash-message M] [--delete-branch]` 用来移除它；使用 `--delete-branch` 时，未 merge 的分支会在移除任何内容之前被拒绝（退出码 2），`--force-delete-branch` 则照样删除。对应的 MCP 工具是 `worktree_changes` 和 `worktree_remove`。`gitpoulpi ai worktree-name --describe "<task>"` 会输出 AI 为任务建议的 worktree 名称和分支名称（`{ name, worktree, branch }`），不创建任何内容；对应的 MCP 工具是 `ai_worktree_name`。参见 [CLI 参考](cli-reference.md)。

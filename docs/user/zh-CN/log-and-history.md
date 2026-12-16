@@ -95,7 +95,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 
 **Fetch 与 tag。**fetch 也会刷新每个远程上有什么（即那些标记），而 git 自己的 tag 跟随机制仍然适用：只在本地删除的 tag 会被再次 fetch 回来。被别人**在远程上删除**的 tag，在任何一次 fetch 之后都会从标记的远程一侧消失，但仍作为你的本地 tag 留在这里（现在是*仅在本地*），因为 git 默认不清理 tag。**设置 > 同步 > 自动清理 tags**（默认关闭；`gitpoulpi fetch --prune-tags`）也会删除这样的本地 tag，但只限曾经在远程上的：你从未 push 过的 tag，或你移动过的 tag，绝不会被碰。需要 git 2.41 或更新版本才能得知哪些被清理了。
 
-**在远程被删除的 tag。** 当 fetch 发现这样的 tag 时，Log 上方会出现提示，说明数量和所在的远程。**查看...**（或命令面板中的 *Git: 查看在远程被删除的 tag...*）会列出它们，全部默认勾选：每一个都曾在该远程上指向这个 commit，现在没有任何远程还有它，而且你之后也没有移动过它。**仅在本地删除** 会一步删除勾选的 tag（一次 `Ctrl+Z` 即可全部恢复），并保留其余的；**全部保留** 会保留所有 tag。保留的 tag 不会再被提示，除非它再次被 push 并在远程被删除。**稍后**，或在列表中按 `Esc`，不做任何决定，命令面板中的命令仍可打开该列表。CLI：`gitpoulpi tag list --deleted-on-remote`，然后 `gitpoulpi tag delete <name> <name>...`（只占一条撤销记录）或 `gitpoulpi tag keep <name>...`。
+**在远程被删除的 tag。** 当 fetch 发现这样的 tag 时，Log 上方会出现提示，说明数量和所在的远程。**查看…**（或命令面板中的 *Git：查看在远程被删除的 Tag…*）会列出它们，全部默认勾选：每一个都曾在该远程上指向这个 commit，现在没有任何远程还有它，而且你之后也没有移动过它。**仅在本地删除** 会一步删除勾选的 tag（一次 `Ctrl+Z` 即可全部恢复），并保留其余的；**全部保留** 会保留所有 tag。保留的 tag 不会再被提示，除非它再次被 push 并在远程被删除。**稍后**，或在列表中按 `Esc`，不做任何决定，命令面板中的命令仍可打开该列表。CLI：`gitpoulpi tag list --deleted-on-remote`，然后 `gitpoulpi tag delete <name> <name>...`（只占一条撤销记录）或 `gitpoulpi tag keep <name>...`。
 
 **新建分支或 tag。**工具栏的**分支**和 **Tag** 按钮、`Ctrl+G b` 和 `Ctrl+G t`，或 commit 的*在此创建分支…*，会在引用列中目标 commit 所在行的内联框里询问名称。`Enter` 创建，`Esc` 取消，git 会拒绝的名称会以红色提示，且不关闭该框。
 

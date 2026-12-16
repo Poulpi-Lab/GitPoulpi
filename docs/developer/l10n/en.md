@@ -15,7 +15,7 @@ Keep meaning stable when you fix wording: a case, punctuation or word-order chan
 | Sidebar section headers | UPPER CASE in the catalog (budget 18 cells) | `LOCAL`, `PULL REQUESTS` |
 | Status-line, footer and error messages | git's voice: a short lowercase clause, no final period; proper nouns and acronyms keep their capitals (`AI`, `HEAD`, `LFS`, `Git LFS`, `SSH`) | `pulled: fast-forwarded to abc1234`, `could not open {path}: {why}`, `no remote branch known for {name}` |
 | In-flight messages | lowercase gerund ending in `...` | `staging all changes...`, `fetching {remote}...` |
-| Dialog text, confirmations, pane notices, banners, help prose | Full sentences with a capital and a final period (a one-line question or banner may omit the period); a confirmation names the consequence | `Discard 3 files? This cannot be undone.` |
+| Dialog text, confirmations, pane notices, banners, help prose | Full sentences with a capital and a final period (a one-line question or banner may omit the period); a confirmation names the consequence, and whether Undo takes it back | `Discard 3 files? You can undo this with Undo (Ctrl+Z).` |
 | Help-overlay rows (`help_text`) | lowercase fragment describing the key, no final period; a row that starts with a command or a key name keeps that capital | `go to the row's commit in the Log` |
 | Footer hints, "why" reasons of a grayed row, placeholders | lowercase fragments | `select a file in the Status pane first` |
 | Settings values that are raw schema words (`off`, `ask`, `direct`) | lowercase, exactly as stored in `config.toml` | `ask`, `credential_helper` |

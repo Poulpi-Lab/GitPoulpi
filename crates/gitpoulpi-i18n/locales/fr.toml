@@ -997,7 +997,7 @@ merge_no_patch = { git = "un commit de merge ne peut pas devenir un patch", loca
 head_detached = "HEAD est détaché"
 confirm_revert = { git = "Revert de {short} ? Les modifications non commitées des fichiers touchés seront perdues.", local = "Inverser {short} ? Les modifications non validées des fichiers touchés seront perdues." }
 confirm_revert_merge = { git = "Revert du merge {short}, en gardant le parent {n} comme ligne principale\u00a0? Les modifications non commitées des fichiers touchés seront perdues.", local = "Inverser la fusion {short}, en gardant le parent {n} comme ligne principale\u00a0? Les modifications non validées des fichiers touchés seront perdues." }
-confirm_reset_hard = { git = "Reset --hard sur {short} ? Toutes les modifications non commitées sont abandonnées. Action irréversible.", local = "Réinitialisation --hard sur {short} ? Toutes les modifications non validées sont abandonnées. Action irréversible." }
+confirm_reset_hard = { git = "Reset --hard sur {short} ? Toutes les modifications non commitées sont abandonnées. Vous pouvez revenir en arrière avec Annuler.", local = "Réinitialisation --hard sur {short} ? Toutes les modifications non validées sont abandonnées. Vous pouvez revenir en arrière avec Annuler." }
 no_uncommitted = { git = "aucune modification non commitée", local = "aucune modification non validée" }
 wip_patch = "Créer un patch des modifications en cours..."
 apply_patch = "Appliquer un patch..."
@@ -4189,7 +4189,7 @@ diff_view_ignore_whitespace = "ignore les modifications d'espaces (aussi dans le
 diff_view_replaces_13 = { git = "stage/unstage le hunk sous le curseur (diffs de l'arbre de travail seulement)", local = "indexe/désindexe le hunk sous le curseur (différences de l'arbre de travail seulement)" }
 diff_view_replaces_14 = "sélection de lignes, comme le mode visuel : pose l'ancre ici (ou la retire), j/k l'étendent"
 diff_view_replaces_15 = { git = "stage/unstage les lignes sélectionnées, ou la ligne sous le curseur", local = "indexe/désindexe les lignes sélectionnées, ou la ligne sous le curseur" }
-diff_view_replaces_16 = { git = "(diff {$Unstaged}) abandonne le hunk sous le curseur dans l'arbre de travail : confirmé, irréversible", local = "(différences non indexées) abandonne le hunk sous le curseur dans l'arbre de travail : confirmé, irréversible" }
+diff_view_replaces_16 = { git = "(diff {$Unstaged}) abandonne le hunk sous le curseur dans l'arbre de travail : confirmé, Annuler le rétablit", local = "(différences non indexées) abandonne le hunk sous le curseur dans l'arbre de travail : confirmé, Annuler le rétablit" }
 diff_view_replaces_17 = { git = "(diff {$Unstaged}) abandonne les lignes sélectionnées, ou la ligne sous le curseur : confirmé", local = "(différences non indexées) abandonne les lignes sélectionnées, ou la ligne sous le curseur : confirmé" }
 diff_view_replaces_18 = { git = "(sur un hunk) son propre menu : Stage du hunk / Unstage du hunk, Abandonner le hunk, et sur une ligne modifiée (ou dans la sélection) {$Stage}, {$Unstage} ou abandon de cette ligne ou des N lignes ; Historique du fichier, Blame du fichier, Copier le chemin du fichier ; Copier la sélection / Copier la ligne / Copier le hunk", local = "(sur un hunk) son propre menu : Indexer le hunk / Désindexer le hunk, Abandonner le hunk, et sur une ligne modifiée (ou dans la sélection) indexer, désindexer ou abandonner cette ligne ou les N lignes ; Historique du fichier, Blame du fichier, Copier le chemin du fichier ; Copier la sélection / Copier la ligne / Copier le hunk" }
 diff_view_replaces_19 = "copie le texte sélectionné ; sans sélection, la ligne sous le curseur (ou les lignes sélectionnées) ; le texte du fichier seulement : ni numéros de ligne, ni +/-, ni en-tête @@"
@@ -4886,14 +4886,17 @@ popping_stash = { git = "pop de stash@{{{id}}}...", local = "dépilage de stash@
 no_stash_to_pop = { git = "aucun stash à dépiler", local = "aucune remise à dépiler" }
 drop_stash = "Supprimer stash@{{{id}}} ?"
 drop_stash_final = "Supprimer stash@{{{id}}} ? Cette action est irréversible."
+drop_stash_undo = "Supprimer stash@{{{id}}} ? Vous pouvez revenir en arrière avec Annuler{key}."
 popping_autostash = { git = "pop de l'auto-stash (stash@{{{id}}})...", local = "dépilage de l'auto-remise (stash@{{{id}}})..." }
 no_autostash = { git = "aucun auto-stash en attente", local = "aucune auto-remise en attente" }
 autostash_selected = { git = "auto-stash : stash@{{{id}}}", local = "auto-remise : stash@{{{id}}}" }
 autostash_gone = { git = "stash@{{{id}}} n'est plus dans la liste des stashes", local = "stash@{{{id}}} n'est plus dans la liste des remises" }
 autostash_removed = "l'auto-{$stash} a été supprimé ou restauré hors de GitPoulpi - la bannière est retirée"
 drop_autostash = { git = "Supprimer l'auto-stash (stash@{{{id}}}) ? Les modifications qu'il contient seront perdues.", local = "Supprimer l'auto-remise (stash@{{{id}}}) ? Les modifications qu'elle contient seront perdues." }
+drop_autostash_undo = { git = "Supprimer l'auto-stash (stash@{{{id}}}) ? Vous pouvez revenir en arrière avec Annuler{key}.", local = "Supprimer l'auto-remise (stash@{{{id}}}) ? Vous pouvez revenir en arrière avec Annuler{key}." }
 drop_autostash_conflicted = { git = "Supprimer l'auto-stash ? Vos modifications sont déjà revenues dans l'arbre de travail (avec les conflits) ; il n'en garde qu'une copie.", local = "Supprimer l'auto-remise ? Vos modifications sont déjà revenues dans l'arbre de travail (avec les conflits) ; elle n'en garde qu'une copie." }
 drop_autostash_pop_failed = "Supprimer l'auto-{$stash} ? Rien n'a été restauré : vos modifications n'existent QUE dedans et seront définitivement perdues."
+drop_autostash_pop_failed_undo = "Supprimer l'auto-{$stash} ? Rien n'a été restauré : vos modifications n'existent QUE dedans. Vous pouvez revenir en arrière avec Annuler{key}."
 start_over_autostash = { git = "Annuler et réappliquer ? Les modifications de l'arbre de travail sur les fichiers de l'auto-stash sont abandonnées (une copie reste sous refs/gitpoulpi-backup/), l'opération qui l'a mis de côté est annulée, puis l'auto-stash est réappliqué là où il a été créé.", local = "Annuler et réappliquer ? Les modifications de l'arbre de travail sur les fichiers de l'auto-remise sont abandonnées (une copie reste sous refs/gitpoulpi-backup/), l'opération qui l'a mise de côté est annulée, puis l'auto-remise est réappliquée là où elle a été créée." }
 starting_over_autostash = "annulation et réapplication..."
 no_stash_selected = { git = "aucun stash sélectionné à supprimer", local = "aucune remise sélectionnée à supprimer" }
@@ -5130,7 +5133,9 @@ fo_create_file = "Créer un fichier dans ce dossier"
 fo_ignore_named = "Ignorer tous les fichiers de « {folder} »"
 empty_create_file = "Créer un fichier"
 discard_prompt = { one = "Abandonner {n} fichier ? Action irréversible.", other = "Abandonner {n} fichiers ? Action irréversible." }
+discard_prompt_undo = { one = "Abandonner {n} fichier ? Vous pouvez revenir en arrière avec Annuler{key}.", other = "Abandonner {n} fichiers ? Vous pouvez revenir en arrière avec Annuler{key}." }
 discard_prompt_untracked = { one = "Abandonner {n} fichier ({untracked} non suivi(s)) ? Action irréversible.", other = "Abandonner {n} fichiers ({untracked} non suivi(s)) ? Action irréversible." }
+discard_prompt_untracked_undo = { one = "Abandonner {n} fichier ({untracked} non suivi(s)) ? Vous pouvez revenir en arrière avec Annuler{key}.", other = "Abandonner {n} fichiers ({untracked} non suivi(s)) ? Vous pouvez revenir en arrière avec Annuler{key}." }
 
 [status_list]
 discard_all = "Abandonner toutes les modifications"
@@ -5155,6 +5160,7 @@ opened_default = "{path} ouvert avec le programme par défaut"
 showing_explorer = "{path} affiché dans l'explorateur de fichiers"
 resolving = "résolution de {path} avec {side}..."
 discard_file_prompt = "Abandonner toutes les modifications non validées de {path} ? Action irréversible."
+discard_file_prompt_undo = "Abandonner toutes les modifications non validées de {path} ? Vous pouvez revenir en arrière avec Annuler{key}."
 cant_discard = "abandon impossible : HEAD ne pointe pas sur le sommet d'une branche"
 copied_clipboard = "{path} copié dans le presse-papiers"
 opened_folder = "{path}/ ouvert dans l'explorateur de fichiers"
@@ -5168,6 +5174,7 @@ selecting_lines = { git = "sélection de lignes : j/k pour étendre, {add_key} 
 unbound = "(non assignée)"
 no_hunk = "aucun hunk sous le curseur"
 discard_hunk_prompt = "Abandonner le hunk {hunk} de {path} ? Ses modifications dans l'arbre de travail sont perdues. Action irréversible."
+discard_hunk_prompt_undo = "Abandonner le hunk {hunk} de {path} ? Vous pouvez revenir en arrière avec Annuler{key}."
 staging_hunk = { git = "stage du hunk {hunk} de {path}...", local = "indexation du hunk {hunk} de {path}..." }
 unstaging_hunk = { git = "unstage du hunk {hunk} de {path}...", local = "désindexation du hunk {hunk} de {path}..." }
 confirm_hint = "confirmez l'abandon (y / Enter) ou gardez les modifications (n / Esc)"
@@ -5175,6 +5182,7 @@ nothing_selected = "rien de sélectionné"
 selection_no_lines = "la sélection ne contient aucune ligne ajoutée ou supprimée"
 spill = " (la sélection déborde sur un autre hunk ; seul celui-ci est traité)"
 discard_lines_prompt = { one = "Abandonner {n} ligne modifiée du hunk {hunk} dans {path}{spill} ? Action irréversible.", other = "Abandonner {n} lignes modifiées du hunk {hunk} dans {path}{spill} ? Action irréversible." }
+discard_lines_prompt_undo = { one = "Abandonner {n} ligne modifiée du hunk {hunk} dans {path}{spill} ? Vous pouvez revenir en arrière avec Annuler{key}.", other = "Abandonner {n} lignes modifiées du hunk {hunk} dans {path}{spill} ? Vous pouvez revenir en arrière avec Annuler{key}." }
 staging_lines = { one = { git = "stage de {n} ligne du hunk {hunk}{spill}...", local = "indexation de {n} ligne du hunk {hunk}{spill}..." }, other = { git = "stage de {n} lignes du hunk {hunk}{spill}...", local = "indexation de {n} lignes du hunk {hunk}{spill}..." } }
 unstaging_lines = { one = { git = "unstage de {n} ligne du hunk {hunk}{spill}...", local = "désindexation de {n} ligne du hunk {hunk}{spill}..." }, other = { git = "unstage de {n} lignes du hunk {hunk}{spill}...", local = "désindexation de {n} lignes du hunk {hunk}{spill}..." } }
 minimap_on = "minimap activée"
@@ -8317,6 +8325,7 @@ sparse_enable_help = "Ne conserve que les dossiers listés ci-dessus."
 sparse_update_help = "Applique la liste modifiée : un dossier qui n'y figure plus disparaît de votre dossier de travail."
 sparse_disable = "Arrêter l'extraction partielle"
 sparse_disable_help = "Revient à une extraction complète : tous les fichiers sont rétablis."
+sparse_disable_confirm = "Arrêter l'extraction partielle ? Tous les fichiers reviennent dans votre répertoire de travail. Rien n'est perdu : Démarrer l'extraction partielle le restreint de nouveau."
 sparse_reapply = "Actualiser l'extraction partielle"
 sparse_reapply_help = "Applique la liste telle quelle, par exemple après que des fichiers hors de la liste ont été restaurés à la main ou par un autre outil."
 sparse_needs_enabled = "disponible une fois l'extraction partielle activée"
@@ -9153,7 +9162,7 @@ confirm_undo = { one = "L'annulation est perdue pour {n} opération.", other = "
 confirm_yes = "Purger définitivement"
 confirm_no = "Ne pas purger"
 drop_title = "Supprimer {name} ?"
-drop_prompt = "{name} contient du travail qui n'est dans aucun {$commit}. Le supprimer efface ce travail définitivement."
+drop_prompt = "{name} contient du travail qui n'est dans aucun {$commit}. Annuler le récupère tant que la purge n'a pas eu lieu ; la purge efface ensuite ce travail définitivement."
 drop_yes = "Supprimer"
 drop_no = "Garder"
 running = "Purge en cours : {step} ({percent} %)"
@@ -9384,13 +9393,13 @@ opt_local = "Supprimer en local"
 opt_remote = "Supprimer sur {remote}"
 opt_both = "Supprimer en local et sur {remote}"
 detail_local = { git = "Le retire de ce dépôt seulement. {remotes} l'a encore : le prochain {$fetch_noun} le rapporte.", local = "La retire de ce dépôt seulement. {remotes} l'a encore : la prochaine {$fetch_noun} la rapporte." }
-detail_remote = { git = "La retire de {remote} pour tous ceux qui l'utilisent. Votre tag local reste ; l'annulation ne peut pas la remettre sur {remote}.", local = "La retire de {remote} pour tous ceux qui l'utilisent. Votre étiquette locale reste ; l'annulation ne peut pas la remettre sur {remote}." }
-detail_both = { git = "La retire ici et sur {remote} pour tous : un fetch ne peut plus la rapporter. L'annulation ne restaure que le tag local ; faites un push pour la remettre sur {remote}.", local = "La retire ici et sur {remote} pour tous : une récupération ne peut plus la rapporter. L'annulation ne restaure que l'étiquette locale ; faites un envoi pour la remettre sur {remote}." }
+detail_remote = { git = "La retire de {remote} pour tous ceux qui l'utilisent. Votre tag local reste. Annuler la remet sur {remote}.", local = "La retire de {remote} pour tous ceux qui l'utilisent. Votre étiquette locale reste. Annuler la remet sur {remote}." }
+detail_both = { git = "La retire ici et sur {remote} pour tous : un fetch ne peut plus la rapporter. Annuler la remet aux deux endroits.", local = "La retire ici et sur {remote} pour tous : une récupération ne peut plus la rapporter. Annuler la remet aux deux endroits." }
 dlg_hint = "Haut/Bas ou 1-9 pour choisir  Entrée supprime  Échap annule"
 confirm_local_warn = { git = "Supprimer le tag « {name} » en local ? {remotes} l'a encore : le prochain fetch le rapporte, sauf si vous le supprimez aussi là-bas.", local = "Supprimer l'étiquette « {name} » en local ? {remotes} l'a encore : la prochaine récupération la rapporte, sauf si vous la supprimez aussi là-bas." }
 confirm_remote = { git = "Supprimer le tag « {name} » sur {remote} ? Tous ceux qui font un fetch depuis {remote} le perdent. Le tag local reste.", local = "Supprimer l'étiquette « {name} » sur {remote} ? Tous ceux qui récupèrent depuis {remote} la perdent. L'étiquette locale reste." }
-confirm_both = { git = "Supprimer le tag « {name} » ici ET sur {remote} ? Tous ceux qui font un fetch depuis {remote} le perdent. L'annulation ne le restaure qu'ici.", local = "Supprimer l'étiquette « {name} » ici ET sur {remote} ? Tous ceux qui récupèrent depuis {remote} la perdent. L'annulation ne la restaure qu'ici." }
-msg_deleted_both = { git = "{name} supprimé ici et sur {remote}. L'annulation ne le restaure qu'ici ; faites un {$push_noun} pour le remettre sur {remote}.", local = "{name} supprimée ici et sur {remote}. L'annulation ne la restaure qu'ici ; faites un {$push_noun} pour la remettre sur {remote}." }
+confirm_both = { git = "Supprimer le tag « {name} » ici ET sur {remote} ? Tous ceux qui font un fetch depuis {remote} le perdent. Annuler le remet aux deux endroits.", local = "Supprimer l'étiquette « {name} » ici ET sur {remote} ? Tous ceux qui récupèrent depuis {remote} la perdent. Annuler la remet aux deux endroits." }
+msg_deleted_both = { git = "{name} supprimé ici et sur {remote}. Annuler le remet aux deux endroits.", local = "{name} supprimée ici et sur {remote}. Annuler la remet aux deux endroits." }
 msg_deleted_remote = { git = "{name} supprimé sur {remote}. Le tag local reste.", local = "{name} supprimée sur {remote}. L'étiquette locale reste." }
 msg_deleted_local_still = { git = "{name} supprimé ici. Il est encore sur {remotes} : le prochain {$fetch_noun} le rapporte.", local = "{name} supprimée ici. Elle est encore sur {remotes} : la prochaine {$fetch_noun} la rapporte." }
 msg_fetching = "Récupération de {name} depuis {remote}..."

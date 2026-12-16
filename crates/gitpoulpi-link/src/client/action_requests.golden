@@ -213,7 +213,7 @@
   ok: true
 == TagDeleteBoth { remote: "origin", name: "v1" }
   TagDeleteRemote {"and_local":true,"name":"v1","remote":"origin"}
-  message: Deleted v1 here and on origin. Undo restores it only here; do a push to put it back on origin.
+  message: Deleted v1 here and on origin. Undo puts it back in both places.
   ok: true
 == TagDeleteKeepRemote { name: "v1", remotes: ["origin"] }
   TagDelete {"name":"v1"}

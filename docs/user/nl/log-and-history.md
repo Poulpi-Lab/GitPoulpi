@@ -172,11 +172,10 @@ rij legt zichzelf eronder uit:
    dat de remote hem nog heeft. **De volgende fetch brengt hem terug** (git volgt de tags van de remote),
    tenzij je hem ook op de remote verwijdert.
 2. **Verwijderen op `<remote>`**: haalt hem daar weg voor iedereen (`git push <remote> --delete`). Het
-   vraagt om een bevestiging die de remote noemt. Je lokale tag blijft staan. Dit kan niet ongedaan
-   worden gemaakt.
+   vraagt om een bevestiging die de remote noemt. Je lokale tag blijft staan. Ongedaan maken pusht
+   dezelfde tag terug (geweigerd als de remote hem intussen veranderde).
 3. **Lokaal en op `<remote>` verwijderen**: allebei, na dezelfde bevestiging, zodat een fetch hem niet
-   kan terugbrengen. **Ongedaan maken herstelt alleen de lokale tag** (hetzelfde tagobject); die is dan
-   weer alleen lokaal en *Push* zet hem terug op de remote.
+   kan terugbrengen. **Ongedaan maken zet hem op beide plekken terug** (hetzelfde tagobject), in één stap.
 
 ![Het dialoogvenster Tag verwijderen met drie rijen, Lokaal verwijderen, Verwijderen op origin en Lokaal en op origin verwijderen, boven het onderdeel Tags van het refs-paneel, waar elke tag een markering heeft voor alleen lokaal of ook op origin](../images/tag-delete.png)
 

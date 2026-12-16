@@ -992,7 +992,7 @@ merge_no_patch = { git = "merge commit nelze převést na patch", local = "sluč
 head_detached = "HEAD je odpojený"
 confirm_revert = { git = "Revert {short}? Necommitnuté změny souborů, kterých se týká, budou ztraceny.", local = "Revert {short}? Necommitnuté změny souborů, kterých se týká, budou ztraceny." }
 confirm_revert_merge = { git = "Revert merge commitu {short} s rodičem {n} jako hlavní linií? Necommitnuté změny souborů, kterých se týká, budou ztraceny.", local = "Revert slučovacího commitu {short} s rodičem {n} jako hlavní linií? Necommitnuté změny souborů, kterých se týká, budou ztraceny." }
-confirm_reset_hard = { git = "Reset --hard na {short}? Všechny necommitnuté změny budou zahozeny. Nelze vrátit zpět.", local = "Reset --hard na {short}? Všechny necommitnuté změny budou zahozeny. Nelze vrátit zpět." }
+confirm_reset_hard = { git = "Reset --hard na {short}? Všechny necommitnuté změny budou zahozeny. Lze to vrátit příkazem Zpět.", local = "Reset --hard na {short}? Všechny necommitnuté změny budou zahozeny. Lze to vrátit příkazem Zpět." }
 no_uncommitted = { git = "žádné necommitnuté změny", local = "žádné necommitnuté změny" }
 wip_patch = "Vytvořit patch ze změn WIP..."
 apply_patch = "Použít patch..."
@@ -4185,7 +4185,7 @@ diff_view_ignore_whitespace = "ignoruje změny bílých znaků (také v nabídce
 diff_view_replaces_13 = { git = "stage/unstage hunku pod kurzorem (jen diffy pracovního stromu)", local = "přidá/odebere hunk pod kurzorem do/z indexu (jen rozdíly pracovního stromu)" }
 diff_view_replaces_14 = "výběr řádků ve stylu vizuálního režimu: zde ukotví (nebo zruší), j/k rozšiřují"
 diff_view_replaces_15 = { git = "stage/unstage vybraných řádků, nebo řádku pod kurzorem", local = "přidá/odebere vybrané řádky, nebo řádek pod kurzorem, do/z indexu" }
-diff_view_replaces_16 = { git = "(diff Unstaged) zahodí hunk pod kurzorem v pracovním stromu - s potvrzením, nelze vrátit zpět", local = "(rozdíl Mimo index) zahodí hunk pod kurzorem v pracovním stromu - s potvrzením, nelze vrátit zpět" }
+diff_view_replaces_16 = { git = "(diff Unstaged) zahodí hunk pod kurzorem v pracovním stromu - s potvrzením, příkaz Zpět ho vrátí", local = "(rozdíl Mimo index) zahodí hunk pod kurzorem v pracovním stromu - s potvrzením, příkaz Zpět ho vrátí" }
 diff_view_replaces_17 = { git = "(diff Unstaged) zahodí vybrané řádky, nebo řádek pod kurzorem - s potvrzením", local = "(rozdíl Mimo index) zahodí vybrané řádky, nebo řádek pod kurzorem - s potvrzením" }
 diff_view_replaces_18 = { git = "(na hunku) vlastní nabídka: Stage/Unstage hunk, Zahodit hunk, a na změněném řádku (nebo uvnitř výběru) Stage/Unstage/Zahodit tento řádek nebo N řádků; Historie souboru, Blame souboru, Kopírovat cestu souboru; Kopírovat výběr / řádek / hunk", local = "(na hunku) vlastní nabídka: Přidat/Odebrat hunk, Zahodit hunk, a na změněném řádku (nebo uvnitř výběru) Přidat/Odebrat/Zahodit tento řádek nebo N řádků; Historie souboru, Blame souboru, Kopírovat cestu souboru; Kopírovat výběr / řádek / hunk" }
 diff_view_replaces_19 = "zkopíruje vybraný text; není-li žádný, řádek pod kurzorem (nebo vybrané řádky) - jen text souboru: bez čísel řádků, bez +/-, bez záhlaví @@"
@@ -4876,14 +4876,17 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "obnovování odložen�
 no_stash_to_pop = { git = "není žádný stash k pop", local = "nejsou žádné odložené změny k obnovení" }
 drop_stash = "Zahodit stash@{{{id}}}?"
 drop_stash_final = "Zahodit stash@{{{id}}}? Nelze vrátit zpět."
+drop_stash_undo = "Zahodit stash@{{{id}}}? Lze to vrátit příkazem Zpět{key}."
 popping_autostash = { git = "pop auto-stash (stash@{{{id}}})...", local = "obnovování automaticky odložených změn (stash@{{{id}}})..." }
 no_autostash = { git = "nečeká žádný auto-stash", local = "nečeká žádné automatické odložení" }
 autostash_selected = { git = "auto-stash: stash@{{{id}}}", local = "automatické odložení: stash@{{{id}}}" }
 autostash_gone = { git = "stash@{{{id}}} už není v seznamu stashů", local = "stash@{{{id}}} už není v seznamu odložených změn" }
 autostash_removed = { git = "auto-stash byl odstraněn nebo aplikován mimo GitPoulpi - banner byl odstraněn", local = "automatické odložení bylo odstraněno nebo použito mimo GitPoulpi - banner byl odstraněn" }
 drop_autostash = { git = "Smazat auto-stash (stash@{{{id}}})? Změny, které obsahuje, se ztratí.", local = "Smazat automatické odložení (stash@{{{id}}})? Změny, které obsahuje, se ztratí." }
+drop_autostash_undo = { git = "Smazat auto-stash (stash@{{{id}}})? Lze to vrátit příkazem Zpět{key}.", local = "Smazat automatické odložení (stash@{{{id}}})? Lze to vrátit příkazem Zpět{key}." }
 drop_autostash_conflicted = { git = "Smazat auto-stash? Vaše změny už jsou zpět v pracovním stromu (s konflikty); obsahuje jen kopii.", local = "Smazat automatické odložení? Vaše změny už jsou zpět v pracovním stromu (s konflikty); obsahuje jen kopii." }
 drop_autostash_pop_failed = { git = "Smazat auto-stash? Nic nebylo obnoveno: vaše změny existují POUZE v něm a budou nenávratně ztraceny.", local = "Smazat automatické odložení? Nic nebylo obnoveno: vaše změny existují POUZE v něm a budou nenávratně ztraceny." }
+drop_autostash_pop_failed_undo = { git = "Smazat auto-stash? Nic nebylo obnoveno: vaše změny existují POUZE v něm. Lze to vrátit příkazem Zpět{key}.", local = "Smazat automatické odložení? Nic nebylo obnoveno: vaše změny existují POUZE v něm. Lze to vrátit příkazem Zpět{key}." }
 start_over_autostash = { git = "Vrátit zpět a použít znovu? Změny v pracovním stromu u souborů auto-stashe se zahodí (kopie zůstane v refs/gitpoulpi-backup/), operace, která je odložila, se vrátí zpět a auto-stash se znovu použije tam, kde vznikl.", local = "Vrátit zpět a použít znovu? Změny v pracovním stromu u souborů automatického odložení se zahodí (kopie zůstane v refs/gitpoulpi-backup/), operace, která je odložila, se vrátí zpět a automatické odložení se znovu použije tam, kde vzniklo." }
 starting_over_autostash = "vracení zpět a opětovné použití..."
 no_stash_selected = { git = "není vybrán žádný stash k zahození", local = "nejsou vybrány žádné odložené změny k zahození" }
@@ -5116,7 +5119,9 @@ fo_create_file = "Vytvořit soubor v této složce"
 fo_ignore_named = "Ignorovat všechny soubory v „{folder}“"
 empty_create_file = "Vytvořit soubor"
 discard_prompt = { one = "Zahodit {n} soubor? Nelze vrátit zpět.", few = "Zahodit {n} soubory? Nelze vrátit zpět.", other = "Zahodit {n} souborů? Nelze vrátit zpět." }
+discard_prompt_undo = { one = "Zahodit {n} soubor? Lze to vrátit příkazem Zpět{key}.", few = "Zahodit {n} soubory? Lze to vrátit příkazem Zpět{key}.", other = "Zahodit {n} souborů? Lze to vrátit příkazem Zpět{key}." }
 discard_prompt_untracked = { one = "Zahodit {n} soubor ({untracked} nesledovaný)? Nelze vrátit zpět.", few = "Zahodit {n} soubory ({untracked} nesledovaných)? Nelze vrátit zpět.", other = "Zahodit {n} souborů ({untracked} nesledovaných)? Nelze vrátit zpět." }
+discard_prompt_untracked_undo = { one = "Zahodit {n} soubor ({untracked} nesledovaný)? Lze to vrátit příkazem Zpět{key}.", few = "Zahodit {n} soubory ({untracked} nesledovaných)? Lze to vrátit příkazem Zpět{key}.", other = "Zahodit {n} souborů ({untracked} nesledovaných)? Lze to vrátit příkazem Zpět{key}." }
 
 [status_list]
 discard_all = "Zahodit všechny změny"
@@ -5141,6 +5146,7 @@ opened_default = "{path} otevřen ve výchozím programu"
 showing_explorer = "zobrazení {path} ve správci souborů"
 resolving = "řešení {path} pomocí {side}..."
 discard_file_prompt = "Zahodit všechny necommitnuté změny v {path}? Nelze vrátit zpět."
+discard_file_prompt_undo = "Zahodit všechny necommitnuté změny v {path}? Lze to vrátit příkazem Zpět{key}."
 cant_discard = "nelze zahodit: HEAD neodkazuje na špičku větve"
 copied_clipboard = "{path} zkopírováno do schránky"
 opened_folder = "{path}/ otevřeno ve správci souborů"
@@ -5154,6 +5160,7 @@ selecting_lines = "výběr řádků: j/k rozšíří, {add_key} - {$stage}, {dis
 unbound = "(nepřiřazeno)"
 no_hunk = "pod kurzorem není žádný hunk"
 discard_hunk_prompt = "Zahodit hunk {hunk} v {path}? Jeho změny v pracovním stromu se ztratí. Nelze vrátit zpět."
+discard_hunk_prompt_undo = "Zahodit hunk {hunk} v {path}? Lze to vrátit příkazem Zpět{key}."
 staging_hunk = { git = "stage hunku {hunk} v {path}...", local = "přidávání hunku {hunk} v {path} do indexu..." }
 unstaging_hunk = { git = "unstage hunku {hunk} v {path}...", local = "odebírání hunku {hunk} v {path} z indexu..." }
 confirm_hint = "potvrďte zahození (y / Enter), nebo změny ponechte (n / Esc)"
@@ -5161,6 +5168,7 @@ nothing_selected = "nic není vybráno"
 selection_no_lines = "výběr nezahrnuje žádné přidané ani odebrané řádky"
 spill = " (výběr zasáhl do jiného hunku; použije se jen na tento)"
 discard_lines_prompt = { one = "Zahodit {n} změněný řádek hunku {hunk} v {path}{spill}? Nelze vrátit zpět.", few = "Zahodit {n} změněné řádky hunku {hunk} v {path}{spill}? Nelze vrátit zpět.", other = "Zahodit {n} změněných řádků hunku {hunk} v {path}{spill}? Nelze vrátit zpět." }
+discard_lines_prompt_undo = { one = "Zahodit {n} změněný řádek hunku {hunk} v {path}{spill}? Lze to vrátit příkazem Zpět{key}.", few = "Zahodit {n} změněné řádky hunku {hunk} v {path}{spill}? Lze to vrátit příkazem Zpět{key}.", other = "Zahodit {n} změněných řádků hunku {hunk} v {path}{spill}? Lze to vrátit příkazem Zpět{key}." }
 staging_lines = { one = { git = "stage {n} řádku hunku {hunk}{spill}...", local = "přidávání {n} řádku hunku {hunk} do indexu{spill}..." }, few = { git = "stage {n} řádků hunku {hunk}{spill}...", local = "přidávání {n} řádků hunku {hunk} do indexu{spill}..." }, other = { git = "stage {n} řádků hunku {hunk}{spill}...", local = "přidávání {n} řádků hunku {hunk} do indexu{spill}..." } }
 unstaging_lines = { one = { git = "unstage {n} řádku hunku {hunk}{spill}...", local = "odebírání {n} řádku hunku {hunk} z indexu{spill}..." }, few = { git = "unstage {n} řádků hunku {hunk}{spill}...", local = "odebírání {n} řádků hunku {hunk} z indexu{spill}..." }, other = { git = "unstage {n} řádků hunku {hunk}{spill}...", local = "odebírání {n} řádků hunku {hunk} z indexu{spill}..." } }
 minimap_on = "minimapa zapnuta"
@@ -8295,6 +8303,7 @@ sparse_enable_help = "Ponechá jen adresáře uvedené výše."
 sparse_update_help = "Použije upravený seznam: adresář, který už v seznamu není, zmizí z vašeho pracovního adresáře."
 sparse_disable = "Ukončit částečný checkout"
 sparse_disable_help = "Vrátí se k úplnému checkoutu: všechny soubory se obnoví."
+sparse_disable_confirm = "Ukončit částečný checkout? Do pracovního adresáře se vrátí všechny soubory. Nic se neztratí: Zahájit částečný checkout ho znovu omezí."
 sparse_reapply = "Obnovit částečný checkout"
 sparse_reapply_help = "Použije seznam tak, jak je, například když byly soubory mimo něj obnoveny ručně nebo jiným nástrojem."
 sparse_needs_enabled = "dostupné po zapnutí částečného checkoutu"
@@ -9131,7 +9140,7 @@ confirm_undo = { one = "Vrácení zpět se ztratí u {n} operace.", few = "Vrác
 confirm_yes = "Vymazat nadobro"
 confirm_no = "Nemazat"
 drop_title = "Zahodit {name}?"
-drop_prompt = "{name} obsahuje práci, která není v žádném {$commit}u. Zahozením se tato práce nadobro smaže."
+drop_prompt = "{name} obsahuje práci, která není v žádném {$commit}u. Do vymazání ji ještě vrátí příkaz Zpět; vymazání pak tuto práci smaže nadobro."
 drop_yes = "Zahodit"
 drop_no = "Ponechat"
 running = "Vymazání: {step} ({percent} %)"
@@ -9362,13 +9371,13 @@ opt_local = "Smazat lokálně"
 opt_remote = "Smazat na {remote}"
 opt_both = "Smazat lokálně i na {remote}"
 detail_local = { git = "Odstraní ho jen z tohoto repozitáře. Na {remotes} zůstává, takže ho příští {$fetch_noun} vrátí.", local = "Odstraní ji jen z tohoto repozitáře. Na {remotes} zůstává, takže ji příští {$fetch_noun} vrátí." }
-detail_remote = { git = "Odstraní ho z {remote} pro všechny, kdo ho používají. Váš lokální tag zůstane; vrácení zpět ho na {remote} neobnoví.", local = "Odstraní ji z {remote} pro všechny, kdo ji používají. Vaše lokální značka zůstane; vrácení zpět ji na {remote} neobnoví." }
-detail_both = { git = "Odstraní ho tady i na {remote} pro všechny, takže ho {$fetch_noun} nevrátí. Vrácení zpět obnoví jen lokální tag; na {remote} ho vrátíte pomocí {$push_noun}.", local = "Odstraní ji tady i na {remote} pro všechny, takže ji {$fetch_noun} nevrátí. Vrácení zpět obnoví jen lokální značku; na {remote} ji vrátíte pomocí {$push_noun}." }
+detail_remote = { git = "Odstraní ho z {remote} pro všechny, kdo ho používají. Váš lokální tag zůstane. Příkaz Zpět ho na {remote} vrátí.", local = "Odstraní ji z {remote} pro všechny, kdo ji používají. Vaše lokální značka zůstane. Příkaz Zpět ji na {remote} vrátí." }
+detail_both = { git = "Odstraní ho tady i na {remote} pro všechny, takže ho {$fetch_noun} nevrátí. Příkaz Zpět ho vrátí na obě místa.", local = "Odstraní ji tady i na {remote} pro všechny, takže ji {$fetch_noun} nevrátí. Příkaz Zpět ji vrátí na obě místa." }
 dlg_hint = "Nahoru/Dolů nebo 1-9: výběr  Enter: smazat  Esc: zrušit"
 confirm_local_warn = { git = "Smazat tag „{name}“ lokálně? {remotes} ho stále má: příští {$fetch_noun} ho vrátí, pokud ho tam nesmažete také.", local = "Smazat značku „{name}“ lokálně? {remotes} ji stále má: příští {$fetch_noun} ji vrátí, pokud ji tam nesmažete také." }
 confirm_remote = { git = "Smazat tag „{name}“ na {remote}? Všichni, kdo z {remote} stahují, o tag přijdou. Lokální tag zůstane.", local = "Smazat značku „{name}“ na {remote}? Všichni, kdo z {remote} stahují, o značku přijdou. Lokální značka zůstane." }
-confirm_both = { git = "Smazat tag „{name}“ tady I na {remote}? Všichni, kdo z {remote} stahují, o tag přijdou. Vrácení zpět ho obnoví jen tady.", local = "Smazat značku „{name}“ tady I na {remote}? Všichni, kdo z {remote} stahují, o značku přijdou. Vrácení zpět ji obnoví jen tady." }
-msg_deleted_both = { git = "Smazáno {name} tady i na {remote}. Vrácení zpět ho obnoví jen tady; na {remote} ho vrátíte pomocí {$push_noun}.", local = "Smazáno {name} tady i na {remote}. Vrácení zpět ji obnoví jen tady; na {remote} ji vrátíte pomocí {$push_noun}." }
+confirm_both = { git = "Smazat tag „{name}“ tady I na {remote}? Všichni, kdo z {remote} stahují, o tag přijdou. Příkaz Zpět ho vrátí na obě místa.", local = "Smazat značku „{name}“ tady I na {remote}? Všichni, kdo z {remote} stahují, o značku přijdou. Příkaz Zpět ji vrátí na obě místa." }
+msg_deleted_both = { git = "Smazáno {name} tady i na {remote}. Příkaz Zpět ho vrátí na obě místa.", local = "Smazáno {name} tady i na {remote}. Příkaz Zpět ji vrátí na obě místa." }
 msg_deleted_remote = { git = "Smazáno {name} na {remote}. Lokální tag zůstává.", local = "Smazáno {name} na {remote}. Lokální značka zůstává." }
 msg_deleted_local_still = { git = "Smazáno {name} tady. Na {remotes} stále je: příští {$fetch_noun} ho vrátí.", local = "Smazáno {name} tady. Na {remotes} stále je: příští {$fetch_noun} ji vrátí." }
 msg_fetching = "Stahování {name} z {remote}..."

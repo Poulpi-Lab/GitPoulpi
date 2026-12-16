@@ -69,6 +69,10 @@ pub fn entry_status(entry: &StatusEntry, section: StatusSection) -> Option<FileS
 /// Untracked is read from each path's Unstaged status in `tree`, not
 /// assumed, since a caller could be asked to discard a path this working
 /// tree no longer has an entry for (a race with another client).
+///
+/// A discard is in the undo history (untracked files included), so while
+/// Undo is on the prompt says Undo brings it back, with its key; with Undo
+/// off nothing is recorded and it keeps "cannot be undone".
 pub fn discard_confirmation_prompt(tree: &WorkingTree, paths: &[PathBuf]) -> String {
     let untracked = paths
         .iter()
@@ -79,10 +83,11 @@ pub fn discard_confirmation_prompt(tree: &WorkingTree, paths: &[PathBuf]) -> Str
         })
         .count();
     let n = paths.len() as u64;
-    if untracked == 0 {
-        msg::discard_prompt(n)
-    } else {
-        msg::discard_prompt_untracked(n, untracked)
+    match (untracked, crate::undo_note::enabled()) {
+        (0, true) => msg::discard_prompt_undo(n, crate::undo_note::key()),
+        (0, false) => msg::discard_prompt(n),
+        (_, true) => msg::discard_prompt_untracked_undo(n, untracked, crate::undo_note::key()),
+        (_, false) => msg::discard_prompt_untracked(n, untracked),
     }
 }
 
@@ -160,13 +165,42 @@ mod tests {
             entry("m.rs", None, Some(FileStatus::Modified)),
         ]);
         let both = vec![PathBuf::from("u.rs"), PathBuf::from("m.rs")];
+        crate::undo_note::with_test_enabled(false, || {
+            assert_eq!(
+                discard_confirmation_prompt(&t, &both),
+                msg::discard_prompt_untracked(2, 1)
+            );
+            assert_eq!(
+                discard_confirmation_prompt(&t, &both[1..]),
+                msg::discard_prompt(1)
+            );
+        });
+    }
+
+    /// A discard is journaled (untracked files included): with Undo on the
+    /// prompt says so and names the key; only with Undo off does it warn.
+    #[test]
+    fn the_discard_prompt_says_undo_brings_it_back_only_while_undo_is_on() {
+        let t = tree(vec![
+            entry("u.rs", None, Some(FileStatus::Untracked)),
+            entry("m.rs", None, Some(FileStatus::Modified)),
+        ]);
+        let both = vec![PathBuf::from("u.rs"), PathBuf::from("m.rs")];
+        let on = crate::undo_note::with_test_enabled(true, || {
+            [
+                discard_confirmation_prompt(&t, &both),
+                discard_confirmation_prompt(&t, &both[1..]),
+            ]
+        });
         assert_eq!(
-            discard_confirmation_prompt(&t, &both),
-            msg::discard_prompt_untracked(2, 1)
+            on,
+            [
+                "Discard 2 files (1 untracked)? You can undo this with Undo (Ctrl+Z).",
+                "Discard 1 file? You can undo this with Undo (Ctrl+Z).",
+            ]
         );
-        assert_eq!(
-            discard_confirmation_prompt(&t, &both[1..]),
-            msg::discard_prompt(1)
-        );
+        let off =
+            crate::undo_note::with_test_enabled(false, || discard_confirmation_prompt(&t, &both));
+        assert_eq!(off, "Discard 2 files (1 untracked)? This cannot be undone.");
     }
 }

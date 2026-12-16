@@ -231,7 +231,7 @@ pub(super) fn leader(cx: &mut CommandCtx<'_>, env: &KeyEnv<'_>, key: KeyEvent) -
                 match selected {
                     Some(st) => {
                         *cx.input_mode = InputMode::Confirm {
-                            prompt: msg::input::drop_stash_final(st.id.0),
+                            prompt: crate::undo_ui::drop_stash_prompt(st.id.0),
                             action: ConfirmAction::Destructive(PendingDestructive::StashDrop(
                                 st.id,
                             )),

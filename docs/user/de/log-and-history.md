@@ -176,11 +176,11 @@ Zeile erklärt sich darunter selbst:
    dass das Remote ihn noch hat. **Der nächste Fetch bringt ihn zurück** (Git folgt den Tags des
    Remotes), es sei denn, Sie löschen ihn auch auf dem Remote.
 2. **Auf `<remote>` löschen**: entfernt ihn dort für alle (`git push <remote> --delete`). Es verlangt
-   eine Bestätigung, die das Remote nennt. Ihr lokaler Tag bleibt. Das lässt sich nicht rückgängig
-   machen.
+   eine Bestätigung, die das Remote nennt. Ihr lokaler Tag bleibt. Rückgängig pusht denselben Tag
+   zurück (abgelehnt, wenn das Remote ihn inzwischen geändert hat).
 3. **Lokal und auf `<remote>` löschen**: beides, nach derselben Bestätigung, sodass ein Fetch ihn
-   nicht zurückbringen kann. **Rückgängig stellt nur den lokalen Tag wieder her** (dasselbe
-   Tag-Objekt); er ist dann wieder nur lokal, und *Push* legt ihn auf dem Remote neu an.
+   nicht zurückbringen kann. **Rückgängig stellt ihn an beiden Orten wieder her** (dasselbe
+   Tag-Objekt), in einem Schritt.
 
 ![Der Dialog Tag löschen mit seinen drei Zeilen Lokal löschen, Auf origin löschen und Lokal und auf origin löschen, über dem Bereich Tags der Refs-Spalte, in dem jeder Tag eine Markierung trägt, ob er nur lokal oder auch auf origin liegt](../images/tag-delete.png)
 

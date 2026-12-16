@@ -177,10 +177,10 @@ tagy na remote, proveďte fetch, abyste to viděli. Stejné informace jsou v
    následuje tagy remote), pokud ho nesmažete i na remote.
 2. **Smazat na `<remote>`**: odstraní ho tam pro všechny (`git push <remote>
    --delete`). Zeptá se na potvrzení, které jmenuje remote. Váš lokální tag
-   zůstane. Nelze vrátit zpět.
+   zůstane. Příkaz Zpět pushne tentýž tag zpět (odmítne to, pokud ho remote mezitím změnil).
 3. **Smazat lokálně i na `<remote>`**: obojí, po stejném potvrzení, takže ho
-   fetch nemůže vrátit. **Vrácení zpět obnoví jen lokální tag** (tentýž objekt
-   tagu); pak je znovu jen lokální a *Push* ho vrátí na remote.
+   fetch nemůže vrátit. **Příkaz Zpět ho obnoví na obou místech** (tentýž objekt
+   tagu), jedním krokem.
 
 ![Dialog Smazat tag se třemi řádky, Smazat lokálně, Smazat na origin a Smazat lokálně i na origin, nad sekcí Tagy v panelu refs, kde každý tag nese značku, zda je jen lokální, nebo i na origin](../images/tag-delete.png)
 

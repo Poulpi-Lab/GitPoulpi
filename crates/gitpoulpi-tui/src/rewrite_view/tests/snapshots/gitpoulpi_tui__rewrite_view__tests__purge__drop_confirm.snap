@@ -19,8 +19,8 @@ expression: s
 │ │ Still holding the old history (nothing was changed):                                                     │
 │ │   Stash sta╭ Drop stash@{2}? ───────────────────────────────────────────────────────── ✕ ─╮ Copy name    │
 │ │   history s│                                                                              │              │
-│ │ Fix what is│ stash@{2} holds work that is in no commit. Dropping it deletes that work for │              │
-│ │            │ good.                                                                        │              │
+│ │ Fix what is│ stash@{2} holds work that is in no commit. Undo can bring it back until the  │              │
+│ │            │ purge runs; the purge then deletes that work for good.                       │              │
 │ │ After the p│                                                                              │              │
 │ │ On origin (│                                                                              │              │
 │ │ - Revoke th│ 1  Drop it                                                                   │leaked,       │

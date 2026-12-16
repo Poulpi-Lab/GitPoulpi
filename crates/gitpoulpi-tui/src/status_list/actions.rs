@@ -261,7 +261,14 @@ pub(crate) fn apply_file_context_action(
         FileContextAction::Discard => match head_oid(refs) {
             Some(source) => {
                 *input_mode = InputMode::Confirm {
-                    prompt: msg::discard_file_prompt(path.display()),
+                    prompt: if gitpoulpi_app::undo_note::enabled() {
+                        msg::discard_file_prompt_undo(
+                            path.display(),
+                            gitpoulpi_app::undo_note::key(),
+                        )
+                    } else {
+                        msg::discard_file_prompt(path.display())
+                    },
                     action: ConfirmAction::Destructive(PendingDestructive::DiscardFile {
                         path: path.to_path_buf(),
                         source,

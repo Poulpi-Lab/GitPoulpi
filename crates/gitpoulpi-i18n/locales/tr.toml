@@ -3909,8 +3909,8 @@ rewrite_strip_exec = "Yeniden Yaz: Çalıştırma Bitini Kaldır..."
 rewrite_file_encoding = "Yeniden Yaz: Dosya Kodlamasını Dönüştür..."
 # s22:end
 git_fetch_selected_tag = "Git: Seçili {$Tag} için {$Fetch}"
-git_review_tags_deleted_on_remote = { git = "Git: Uzak depoda silinen tag'leri gözden geçir...", local = "Git: Uzak depoda silinen etiketleri gözden geçir..." }
-git_hide_deleted_tags_notice = "Git: Silinen {$tag} bildirimini gizle"
+git_review_tags_deleted_on_remote = { git = "Git: Uzak Depoda Silinen Tag'leri Gözden Geçir...", local = "Git: Uzak Depoda Silinen Etiketleri Gözden Geçir..." }
+git_hide_deleted_tags_notice = "Git: Silinen {$Tag} Bildirimini Gizle"
 why_no_tag_deleted_on_remote = "uzak deposunda silinmiş yerel {$tag} yok"
 git_use_remote_version_of_selected_tag = "Git: Seçili {$Tag} İçin Uzak Deponun Sürümünü Kullan"
 git_force_push_selected_tag = "Git: Seçili {$Tag} Uzak Depoya Zorla {$Push} Et"
@@ -7063,7 +7063,7 @@ sparse_set = "Kısmi checkout'u ayarla"
 sparse_disable = "Kısmi checkout'u kapat"
 tag_create = { git = "{$Tag} oluştur: {name}", local = "{$Tag} oluştur: {name}" }
 tag_delete = { git = "{$Tag} sil: {name}", local = "{$Tag} sil: {name}" }
-tags_delete = "{$Tags} sil: {names}"
+tags_delete = { git = "Tag'leri sil: {names}", local = "Etiketleri sil: {names}" }
 tag_annotate = { git = "{$Tag} açıklamalı yap: {name}", local = "{$Tag} açıklamalı yap: {name}" }
 tag_move = { git = "{$Tag} {name} taşı", local = "{$Tag} {name} taşı" }
 tag_merge_branch = "{$Merge}: {branch} → {$tag} {name}"
@@ -10502,7 +10502,7 @@ need_message = "bir {$commit} mesajı yazın"
 need_branch = "{$commit} için bir dal adı verin (HEAD ayrık)"
 delete_branch = { git = "{branch} dalını da sil ({into} dalına merge edilmiş)", local = "{branch} dalını da sil ({into} dalına birleştirilmiş)" }
 delete_branch_unmerged = { git = "{branch} dalını da sil (merge edilmemiş: kalır)", local = "{branch} dalını da sil (birleştirilmemiş: kalır)" }
-delete_branch_elsewhere = "{branch} dalını da sil ({path} içinde etkin)"
+delete_branch_elsewhere = "{branch} dalını da sil ({path} içinde checkout edilmiş)"
 delete_branch_detached = "Dalı da sil (HEAD ayrık: dal yok)"
 delete_branch_checking = { git = "{branch} dalını da sil (merge edilip edilmediği denetleniyor...)", local = "{branch} dalını da sil (birleştirilip birleştirilmediği denetleniyor...)" }
 delete_branch_unknown = "{branch} dalını da sil (denetlenemedi: {why})"

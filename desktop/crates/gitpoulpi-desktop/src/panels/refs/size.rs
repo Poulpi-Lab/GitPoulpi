@@ -233,13 +233,29 @@ impl RefsPanel {
         cx: &mut Context<Self>,
     ) -> gpui_kit::AnyElement {
         use gpui_kit::{InteractiveElement as _, IntoElement as _, MouseButton};
+        use gpui_kit::{ParentElement as _, Styled as _};
         let skin = cx.global::<crate::theme::Skin>().clone();
         // Nothing under the last section: no line, the section reaches the pane's bottom.
-        if si + 1 >= self.items(cx).len() {
+        if !self.has_line_under(si, cx) {
             return gpui_kit::div().into_any_element();
         }
+        // A carried header over the gap this line is: the drop line is drawn on the line itself, where the
+        // lit line of a resize lies (`splitter::lit_offset`), so it marks the boundary the section lands on.
+        let drop = (self.section_drop.map(|(_, gap)| gap) == Some(si + 1)).then(|| {
+            gpui_kit::div()
+                .debug_selector(|| "sec-drop-line".into())
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(gpui_kit::px(crate::util::splitter::lit_offset()))
+                .h(gpui_kit::px(crate::util::splitter::LIT_PX))
+                .bg(skin.accent)
+        });
         if !self.line_movable(si, cx) {
-            return crate::util::splitter::rule(format!("sec-rule-{si}"), &skin).into_any_element();
+            return crate::util::splitter::rule(format!("sec-rule-{si}"), &skin)
+                .relative()
+                .children(drop)
+                .into_any_element();
         }
         let held = self.held_line() == Some(si);
         crate::util::splitter::grip_bounding(
@@ -256,7 +272,14 @@ impl RefsPanel {
                 this.start_split(si, ev.position.y.as_f32(), cx);
             }),
         )
+        .children(drop)
         .into_any_element()
+    }
+
+    /// Whether a line (a splitter or a plain rule) is drawn under stack item `si`: under every one but the
+    /// last of the stack.
+    pub(super) fn has_line_under(&self, si: usize, cx: &gpui_kit::App) -> bool {
+        si + 1 < self.items(cx).len()
     }
 
     /// Tells the hosting lists which of their lines move space this frame.

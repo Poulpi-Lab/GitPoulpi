@@ -223,7 +223,7 @@ pub struct RefsPanel {
     sizes: HashMap<fit::Slot, f32>,
     /// Each section's whole height as last drawn (a drag starts from it).
     drawn: fit::Drawn,
-    /// Each open section's body height as last drawn (its list shows whole rows of it).
+    /// Each open section's body height as last drawn (its list fills it; the status line counts its whole rows).
     bodies: fit::Drawn,
     /// The lines between the hosting lists, for the hosting lists to draw (`fit.rs`).
     lines: fit::SharedLines,

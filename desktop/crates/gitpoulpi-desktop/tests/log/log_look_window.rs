@@ -430,7 +430,10 @@ fn inside_every_circle_is_plain_and_the_highlight_starts_at_its_centre(cx: &mut 
             let marks = g.node_marks(true);
             if marks.is_empty() {
                 wip = true;
-            } else if marks.len() == 2 {
+            } else if matches!(
+                marks.as_slice(),
+                [gitpoulpi_desktop::graph::Mark::Disc { .. }]
+            ) {
                 merge = true;
             }
             if on_screen(&mut win, &format!("log-avatar-graph-{ix}")) {

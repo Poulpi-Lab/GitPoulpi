@@ -322,6 +322,11 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         f.read_with(cx, |f, cx| f.values(cx).check(0)),
         "delete the merged branch by default"
     );
+    assert!(!f.read_with(cx, |f, _| f.check_disabled(0)));
+    assert_eq!(
+        check_label(cx, 0),
+        "Also delete branch clean-b (merged into main)"
+    );
     click_form(cx, window, "form-cancel");
     assert!(std::path::Path::new(&clean).exists());
     run_repo(
@@ -339,6 +344,10 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
     wait_until(cx, "the merged branch gone with it", |_| {
         !has_branch(&repo, "clean-b")
     });
+    // One Undo entry: the branch delete, which brings the branch back (the folder stays gone).
+    undo_latest(cx, window, &ws);
+    wait_until(cx, "the branch back", |_| has_branch(&repo, "clean-b"));
+    assert!(!std::path::Path::new(&clean).exists());
 
     // Dirty: the changes are listed; Commit and remove needs a message; Stash and remove saves the changes.
     std::fs::write(std::path::Path::new(&dirty).join("a.txt"), "edited\n").unwrap();
@@ -395,6 +404,147 @@ fn removing_a_clean_worktree_asks_once_and_a_dirty_one_offers_a_stash(cx: &mut T
         "the changes were committed on the branch"
     );
     assert_eq!(stashes(&repo), 0);
+}
+
+/// The label of the open form's check box `ix`.
+fn check_label(cx: &mut TestAppContext, ix: usize) -> String {
+    form(cx).read_with(cx, |f, _| match &f.spec().fields[ix] {
+        gitpoulpi_desktop::form_dialog::Field::Check { label, .. } => label.clone(),
+        other => panic!("field {ix} is no check box: {other:?}"),
+    })
+}
+
+/// A repository with two linked worktrees, `<a>` on `<a>-b` and `<b>` on `<b>-b`, both at main's tip, open in
+/// the window: their paths.
+fn two_worktrees(
+    cx: &mut TestAppContext,
+    a: &str,
+    b: &str,
+) -> (
+    FixtureRepo,
+    gpui_kit::AnyWindowHandle,
+    gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    String,
+    String,
+) {
+    let (builder, wa) = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .track("main", "origin")
+        .unwrap()
+        .worktree(a, &format!("{a}-b"))
+        .unwrap();
+    let (builder, wb) = builder.worktree(b, &format!("{b}-b")).unwrap();
+    let repo = builder.build();
+    let (window, ws) = open_waiting(cx, &repo, &format!("{a}-b"));
+    wait_until(cx, "both worktrees", |cx| {
+        ws.read_with(cx, |ws, cx| ws.refs.read(cx).worktrees().len() >= 3)
+    });
+    let s = |p: std::path::PathBuf| p.to_string_lossy().into_owned();
+    (repo, window, ws, s(wa), s(wb))
+}
+
+/// Commits on the branch of the worktree at `wt`: the branch is no longer merged anywhere.
+fn commit_in(repo: &FixtureRepo, wt: &str) {
+    repo.git(&["-C", wt, "commit", "--allow-empty", "-m", "only here"]);
+}
+
+/// A branch with commits found nowhere else cannot go with its worktree: the box is off and disabled, its
+/// label says why, a click does not tick it, and Remove keeps the branch.
+#[gpui_kit::test]
+fn an_unmerged_branch_box_is_off_and_disabled_with_its_reason(cx: &mut TestAppContext) {
+    let (repo, window, ws, ahead, _) = two_worktrees(cx, "ahead", "other");
+    commit_in(&repo, &ahead);
+    run_repo(
+        cx,
+        window,
+        &ws,
+        RepoOp::WorktreeRemove,
+        Some(RefTarget::Worktree(ahead.clone())),
+    );
+    wait_form(cx);
+    let f = form(cx);
+    assert!(f.read_with(cx, |f, _| f.check_disabled(0)));
+    assert!(!f.read_with(cx, |f, cx| f.values(cx).check(0)));
+    assert_eq!(
+        check_label(cx, 0),
+        "Also delete branch ahead-b (not merged: it stays)"
+    );
+    // A real click on the box: nothing ticks it.
+    frames(cx, window, 3);
+    click_form(cx, window, "form-check-0");
+    assert!(!f.read_with(cx, |f, cx| f.values(cx).check(0)));
+    click_form(cx, window, "form-submit");
+    wait_until(cx, "the folder gone", |_| {
+        !std::path::Path::new(&ahead).exists()
+    });
+    assert!(has_branch(&repo, "ahead-b"), "the unmerged branch stays");
+}
+
+/// The branch moved after the check (a commit only it has): the daemon refuses before anything is removed,
+/// and the question offers the forced delete or the removal that keeps the branch.
+#[gpui_kit::test]
+fn a_refused_branch_delete_asks_delete_forced_or_keep_the_branch(cx: &mut TestAppContext) {
+    let (repo, window, ws, keep, force) = two_worktrees(cx, "keep", "force");
+    for (wt, row) in [
+        (&keep, "Remove the worktree, keep the branch"),
+        (&force, "Delete"),
+    ] {
+        run_repo(
+            cx,
+            window,
+            &ws,
+            RepoOp::WorktreeRemove,
+            Some(RefTarget::Worktree(wt.clone())),
+        );
+        wait_form(cx);
+        assert!(
+            form(cx).read_with(cx, |f, cx| f.values(cx).check(0)),
+            "merged when the dialog opened"
+        );
+        commit_in(&repo, wt);
+        click_form(cx, window, "form-submit");
+        wait_until(cx, "the question", |cx| question_menu(cx, &ws).is_some());
+        let (caption, rows) = question_menu(cx, &ws).unwrap();
+        let branch = format!(
+            "{}-b",
+            std::path::Path::new(wt)
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+        );
+        assert!(caption.contains(&branch), "{caption}");
+        assert_eq!(
+            rows,
+            [
+                "Delete",
+                "Remove the worktree, keep the branch",
+                "",
+                "Cancel"
+            ]
+        );
+        assert!(std::path::Path::new(wt).exists(), "nothing was removed");
+        assert!(has_branch(&repo, &branch));
+        click_question_row(cx, window, &ws, row);
+        wait_until(cx, "the folder gone", |_| {
+            !std::path::Path::new(wt).exists()
+        });
+        if row == "Delete" {
+            wait_until(cx, "the branch deleted", |_| !has_branch(&repo, &branch));
+        } else {
+            assert!(has_branch(&repo, &branch), "the branch is kept");
+        }
+    }
+    // The forced delete is the journaled branch delete: Undo brings the branch back.
+    undo_latest(cx, window, &ws);
+    wait_until(cx, "the branch back", |_| has_branch(&repo, "force-b"));
 }
 
 #[gpui_kit::test]
@@ -757,6 +907,7 @@ fn a_worktree_removed_by_another_client_closes_its_tab(cx: &mut TestAppContext) 
             path: held.clone(),
             opts: Box::default(),
             delete_branch: None,
+            force_branch: false,
         })
     });
     wait_until(cx, "the folder gone", |_| !held.exists());

@@ -3911,7 +3911,7 @@ rewrite_file_encoding = "書き換え: ファイルのエンコーディング�
 git_fetch_selected_tag = "Git: 選択中の{$tag}を{$fetch}"
 git_review_tags_deleted_on_remote = "Git: リモートで削除された{$tags}を確認..."
 git_hide_deleted_tags_notice = "Git: 削除された{$tags}の通知を隠す"
-why_no_tag_deleted_on_remote = "リモートで削除されたローカルの{$tags}はありません"
+why_no_tag_deleted_on_remote = "リモートで削除されたローカルの{$tag}はありません"
 git_use_remote_version_of_selected_tag = "Git: 選択中の{$Tag}をリモートのものにする"
 git_force_push_selected_tag = "Git: 選択中の{$Tag}をリモートへ強制{$Push}"
 # s24:begin
@@ -9382,7 +9382,7 @@ opt_local = "ローカルのみ削除"
 opt_remote = "{remote} 上で削除"
 opt_both = "ローカルと {remote} の両方で削除"
 detail_local = "このリポジトリからだけ削除します。{remotes} には残るため、次の{$fetch}で戻ってきます。"
-detail_remote = "{remote} から削除します。{remote} を使う全員に影響します。ローカルの{$tag}は残ります。元に戻すと {remote} 上の{$tag}も復元されます。"
+detail_remote = "{remote} から削除します。{remote} を使う全員に影響します。ローカルの{$tag}は残ります。元に戻すと {remote} 上に復元されます。"
 detail_both = "ここと {remote} の両方から削除します。全員に影響し、{$fetch}しても戻りません。元に戻すと、両方に復元されます。"
 dlg_hint = "Up/Down か 1-9 で選択  Enter 削除  Esc キャンセル"
 confirm_local_warn = "{$tag} '{name}' をローカルで削除しますか？ {remotes} にも残っているため、そちらでも削除しない限り、次の{$fetch}で戻ってきます。"
@@ -9399,7 +9399,7 @@ gone_notice = { one = "{n} 個の{$tag}が {remotes} で削除されましたが
 gone_review = "確認..."
 gone_later = "後で"
 gone_title = "リモートで削除された{$tags}"
-gone_intro = "{$fetch_noun}で、これらの{$tags}がリモートで削除されたことがわかりました。ここにはまだ残っています。「ローカルで削除」はチェックしたものを 1 回の操作で削除し（元に戻すで復元できます）、残りは保持します。保持した{$tags}は再度表示されません。"
+gone_intro = "{$fetch_noun}で、これらの{$tags}がリモートで削除されたことがわかりました。ここにはまだ残っています。「ローカルで削除」はチェックしたものを 1 回の操作で削除し（「元に戻す」で復元できます）、残りは保持します。保持した{$tags}は再度表示されません。"
 gone_row_on = "{remotes} で削除"
 gone_delete = "ローカルで削除"
 gone_keep = "すべて保持"
@@ -10502,7 +10502,7 @@ delete_branch_unmerged = "ブランチ {branch} も削除（{$merge}されてい
 delete_branch_elsewhere = "ブランチ {branch} も削除（{path} でチェックアウト中）"
 delete_branch_detached = "ブランチも削除（HEAD が切り離されているため、ブランチはありません）"
 delete_branch_checking = "ブランチ {branch} も削除（{$merge}済みか確認中...）"
-delete_branch_unknown = "ブランチ {branch} も削除（確認できません：{why}）"
+delete_branch_unknown = "ブランチ {branch} も削除（確認できませんでした：{why}）"
 # context: button
 commit_remove = { git = "{$commit}して削除", local = "コミットして削除" }
 # context: button

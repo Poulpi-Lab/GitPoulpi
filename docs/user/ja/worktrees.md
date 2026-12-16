@@ -113,11 +113,9 @@ stash は一覧に残ります。**ブランチ <b> も削除** が加えるブ�
 
 `gitpoulpi worktree changes <path>` は worktree の未 commit の変更を一覧表示します。
 `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` は worktree を削除します。MCP ツールは
+[--commit-branch B]] [--stash-message M] [--delete-branch]` は worktree を削除します。
+`--delete-branch` を付けると、未 merge のブランチは何も削除する前に拒否され（終了コード 2）、
+`--force-delete-branch` を付けると、それでも削除します。MCP ツールは
 `worktree_changes` と `worktree_remove` です。`gitpoulpi ai worktree-name --describe "<task>"` は、AI が提案する
 worktree 名とブランチ名（`{ name, worktree, branch }`）を表示するだけで、何も作成しません。MCP ツールは
 `ai_worktree_name` です。[CLI リファレンス](cli-reference.md)を参照してください。
-
-
-`--delete-branch` を付けると、未 merge のブランチは何も削除する前に拒否されます
-（終了コード 2）。`--force-delete-branch` を付けると、それでも削除します。

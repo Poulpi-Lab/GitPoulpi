@@ -48,7 +48,7 @@ Gravatar en raadpleegt je gekoppelde GitHub-/GitLab-account)
 
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (in de commit-cirkel van de grafiek), `author` (in de kolom Auteur), `off`. De standaard van de desktop is `graph`; die van de terminal-UI is `off`. De oude `ui.show_avatars` (`true`) geldt als `author` zolang `ui.avatars` ontbreekt. |
+| `ui.avatars` | `"graph"` | `graph` (in de commit-cirkel van de grafiek, samen met `ui.log_node_style = "avatars"`; de standaard `dots` toont gewone stippen), `author` (in de kolom Auteur), `off`. De standaard van de desktop is `graph`; die van de terminal-UI is `off`. De oude `ui.show_avatars` (`true`) geldt als `author` zolang `ui.avatars` ontbreekt. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (lokaal gegenereerd) of `initials`. |
 
 **Weergave van diff en editor**
@@ -82,7 +82,7 @@ of `"english"`) houdt de namen van maanden en weekdagen Engels, ongeacht de taal
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | Het venster accepteert `ui show` / `ui propose` van agents. Zie [MCP en agents](mcp-and-agents.md#dingen-aan-de-gebruiker-tonen). |
-| `ui.reuse_window` | `true` | Een tweede start met een map opent die als tabblad van het venster dat al open is en haalt dat venster naar voren. Uit: elke start opent een nieuw venster. |
+| `ui.reuse_window` | `true` | **Bestaand venster hergebruiken** (Instellingen > Starter). De desktop opnieuw starten terwijl een van zijn vensters open is, opent de map als tabblad van dat venster en haalt dat venster naar voren. Uit: elke start opent een nieuw venster. `gitpoulpi-desktop --add` gebruikt altijd het open venster. |
 
 **Afbeeldingen**
 

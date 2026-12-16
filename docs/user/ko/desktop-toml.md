@@ -48,7 +48,7 @@
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph`(그래프의 commit 원 안), `author`(작성자 열), `off`. 데스크톱의 기본값은 `graph`이고 터미널 UI의 기본값은 `off`입니다. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
+| `ui.avatars` | `"graph"` | `graph`(그래프의 commit 원 안. `ui.log_node_style = "avatars"`도 필요하며, 기본값 `dots`에서는 일반 점으로 표시), `author`(작성자 열), `off`. 데스크톱의 기본값은 `graph`이고 터미널 UI의 기본값은 `off`입니다. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`(로컬에서 생성) 또는 `initials`. |
 
 **diff 및 편집기 표시**
@@ -82,7 +82,7 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | 창이 에이전트의 `ui show` / `ui propose`를 받아들입니다. [MCP와 에이전트](mcp-and-agents.md#사용자에게-보여-주기)를 보세요. |
-| `ui.reuse_window` | `true` | 폴더를 지정해 두 번째로 시작하면 그 폴더를 이미 열려 있는 창의 탭으로 열고 그 창을 앞으로 가져옵니다. 끄면 시작할 때마다 새 창을 엽니다. |
+| `ui.reuse_window` | `true` | **열려 있는 창 재사용**(설정 > 런처). 데스크톱 창이 열려 있는 동안 데스크톱을 다시 시작하면 폴더를 그 창의 탭으로 열고 그 창을 앞으로 가져옵니다. 끄면 시작할 때마다 새 창을 엽니다. `gitpoulpi-desktop --add`는 항상 열려 있는 창을 사용합니다. |
 
 **이미지**
 

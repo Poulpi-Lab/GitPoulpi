@@ -48,7 +48,7 @@ Gravatar och frågar ditt anslutna GitHub/GitLab-konto)
 
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (i grafens commit-cirkel), `author` (i kolumnen Författare), `off`. Skrivbordets standard är `graph`; terminalgränssnittets är `off`. Det gamla `ui.show_avatars` (`true`) läses som `author` så länge `ui.avatars` saknas. |
+| `ui.avatars` | `"graph"` | `graph` (i grafens commit-cirkel, tillsammans med `ui.log_node_style = "avatars"`; standardvärdet `dots` visar vanliga punkter), `author` (i kolumnen Författare), `off`. Skrivbordets standard är `graph`; terminalgränssnittets är `off`. Det gamla `ui.show_avatars` (`true`) läses som `author` så länge `ui.avatars` saknas. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (skapas lokalt) eller `initials`. |
 
 **Visning av diff och redigerare**
@@ -82,7 +82,7 @@ standard, eller `"english"`) håller månads- och veckodagsnamn på engelska oav
 | Nyckel | Standard | Värden och effekt |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | Fönstret tar emot `ui show` / `ui propose` från agenter. Se [MCP och agenter](mcp-and-agents.md#att-visa-saker-för-användaren). |
-| `ui.reuse_window` | `true` | En andra start med en mapp öppnar den som en flik i fönstret som redan är öppet och tar fram det fönstret. Av: varje start öppnar ett nytt fönster. |
+| `ui.reuse_window` | `true` | **Återanvänd öppet fönster** (Inställningar > Startare). Startar du skrivbordsversionen igen medan ett av dess fönster är öppet öppnas mappen som en flik i det fönstret och fönstret tas fram. Av: varje start öppnar ett nytt fönster. `gitpoulpi-desktop --add` använder alltid det öppna fönstret. |
 
 **Bilder**
 

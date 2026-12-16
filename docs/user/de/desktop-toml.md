@@ -49,7 +49,7 @@ Gravatar und fragt Ihr verbundenes GitHub/GitLab-Konto)
 
 | Schlüssel | Standard | Werte und Wirkung |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (im Commit-Kreis des Graphen), `author` (in der Spalte Autor), `off`. Der Standard des Desktops ist `graph`, der der Terminal-UI `off`. Das alte `ui.show_avatars` (`true`) gilt als `author`, solange `ui.avatars` fehlt. |
+| `ui.avatars` | `"graph"` | `graph` (im Commit-Kreis des Graphen, zusammen mit `ui.log_node_style = "avatars"`; der Standard `dots` zeigt einfache Punkte), `author` (in der Spalte Autor), `off`. Der Standard des Desktops ist `graph`, der der Terminal-UI `off`. Das alte `ui.show_avatars` (`true`) gilt als `author`, solange `ui.avatars` fehlt. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (lokal erzeugt) oder `initials`. |
 
 **Anzeige von Diff und Editor**
@@ -84,7 +84,7 @@ von der Sprache.
 | Schlüssel | Standard | Werte und Wirkung |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | Das Fenster akzeptiert `ui show` / `ui propose` von Agenten. Siehe [MCP und Agenten](mcp-and-agents.md#dem-benutzer-dinge-zeigen). |
-| `ui.reuse_window` | `true` | Ein zweiter Start mit einem Ordner öffnet ihn als Tab des bereits offenen Fensters und holt dieses Fenster nach vorn. Aus: Jeder Start öffnet ein neues Fenster. |
+| `ui.reuse_window` | `true` | **Vorhandenes Fenster wiederverwenden** (Einstellungen > Starter). Wird der Desktop erneut gestartet, während eines seiner Fenster offen ist, öffnet er den Ordner als Tab dieses Fensters und holt das Fenster nach vorn. Aus: Jeder Start öffnet ein neues Fenster. `gitpoulpi-desktop --add` verwendet immer das offene Fenster. |
 
 **Bilder**
 

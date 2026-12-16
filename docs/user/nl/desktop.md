@@ -114,26 +114,49 @@ gebouwd, werkt zichzelf niet bij (zie [Updates](updates.md)).
 ## Eerste start
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` is een repository of een map daarbinnen; zonder argument de huidige
-  map. Welk tabblad opent, volgt dezelfde regels als in de terminal-UI (de
-  instellingen **Openingstabblad** van
-  [Instellingen > Algemeen](settings.md#algemeen)).
-- Een tweede start met een map opent die map als tabblad van het
-  GitPoulpi-venster dat al open is en brengt dat naar voren, tenzij
-  **Geopend venster tonen bij klikken**
-  ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) uit staat.
-- `--session NAME` sluit aan bij een andere benoemde sessie, zoals `--session`
-  dat doet voor de CLI (zie de [CLI-referentie](cli-reference.md)).
+- `REPO` (of `--repo PATH`, de schrijfwijze van de terminal-UI) is een
+  repository of een map daarbinnen; zonder argument de huidige map. Welk
+  tabblad opent, volgt dezelfde regels als in de terminal-UI (de instellingen
+  **Openingstabblad** van [Instellingen > Algemeen](settings.md#algemeen)).
+- Eén venster: de desktop opnieuw starten terwijl een van zijn vensters open is
+  (vanuit een terminal, een opdrachtalias of een snelkoppeling) opent de map als
+  tabblad van dat venster, toont het tabblad als de map al open is, haalt het
+  venster naar voren en stopt. Een start vanuit een snelkoppeling, of vanuit een
+  map buiten elke repository, haalt alleen het venster naar voren. **Bestaand
+  venster hergebruiken** (Instellingen > Starter,
+  [`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml), standaard aan) zet dit
+  uit: elke start opent dan een eigen venster.
+- `-a`, `--add [PATH]` opent PATH (standaard: de huidige map) als tabblad van
+  het open venster, ook als **Bestaand venster hergebruiken** uit staat; is er
+  geen venster open, dan start het er een op die map. `--no-raise` laat het
+  venster waar het is, `--new-window` opent eenmalig een eigen venster.
+- `-s`, `--session NAME` sluit aan bij een andere benoemde sessie, zoals
+  `--session` dat doet voor de CLI (zie de [CLI-referentie](cli-reference.md));
+  met een van de opties hierboven wordt alleen een venster van die sessie
+  gebruikt.
 - `--theme`, `--lane-theme` en `--lang` overschrijven het thema, het
-  kleurenpalet van de grafiek en de taal alleen voor deze keer.
+  kleurenpalet van de grafiek en de taal alleen voor deze keer. `-h` toont de
+  opties, `-V` de versie; een onbekende optie wordt met de lijst geweigerd.
+
+Op Windows komt het venster naar voren. Op Linux vraagt het de
+desktopomgeving om het naar voren te halen; afhankelijk van de desktop komt het
+naar voren of wordt het alleen gemarkeerd als venster dat aandacht vraagt. Er
+worden alleen desktopvensters gebruikt: een open terminal-UI krijgt het tabblad
+nooit.
 
 Het desktopvenster heeft geen ander GitPoulpi-programma nodig: het start het
-achtergrondproces van de sessie zelf als er geen draait. Een `gitpoulpi`-CLI of
-MCP-server op dezelfde machine sluit aan bij dezelfde sessie, zodat wat een
-agent doet in het venster verschijnt.
+achtergrondproces van de sessie zelf als er geen draait. De desktop en de
+terminal-UI zijn twee aparte programma's, elk met eigen achtergrondprocessen,
+dus geen van beide vindt de ander, haalt die naar voren of stopt die, zelfs niet
+als ze uit dezelfde installatie of dezelfde broncodekopie komen. Een
+`gitpoulpi`-CLI of AI-agent die vanuit het desktopvenster wordt gestart (een
+terminal of een agent die het opent) sluit aan bij de sessie van de desktop,
+zodat wat de agent doet in het venster verschijnt; elders gestart werken ze met
+de sessies van de terminal-UI.
 
 ## Het starteritem
 

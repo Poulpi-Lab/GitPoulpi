@@ -49,7 +49,7 @@ interroge votre compte GitHub/GitLab connecté)
 
 | Clé | Défaut | Valeurs et effet |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (dans le cercle du commit du graphe), `author` (dans la colonne Auteur), `off`. Le défaut du bureau est `graph` ; celui de l'interface terminal est `off`. L'ancien `ui.show_avatars` (`true`) se lit comme `author` tant que `ui.avatars` est absent. |
+| `ui.avatars` | `"graph"` | `graph` (dans le cercle du commit du graphe, avec `ui.log_node_style = "avatars"` ; le défaut `dots` affiche des points simples), `author` (dans la colonne Auteur), `off`. Le défaut du bureau est `graph` ; celui de l'interface terminal est `off`. L'ancien `ui.show_avatars` (`true`) se lit comme `author` tant que `ui.avatars` est absent. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (généré localement) ou `initials`. |
 
 **Affichage du diff et de l'éditeur**
@@ -84,7 +84,7 @@ langue.
 | Clé | Défaut | Valeurs et effet |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | La fenêtre accepte `ui show` / `ui propose` des agents. Voir [MCP et agents](mcp-and-agents.md#montrer-des-choses-à-lutilisateur). |
-| `ui.reuse_window` | `true` | Un second lancement avec un dossier l'ouvre comme onglet de la fenêtre déjà ouverte et amène cette fenêtre au premier plan. Désactivé : chaque lancement ouvre une nouvelle fenêtre. |
+| `ui.reuse_window` | `true` | **Réutiliser la fenêtre déjà ouverte** (Paramètres > Lanceur). Démarrer à nouveau le bureau alors qu'une de ses fenêtres est ouverte ouvre le dossier comme onglet de cette fenêtre et met la fenêtre au premier plan. Désactivé : chaque lancement ouvre une nouvelle fenêtre. `gitpoulpi-desktop --add` utilise toujours la fenêtre ouverte. |
 
 **Images**
 

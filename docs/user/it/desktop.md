@@ -117,27 +117,53 @@ compilato dai sorgenti non si aggiorna da solo (vedi [Aggiornamenti](updates.md)
 ## Primo avvio
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` è un repository o una cartella al suo interno; senza, la cartella
-  corrente. La scheda che si apre segue le stesse regole dell'interfaccia del
-  terminale (le impostazioni **Scheda di avvio** di
+- `REPO` (o `--repo PATH`, la forma dell'interfaccia del terminale) è un
+  repository o una cartella al suo interno; senza, la cartella corrente. La
+  scheda che si apre segue le stesse regole dell'interfaccia del terminale (le
+  impostazioni **Scheda di avvio** di
   [Impostazioni > Generali](settings.md#generali)).
-- Un secondo avvio con una cartella apre quella cartella come scheda della
-  finestra di GitPoulpi già aperta e la porta in primo piano, a meno che
-  **Mostra la finestra aperta al clic**
-  ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) sia disattivato.
-- `--session NAME` si unisce a un'altra sessione con nome, come fa `--session`
-  per la CLI (vedi il [Riferimento della CLI](cli-reference.md)).
+- Una sola finestra: avviare di nuovo il desktop mentre una delle sue finestre
+  è aperta (da un terminale, da un alias di comando o da un collegamento) apre
+  la cartella come scheda di quella finestra, mostra la scheda se la cartella è
+  già aperta, porta la finestra in primo piano e termina. Un avvio da un
+  collegamento, o da una cartella fuori da qualsiasi repository, porta solo la
+  finestra in primo piano. **Riutilizza la finestra aperta**
+  (Impostazioni > Launcher, [`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml),
+  attivo per impostazione predefinita) lo disattiva: ogni avvio apre allora una
+  finestra propria.
+- `-a`, `--add [PATH]` apre PATH (predefinito: la cartella corrente) come scheda
+  della finestra aperta anche quando **Riutilizza la finestra aperta** è
+  disattivato; se nessuna finestra è aperta, ne avvia una su quella cartella.
+  `--no-raise` lascia la finestra dov'è, `--new-window` apre una finestra
+  propria per quella volta.
+- `-s`, `--session NAME` si unisce a un'altra sessione con nome, come fa
+  `--session` per la CLI (vedi il [Riferimento della CLI](cli-reference.md));
+  con una delle opzioni sopra, si usa solo una finestra di quella sessione.
 - `--theme`, `--lane-theme` e `--lang` sostituiscono il tema, la tavolozza dei
-  colori del grafo e la lingua solo per questa esecuzione.
+  colori del grafo e la lingua solo per questa esecuzione. `-h` mostra le
+  opzioni, `-V` la versione; un'opzione sconosciuta viene rifiutata con
+  l'elenco.
+
+Su Windows la finestra passa in primo piano. Su Linux chiede all'ambiente
+desktop di portarla in primo piano; a seconda del desktop, passa in primo
+piano o viene solo segnalata come in attesa di attenzione. Si usano solo
+finestre del desktop: un'interfaccia del terminale aperta non riceve mai la
+scheda.
 
 La finestra desktop non ha bisogno di nessun altro programma GitPoulpi: avvia da
 sé il processo in background della sessione quando non ce n'è uno in
-esecuzione. Una CLI `gitpoulpi` o un server MCP installato sulla stessa macchina
-si unisce alla stessa sessione, quindi ciò che fa un agente compare nella
-finestra.
+esecuzione. Il desktop e l'interfaccia del terminale sono due programmi
+separati, ciascuno con i propri processi in background, quindi nessuno dei due
+trova, porta in primo piano o arresta l'altro, anche quando entrambi vengono da
+una stessa installazione o da una stessa copia dei sorgenti. Una CLI
+`gitpoulpi` o un agente IA avviato dalla finestra desktop (un terminale o un
+agente che essa apre) si unisce alla sessione del desktop, quindi ciò che fa
+l'agente compare nella finestra; avviati altrove, lavorano con le sessioni
+dell'interfaccia del terminale.
 
 ## La voce del launcher
 

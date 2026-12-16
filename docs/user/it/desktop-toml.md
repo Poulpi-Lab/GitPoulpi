@@ -49,7 +49,7 @@ interroga il tuo account GitHub/GitLab collegato)
 
 | Chiave | Predefinito | Valori ed effetto |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (nel cerchio del commit del grafo), `author` (nella colonna Autore), `off`. Il predefinito del desktop è `graph`; quello dell'interfaccia del terminale è `off`. Il vecchio `ui.show_avatars` (`true`) vale come `author` finché `ui.avatars` manca. |
+| `ui.avatars` | `"graph"` | `graph` (nel cerchio del commit del grafo, insieme a `ui.log_node_style = "avatars"`; il predefinito `dots` mostra semplici punti), `author` (nella colonna Autore), `off`. Il predefinito del desktop è `graph`; quello dell'interfaccia del terminale è `off`. Il vecchio `ui.show_avatars` (`true`) vale come `author` finché `ui.avatars` manca. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generato in locale) o `initials`. |
 
 **Visualizzazione del diff e dell'editor**
@@ -84,7 +84,7 @@ sia la lingua.
 | Chiave | Predefinito | Valori ed effetto |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | La finestra accetta `ui show` / `ui propose` dagli agenti. Vedi [MCP e agenti](mcp-and-agents.md#mostrare-le-cose-allutente). |
-| `ui.reuse_window` | `true` | Un secondo avvio con una cartella la apre come scheda della finestra già aperta e porta quella finestra in primo piano. Disattivato: ogni avvio apre una nuova finestra. |
+| `ui.reuse_window` | `true` | **Riutilizza la finestra aperta** (Impostazioni > Launcher). Avviare di nuovo il desktop mentre una delle sue finestre è aperta apre la cartella come scheda di quella finestra e porta quella finestra in primo piano. Disattivato: ogni avvio apre una nuova finestra. `gitpoulpi-desktop --add` usa sempre la finestra aperta. |
 
 **Immagini**
 

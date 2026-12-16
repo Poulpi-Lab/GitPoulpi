@@ -118,26 +118,49 @@ compilado a partir do código-fonte não se atualiza sozinho (consulte
 ## Primeiro arranque
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` é um repositório ou uma pasta dentro de um; sem ele, a pasta atual. O
-  separador que abre segue as mesmas regras da UI de terminal (as definições
-  **Separador inicial** de [Definições > Geral](settings.md#geral)).
-- Um segundo arranque com uma pasta abre essa pasta como separador da janela do
-  GitPoulpi que já está aberta e trá-la para a frente, exceto se **Mostrar a
-  janela aberta ao clicar** ([`ui.reuse_window`](desktop-toml.md#ui-em-desktoptoml))
-  estiver desativado.
-- `--session NAME` junta-se a outra sessão com nome, tal como `--session` na CLI
-  (consulte a [Referência da CLI](cli-reference.md)).
+- `REPO` (ou `--repo PATH`, a forma da UI de terminal) é um repositório ou uma
+  pasta dentro de um; sem ele, a pasta atual. O separador que abre segue as
+  mesmas regras da UI de terminal (as definições **Separador inicial** de
+  [Definições > Geral](settings.md#geral)).
+- Uma só janela: arrancar de novo o ambiente de trabalho enquanto uma das suas
+  janelas está aberta (a partir de um terminal, de um alias de comando ou de um
+  atalho) abre a pasta como separador dessa janela, mostra o separador quando a
+  pasta já está aberta, traz a janela para a frente e termina. Um arranque a
+  partir de um atalho, ou de uma pasta fora de qualquer repositório, apenas
+  traz a janela para a frente. **Reutilizar a janela aberta**
+  (Definições > Lançador, [`ui.reuse_window`](desktop-toml.md#ui-em-desktoptoml),
+  ativado por predefinição) desativa este comportamento: cada arranque passa a
+  abrir uma janela própria.
+- `-a`, `--add [PATH]` abre PATH (predefinição: a pasta atual) como separador da
+  janela aberta mesmo quando **Reutilizar a janela aberta** está desativado;
+  sem nenhuma janela aberta, arranca uma nessa pasta. `--no-raise` deixa a
+  janela onde está, `--new-window` abre uma janela própria uma vez.
+- `-s`, `--session NAME` junta-se a outra sessão com nome, tal como `--session`
+  na CLI (consulte a [Referência da CLI](cli-reference.md)); com uma das opções
+  acima, só é usada uma janela dessa sessão.
 - `--theme`, `--lane-theme` e `--lang` substituem o tema, a paleta de cores do
-  grafo e o idioma apenas nesta execução.
+  grafo e o idioma apenas nesta execução. `-h` mostra as opções, `-V` a versão;
+  uma opção desconhecida é recusada com a lista.
+
+No Windows, a janela vem para a frente. No Linux, pede ao ambiente gráfico que
+a traga para a frente; consoante o ambiente, vem para a frente ou fica apenas
+assinalada como a pedir atenção. Só são usadas janelas do ambiente de
+trabalho: uma UI de terminal aberta nunca recebe o separador.
 
 A janela de ambiente de trabalho não precisa de nenhum outro programa do
 GitPoulpi: ela própria arranca o processo em segundo plano da sessão quando
-nenhum está em execução. Uma CLI `gitpoulpi` ou um servidor MCP instalado na
-mesma máquina junta-se à mesma sessão, pelo que o que um agente faz aparece na
-janela.
+nenhum está em execução. O ambiente de trabalho e a UI de terminal são dois
+programas separados, cada um com os seus próprios processos em segundo plano,
+pelo que nenhum encontra, traz para a frente ou termina o outro, mesmo quando
+ambos vêm da mesma instalação ou da mesma cópia do código-fonte. Uma CLI
+`gitpoulpi` ou um agente de IA arrancado a partir da janela de ambiente de
+trabalho (um terminal ou um agente que ela abre) junta-se à sessão do ambiente
+de trabalho, pelo que o que o agente faz aparece na janela; arrancados noutro
+sítio, trabalham com as sessões da UI de terminal.
 
 ## A entrada do lançador
 

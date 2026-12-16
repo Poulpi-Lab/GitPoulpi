@@ -111,26 +111,48 @@ güncellemez (bkz. [Güncellemeler](updates.md)).
 ## İlk başlatma
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` bir depo veya bir deponun içindeki bir klasördür; verilmezse geçerli
-  klasör kullanılır. Hangi sekmenin açılacağı terminal arayüzündeki kurallara
-  uyar ([Ayarlar > Genel](settings.md#genel) sayfasındaki **Başlangıç sekmesi**
+- `REPO` (veya terminal arayüzündeki yazımıyla `--repo PATH`) bir depo veya bir
+  deponun içindeki bir klasördür; verilmezse geçerli klasör kullanılır. Hangi
+  sekmenin açılacağı terminal arayüzündeki kurallara uyar
+  ([Ayarlar > Genel](settings.md#genel) sayfasındaki **Başlangıç sekmesi**
   ayarları).
-- Bir klasörle ikinci kez başlatmak, o klasörü zaten açık olan GitPoulpi
-  penceresinde bir sekme olarak açar ve pencereyi öne getirir; **Tıklamada açık
-  pencereyi göster** ([`ui.reuse_window`](desktop-toml.md#desktoptoml-içinde-ui))
-  kapalıysa bu olmaz.
-- `--session NAME`, CLI'daki `--session` gibi başka bir adlandırılmış oturuma
-  katılır (bkz. [CLI başvurusu](cli-reference.md)).
+- Tek pencere: masaüstü sürümünün pencerelerinden biri açıkken onu yeniden
+  başlatmak (bir terminalden, bir komut takma adından veya bir kısayoldan)
+  klasörü o pencerede bir sekme olarak açar, klasör zaten açıksa sekmesini
+  gösterir, pencereyi öne getirir ve sonlanır. Bir kısayoldan veya hiçbir
+  deponun içinde olmayan bir klasörden yapılan başlatma yalnızca pencereyi öne
+  getirir. **Açık pencereyi yeniden kullan** (Ayarlar > Başlatıcı,
+  [`ui.reuse_window`](desktop-toml.md#desktoptoml-içinde-ui), varsayılan olarak
+  açık) bunu kapatır: o zaman her başlatma kendi penceresini açar.
+- `-a`, `--add [PATH]`, **Açık pencereyi yeniden kullan** kapalı olsa bile
+  PATH'i (varsayılan: geçerli klasör) açık pencerede bir sekme olarak açar; açık
+  pencere yoksa o klasörle yeni bir pencere başlatır. `--no-raise` pencereyi
+  olduğu yerde bırakır, `--new-window` bir kereliğine ayrı bir pencere açar.
+- `-s`, `--session NAME`, CLI'daki `--session` gibi başka bir adlandırılmış
+  oturuma katılır (bkz. [CLI başvurusu](cli-reference.md)); yukarıdaki
+  seçeneklerden biriyle yalnızca o oturumun penceresi kullanılır.
 - `--theme`, `--lane-theme` ve `--lang`, temayı, grafiğin renk paletini ve dili
-  yalnızca bu çalıştırma için geçersiz kılar.
+  yalnızca bu çalıştırma için geçersiz kılar. `-h` seçenekleri, `-V` sürümü
+  yazdırır; bilinmeyen bir seçenek listeyle birlikte reddedilir.
+
+Windows'ta pencere öne gelir. Linux'ta pencere, masaüstü ortamından kendisini
+öne getirmesini ister; ortama bağlı olarak öne gelir ya da yalnızca dikkat
+istiyor diye işaretlenir. Yalnızca masaüstü sürümünün pencereleri kullanılır:
+açık bir terminal arayüzü sekmeyi asla almaz.
 
 Masaüstü penceresinin başka bir GitPoulpi programına ihtiyacı yoktur: çalışan
-bir arka plan süreci yoksa oturumun sürecini kendisi başlatır. Aynı makinede
-kurulu bir `gitpoulpi` CLI'ı veya MCP sunucusu aynı oturuma katılır, böylece bir
-ajanın yaptıkları pencerede görünür.
+bir arka plan süreci yoksa oturumun sürecini kendisi başlatır. Masaüstü sürümü
+ve terminal arayüzü, her birinin kendi arka plan süreçleri olan iki ayrı
+programdır; ikisi aynı kurulumdan veya aynı kaynak kodu kopyasından gelse bile
+hiçbiri diğerini bulmaz, öne getirmez veya durdurmaz. Masaüstü penceresinden
+başlatılan bir `gitpoulpi` CLI'ı veya yapay zekâ ajanı (pencerenin açtığı bir
+terminal veya ajan) masaüstü sürümünün oturumuna katılır, böylece ajanın
+yaptıkları pencerede görünür; başka bir yerden başlatılanlar terminal
+arayüzünün oturumlarıyla çalışır.
 
 ## Başlatıcı girdisi
 

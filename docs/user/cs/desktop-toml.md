@@ -48,7 +48,7 @@ se vašeho připojeného účtu GitHub/GitLab)
 
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (v kroužku commitu v grafu), `author` (ve sloupci Autor), `off`. Výchozí hodnota desktopu je `graph`, terminálového UI `off`. Staré `ui.show_avatars` (`true`) se čte jako `author`, dokud `ui.avatars` chybí. |
+| `ui.avatars` | `"graph"` | `graph` (v kroužku commitu v grafu, spolu s `ui.log_node_style = "avatars"`; výchozí `dots` zobrazí obyčejné tečky), `author` (ve sloupci Autor), `off`. Výchozí hodnota desktopu je `graph`, terminálového UI `off`. Staré `ui.show_avatars` (`true`) se čte jako `author`, dokud `ui.avatars` chybí. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generovaný lokálně) nebo `initials`. |
 
 **Zobrazení diffu a editoru**
@@ -82,7 +82,7 @@ výchozí, nebo `"english"`) ponechá názvy měsíců a dnů anglicky bez ohled
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | Okno přijímá `ui show` / `ui propose` od agentů. Viz [MCP a agenti](mcp-and-agents.md#zobrazování-věcí-uživateli). |
-| `ui.reuse_window` | `true` | Druhé spuštění se složkou ji otevře jako kartu už otevřeného okna a přenese toto okno do popředí. Vypnuto: každé spuštění otevře nové okno. |
+| `ui.reuse_window` | `true` | **Použít otevřené okno** (Nastavení > Spouštěč). Nové spuštění desktopu, když je otevřené některé z jeho oken, otevře složku jako kartu tohoto okna a přenese toto okno do popředí. Vypnuto: každé spuštění otevře nové okno. `gitpoulpi-desktop --add` vždy použije otevřené okno. |
 
 **Obrázky**
 

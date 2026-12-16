@@ -133,11 +133,9 @@ de volta (não a pasta). Criar um worktree também não faz parte do histórico.
 
 `gitpoulpi worktree changes <path>` lista as alterações pendentes de um worktree.
 `gitpoulpi worktree remove <path> [--force] [--commit-message M [--commit-branch B]]
-[--stash-message M] [--delete-branch]` o remove; as ferramentas MCP são
+[--stash-message M] [--delete-branch]` o remove; com `--delete-branch`, uma branch
+sem merge é recusada antes que qualquer coisa seja removida (código de saída 2), e
+`--force-delete-branch` a exclui mesmo assim. As ferramentas MCP são
 `worktree_changes` e `worktree_remove`. `gitpoulpi ai worktree-name --describe "<tarefa>"`
 imprime os nomes de worktree e de branch que a IA propõe (`{ name, worktree, branch }`) e
 não cria nada; a ferramenta MCP é `ai_worktree_name`. Veja a [referência da CLI](cli-reference.md).
-
-
-Com `--delete-branch`, uma branch sem merge é recusada antes que qualquer coisa
-seja removida (código de saída 2); `--force-delete-branch` a exclui mesmo assim.

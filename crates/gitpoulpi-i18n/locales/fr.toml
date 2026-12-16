@@ -9398,8 +9398,8 @@ opt_local = "Supprimer en local"
 opt_remote = "Supprimer sur {remote}"
 opt_both = "Supprimer en local et sur {remote}"
 detail_local = { git = "Le retire de ce dépôt seulement. {remotes} l'a encore : le prochain {$fetch_noun} le rapporte.", local = "La retire de ce dépôt seulement. {remotes} l'a encore : la prochaine {$fetch_noun} la rapporte." }
-detail_remote = { git = "La retire de {remote} pour tous ceux qui l'utilisent. Votre tag local reste. Annuler la remet sur {remote}.", local = "La retire de {remote} pour tous ceux qui l'utilisent. Votre étiquette locale reste. Annuler la remet sur {remote}." }
-detail_both = { git = "La retire ici et sur {remote} pour tous : un fetch ne peut plus la rapporter. Annuler la remet aux deux endroits.", local = "La retire ici et sur {remote} pour tous : une récupération ne peut plus la rapporter. Annuler la remet aux deux endroits." }
+detail_remote = { git = "Le retire de {remote} pour tous ceux qui l'utilisent. Votre tag local reste. Annuler le remet sur {remote}.", local = "La retire de {remote} pour tous ceux qui l'utilisent. Votre étiquette locale reste. Annuler la remet sur {remote}." }
+detail_both = { git = "Le retire ici et sur {remote} pour tous : un fetch ne peut plus le rapporter. Annuler le remet aux deux endroits.", local = "La retire ici et sur {remote} pour tous : une récupération ne peut plus la rapporter. Annuler la remet aux deux endroits." }
 dlg_hint = "Haut/Bas ou 1-9 pour choisir  Entrée supprime  Échap annule"
 confirm_local_warn = { git = "Supprimer le tag « {name} » en local ? {remotes} l'a encore : le prochain fetch le rapporte, sauf si vous le supprimez aussi là-bas.", local = "Supprimer l'étiquette « {name} » en local ? {remotes} l'a encore : la prochaine récupération la rapporte, sauf si vous la supprimez aussi là-bas." }
 confirm_remote = { git = "Supprimer le tag « {name} » sur {remote} ? Tous ceux qui font un fetch depuis {remote} le perdent. Le tag local reste.", local = "Supprimer l'étiquette « {name} » sur {remote} ? Tous ceux qui récupèrent depuis {remote} la perdent. L'étiquette locale reste." }

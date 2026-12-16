@@ -11,6 +11,7 @@ mod locale_common;
 #[path = "../log_audit_common/mod.rs"]
 mod log_audit_common;
 
+mod author_popup_scroll_window;
 mod author_popup_window;
 mod commit_column_window;
 mod commit_menu_cascade_window;

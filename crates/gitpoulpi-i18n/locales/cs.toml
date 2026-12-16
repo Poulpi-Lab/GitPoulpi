@@ -8308,7 +8308,7 @@ sparse_enable_help = "Ponechá jen adresáře uvedené výše."
 sparse_update_help = "Použije upravený seznam: adresář, který už v seznamu není, zmizí z vašeho pracovního adresáře."
 sparse_disable = "Ukončit částečný checkout"
 sparse_disable_help = "Vrátí se k úplnému checkoutu: všechny soubory se obnoví."
-sparse_disable_confirm = "Ukončit částečný checkout? Do pracovního adresáře se vrátí všechny soubory. Nic se neztratí: Zahájit částečný checkout ho znovu omezí."
+sparse_disable_confirm = "Ukončit částečný checkout? Do pracovního adresáře se vrátí všechny soubory. Nic se neztratí: „Zahájit částečný checkout“ ho znovu omezí."
 sparse_reapply = "Obnovit částečný checkout"
 sparse_reapply_help = "Použije seznam tak, jak je, například když byly soubory mimo něj obnoveny ručně nebo jiným nástrojem."
 sparse_needs_enabled = "dostupné po zapnutí částečného checkoutu"
@@ -9393,13 +9393,13 @@ gone_notice = { one = { git = "Smazáno na {remotes}, ale stále tady: {n} tag",
 gone_review = "Zkontrolovat..."
 gone_later = "Později"
 gone_title = { git = "Tagy smazané na remote", local = "Značky smazané na remote" }
-gone_intro = { git = "Fetch zjistil, že tyto tagy byly smazány na svém remote; tady stále jsou. Smazat lokálně odstraní zaškrtnuté v jednom kroku (Zpět je vrátí) a ostatní ponechá. Ponechané tagy už nebudou nabízeny.", local = "Načtení zjistilo, že tyto značky byly smazány na svém remote; tady stále jsou. Smazat lokálně odstraní zaškrtnuté v jednom kroku (Zpět je vrátí) a ostatní ponechá. Ponechané značky už nebudou nabízeny." }
+gone_intro = { git = "Fetch zjistil, že tyto tagy byly smazány na svém remote; tady stále jsou. „Smazat lokálně“ odstraní zaškrtnuté v jednom kroku (Zpět je vrátí) a ostatní ponechá. Ponechané tagy už nebudou nabízeny.", local = "Načtení zjistilo, že tyto značky byly smazány na svém remote; tady stále jsou. „Smazat lokálně“ odstraní zaškrtnuté v jednom kroku (Zpět je vrátí) a ostatní ponechá. Ponechané značky už nebudou nabízeny." }
 gone_row_on = "smazáno na {remotes}"
 gone_delete = "Smazat lokálně"
 gone_keep = "Ponechat vše"
 gone_hint = "Space zaškrtnout  A vše/nic  D smazat lokálně  K ponechat vše  Esc později"
 msg_gone_kept = { one = { git = "Ponechán {n} tag: už nebude nabízen", local = "Ponechána {n} značka: už nebude nabízena" }, few = { git = "Ponechány {n} tagy: už nebudou nabízeny", local = "Ponechány {n} značky: už nebudou nabízeny" }, other = { git = "Ponecháno {n} tagů: už nebudou nabízeny", local = "Ponecháno {n} značek: už nebudou nabízeny" } }
-msg_gone_nothing_ticked = { git = "Nic není zaškrtnuto: zaškrtněte tagy ke smazání, nebo Ponechat vše", local = "Nic není zaškrtnuto: zaškrtněte značky ke smazání, nebo Ponechat vše" }
+msg_gone_nothing_ticked = { git = "Nic není zaškrtnuto: zaškrtněte tagy ke smazání, nebo zvolte „Ponechat vše“", local = "Nic není zaškrtnuto: zaškrtněte značky ke smazání, nebo zvolte „Ponechat vše“" }
 why_not_remote_only = { git = "Tento tag už v tomto repozitáři je", local = "Tato značka už v tomto repozitáři je" }
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

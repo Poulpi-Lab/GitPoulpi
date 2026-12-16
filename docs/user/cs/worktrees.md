@@ -130,12 +130,10 @@ zůstane: commit je na své větvi, stash v seznamu. Smazání větve, které p�
 
 `gitpoulpi worktree changes <path>` vypíše necommitnuté změny worktree.
 `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` ho odebere; nástroje MCP
-MCP jsou `worktree_changes` a `worktree_remove`. `gitpoulpi ai
+[--commit-branch B]] [--stash-message M] [--delete-branch]` ho odebere; s
+`--delete-branch` se nesloučená větev odmítne dřív, než se cokoli odebere
+(návratový kód 2), a `--force-delete-branch` ji smaže i tak. Nástroje MCP jsou
+`worktree_changes` a `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<úkol>"` vypíše názvy worktree a větve, které AI
 navrhuje (`{ name, worktree, branch }`), a nic nevytvoří; nástroj MCP je
 `ai_worktree_name`. Viz [Referenční příručka CLI](cli-reference.md).
-
-
-S `--delete-branch` se nesloučená větev odmítne dřív, než se cokoli odebere
-(návratový kód 2); `--force-delete-branch` ji smaže i tak.

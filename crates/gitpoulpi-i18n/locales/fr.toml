@@ -3960,6 +3960,9 @@ rewrite_strip_exec = "Réécriture : retirer le bit exécutable..."
 rewrite_file_encoding = "Réécriture : convertir l'encodage des fichiers..."
 # s22:end
 git_fetch_selected_tag = { git = "Git : {$Fetch} le tag sélectionné", local = "Git : {$Fetch} l'étiquette sélectionnée" }
+git_review_tags_deleted_on_remote = { git = "Git : Examiner les tags supprimés sur le distant...", local = "Git : Examiner les étiquettes supprimées sur le distant..." }
+git_hide_deleted_tags_notice = { git = "Git : Masquer l'avis des tags supprimés", local = "Git : Masquer l'avis des étiquettes supprimées" }
+why_no_tag_deleted_on_remote = { git = "aucun tag local n'a été supprimé sur son distant", local = "aucune étiquette locale n'a été supprimée sur son distant" }
 git_use_remote_version_of_selected_tag = { git = "Git : Utiliser la version distante du {$tag} sélectionné", local = "Git : Utiliser la version distante de l'{$tag} sélectionnée" }
 git_force_push_selected_tag = { git = "Git : {$Push} forcé du {$tag} sélectionné vers son distant", local = "Git : Forcer l'envoi de l'{$tag} sélectionnée vers son distant" }
 # s24:begin
@@ -7036,6 +7039,7 @@ op_discard = "abandon des modifications"
 op_delete_file = "suppression du fichier"
 op_delete_branch = "suppression de la branche"
 op_delete_tag = { git = "suppression du {$tag}", local = "suppression de l'{$tag}" }
+op_delete_tags = { one = "suppression de {n} {$tag}", other = "suppression de {n} {$tags}" }
 op_reset_hard = { git = "reset", local = "réinitialisation" }
 op_stash_drop = { git = "abandon du {$stash}", local = "abandon de la {$stash}" }
 op_remove_remote = "suppression du distant"
@@ -7127,6 +7131,7 @@ sparse_set = "Définir l'extraction partielle"
 sparse_disable = "Désactiver l'extraction partielle"
 tag_create = { git = "Créer le {$tag} {name}", local = "Créer l'{$tag} {name}" }
 tag_delete = { git = "Supprimer le {$tag} {name}", local = "Supprimer l'{$tag} {name}" }
+tags_delete = "Supprimer les {$tags} {names}"
 tag_annotate = { git = "Annoter le {$tag} {name}", local = "Annoter l'{$tag} {name}" }
 tag_move = { git = "Déplacer le {$tag} {name}", local = "Déplacer l'{$tag} {name}" }
 tag_merge_branch = { git = "{$Merge} {branch} dans le {$tag} {name}", local = "{$Merge} {branch} dans l'{$tag} {name}" }
@@ -9430,7 +9435,7 @@ tip_local = { git = "Ici seulement : aucun distant n'a ce tag. Faites un {$push
 tip_remote = { git = "Seulement sur {remotes} : absent de ce dépôt. Faites un fetch de ce tag pour en avoir une copie locale.", local = "Seulement sur {remotes} : absente de ce dépôt. Récupérez-la pour en avoir une copie locale." }
 tip_both = { git = "Ici et sur {remotes}, sur le même {$commit}.", local = "Ici et sur {remotes}, sur la même {$commit}." }
 tip_differs = { git = "Ici et sur {remotes}, mais à des commits différents : un push serait refusé.", local = "Ici et sur {remotes}, mais à des validations différentes : un envoi serait refusé." }
-tip_fetch_note = { git = "Un fetch rapporte un tag supprimé seulement ici tant qu'un distant l'a encore. Un tag supprimé sur le distant ne quitte ce dépôt qu'avec « Élagage automatique des tags » (Paramètres).", local = "Une récupération rapporte une étiquette supprimée seulement ici tant qu'un distant l'a encore. Une étiquette supprimée sur le distant ne quitte ce dépôt qu'avec « Élagage automatique des étiquettes » (Paramètres)." }
+tip_fetch_note = { git = "Un fetch rapporte un tag supprimé seulement ici tant qu'un distant l'a encore. Un tag supprimé sur le distant reste ici : le fetch propose de le supprimer aussi (« Élagage automatique des tags » dans Paramètres le fait aussitôt).", local = "Une récupération rapporte une étiquette supprimée seulement ici tant qu'un distant l'a encore. Une étiquette supprimée sur le distant reste ici : la récupération propose de la supprimer aussi (« Élagage automatique des étiquettes » dans Paramètres le fait aussitôt)." }
 fetch_tag = { git = "{$Fetch} {name} depuis {remote}", local = "Récupérer {name} depuis {remote}" }
 tip_differs_actions = "Depuis son menu : utiliser la version du distant ici, ou forcer le {$push_noun} de la vôtre (une confirmation est demandée)."
 take_remote = "Utiliser {name} de {remote}"
@@ -9449,8 +9454,8 @@ opt_local = "Supprimer en local"
 opt_remote = "Supprimer sur {remote}"
 opt_both = "Supprimer en local et sur {remote}"
 detail_local = { git = "Le retire de ce dépôt seulement. {remotes} l'a encore : le prochain {$fetch_noun} le rapporte.", local = "La retire de ce dépôt seulement. {remotes} l'a encore : la prochaine {$fetch_noun} la rapporte." }
-detail_remote = { git = "La retire de {remote} pour tous ceux qui l'utilisent. Votre tag local reste. Annuler la remet sur {remote}.", local = "La retire de {remote} pour tous ceux qui l'utilisent. Votre étiquette locale reste. Annuler la remet sur {remote}." }
-detail_both = { git = "La retire ici et sur {remote} pour tous : un fetch ne peut plus la rapporter. Annuler la remet aux deux endroits.", local = "La retire ici et sur {remote} pour tous : une récupération ne peut plus la rapporter. Annuler la remet aux deux endroits." }
+detail_remote = { git = "Le retire de {remote} pour tous ceux qui l'utilisent. Votre tag local reste. Annuler le remet sur {remote}.", local = "La retire de {remote} pour tous ceux qui l'utilisent. Votre étiquette locale reste. Annuler la remet sur {remote}." }
+detail_both = { git = "Le retire ici et sur {remote} pour tous : un fetch ne peut plus le rapporter. Annuler le remet aux deux endroits.", local = "La retire ici et sur {remote} pour tous : une récupération ne peut plus la rapporter. Annuler la remet aux deux endroits." }
 dlg_hint = "Haut/Bas ou 1-9 pour choisir  Entrée supprime  Échap annule"
 confirm_local_warn = { git = "Supprimer le tag « {name} » en local ? {remotes} l'a encore : le prochain fetch le rapporte, sauf si vous le supprimez aussi là-bas.", local = "Supprimer l'étiquette « {name} » en local ? {remotes} l'a encore : la prochaine récupération la rapporte, sauf si vous la supprimez aussi là-bas." }
 confirm_remote = { git = "Supprimer le tag « {name} » sur {remote} ? Tous ceux qui font un fetch depuis {remote} le perdent. Le tag local reste.", local = "Supprimer l'étiquette « {name} » sur {remote} ? Tous ceux qui récupèrent depuis {remote} la perdent. L'étiquette locale reste." }
@@ -9462,6 +9467,17 @@ msg_fetching = "Récupération de {name} depuis {remote}..."
 msg_fetched = { git = "{name} récupéré depuis {remote}", local = "{name} récupérée depuis {remote}" }
 msg_not_local = { git = "{name} n'est que sur {remotes} : faites-en d'abord un fetch", local = "{name} n'est que sur {remotes} : récupérez-la d'abord" }
 msg_pruned_tags = { git = "Tags locaux supprimés car supprimés sur le distant : {names}", local = "Étiquettes locales supprimées car supprimées sur le distant : {names}" }
+gone_notice = { one = { git = "{n} tag a été supprimé sur {remotes} et est toujours ici", local = "{n} étiquette a été supprimée sur {remotes} et est toujours ici" }, other = { git = "{n} tags ont été supprimés sur {remotes} et sont toujours ici", local = "{n} étiquettes ont été supprimées sur {remotes} et sont toujours ici" } }
+gone_review = "Examiner..."
+gone_later = "Plus tard"
+gone_title = { git = "Tags supprimés sur le distant", local = "Étiquettes supprimées sur le distant" }
+gone_intro = { git = "Un fetch a trouvé ces tags supprimés sur leur distant ; ils sont toujours ici. Supprimer en local retire ceux qui sont cochés en une seule étape (Annuler les rétablit) et garde les autres. Les tags gardés ne sont plus proposés.", local = "Une récupération a trouvé ces étiquettes supprimées sur leur distant ; elles sont toujours ici. Supprimer en local retire celles qui sont cochées en une seule étape (Annuler les rétablit) et garde les autres. Les étiquettes gardées ne sont plus proposées." }
+gone_row_on = { git = "supprimé sur {remotes}", local = "supprimée sur {remotes}" }
+gone_delete = "Supprimer en local"
+gone_keep = "Tout garder"
+gone_hint = "Space cocher  A tout/rien  D supprimer en local  K tout garder  Esc plus tard"
+msg_gone_kept = { one = { git = "{n} tag gardé : il ne sera plus proposé", local = "{n} étiquette gardée : elle ne sera plus proposée" }, other = { git = "{n} tags gardés : ils ne seront plus proposés", local = "{n} étiquettes gardées : elles ne seront plus proposées" } }
+msg_gone_nothing_ticked = { git = "Rien n'est coché : cochez les tags à supprimer, ou Tout garder", local = "Rien n'est coché : cochez les étiquettes à supprimer, ou Tout garder" }
 why_not_remote_only = { git = "Ce tag est déjà dans ce dépôt", local = "Cette étiquette est déjà dans ce dépôt" }
 
 # Déplier/replier tous les dossiers d'une arborescence : sections de refs,

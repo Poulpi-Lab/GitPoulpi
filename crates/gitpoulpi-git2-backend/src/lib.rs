@@ -546,6 +546,9 @@ impl GitBackend for Git2Backend {
     fn tag_take_remote(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
         self.fallback.tag_take_remote(repo, remote, name)
     }
+    fn tag_keep_deleted_on_remote(&self, repo: &RepoRef, names: &[String]) -> Result<()> {
+        self.fallback.tag_keep_deleted_on_remote(repo, names)
+    }
     async fn tag_force_push(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
         self.fallback.tag_force_push(repo, remote, name).await
     }

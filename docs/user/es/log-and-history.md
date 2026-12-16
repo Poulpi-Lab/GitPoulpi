@@ -176,7 +176,7 @@ la fila resaltada se explica debajo:
    (git sigue los tags del remoto), salvo que lo elimines también en el remoto.
 2. **Eliminar en `<remote>`**: lo quita allí para todo el mundo (`git push <remote>
    --delete`). Pide una confirmación que nombra el remoto. Tu tag local
-   se queda. Deshacer vuelve a subir el mismo tag (rechazado si el remoto lo cambió desde entonces).
+   se queda. Deshacer vuelve a subir el mismo tag (se rechaza si el remoto lo cambió desde entonces).
 3. **Eliminar en local y en `<remote>`**: las dos cosas, tras la misma confirmación, así que
    un fetch no puede recuperarlo. **Deshacer lo restaura en ambos sitios** (el mismo objeto
    tag), en un solo paso.
@@ -195,6 +195,8 @@ porque por defecto git no poda tags. **Ajustes > Sincronización > Auto-prune
 de tags** (desactivado por defecto; `gitpoulpi fetch --prune-tags`) elimina también ese tag local,
 pero solo si había estado en el remoto: un tag que nunca enviaste, o uno que
 moviste, nunca se toca. Hace falta git 2.41 o posterior para saber qué se podó.
+
+**Tags eliminados en el remoto.** Cuando un fetch encuentra tags así, un aviso sobre el Log dice cuántos y en qué remoto. **Revisar...** (o *Git: Revisar los tags eliminados en el remoto...* en la paleta) los lista, todos marcados: cada uno estaba en ese remoto en este mismo commit, ningún remoto lo tiene ya y no lo has movido desde entonces. **Eliminar en local** elimina los marcados en un solo paso (un solo `Ctrl+Z` los recupera todos) y conserva los demás; **Conservar todo** los conserva todos. Un tag conservado no se vuelve a ofrecer, salvo que se vuelva a enviar y a eliminar en el remoto. **Más tarde**, o `Esc` en la lista, no decide nada, y el comando de la paleta sigue abriendo la lista. CLI: `gitpoulpi tag list --deleted-on-remote` y luego `gitpoulpi tag delete <name> <name>...` (una sola entrada de deshacer) o `gitpoulpi tag keep <name>...`.
 
 **Rama o tag nuevo.** Los botones **Rama** y **Tag** de la barra de herramientas,
 `Ctrl+G b` y `Ctrl+G t`, o *Crear rama aquí...* de un commit piden el nombre en un

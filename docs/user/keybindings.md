@@ -639,6 +639,8 @@ Settings has rows of its own that are not listed here: one `Settings: Toggle <se
 | Refs: Push Selected Tag to Default Remote |  |
 | Refs: Delete Selected Tag from Its Remote... |  |
 | Git: Fetch Selected Tag |  |
+| Git: Review Tags Deleted on the Remote... |  |
+| Git: Hide the Deleted Tags Notice |  |
 | Git: Use the Remote's Version of the Selected Tag |  |
 | Git: Force Push the Selected Tag to Its Remote |  |
 | Refs: Annotate Selected Tag... |  |

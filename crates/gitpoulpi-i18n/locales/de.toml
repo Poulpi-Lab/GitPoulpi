@@ -3958,6 +3958,9 @@ rewrite_strip_exec = "Umschreiben: Ausführbar-Bit entfernen..."
 rewrite_file_encoding = "Umschreiben: Dateicodierung umwandeln..."
 # s22:end
 git_fetch_selected_tag = "Git: {$Fetch} für den ausgewählten {$Tag}"
+git_review_tags_deleted_on_remote = "Git: Auf dem Remote gelöschte {$Tags} prüfen..."
+git_hide_deleted_tags_notice = "Git: Hinweis zu gelöschten {$Tags} ausblenden"
+why_no_tag_deleted_on_remote = "kein lokaler {$Tag} wurde auf seinem Remote gelöscht"
 git_use_remote_version_of_selected_tag = "Git: Version des Remotes für den ausgewählten {$Tag} übernehmen"
 git_force_push_selected_tag = "Git: Ausgewählten {$Tag} erzwungen per {$Push} zu seinem Remote senden"
 # s24:begin
@@ -4235,7 +4238,7 @@ diff_view_ignore_whitespace = "Leerraum-Änderungen ignorieren (auch im ⋯-Men�
 diff_view_replaces_13 = { git = "den Hunk unter dem Cursor stagen/unstagen (nur Diffs des Arbeitsverzeichnisses)", local = "den Hunk unter dem Cursor bereitstellen/Bereitstellung aufheben (nur Unterschiede des Arbeitsverzeichnisses)" }
 diff_view_replaces_14 = "Zeilenauswahl im Visual-Stil: verankert hier (oder gibt sie auf), j/k erweitern sie"
 diff_view_replaces_15 = { git = "die ausgewählten Zeilen oder die Zeile unter dem Cursor stagen/unstagen", local = "die ausgewählten Zeilen oder die Zeile unter dem Cursor bereitstellen/Bereitstellung aufheben" }
-diff_view_replaces_16 = { git = "(Diff Unstaged) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt, Rückgängig holt ihn zurück", local = "(Unterschiede, nicht bereitgestellt) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt, Rückgängig holt ihn zurück" }
+diff_view_replaces_16 = { git = "(Diff Unstaged) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt; Rückgängig holt ihn zurück", local = "(Unterschiede, nicht bereitgestellt) den Hunk unter dem Cursor im Arbeitsverzeichnis verwerfen - bestätigt; Rückgängig holt ihn zurück" }
 diff_view_replaces_17 = { git = "(Diff Unstaged) die ausgewählten Zeilen oder die Zeile unter dem Cursor verwerfen - bestätigt", local = "(Unterschiede, nicht bereitgestellt) die ausgewählten Zeilen oder die Zeile unter dem Cursor verwerfen - bestätigt" }
 diff_view_replaces_18 = { git = "(auf einem Hunk) sein eigenes Menü: Hunk stagen/unstagen, Hunk verwerfen, und auf einer geänderten Zeile (oder innerhalb der Auswahl) diese Zeile bzw. N Zeilen stagen/unstagen/verwerfen; Dateiverlauf, Datei-Blame, Dateipfad kopieren; Auswahl / Zeile / Hunk kopieren", local = "(auf einem Hunk) sein eigenes Menü: Hunk bereitstellen/Bereitstellung aufheben, Hunk verwerfen, und auf einer geänderten Zeile (oder innerhalb der Auswahl) diese Zeile bzw. N Zeilen bereitstellen/Bereitstellung aufheben/verwerfen; Dateiverlauf, Datei-Blame, Dateipfad kopieren; Auswahl / Zeile / Hunk kopieren" }
 diff_view_replaces_19 = "den ausgewählten Text kopieren; ohne Auswahl die Zeile unter dem Cursor (oder die ausgewählten Zeilen) - nur Dateitext: keine Zeilennummern, kein +/-, kein @@-Kopf"
@@ -7025,6 +7028,7 @@ op_discard = "Verwerfen"
 op_delete_file = "Datei löschen"
 op_delete_branch = "Branch löschen"
 op_delete_tag = "{$Tag} löschen"
+op_delete_tags = { one = "{n} {$Tag} löschen", other = "{n} {$Tags} löschen" }
 op_reset_hard = "Reset"
 op_stash_drop = "{$Stash} verwerfen"
 op_remove_remote = "Remote entfernen"
@@ -7115,6 +7119,7 @@ sparse_set = "Sparse Checkout festlegen"
 sparse_disable = "Sparse Checkout deaktivieren"
 tag_create = "{$Tag} {name} erstellen"
 tag_delete = "{$Tag} {name} löschen"
+tags_delete = "{$Tags} {names} löschen"
 tag_annotate = "{$Tag} {name} annotieren"
 tag_move = { git = "{$Tag} {name} verschieben", local = "{$Tag} {name} verschieben" }
 tag_merge_branch = "{$Merge} von {branch} in {$tag} {name}"
@@ -8366,7 +8371,7 @@ sparse_enable_help = "Behält nur die oben aufgeführten Verzeichnisse."
 sparse_update_help = "Wendet die bearbeitete Liste an: Ein Verzeichnis, das nicht mehr aufgeführt ist, verschwindet aus Ihrem Arbeitsverzeichnis."
 sparse_disable = "Sparse Checkout beenden"
 sparse_disable_help = "Kehrt zu einem vollständigen Checkout zurück: Alle Dateien werden wiederhergestellt."
-sparse_disable_confirm = "Sparse Checkout beenden? Alle Dateien kommen in Ihr Arbeitsverzeichnis zurück. Nichts geht verloren: Sparse Checkout starten schränkt es wieder ein."
+sparse_disable_confirm = "Sparse Checkout beenden? Alle Dateien kommen in Ihr Arbeitsverzeichnis zurück. Nichts geht verloren: „Sparse Checkout starten“ schränkt es wieder ein."
 sparse_reapply = "Sparse Checkout auffrischen"
 sparse_reapply_help = "Wendet die Liste so an, wie sie ist, zum Beispiel nachdem Dateien außerhalb davon von Hand oder durch ein anderes Werkzeug wiederhergestellt wurden."
 sparse_needs_enabled = "erst verfügbar, wenn Sparse Checkout aktiviert ist"
@@ -9415,7 +9420,7 @@ tip_local = "Nur hier: Kein Remote hat diesen {$tag}. Per {$push_noun} teilen."
 tip_remote = "Nur auf {remotes}: nicht in diesem Repository. {$Fetch}, um eine lokale Kopie zu erhalten."
 tip_both = "Hier und auf {remotes}, am selben {$commit}."
 tip_differs = "Hier und auf {remotes}, aber an verschiedenen {$commits}: Ein {$Push} würde abgelehnt."
-tip_fetch_note = "Ein {$fetch_noun} bringt einen {$tag} zurück, der nur hier gelöscht wurde, während ein Remote ihn noch hat. Ein auf dem Remote gelöschter {$tag} verschwindet aus diesem Repository nur mit Auto-Prune {$tags} (Einstellungen)."
+tip_fetch_note = "Ein {$fetch_noun} bringt einen {$tag} zurück, der nur hier gelöscht wurde, während ein Remote ihn noch hat. Ein auf dem Remote gelöschter {$tag} bleibt hier: Der {$fetch_noun} bietet an, ihn auch hier zu löschen („Auto-Prune {$tags}“ in den Einstellungen tut es sofort)."
 fetch_tag = "{$Fetch} {name} von {remote}"
 tip_differs_actions = "Im Menü: die Version des Remotes hier übernehmen oder die eigene erzwungen per {$push} senden (es wird vorher gefragt)."
 take_remote = "{name} von {remote} übernehmen"
@@ -9447,6 +9452,17 @@ msg_fetching = "{name} wird von {remote} geladen..."
 msg_fetched = "{name} von {remote} geladen"
 msg_not_local = "{name} liegt nur auf {remotes}: zuerst {$fetch} ausführen"
 msg_pruned_tags = "Lokale {$tags} gelöscht, die das Remote gelöscht hat: {names}"
+gone_notice = { one = "{n} {$Tag} wurde auf {remotes} gelöscht und ist noch hier", other = "{n} {$Tags} wurden auf {remotes} gelöscht und sind noch hier" }
+gone_review = "Prüfen..."
+gone_later = "Später"
+gone_title = "Auf dem Remote gelöschte {$Tags}"
+gone_intro = "Ein {$fetch_noun} hat diese {$Tags} auf ihrem Remote als gelöscht erkannt; hier gibt es sie noch. „Lokal löschen“ entfernt die angehakten in einem Schritt (Rückgängig holt sie zurück) und behält die anderen. Behaltene {$Tags} werden nicht wieder angeboten."
+gone_row_on = "gelöscht auf {remotes}"
+gone_delete = "Lokal löschen"
+gone_keep = "Alle behalten"
+gone_hint = "Leertaste anhaken  A alle/keine  D lokal löschen  K alle behalten  Esc später"
+msg_gone_kept = { one = "{n} {$Tag} behalten: er wird nicht wieder angeboten", other = "{n} {$Tags} behalten: sie werden nicht wieder angeboten" }
+msg_gone_nothing_ticked = "Nichts angehakt: Haken Sie die zu löschenden {$Tags} an oder wählen Sie „Alle behalten“"
 why_not_remote_only = "Dieser {$tag} liegt schon in diesem Repository"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

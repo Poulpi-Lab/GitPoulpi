@@ -25,6 +25,7 @@ mod store;
 
 pub use after::settle;
 pub use capture::is_journaled;
+pub(crate) use capture::tag_delete_names;
 pub(crate) use capture::{checks_out, read_ref};
 pub use housekeeping::{flush_pending, housekeeping};
 pub use outside::{

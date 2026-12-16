@@ -258,6 +258,12 @@ pub enum PaletteCommand {
     /// Fetch the selected tag from the remote that has it: for a tag that
     /// lives only on a remote (`tag_where_ui`).
     FetchSelectedTag,
+    /// Opens the list of the local tags a fetch saw their remote delete,
+    /// to delete them here too (one undo entry) or keep them.
+    ReviewTagsDeletedOnRemote,
+    /// Hides the notice about those tags until another one comes (the
+    /// notice's `Later`).
+    HideDeletedTagsNotice,
     /// Use the remote's version of the selected tag that differs: the local
     /// tag moves to it (no network, undoable).
     TakeRemoteSelectedTag,

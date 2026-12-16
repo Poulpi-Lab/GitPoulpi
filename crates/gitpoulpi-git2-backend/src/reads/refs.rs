@@ -121,6 +121,7 @@ pub fn refs(repo: &RepoRef) -> Result<Vec<Ref>> {
     // itself in libgit2's iteration order.
     let mut upstreams = UpstreamResolver::new(&git_repo, &ref_names);
     gitpoulpi_cli_backend::apply_tag_sync(&mut out, &mirror);
+    gitpoulpi_cli_backend::apply_deleted_on_remote(&mut out, &repo.root, &remote_names);
     for r in out.iter_mut() {
         if let RefKind::LocalBranch { name } = &r.kind {
             r.upstream = upstreams.resolve(name);

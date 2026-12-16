@@ -1301,6 +1301,7 @@ mod tests {
                 pushed_to: vec!["origin".into()],
                 differs_on: vec![],
                 local: true,
+                deleted_on: Box::default(),
             });
         }
         let plan = |op| {

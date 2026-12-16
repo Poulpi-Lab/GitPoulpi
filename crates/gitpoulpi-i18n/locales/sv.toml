@@ -3959,6 +3959,9 @@ rewrite_strip_exec = "Omskrivning: Ta bort körbehörigheten..."
 rewrite_file_encoding = "Omskrivning: Konvertera filernas teckenkodning..."
 # s22:end
 git_fetch_selected_tag = { git = "Git: Fetch vald tag", local = "Git: Hämta vald tagg" }
+git_review_tags_deleted_on_remote = "Git: Granska {$tags} som tagits bort på remoten..."
+git_hide_deleted_tags_notice = "Git: Dölj meddelandet om borttagna {$tags}"
+why_no_tag_deleted_on_remote = "ingen lokal {$tag} har tagits bort på sin remote"
 git_use_remote_version_of_selected_tag = "Git: Använd remotens version av vald {$Tag}"
 git_force_push_selected_tag = "Git: Force-{$Push}a vald {$Tag} till dess remote"
 # s24:begin
@@ -4236,7 +4239,7 @@ diff_view_ignore_whitespace = "ignorera blankstegsändringar (även i fältets �
 diff_view_replaces_13 = "stage/unstage hunken under markören (bara diffar av arbetskatalogen)"
 diff_view_replaces_14 = "radmarkering i visuell stil: förankrar här (eller släpper den), j/k utökar den"
 diff_view_replaces_15 = "stage/unstage valda rader, eller raden under markören"
-diff_view_replaces_16 = "(Unstaged diff) förkasta hunken under markören i arbetskatalogen - bekräftas, Ångra tar tillbaka den"
+diff_view_replaces_16 = "(Unstaged diff) förkasta hunken under markören i arbetskatalogen - frågar först; Ångra tar tillbaka den"
 diff_view_replaces_17 = "(Unstaged diff) förkasta valda rader, eller raden under markören - bekräftas"
 diff_view_replaces_18 = "(på en hunk) dess egen meny: Stage/Unstage hunk, Förkasta hunk, och på en ändrad rad (eller inom markeringen) Stage/Unstage/Förkasta den här raden eller N rader; Filhistorik, Fil-blame, Kopiera filsökväg; Kopiera markering / Kopiera rad / Kopiera hunk"
 diff_view_replaces_19 = "kopiera den markerade texten; utan markering raden under markören (eller valda rader) - bara filtext: inga radnummer, inga +/-, ingen @@-rubrik"
@@ -7025,6 +7028,7 @@ op_discard = "förkasta ändringar"
 op_delete_file = "ta bort fil"
 op_delete_branch = "ta bort gren"
 op_delete_tag = "ta bort {$tag}"
+op_delete_tags = { one = "ta bort {n} {$tag}", other = "ta bort {n} {$tags}" }
 op_reset_hard = "reset"
 op_stash_drop = "droppa {$stash}"
 op_remove_remote = "ta bort remote"
@@ -7116,6 +7120,7 @@ sparse_set = "Ange delvis utcheckning"
 sparse_disable = "Stäng av delvis utcheckning"
 tag_create = "Skapa {$tag} {name}"
 tag_delete = "Ta bort {$tag} {name}"
+tags_delete = "Ta bort {$tags} {names}"
 tag_annotate = "Annotera {$tag} {name}"
 tag_move = { git = "Flytta {$tag} {name}", local = "Flytta {$tag} {name}" }
 tag_merge_branch = "{$Merge} {branch} i {$tag} {name}"
@@ -9418,7 +9423,7 @@ tip_local = "Bara här: ingen remote har den här {$tag}. Gör en {$push_noun} f
 tip_remote = "Bara på {remotes}: finns inte i det här repositoryt. Gör en {$fetch} för att få en lokal kopia."
 tip_both = "Här och på {remotes}, vid samma {$commit}."
 tip_differs = "Här och på {remotes}, men vid olika {$commits}: en {$push_noun} skulle avvisas."
-tip_fetch_note = "En {$fetch} tar tillbaka en {$tag} som bara har tagits bort här medan en remote fortfarande har den. En {$tag} som har tagits bort på remoten försvinner härifrån först med Auto-prune {$tags} (Inställningar)."
+tip_fetch_note = "En {$fetch} tar tillbaka en {$tag} som bara har tagits bort här medan en remote fortfarande har den. En {$tag} som har tagits bort på remoten finns kvar här: efter en {$fetch} erbjuds du att ta bort den också (Auto-prune {$tags} i Inställningar gör det direkt)."
 fetch_tag = { git = "Fetch {name} från {remote}", local = "Hämta {name} från {remote}" }
 tip_differs_actions = "Från menyn: använd remotens version här, eller force-{$push}a din (den frågar först)."
 take_remote = "Använd {name} från {remote}"
@@ -9450,6 +9455,17 @@ msg_fetching = "Laddar ned {name} från {remote}..."
 msg_fetched = "Laddade ned {name} från {remote}"
 msg_not_local = "{name} finns bara på {remotes}: gör en {$fetch} först"
 msg_pruned_tags = "Tog bort de lokala {$tags} som remoten har tagit bort: {names}"
+gone_notice = { one = "{n} {$tag} har tagits bort på {remotes} men finns kvar här", other = "{n} {$tags} har tagits bort på {remotes} men finns kvar här" }
+gone_review = "Granska..."
+gone_later = "Senare"
+gone_title = "{$Tags} som tagits bort på remoten"
+gone_intro = "En {$fetch_noun} visade att de här {$tags} har tagits bort på sin remote; här finns de kvar. Ta bort lokalt tar bort de markerade i ett steg (Ångra tar tillbaka dem) och behåller de andra. Behållna {$tags} erbjuds inte igen."
+gone_row_on = "borttagen på {remotes}"
+gone_delete = "Ta bort lokalt"
+gone_keep = "Behåll alla"
+gone_hint = "Mellanslag markera  A alla/ingen  D ta bort lokalt  K behåll alla  Esc senare"
+msg_gone_kept = { one = "Behöll {n} {$tag}: den erbjuds inte igen", other = "Behöll {n} {$tags}: de erbjuds inte igen" }
+msg_gone_nothing_ticked = "Inget är markerat: markera de {$tags} som ska tas bort, eller Behåll alla"
 why_not_remote_only = "Den här {$tag} finns redan i det här repositoryt"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

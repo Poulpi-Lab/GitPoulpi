@@ -209,6 +209,8 @@ tags** (désactivé par défaut ; `gitpoulpi fetch --prune-tags`) supprime auss
 mais seulement s'il avait été sur le distant : un tag que vous n'avez jamais poussé, ou que vous avez
 déplacé, n'est jamais touché. Demande git 2.41 ou plus récent pour savoir ce qui a été élagué.
 
+**Tags supprimés sur le distant.** Quand un fetch trouve de tels tags, un avis au-dessus du Log dit combien et sur quel distant. **Examiner...** (ou *Git : Examiner les tags supprimés sur le distant...* dans la palette) les liste, tous cochés : chacun était sur ce distant à ce commit précis, aucun distant ne l'a plus, et vous ne l'avez pas déplacé depuis. **Supprimer en local** supprime ceux qui sont cochés en une seule étape (un seul `Ctrl+Z` les rétablit tous) et garde les autres ; **Tout garder** les garde tous. Un tag gardé n'est plus proposé, sauf s'il est de nouveau poussé puis supprimé sur le distant. **Plus tard**, ou `Esc` dans la liste, ne décide rien, et la commande de la palette ouvre toujours la liste. CLI : `gitpoulpi tag list --deleted-on-remote`, puis `gitpoulpi tag delete <name> <name>...` (une seule entrée d'annulation) ou `gitpoulpi tag keep <name>...`.
+
 **Nouvelle branche ou nouveau tag.** Les boutons **Branche** et **Tag** de la barre
 d'outils, `Ctrl+G b` et `Ctrl+G t`, ou *Créer une branche ici...* d'un commit
 demandent le nom dans une zone en ligne dans la colonne Ref, sur la ligne du

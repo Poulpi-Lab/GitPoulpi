@@ -647,6 +647,8 @@ stage_file = "z"
 | Refs: push tag на remote по умолчанию |  |
 | Refs: удалить выбранный tag с его remote... |  |
 | Git: Fetch выбранный tag |  |
+| Git: Просмотреть tag'и, удалённые на remote... |  |
+| Git: Скрыть уведомление об удалённых tag'ах |  |
 | Git: взять версию выбранного tag с remote |  |
 | Git: force Push выбранного tag в его remote |  |
 | Refs: аннотировать выбранный tag... |  |

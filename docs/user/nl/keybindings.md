@@ -647,6 +647,8 @@ Instellingen heeft eigen rijen die hier niet staan: een rij `Instellingen: <inst
 | Refs: Geselecteerde tag pushen naar standaardremote |  |
 | Refs: Geselecteerde tag van zijn remote verwijderen... |  |
 | Git: Geselecteerde tag fetchen |  |
+| Git: Op de remote verwijderde tags bekijken... |  |
+| Git: Melding over verwijderde tags verbergen |  |
 | Git: De versie van de remote van de geselecteerde tag gebruiken |  |
 | Git: Force push van de geselecteerde tag naar de remote |  |
 | Refs: Geselecteerde tag annoteren... |  |

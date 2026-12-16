@@ -147,10 +147,36 @@ Nothing was changed; repeat with --yes to go ahead."
         }
         TagAction::Delete {
             name,
+            others,
             local: _,
             remote,
             both,
-        } => delete(session, name, remote, both).await,
+        } => {
+            if others.is_empty() {
+                delete(session, name, remote, both).await
+            } else if remote.is_some() || both {
+                Err("several tags are deleted locally only: drop --remote / --both".to_string())
+            } else {
+                let mut names = vec![name];
+                names.extend(others);
+                delete_many(session, names).await
+            }
+        }
+        TagAction::Keep { names } => {
+            session
+                .call::<()>(
+                    OperationKind::TagKeepDeletedOnRemote,
+                    json!({ "names": names }),
+                )
+                .await?;
+            Ok(emitted(
+                json!({ "kept": names }),
+                format!(
+                    "kept {}: no longer listed as deleted on a remote",
+                    names.join(", ")
+                ),
+            ))
+        }
         TagAction::Fetch { name, remote } => {
             let refs = all_refs(session).await?;
             let on = remotes_with(&refs, &name);
@@ -178,12 +204,16 @@ Nothing was changed; repeat with --yes to go ahead."
                 format!("fetched tag {name} from {remote}"),
             ))
         }
-        TagAction::List { unpushed } => {
+        TagAction::List {
+            unpushed,
+            deleted_on_remote,
+        } => {
             let refs = all_refs(session).await?;
             let tags: Vec<&Ref> = refs
                 .iter()
                 .filter(|r| matches!(r.kind, RefKind::Tag { .. }))
                 .filter(|r| !unpushed || r.is_unpushed_tag())
+                .filter(|r| !deleted_on_remote || r.is_deleted_on_remote_tag())
                 .collect();
             // Each row is the `Ref` plus the location spelled out, so a
             // script reads `where` instead of re-deriving it from
@@ -198,6 +228,8 @@ Nothing was changed; repeat with --yes to go ahead."
                     obj.insert("remote".into(), json!(sync.on_remotes()));
                     obj.insert("differs_on".into(), json!(sync.differs_on));
                     obj.insert("where".into(), json!(sync.where_().word()));
+                    // Remotes that deleted it since a fetch saw it there.
+                    obj.insert("deleted_on".into(), json!(sync.deleted_on));
                 }
                 rows.push(row);
             }
@@ -207,8 +239,14 @@ Nothing was changed; repeat with --yes to go ahead."
             let human = tags
                 .iter()
                 .map(|r| {
+                    let gone = r
+                        .tag_sync
+                        .as_ref()
+                        .filter(|s| !s.deleted_on.is_empty())
+                        .map(|s| format!(" (deleted on {})", s.deleted_on.join(", ")))
+                        .unwrap_or_default();
                     format!(
-                        "{} {} {}",
+                        "{} {} {}{gone}",
                         match r.tag_where() {
                             Some(TagWhere::Local) => "+",
                             Some(TagWhere::Remote) => ">",
@@ -263,6 +301,31 @@ fn remotes_with(refs: &[Ref], name: &str) -> Vec<String> {
         .and_then(|r| r.tag_sync.as_ref())
         .map(|s| s.on_remotes())
         .unwrap_or_default()
+}
+
+/// `tag delete a b c`: several local tags in one request, so one undo
+/// entry. Every name must be a local tag (checked first: nothing is deleted
+/// when one is missing).
+async fn delete_many(session: &mut Session, names: Vec<String>) -> Result<Emitted, String> {
+    let refs = all_refs(session).await?;
+    for name in &names {
+        let local = refs
+            .iter()
+            .any(|r| r.tag_name() == Some(name.as_str()) && !r.is_remote_only_tag());
+        if !local {
+            return Err(format!("no local tag named `{name}`: nothing was deleted"));
+        }
+    }
+    session
+        .call::<()>(OperationKind::TagDelete, json!({ "names": names }))
+        .await?;
+    Ok(emitted(
+        json!({ "deleted": names, "scope": "local" }),
+        format!(
+            "deleted tags {} (one `undo` restores them all)",
+            names.join(", ")
+        ),
+    ))
 }
 
 /// `tag delete`: local (default), `--remote R`, or `--both`.

@@ -663,6 +663,11 @@ pub struct FetchOutcome {
     /// deleted them.
     #[serde(default)]
     pub pruned_tags: Vec<String>,
+    /// Local tags this fetch saw their remote delete and that it did not
+    /// prune (`prune_tags` off): recorded for the user to delete or keep
+    /// (see `TagSync::deleted_on`). Only the ones found by this fetch.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub deleted_on_remote: Vec<super::RemoteTagGone>,
 }
 
 /// How a pull integrates what it fetched.

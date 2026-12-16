@@ -319,6 +319,14 @@ pub enum Action {
         at: Oid,
     },
     TagDelete(String),
+    /// The tags a remote deleted, from their dialog. `delete`: delete them
+    /// here as one request, so one undo entry; else "Keep": they stay and
+    /// are not offered again (`GitBackend::tag_keep_deleted_on_remote`, not
+    /// undoable). One variant for both keeps `Action` within its size.
+    TagsDeletedOnRemote {
+        delete: bool,
+        names: Vec<String>,
+    },
     /// Create an annotated tag at a commit, in one operation.
     TagCreateAnnotated {
         name: String,
@@ -867,6 +875,14 @@ impl Action {
                 json!({ "name": name, "at": at, "annotated_message": message }),
             ),
             Action::TagDelete(name) => (OperationKind::TagDelete, json!({ "name": name })),
+            Action::TagsDeletedOnRemote { delete, names } => (
+                if *delete {
+                    OperationKind::TagDelete
+                } else {
+                    OperationKind::TagKeepDeletedOnRemote
+                },
+                json!({ "names": names }),
+            ),
             Action::SetRefVisibility {
                 hidden,
                 solo,
@@ -958,6 +974,10 @@ impl Action {
             Action::DeleteFile(_) | Action::DeleteFiles(_) => s::OP_DELETE_FILE.get().to_string(),
             Action::BranchDelete(_) => s::OP_DELETE_BRANCH.get().to_string(),
             Action::TagDelete(_) => s::OP_DELETE_TAG.get().to_string(),
+            Action::TagsDeletedOnRemote {
+                delete: true,
+                names,
+            } => s::op_delete_tags(names.len() as u64),
             Action::Reset {
                 mode: ResetMode::Hard,
                 ..

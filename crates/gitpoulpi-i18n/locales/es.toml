@@ -3956,6 +3956,9 @@ rewrite_strip_exec = "Reescritura: Quitar el bit de ejecución..."
 rewrite_file_encoding = "Reescritura: Convertir la codificación de archivos..."
 # s22:end
 git_fetch_selected_tag = { git = "Git: {$Fetch} del {$Tag} seleccionado", local = "Git: {$Fetch} la {$tag} seleccionada" }
+git_review_tags_deleted_on_remote = { git = "Git: Revisar los {$tags} eliminados en el remoto...", local = "Git: Revisar las {$tags} eliminadas en el remoto..." }
+git_hide_deleted_tags_notice = { git = "Git: Ocultar el aviso de {$tags} eliminados", local = "Git: Ocultar el aviso de {$tags} eliminadas" }
+why_no_tag_deleted_on_remote = { git = "ningún {$tag} local se eliminó en su remoto", local = "ninguna {$tag} local se eliminó en su remoto" }
 git_use_remote_version_of_selected_tag = { git = "Git: Usar la versión del remoto del {$Tag} seleccionado", local = "Git: Usar la versión del remoto de la {$Tag} seleccionada" }
 git_force_push_selected_tag = { git = "Git: {$Push} forzado del {$Tag} seleccionado a su remoto", local = "Git: {$Push} forzado de la {$Tag} seleccionada a su remoto" }
 # s24:begin
@@ -4233,7 +4236,7 @@ diff_view_ignore_whitespace = "ignora los cambios de espacios en blanco (tambié
 diff_view_replaces_13 = { git = "stage/unstage del hunk bajo el cursor (solo diffs del árbol de trabajo)", local = "prepara/quita de la preparación el hunk bajo el cursor (solo diferencias del árbol de trabajo)" }
 diff_view_replaces_14 = "selección de líneas al estilo visual: ancla aquí (o la suelta), j/k la extienden"
 diff_view_replaces_15 = { git = "stage/unstage de las líneas seleccionadas, o la línea bajo el cursor", local = "prepara/quita de la preparación las líneas seleccionadas, o la línea bajo el cursor" }
-diff_view_replaces_16 = { git = "(diff Unstaged) descarta el hunk bajo el cursor en el árbol de trabajo - con confirmación, Deshacer lo recupera", local = "(diferencias Sin preparar) descarta el hunk bajo el cursor en el árbol de trabajo - con confirmación, Deshacer lo recupera" }
+diff_view_replaces_16 = { git = "(diff Unstaged) descarta el hunk bajo el cursor en el árbol de trabajo - pide confirmación antes; Deshacer lo recupera", local = "(diferencias Sin preparar) descarta el hunk bajo el cursor en el árbol de trabajo - pide confirmación antes; Deshacer lo recupera" }
 diff_view_replaces_17 = { git = "(diff Unstaged) descarta las líneas seleccionadas, o la línea bajo el cursor - con confirmación", local = "(diferencias Sin preparar) descarta las líneas seleccionadas, o la línea bajo el cursor - con confirmación" }
 diff_view_replaces_18 = { git = "(sobre un hunk) su propio menú: Stage/Unstage hunk, Descartar hunk y, sobre una línea cambiada (o dentro de la selección), Stage/unstage/Descartar esta línea o N líneas; Historial del archivo, Blame del archivo, Copiar ruta del archivo; Copiar selección / línea / hunk", local = "(sobre un hunk) su propio menú: Preparar/Quitar hunk de la preparación, Descartar hunk y, sobre una línea cambiada (o dentro de la selección), Preparar/Quitar/Descartar esta línea o N líneas; Historial del archivo, Blame del archivo, Copiar ruta del archivo; Copiar selección / línea / hunk" }
 diff_view_replaces_19 = "copia el texto seleccionado; sin selección, la línea bajo el cursor (o las líneas seleccionadas) - solo texto del archivo: sin números de línea, sin +/-, sin cabecera @@"
@@ -7018,6 +7021,7 @@ op_discard = "descartar"
 op_delete_file = "borrar archivo"
 op_delete_branch = "borrar rama"
 op_delete_tag = "borrar {$tag}"
+op_delete_tags = { one = "borrar {n} {$tag}", other = "borrar {n} {$tags}" }
 op_reset_hard = { git = "reset", local = "restablecer" }
 op_stash_drop = "descartar {$stash}"
 op_remove_remote = "quitar remoto"
@@ -7109,6 +7113,7 @@ sparse_set = "Configurar checkout parcial"
 sparse_disable = "Desactivar checkout parcial"
 tag_create = { git = "Crear {$tag} {name}", local = "Crear {$tag} {name}" }
 tag_delete = { git = "Eliminar {$tag} {name}", local = "Eliminar {$tag} {name}" }
+tags_delete = "Eliminar {$tags} {names}"
 tag_annotate = { git = "Anotar {$tag} {name}", local = "Anotar {$tag} {name}" }
 tag_move = { git = "Mover el {$tag} {name}", local = "Mover la {$tag} {name}" }
 tag_merge_branch = { git = "{$Merge} de {branch} en el {$tag} {name}", local = "{$Merge} {branch} en la {$tag} {name}" }
@@ -9411,7 +9416,7 @@ tip_local = { git = "Solo aquí: ningún remoto tiene este {$tag}. Haz un {$push
 tip_remote = { git = "Solo en {remotes}: no está en este repositorio. Haz un {$fetch_noun} para tener una copia local.", local = "Solo en {remotes}: no está en este repositorio. Obtenla para tener una copia local." }
 tip_both = { git = "Aquí y en {remotes}, en el mismo {$commit}.", local = "Aquí y en {remotes}, en la misma {$commit}." }
 tip_differs = { git = "Aquí y en {remotes}, pero en {$commits} distintos: un {$push_noun} sería rechazado.", local = "Aquí y en {remotes}, pero en {$commits} distintas: un {$push_noun} sería rechazado." }
-tip_fetch_note = { git = "Un {$fetch_noun} recupera un {$tag} eliminado solo aquí mientras un remoto aún lo tiene. Un {$tag} eliminado en el remoto solo sale de este repositorio con «Auto-prune de {$tags}» (Ajustes).", local = "Una {$fetch_noun} recupera una {$tag} eliminada solo aquí mientras un remoto aún la tiene. Una {$tag} eliminada en el remoto solo sale de este repositorio con «Poda automática de {$tags}» (Ajustes)." }
+tip_fetch_note = { git = "Un {$fetch_noun} recupera un {$tag} eliminado solo aquí mientras un remoto aún lo tiene. Un {$tag} eliminado en el remoto sigue aquí: el {$fetch_noun} ofrece eliminarlo también («Auto-prune de {$tags}» en Ajustes lo hace al instante).", local = "Una {$fetch_noun} recupera una {$tag} eliminada solo aquí mientras un remoto aún la tiene. Una {$tag} eliminada en el remoto sigue aquí: la {$fetch_noun} ofrece eliminarla también («Poda automática de {$tags}» en Ajustes lo hace al instante)." }
 fetch_tag = "{$Fetch} {name} desde {remote}"
 tip_differs_actions = "Desde su menú: usa aquí la versión del remoto, o haz un {$push} forzado de la tuya (pregunta antes)."
 take_remote = "Usar {name} de {remote}"
@@ -9443,6 +9448,17 @@ msg_fetching = "Descargando {name} desde {remote}..."
 msg_fetched = "Se descargó {name} desde {remote}"
 msg_not_local = { git = "{name} solo está en {remotes}: haz antes un {$fetch_noun}", local = "{name} solo está en {remotes}: obtenla antes" }
 msg_pruned_tags = { git = "Se eliminaron los {$tags} locales que el remoto había eliminado: {names}", local = "Se eliminaron las {$tags} locales que el remoto había eliminado: {names}" }
+gone_notice = { one = { git = "{n} {$tag} se eliminó en {remotes} y sigue aquí", local = "{n} {$tag} se eliminó en {remotes} y sigue aquí" }, other = { git = "{n} {$tags} se eliminaron en {remotes} y siguen aquí", local = "{n} {$tags} se eliminaron en {remotes} y siguen aquí" } }
+gone_review = "Revisar..."
+gone_later = "Más tarde"
+gone_title = { git = "{$Tags} eliminados en el remoto", local = "{$Tags} eliminadas en el remoto" }
+gone_intro = { git = "Un {$fetch_noun} encontró estos {$tags} eliminados en su remoto; siguen aquí. Eliminar en local quita los marcados en un solo paso (Deshacer los recupera) y conserva los demás. Los {$tags} conservados no se vuelven a ofrecer.", local = "Una {$fetch_noun} encontró estas {$tags} eliminadas en su remoto; siguen aquí. Eliminar en local quita las marcadas en un solo paso (Deshacer las recupera) y conserva las demás. Las {$tags} conservadas no se vuelven a ofrecer." }
+gone_row_on = { git = "eliminado en {remotes}", local = "eliminada en {remotes}" }
+gone_delete = "Eliminar en local"
+gone_keep = "Conservar todo"
+gone_hint = "Space marcar  A todo/nada  D eliminar en local  K conservar todo  Esc más tarde"
+msg_gone_kept = { one = { git = "{n} {$tag} conservado: no se volverá a ofrecer", local = "{n} {$tag} conservada: no se volverá a ofrecer" }, other = { git = "{n} {$tags} conservados: no se volverán a ofrecer", local = "{n} {$tags} conservadas: no se volverán a ofrecer" } }
+msg_gone_nothing_ticked = { git = "No hay nada marcado: marca los {$tags} que quieres eliminar, o Conservar todo", local = "No hay nada marcado: marca las {$tags} que quieres eliminar, o Conservar todo" }
 why_not_remote_only = { git = "Este {$tag} ya está en este repositorio", local = "Esta {$tag} ya está en este repositorio" }
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

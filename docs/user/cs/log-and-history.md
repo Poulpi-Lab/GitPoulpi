@@ -198,6 +198,8 @@ tag, ale jen ten, který na remote byl: tag, který jste nikdy neodeslali, nebo
 který jste přesunuli, se nikdy nedotkne. Aby se zjistilo, co se smazalo, je
 potřeba git 2.41 nebo novější.
 
+**Tagy smazané na remote.** Když fetch najde takové tagy, upozornění nad Logem řekne, kolik jich je a na kterém remote. **Zkontrolovat...** (nebo *Git: Zkontrolovat tagy smazané na remote...* v paletě) je vypíše, všechny zaškrtnuté: každý byl na tom remote přesně na tomto commitu, teď ho nemá žádný remote a od té doby jste ho nepřesunuli. **Smazat lokálně** smaže zaškrtnuté v jednom kroku (jedno `Ctrl+Z` je vrátí všechny) a ostatní ponechá; **Ponechat vše** ponechá všechny. Ponechaný tag už nebude nabízen, pokud ho někdo znovu nepushne a znovu nesmaže na remote. **Později** nebo `Esc` v seznamu nic nerozhodne a příkaz z palety seznam dál otevírá. CLI: `gitpoulpi tag list --deleted-on-remote`, potom `gitpoulpi tag delete <name> <name>...` (jedna položka historie vrácení) nebo `gitpoulpi tag keep <name>...`.
+
 **Nová větev nebo tag.** Tlačítka **Větev** a **Tag** na panelu nástrojů,
 `Ctrl+G b` a `Ctrl+G t`, nebo *Vytvořit větev zde...* u commitu se zeptají na
 název v řádkovém poli ve sloupci Ref, na řádku cílového commitu. `Enter`

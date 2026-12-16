@@ -560,6 +560,17 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
         crate::branch_sync_dialog::on_mouse(mouse, cx.link);
         return Ok(None);
     }
+    // The list of the tags a remote deleted is modal the same way.
+    if crate::gone_tags::is_open() {
+        *cx.hovered_target = None;
+        *cx.hovered_tab_index = None;
+        *cx.hovered_close_tab = None;
+        *cx.hovered_status_row = None;
+        if let Some(decision) = crate::gone_tags::on_mouse(mouse) {
+            crate::gone_tags::apply(decision, cx.link, &mut *cx.last_message);
+        }
+        return Ok(None);
+    }
     // The tag delete scope dialog is modal the same way.
     if crate::tag_delete_dialog::is_open() {
         *cx.hovered_target = None;

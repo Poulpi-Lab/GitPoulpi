@@ -248,7 +248,9 @@ pub fn family(kind: OperationKind) -> Family {
         | K::RewriteAnalyze
         | K::RewriteCheckSigning
         | K::RewriteTools
-        | K::JobCancel => Family::Other,
+        | K::JobCancel
+        // Not journaled: it forgets a record, the tags do not change.
+        | K::TagKeepDeletedOnRemote => Family::Other,
     }
 }
 
@@ -409,7 +411,9 @@ fn parse(kind: OperationKind, body: &str) -> Option<String> {
             (body == "Disable sparse checkout").then(|| l::SPARSE_DISABLE.get().to_string())
         }
         K::TagCreate => rest("Create tag ").map(l::tag_create),
-        K::TagDelete => rest("Delete tag ").map(l::tag_delete),
+        K::TagDelete => rest("Delete tags ")
+            .map(l::tags_delete)
+            .or_else(|| rest("Delete tag ").map(l::tag_delete)),
         K::TagAnnotate => rest("Annotate tag ").map(l::tag_annotate),
         K::TagMove => rest("Move tag ").map(l::tag_move),
         K::TagMergeBranch => {
@@ -540,6 +544,7 @@ fn parse(kind: OperationKind, body: &str) -> Option<String> {
         | K::TagDeleteRemote
         | K::TagTakeRemote
         | K::TagForcePush
+        | K::TagKeepDeletedOnRemote
         | K::TagFetch
         | K::AutoStashStartOver
         | K::AutoStashKeep

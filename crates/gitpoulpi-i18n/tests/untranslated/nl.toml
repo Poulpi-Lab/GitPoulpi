@@ -299,6 +299,7 @@ same_as_english = [
   "status_pane.fa_stage",
   "status_pane.fa_unstage",
   "tab_bar.plus_radar",
+  "tag_where.gone_later",
   "toolbar.branch",
   "toolbar.lfs",
   "trust_dialog.cert_fingerprint",

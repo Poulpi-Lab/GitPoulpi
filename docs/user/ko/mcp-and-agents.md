@@ -462,6 +462,7 @@ CLI 명령마다 도구가 하나씩 있으며, 이름은 경로를 `_`로 이�
 | `tag_delete_remote` | `gitpoulpi tag delete-remote` | destructive, network |
 | `tag_fetch` | `gitpoulpi tag fetch` | write, network |
 | `tag_force_push` | `gitpoulpi tag force-push` | destructive, network |
+| `tag_keep` | `gitpoulpi tag keep` | write |
 | `tag_list` | `gitpoulpi tag list` | read |
 | `tag_merge_branch` | `gitpoulpi tag merge-branch` | write |
 | `tag_move` | `gitpoulpi tag move` | write |

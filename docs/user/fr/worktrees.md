@@ -140,12 +140,10 @@ worktree ne fait pas non plus partie de l'historique.
 
 `gitpoulpi worktree changes <path>` liste les modifications non commitées d'un
 worktree. `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` le retire ; les
+[--commit-branch B]] [--stash-message M] [--delete-branch]` le retire ; avec
+`--delete-branch`, une branche non mergée est refusée avant que rien ne soit
+retiré (code de sortie 2), et `--force-delete-branch` la supprime quand même. Les
 outils MCP sont `worktree_changes` et `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<tâche>"` affiche le nom de worktree et le nom de branche
 que l'IA propose (`{ name, worktree, branch }`) sans rien créer ; l'outil MCP est
 `ai_worktree_name`. Voir la [référence de la CLI](cli-reference.md).
-
-
-Avec `--delete-branch`, une branche non mergée est refusée avant que rien ne
-soit retiré (code de sortie 2) ; `--force-delete-branch` la supprime quand même.

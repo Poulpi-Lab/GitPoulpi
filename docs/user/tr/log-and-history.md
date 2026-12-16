@@ -190,6 +190,8 @@ Eşitleme > Tag'leri otomatik temizle** (varsayılan olarak kapalı; `gitpoulpi 
 yerel tag'i de siler, ama yalnızca uzak depoda bulunmuş olanı: hiç push etmediğiniz ya da taşıdığınız bir
 tag'e asla dokunulmaz. Neyin temizlendiğini öğrenmek için git 2.41 veya daha yenisi gerekir.
 
+**Uzak depoda silinen tag'ler.** Bir fetch böyle tag'ler bulduğunda, Log'un üstündeki bir bildirim kaç tane olduğunu ve hangi uzak depoda silindiğini söyler. **Gözden geçir...** (ya da paletteki *Git: Uzak Depoda Silinen Tag'leri Gözden Geçir...*) hepsini işaretli olarak listeler: her biri o uzak depoda tam bu commit'teydi, artık hiçbir uzak depoda yok ve siz de o zamandan beri taşımadınız. **Yerelde sil**, işaretlileri tek adımda siler (tek bir `Ctrl+Z` hepsini geri getirir) ve diğerlerini tutar; **Hepsini tut** hepsini tutar. Tutulan bir tag, yeniden push edilip uzak depoda tekrar silinmedikçe bir daha önerilmez. **Sonra** ya da listede `Esc` hiçbir şeye karar vermez; palet komutu listeyi açmaya devam eder. CLI: `gitpoulpi tag list --deleted-on-remote`, ardından `gitpoulpi tag delete <name> <name>...` (tek geri alma kaydı) ya da `gitpoulpi tag keep <name>...`.
+
 **Yeni dal veya tag.** **Dal** ve **Tag** araç çubuğu düğmeleri, `Ctrl+G b` ve
 `Ctrl+G t` ya da bir commit'in *Burada dal oluştur...* girdisi adı, Ref
 sütununda hedef commit'in satırındaki satır içi bir kutuda sorar. `Enter`

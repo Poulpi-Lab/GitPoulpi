@@ -138,12 +138,10 @@ tampoco forma parte del historial.
 
 `gitpoulpi worktree changes <path>` lista los cambios sin confirmar de un
 worktree. `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` lo elimina; las
+[--commit-branch B]] [--stash-message M] [--delete-branch]` lo elimina; con
+`--delete-branch`, una rama sin merge se rechaza antes de eliminar nada
+(código de salida 2), y `--force-delete-branch` la borra igualmente. Las
 herramientas MCP son `worktree_changes` y `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<tarea>"` imprime los nombres de worktree y de rama
 que propone la IA (`{ name, worktree, branch }`) y no crea nada; la herramienta
 MCP es `ai_worktree_name`. Consulta la [referencia de la CLI](cli-reference.md).
-
-
-Con `--delete-branch`, una rama sin merge se rechaza antes de eliminar nada
-(código de salida 2); `--force-delete-branch` la borra igualmente.

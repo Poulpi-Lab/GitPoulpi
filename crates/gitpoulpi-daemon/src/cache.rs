@@ -454,6 +454,8 @@ fn fingerprint(root: &Path, racy_window: Duration) -> Option<u64> {
         ("packed-refs", &common),
         ("config", &common),
         ("config.worktree", &git_dir),
+        // The tags a fetch saw their remote delete (`TagSync::deleted_on`).
+        (gitpoulpi_core::domain::DELETED_REMOTE_TAGS_FILE, &common),
     ] {
         if let Some((t, l)) = stamp(&base.join(name)) {
             files.push((name.into(), t, l));

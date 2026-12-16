@@ -199,6 +199,8 @@ Synkronisering > Auto-prune tags** (av som standard; `gitpoulpi fetch
 på remoten: en tag du aldrig pushat, eller en du flyttat, rörs aldrig. Kräver git
 2.41 eller nyare för att få veta vad som rensades.
 
+**Taggar som tagits bort på remoten.** När en fetch hittar sådana taggar säger ett meddelande ovanför Log hur många och på vilken remote. **Granska...** (eller *Git: Granska tags som tagits bort på remoten...* i paletten) listar dem, alla markerade: var och en fanns på den remoten på exakt den här commiten, ingen remote har den nu och du har inte flyttat den sedan dess. **Ta bort lokalt** tar bort de markerade i ett steg (ett enda `Ctrl+Z` tar tillbaka alla) och behåller de andra; **Behåll alla** behåller alla. En behållen tagg erbjuds inte igen, om den inte pushas och tas bort på remoten en gång till. **Senare**, eller `Esc` i listan, bestämmer ingenting, och palettkommandot öppnar fortfarande listan. CLI: `gitpoulpi tag list --deleted-on-remote`, sedan `gitpoulpi tag delete <name> <name>...` (en enda ångra-post) eller `gitpoulpi tag keep <name>...`.
+
 **Ny gren eller tag.** Verktygsfältets knappar **Gren** och **Tag**, `Ctrl+G b`
 och `Ctrl+G t`, eller en commits *Skapa gren här...* frågar efter namnet i en
 inline-ruta i kolumnen Ref, på målcommitens rad. `Enter` skapar den, `Esc`

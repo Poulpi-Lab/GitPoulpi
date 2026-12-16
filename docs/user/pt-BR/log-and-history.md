@@ -201,6 +201,8 @@ de tags. **Configurações > Sincronização > Auto-prune de tags** (desativado 
 tag que você nunca enviou, ou que você moveu, nunca é tocada. Exige o git 2.41 ou mais novo para
 saber o que foi podado.
 
+**Tags excluídas no remoto.** Quando um fetch encontra tags assim, um aviso acima do Log diz quantas e em qual remoto. **Revisar...** (ou *Git: Revisar tags excluídas no remoto...* na paleta) lista todas, marcadas: cada uma estava naquele remoto neste mesmo commit, nenhum remoto a tem mais, e você não a moveu desde então. **Excluir localmente** exclui as marcadas em um só passo (um único `Ctrl+Z` traz todas de volta) e mantém as outras; **Manter todas** mantém todas. Uma tag mantida não é oferecida de novo, a menos que seja enviada e excluída no remoto outra vez. **Depois**, ou `Esc` na lista, não decide nada, e o comando da paleta continua abrindo a lista. CLI: `gitpoulpi tag list --deleted-on-remote`, depois `gitpoulpi tag delete <name> <name>...` (uma única entrada de desfazer) ou `gitpoulpi tag keep <name>...`.
+
 **Nova branch ou tag.** Os botões **Branch** e **Tag** da barra de ferramentas,
 `Ctrl+G b` e `Ctrl+G t`, ou *Criar branch aqui...* de um commit pedem o nome em uma
 caixa embutida na coluna Ref, na linha do commit de destino. `Enter` cria, `Esc`

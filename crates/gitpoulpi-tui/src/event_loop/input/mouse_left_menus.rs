@@ -609,6 +609,15 @@ pub(super) fn handle(
                 B::Ignore => PaletteCommand::SequenceRepoIgnore,
             },
         );
+    } else if let Some(HitTarget::GoneTags(button)) = &hit {
+        // Every button is its palette command's twin.
+        commands::run_command(
+            cx,
+            match button {
+                crate::gone_tags::NoticeButton::Review => PaletteCommand::ReviewTagsDeletedOnRemote,
+                crate::gone_tags::NoticeButton::Later => PaletteCommand::HideDeletedTagsNotice,
+            },
+        );
     } else if let Some(HitTarget::ConflictBadge) = &hit {
         commands::run_command(cx, PaletteCommand::ConflictsShow);
     } else if let Some(HitTarget::Toolbar(button)) = &hit {

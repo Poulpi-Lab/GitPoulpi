@@ -641,6 +641,8 @@ Nastavení má vlastní řádky, které tu nejsou uvedené: jeden řádek `Nasta
 | Refs: Push vybraného tagu do výchozího remote |  |
 | Refs: Smazat vybraný tag z jeho remote... |  |
 | Git: Fetch vybraného tagu |  |
+| Git: Zkontrolovat tagy smazané na remote... |  |
+| Git: Skrýt upozornění na smazané tagy |  |
 | Git: Použít verzi remote pro vybraný Tag |  |
 | Git: Force Push vybraného Tagu na jeho remote |  |
 | Refs: Anotovat vybraný tag... |  |

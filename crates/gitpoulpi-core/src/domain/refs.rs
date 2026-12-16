@@ -65,6 +65,22 @@ pub struct Ref {
 /// never adds a line to the commit graph.
 pub const REMOTE_TAG_MIRROR_PREFIX: &str = "refs/gitpoulpi/remote-tags/";
 
+/// Where a fetch records the local tags a remote deleted (relative to the
+/// repository's common git dir): one `<remote>\t<tag>\t<commit>` line per
+/// tag, `<commit>` being what the remote's tag pointed at. A file rather
+/// than refs, so nothing under `refs/` (the Log's walk, the undo snapshots,
+/// the history rewrite) ever has to know about it. "Keep" removes a line;
+/// the mirror ref is already gone by then, so a later fetch cannot find the
+/// tag again unless it is pushed and deleted anew.
+pub const DELETED_REMOTE_TAGS_FILE: &str = "gitpoulpi/deleted-remote-tags";
+
+/// A local tag a fetch saw its remote delete.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteTagGone {
+    pub remote: String,
+    pub tag: String,
+}
+
 /// The mirror refname recording that `remote` has tag `tag`.
 pub fn remote_tag_mirror_ref(remote: &str, tag: &str) -> String {
     format!("{REMOTE_TAG_MIRROR_PREFIX}{remote}/{tag}")
@@ -139,6 +155,14 @@ pub struct TagSync {
     /// commit the remote's tag points at, read from the mirror.
     #[serde(default = "default_true")]
     pub local: bool,
+    /// Remotes that had this tag (at this very commit) and deleted it, as a
+    /// fetch learned, sorted. The local tag is still here: the user decides
+    /// whether to delete it too or keep it (which clears this). Empty for a
+    /// tag no fetch saw go, one re-pushed since, or one moved here since.
+    /// See [`DELETED_REMOTE_TAGS_FILE`]. A boxed slice, not a `Vec`: every
+    /// `Ref` carries it, and `Ref` sits inside the frontends' action enums.
+    #[serde(default, skip_serializing_if = "<[String]>::is_empty")]
+    pub deleted_on: Box<[String]>,
 }
 
 fn default_true() -> bool {
@@ -151,6 +175,7 @@ impl Default for TagSync {
             pushed_to: Vec::new(),
             differs_on: Vec::new(),
             local: true,
+            deleted_on: Box::default(),
         }
     }
 }
@@ -232,6 +257,13 @@ impl Ref {
     /// deleted here): [`TagWhere::Remote`].
     pub fn is_remote_only_tag(&self) -> bool {
         self.tag_name().is_some() && matches!(&self.tag_sync, Some(sync) if !sync.local)
+    }
+
+    /// A local tag a fetch saw a remote delete, still waiting for the
+    /// user's Delete or Keep: [`TagSync::deleted_on`] is not empty.
+    pub fn is_deleted_on_remote_tag(&self) -> bool {
+        self.tag_name().is_some()
+            && matches!(&self.tag_sync, Some(sync) if sync.local && !sync.deleted_on.is_empty())
     }
 
     /// Where this tag lives, for a tag whose sync state was computed.

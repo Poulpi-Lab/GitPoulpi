@@ -634,6 +634,8 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | Refs: 선택한 Tag를 기본 리모트로 Push |  |
 | Refs: 선택한 Tag를 리모트에서 삭제... |  |
 | Git: 선택한 Tag Fetch |  |
+| Git: 리모트에서 삭제된 Tag 검토... |  |
+| Git: 삭제된 Tag 알림 숨기기 |  |
 | Git: 선택한 Tag에 리모트 버전 사용 |  |
 | Git: 선택한 Tag을(를) 리모트로 강제 Push |  |
 | Refs: 선택한 Tag 주석 달기... |  |

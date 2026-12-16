@@ -3955,6 +3955,9 @@ rewrite_strip_exec = "Reescrever: remover o bit de execução..."
 rewrite_file_encoding = "Reescrever: converter a codificação dos ficheiros..."
 # s22:end
 git_fetch_selected_tag = "Git: {$Fetch} da {$Tag} selecionada"
+git_review_tags_deleted_on_remote = "Git: Rever {$tags} eliminadas no remoto..."
+git_hide_deleted_tags_notice = "Git: Ocultar o aviso de {$tags} eliminadas"
+why_no_tag_deleted_on_remote = "nenhuma {$tag} local foi eliminada no respetivo remoto"
 git_use_remote_version_of_selected_tag = "Git: usar a versão do remoto da {$tag} selecionada"
 git_force_push_selected_tag = "Git: {$push} forçado da {$tag} selecionada para o seu remoto"
 # s24:begin
@@ -4232,7 +4235,7 @@ diff_view_ignore_whitespace = "ignorar alterações de espaços em branco (tamb�
 diff_view_replaces_13 = { git = "stage/unstage do hunk sob o cursor (só diffs da árvore de trabalho)", local = "preparar/remover da preparação o hunk sob o cursor (só diferenças da árvore de trabalho)" }
 diff_view_replaces_14 = "seleção de linhas estilo visual: ancora aqui (ou solta), j/k a estendem"
 diff_view_replaces_15 = { git = "stage/unstage das linhas selecionadas, ou a linha sob o cursor", local = "preparar/remover da preparação as linhas selecionadas, ou a linha sob o cursor" }
-diff_view_replaces_16 = { git = "(diff Unstaged) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, Desfazer repõe-no", local = "(diferença Não preparada) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, Desfazer repõe-no" }
+diff_view_replaces_16 = { git = "(diff Unstaged) descartar o hunk sob o cursor na árvore de trabalho - com confirmação; Desfazer repõe-no", local = "(diferença Não preparada) descartar o hunk sob o cursor na árvore de trabalho - com confirmação; Desfazer repõe-no" }
 diff_view_replaces_17 = { git = "(diff Unstaged) descartar as linhas selecionadas, ou a linha sob o cursor - com confirmação", local = "(diferença Não preparada) descartar as linhas selecionadas, ou a linha sob o cursor - com confirmação" }
 diff_view_replaces_18 = { git = "(num hunk) menu próprio: Stage/Unstage hunk, Descartar hunk e, numa linha alterada (ou dentro da seleção), Stage/unstage/Descartar esta linha ou N linhas; Histórico do ficheiro, Blame do ficheiro, Copiar caminho do ficheiro; Copiar seleção / linha / hunk", local = "(num hunk) menu próprio: Preparar/Remover hunk da preparação, Descartar hunk e, numa linha alterada (ou dentro da seleção), Preparar/Remover/Descartar esta linha ou N linhas; Histórico do ficheiro, Blame do ficheiro, Copiar caminho do ficheiro; Copiar seleção / linha / hunk" }
 diff_view_replaces_19 = "copiar o texto selecionado; sem seleção, a linha sob o cursor (ou as linhas selecionadas) - só o texto do ficheiro: sem números de linha, sem +/-, sem cabeçalho @@"
@@ -5219,7 +5222,7 @@ nothing_selected = "nada selecionado"
 selection_no_lines = "a seleção não cobre nenhuma linha adicionada ou removida"
 spill = " (a seleção chegou a outro hunk; só este é afetado)"
 discard_lines_prompt = { one = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Isto não pode ser desfeito.", other = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Isto não pode ser desfeito." }
-discard_lines_prompt_undo = { one = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Pode desfazer isto com Desfazer{key}.", other = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Pode desfazer isto com Desfazer{key}." }
+discard_lines_prompt_undo = { one = "Descartar {n} linha alterada do hunk {hunk} em {path}{spill}? Pode desfazer isto com Desfazer{key}.", other = "Descartar {n} linhas alteradas do hunk {hunk} em {path}{spill}? Pode desfazer isto com Desfazer{key}." }
 staging_lines = { one = { git = "a fazer stage de {n} linha(s) do hunk {hunk}{spill}...", local = "a preparar {n} linha(s) do hunk {hunk}{spill}..." }, other = { git = "a fazer stage de {n} linha(s) do hunk {hunk}{spill}...", local = "a preparar {n} linha(s) do hunk {hunk}{spill}..." } }
 unstaging_lines = { one = { git = "a fazer unstage de {n} linha(s) do hunk {hunk}{spill}...", local = "a remover da preparação {n} linha(s) do hunk {hunk}{spill}..." }, other = { git = "a fazer unstage de {n} linha(s) do hunk {hunk}{spill}...", local = "a remover da preparação {n} linha(s) do hunk {hunk}{spill}..." } }
 minimap_on = "minimapa ativado"
@@ -7017,6 +7020,7 @@ op_discard = "descartar"
 op_delete_file = "eliminar ficheiro"
 op_delete_branch = "eliminar branch"
 op_delete_tag = "eliminar {$tag}"
+op_delete_tags = { one = "eliminar {n} {$tag}", other = "eliminar {n} {$tags}" }
 op_reset_hard = { git = "reset", local = "repor" }
 op_stash_drop = "descartar {$stash}"
 op_remove_remote = "remover remoto"
@@ -7107,6 +7111,7 @@ sparse_set = "Definir checkout parcial"
 sparse_disable = "Desativar checkout parcial"
 tag_create = "Criar {$tag} {name}"
 tag_delete = "Eliminar {$tag} {name}"
+tags_delete = "Eliminar {$tags} {names}"
 tag_annotate = "Anotar {$tag} {name}"
 tag_move = { git = "Mover {$tag} {name}", local = "Mover {$tag} {name}" }
 tag_merge_branch = "{$Merge} de {branch} na {$tag} {name}"
@@ -9195,7 +9200,7 @@ confirm_undo = { one = "O Desfazer perde-se em {n} operação.", other = "O Desf
 confirm_yes = "Purgar definitivamente"
 confirm_no = "Não purgar"
 drop_title = "Descartar {name}?"
-drop_prompt = "{name} contém trabalho que não está em nenhum {$commit}. Desfazer recupera-o até a purga ser executada; a purga elimina então esse trabalho de vez."
+drop_prompt = "{name} contém trabalho que não está em nenhum {$commit}. Desfazer pode recuperá-lo até a purga correr; depois, a purga elimina esse trabalho de vez."
 drop_yes = "Descartá-lo"
 drop_no = "Mantê-lo"
 running = "A purgar: {step} ({percent}%)"
@@ -9407,7 +9412,7 @@ tip_local = "Só aqui: nenhum remoto tem esta {$tag}. Faça um {$push_noun} para
 tip_remote = { git = "Só em {remotes}: não está neste repositório. Faça {$fetch} para obter uma cópia local.", local = "Só em {remotes}: não está neste repositório. Obtenha-a para ter uma cópia local." }
 tip_both = "Aqui e em {remotes}, no mesmo {$commit}."
 tip_differs = "Aqui e em {remotes}, mas em {$commits} diferentes: um {$push_noun} seria recusado."
-tip_fetch_note = "Qualquer {$fetch_noun} traz de volta uma {$tag} eliminada só aqui, enquanto um remoto a tiver. Uma {$tag} eliminada no remoto só sai deste repositório com a poda automática de {$tags} (Definições)."
+tip_fetch_note = "Qualquer {$fetch_noun} traz de volta uma {$tag} eliminada só aqui, enquanto um remoto a tiver. Uma {$tag} eliminada no remoto continua aqui: a {$fetch_noun} propõe eliminá-la também (a poda automática de {$tags} nas Definições fá-lo de imediato)."
 fetch_tag = "{$Fetch} {name} de {remote}"
 tip_differs_actions = "No seu menu: use aqui a versão do remoto, ou force o {$push} da sua (pede confirmação)."
 take_remote = "Usar {name} de {remote}"
@@ -9439,6 +9444,17 @@ msg_fetching = "A obter {name} de {remote}..."
 msg_fetched = "{name} obtida de {remote}"
 msg_not_local = { git = "{name} só está em {remotes}: faça primeiro fetch", local = "{name} só está em {remotes}: obtenha-a primeiro" }
 msg_pruned_tags = "Eliminadas as {$tags} locais que o remoto eliminou: {names}"
+gone_notice = { one = "{n} {$tag} foi eliminada em {remotes} e continua aqui", other = "{n} {$tags} foram eliminadas em {remotes} e continuam aqui" }
+gone_review = "Rever..."
+gone_later = "Mais tarde"
+gone_title = "{$Tags} eliminadas no remoto"
+gone_intro = "Uma {$fetch_noun} encontrou estas {$tags} eliminadas no respetivo remoto; continuam aqui. Eliminar localmente remove as assinaladas num só passo (Desfazer repõe-nas) e mantém as outras. As {$tags} mantidas não voltam a ser propostas."
+gone_row_on = "eliminada em {remotes}"
+gone_delete = "Eliminar localmente"
+gone_keep = "Manter todas"
+gone_hint = "Espaço assinalar  A todas/nenhuma  D eliminar localmente  K manter todas  Esc mais tarde"
+msg_gone_kept = { one = "{n} {$tag} mantida: não volta a ser proposta", other = "{n} {$tags} mantidas: não voltam a ser propostas" }
+msg_gone_nothing_ticked = "Nada assinalado: assinale as {$tags} a eliminar, ou Manter todas"
 why_not_remote_only = "Esta {$tag} já está neste repositório"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and
@@ -10662,7 +10678,7 @@ need_message = "escreva uma mensagem de {$commit}"
 need_branch = "dê um nome a uma branch para o {$commit} (HEAD desanexado)"
 delete_branch = "Eliminar também a branch {branch} (o {$merge} em {into} já foi feito)"
 delete_branch_unmerged = "Eliminar também a branch {branch} (o {$merge} não foi feito: mantém-se)"
-delete_branch_elsewhere = "Eliminar também a branch {branch} (em checkout em {path})"
+delete_branch_elsewhere = "Eliminar também a branch {branch} (com checkout feito em {path})"
 delete_branch_detached = "Eliminar também a branch (HEAD desanexado: não existe nenhuma)"
 delete_branch_checking = "Eliminar também a branch {branch} (a verificar se o {$merge} já foi feito...)"
 delete_branch_unknown = "Eliminar também a branch {branch} (não foi possível verificar: {why})"

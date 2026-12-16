@@ -646,6 +646,8 @@ Ajustes tiene filas propias que no aparecen aquí: una fila `Ajustes: Alternar <
 | Refs: Push del tag seleccionado al remoto por defecto |  |
 | Refs: Eliminar el tag seleccionado de su remoto... |  |
 | Git: Fetch del Tag seleccionado |  |
+| Git: Revisar los tags eliminados en el remoto... |  |
+| Git: Ocultar el aviso de tags eliminados |  |
 | Git: Usar la versión del remoto del Tag seleccionado |  |
 | Git: Push forzado del Tag seleccionado a su remoto |  |
 | Refs: Anotar el tag seleccionado... |  |

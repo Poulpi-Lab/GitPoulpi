@@ -192,6 +192,8 @@ tag** (disattivato per impostazione predefinita; `gitpoulpi fetch --prune-tags`)
 solo uno che era stato sul remote: un tag che non hai mai inviato, o che hai spostato, non viene mai toccato. Richiede
 git 2.41 o più recente per sapere cosa è stato eliminato.
 
+**Tag eliminati sul remoto.** Quando un fetch trova tag di questo tipo, un avviso sopra il Log dice quanti e su quale remoto. **Rivedi...** (o *Git: Rivedi i tag eliminati sul remoto...* nella palette) li elenca, tutti spuntati: ognuno era su quel remoto a questo stesso commit, nessun remoto lo ha più e non l'hai spostato da allora. **Elimina in locale** elimina quelli spuntati in un solo passo (un solo `Ctrl+Z` li riporta tutti) e tiene gli altri; **Tieni tutti** li tiene tutti. Un tag tenuto non viene più proposto, a meno che non venga di nuovo inviato ed eliminato sul remoto. **Più tardi**, o `Esc` nell'elenco, non decide nulla, e il comando della palette apre sempre l'elenco. CLI: `gitpoulpi tag list --deleted-on-remote`, poi `gitpoulpi tag delete <name> <name>...` (una sola voce di annullamento) o `gitpoulpi tag keep <name>...`.
+
 **Nuovo branch o tag.** I pulsanti **Branch** e **Tag** della barra degli
 strumenti, `Ctrl+G b` e `Ctrl+G t`, o *Crea un branch qui...* di un commit chiedono
 il nome in una casella inline nella colonna Ref, sulla riga del commit di

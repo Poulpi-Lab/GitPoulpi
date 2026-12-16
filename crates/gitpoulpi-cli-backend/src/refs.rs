@@ -105,6 +105,7 @@ pub fn refs(repo: &RepoRef) -> Result<Vec<Ref>> {
     }
 
     apply_tag_sync(&mut refs, &mirror);
+    crate::deleted_tags::apply_deleted_on_remote(&mut refs, &repo.root, &remote_names);
 
     Ok(refs)
 }
@@ -249,6 +250,7 @@ pub fn tag_sync_for(
         pushed_to,
         differs_on,
         local: true,
+        deleted_on: Box::default(),
     }
 }
 

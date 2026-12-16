@@ -3956,6 +3956,9 @@ rewrite_strip_exec = "Riscrittura: Rimuovi il bit eseguibile..."
 rewrite_file_encoding = "Riscrittura: Converti la codifica dei file..."
 # s22:end
 git_fetch_selected_tag = { git = "Git: {$Fetch} del {$tag} selezionato", local = "Git: {$Fetch} il {$tag} selezionato" }
+git_review_tags_deleted_on_remote = "Git: Rivedi i {$tags} eliminati sul remoto..."
+git_hide_deleted_tags_notice = "Git: Nascondi l'avviso dei {$tags} eliminati"
+why_no_tag_deleted_on_remote = "nessun {$tag} locale è stato eliminato sul suo remoto"
 git_use_remote_version_of_selected_tag = "Git: Usa la versione remota del {$Tag} selezionato"
 git_force_push_selected_tag = "Git: {$Push} forzato del {$Tag} selezionato sul suo remote"
 # s24:begin
@@ -7018,6 +7021,7 @@ op_discard = "scarta"
 op_delete_file = "elimina file"
 op_delete_branch = "elimina branch"
 op_delete_tag = "elimina {$tag}"
+op_delete_tags = { one = "elimina {n} {$tag}", other = "elimina {n} {$tags}" }
 op_reset_hard = "reset"
 op_stash_drop = "elimina {$stash}"
 op_remove_remote = "rimuovi remoto"
@@ -7109,6 +7113,7 @@ sparse_set = "Imposta il checkout parziale"
 sparse_disable = "Disattiva il checkout parziale"
 tag_create = { git = "Crea {$tag} {name}", local = "Crea {$tag} {name}" }
 tag_delete = { git = "Elimina {$tag} {name}", local = "Elimina {$tag} {name}" }
+tags_delete = "Elimina {$tags} {names}"
 tag_annotate = { git = "Annota {$tag} {name}", local = "Annota {$tag} {name}" }
 tag_move = { git = "Sposta il {$tag} {name}", local = "Sposta il {$tag} {name}" }
 tag_merge_branch = "{$Merge} di {branch} nel {$tag} {name}"
@@ -9411,7 +9416,7 @@ tip_local = "Solo qui: nessun remoto ha questo {$tag}. Fai un {$push_noun} per c
 tip_remote = "Solo su {remotes}: non è in questo repository. Un {$fetch_noun} ne crea una copia locale."
 tip_both = "Qui e su {remotes}, allo stesso {$commit}."
 tip_differs = "Qui e su {remotes}, ma su {$commits} diversi: un {$push_noun} verrebbe rifiutato."
-tip_fetch_note = "Un {$fetch_noun} riporta un {$tag} eliminato solo qui mentre un remoto lo ha ancora. Un {$tag} eliminato sul remoto lascia questo repository solo con il Prune automatico dei {$tags} (Impostazioni)."
+tip_fetch_note = "Un {$fetch_noun} riporta un {$tag} eliminato solo qui mentre un remoto lo ha ancora. Un {$tag} eliminato sul remoto resta qui: il {$fetch_noun} propone di eliminarlo anche qui (il Prune automatico dei {$tags} nelle Impostazioni lo fa subito)."
 fetch_tag = "{$Fetch} {name} da {remote}"
 tip_differs_actions = "Dal suo menu: usa qui la versione del remote, oppure forza il {$push} della tua (chiede prima)."
 take_remote = "Usa {name} da {remote}"
@@ -9443,6 +9448,17 @@ msg_fetching = "Scaricamento di {name} da {remote}..."
 msg_fetched = "Scaricato {name} da {remote}"
 msg_not_local = "{name} è solo su {remotes}: prima fai un {$fetch_noun}"
 msg_pruned_tags = "Eliminati i {$tags} locali che il remoto aveva eliminato: {names}"
+gone_notice = { one = "{n} {$tag} è stato eliminato su {remotes} ed è ancora qui", other = "{n} {$tags} sono stati eliminati su {remotes} e sono ancora qui" }
+gone_review = "Rivedi..."
+gone_later = "Più tardi"
+gone_title = "{$Tags} eliminati sul remoto"
+gone_intro = "Un {$fetch_noun} ha trovato questi {$tags} eliminati sul loro remoto; sono ancora qui. Elimina in locale rimuove quelli spuntati in un solo passo (Annulla li riporta) e tiene gli altri. I {$tags} tenuti non vengono più proposti."
+gone_row_on = "eliminato su {remotes}"
+gone_delete = "Elimina in locale"
+gone_keep = "Tieni tutti"
+gone_hint = "Space spunta  A tutti/nessuno  D elimina in locale  K tieni tutti  Esc più tardi"
+msg_gone_kept = { one = "{n} {$tag} tenuto: non verrà più proposto", other = "{n} {$tags} tenuti: non verranno più proposti" }
+msg_gone_nothing_ticked = "Nessuna spunta: spunta i {$tags} da eliminare, oppure Tieni tutti"
 why_not_remote_only = "Questo {$tag} è già in questo repository"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

@@ -641,6 +641,8 @@ Ayarlar'ın burada listelenmeyen kendi satırları vardır: her açık/kapalı a
 | Refs: Seçili Tag'i Varsayılan Uzak Depoya Push Et |  |
 | Refs: Seçili Tag'i Uzak Deposundan Sil... |  |
 | Git: Seçili Tag için Fetch |  |
+| Git: Uzak Depoda Silinen Tag'leri Gözden Geçir... |  |
+| Git: Silinen Tag Bildirimini Gizle |  |
 | Git: Seçili Tag İçin Uzak Deponun Sürümünü Kullan |  |
 | Git: Seçili Tag Uzak Depoya Zorla Push Et |  |
 | Refs: Seçili Tag'e Not Ekle... |  |

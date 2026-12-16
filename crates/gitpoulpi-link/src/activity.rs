@@ -106,6 +106,8 @@ pub struct Activity {
     /// Ref actions shown in advance (`optimistic_refs`, the
     /// `general.optimistic_display` setting).
     pending_refs: Mutex<crate::optimistic_refs::PendingRefs>,
+    /// Whether the link is parked, and its read memo (`client::park`).
+    pub(crate) park: crate::client::LinkPark,
     inner: Mutex<Inner>,
 }
 

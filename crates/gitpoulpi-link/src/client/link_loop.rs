@@ -129,7 +129,8 @@ pub(super) async fn link_loop_with_port(
         next_id: Arc::new(AtomicU64::new(1)),
         session,
         repo,
-        memo: Default::default(),
+        // Shared with the handle, which can drop the Log's copy (`park`).
+        memo: Arc::clone(&activity.park.memo),
     };
     let pending = Arc::clone(&conn.pending);
 
@@ -144,7 +145,7 @@ pub(super) async fn link_loop_with_port(
     // `lfs_gate` (see `lfs_ui::LfsGate`) arrives from `start_at`: the
     // reader marks it dirty on every `RepoChanged` and records LFS
     // transfer reports, the loop marks it on a manual refresh.
-    tokio::spawn(read_loop(
+    shared_rt::spawn(read_loop(
         read_half,
         Arc::clone(&pending),
         conn.repo.id.clone(),
@@ -191,16 +192,16 @@ pub(super) async fn link_loop_with_port(
     // Started before the first refresh so a selection made while the
     // repository is still loading is served as soon as it can be.
     if let Some(StatsWorker { rx, out_tx }) = stats_worker {
-        tokio::spawn(commit_stats_worker(conn.clone(), rx, out_tx));
+        shared_rt::spawn(commit_stats_worker(conn.clone(), rx, out_tx));
     }
     if let Some(SplitSourceWorker { rx, out_tx }) = split_worker {
-        tokio::spawn(split_source_worker(conn.clone(), rx, out_tx));
+        shared_rt::spawn(split_source_worker(conn.clone(), rx, out_tx));
     }
-    tokio::spawn(commit_files_worker(
+    shared_rt::spawn(commit_files_worker(
         conn.clone(),
         commit_files_task_rx,
         commit_files_out_tx,
-        commit_files_cache,
+        Arc::clone(&commit_files_cache),
     ));
 
     // The first load is awaited here: nothing else can be on screen yet.
@@ -263,7 +264,7 @@ pub(super) async fn link_loop_with_port(
     };
     if has_repo {
         refresher.want(FIRST_LOAD_LATER);
-        tokio::spawn(refresh_journal(
+        shared_rt::spawn(refresh_journal(
             refresher.conn.clone(),
             Arc::clone(&activity),
         ));
@@ -279,6 +280,9 @@ pub(super) async fn link_loop_with_port(
     let mut raw_rx = activity.raw.take_receiver();
     let mut ticker = tokio::time::interval(poll_interval());
     ticker.tick().await; // first tick fires immediately; the explicit refresh above already covered it.
+
+    // Parked (`park`): what the loop last acted on, against the flag the handle sets.
+    let mut parked = false;
     loop {
         // What the refresh at the end of this pass has to re-read. The
         // poll and a manual refresh read everything; a daemon event reads
@@ -289,6 +293,25 @@ pub(super) async fn link_loop_with_port(
             _ = activity.ui.woken() => {
                 send_ui_updates(&conn, &activity.ui, &mut ui_attached).await;
                 continue;
+            }
+            _ = activity.park.changed() => {
+                let now = activity.park.is_parked();
+                if now == parked {
+                    continue;
+                }
+                parked = now;
+                if parked {
+                    // Out of sight: the copies a refresh or a selection fills are given back. The
+                    // refreshes go on without the Log (`Refresher::kick`).
+                    activity.park.forget_log();
+                    commit_files_cache
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clear();
+                    crate::file_history_cache::forget_repo(&conn.repo.root);
+                    continue;
+                }
+                // Back in sight: everything is read again at once, the Log included.
             }
             Some(request) = async { raw_rx.as_mut()?.recv().await } => {
                 spawn_raw(&conn, request);
@@ -379,7 +402,7 @@ pub(super) async fn link_loop_with_port(
                     let net_activity = Arc::clone(&activity);
                     let action_done_tx = action_done_tx.clone();
                     let transfer = crate::activity::TransferKind::of(&action).map(|_| action.clone());
-                    tokio::spawn(async move {
+                    shared_rt::spawn(async move {
                         let ok = for_operation(op, label, conn.repo.root.clone(), run_action(
                             &conn,
                             action,
@@ -432,7 +455,7 @@ pub(super) async fn link_loop_with_port(
                 // request for the other half.
                 let conn = conn.clone();
                 let working_diff_out_tx = working_diff_out_tx.clone();
-                tokio::spawn(async move {
+                shared_rt::spawn(async move {
                     let mut args = serde_json::json!({ "target": target.clone() });
                     if let Some(path) = &path {
                         args["paths"] = match &also {
@@ -482,7 +505,7 @@ pub(super) async fn link_loop_with_port(
                                 // every refresh, action and event behind it.
                 let conn = conn.clone();
                 let file_insight_out_tx = file_insight_out_tx.clone();
-                tokio::spawn(async move {
+                shared_rt::spawn(async move {
                     let result = run_file_insight(
                         &conn,
                         &request,
@@ -515,7 +538,7 @@ pub(super) async fn link_loop_with_port(
                 // The filter is read here, with its generation: the page
                 // and the generation it is stamped with are one snapshot.
                 let (log_filter_gen, hidden) = log_filter.snapshot();
-                tokio::spawn(async move {
+                shared_rt::spawn(async move {
                     let result = conn.call::<CommitGraph>(OperationKind::Log,
                         serde_json::json!({
                                                         // The same walk as the refresh (`all_refs`

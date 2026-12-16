@@ -144,7 +144,7 @@ pub(super) async fn commit_files_worker(
             // must not hold up the selection's own fetches.
             let conn = conn.clone();
             let out_tx = out_tx.clone();
-            tokio::spawn(async move {
+            shared_rt::spawn(async move {
                 let files = conn
                     .call::<DiffFileList>(
                         OperationKind::DiffFiles,
@@ -176,7 +176,7 @@ pub(super) async fn commit_files_worker(
                     let cache = Arc::clone(&cache);
                     let commit = next.commit;
                     prefetch = Some(InFlightPrefetch {
-                        handle: tokio::spawn(async move {
+                        handle: shared_rt::spawn(async move {
                             let started = std::time::Instant::now();
                             let files = conn.commit_list(commit).await.map(|list| {
                                 let mut cache = cache.lock().unwrap();

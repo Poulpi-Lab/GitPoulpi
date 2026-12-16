@@ -675,7 +675,7 @@ impl Shell {
         if here {
             return true;
         }
-        self.open_path(&path, window, cx);
+        self.open_path_as(&path, true, window, cx);
         self.active_path()
             .is_some_and(|a| gitpoulpi_session::same_repo_path(&a, &path))
     }
@@ -1021,7 +1021,7 @@ impl Shell {
                 let Some(i) = self.index_of(&path) else {
                     return not_found(en(|| msg::agent_reason::TAB_GONE.get().to_string()));
                 };
-                self.activate(Which::Repo(i), window, cx);
+                self.activate_now(Which::Repo(i), window, cx);
                 if let (Some(oid), Some(ws)) = (snapshot.commit, self.workspace_at(i)) {
                     ws.update(cx, |w, cx| {
                         w.agent_show_log(window, cx);

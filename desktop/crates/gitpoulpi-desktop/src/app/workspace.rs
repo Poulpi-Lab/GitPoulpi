@@ -34,6 +34,7 @@ mod commit;
 mod commit_column;
 #[cfg(feature = "ai")]
 mod compose;
+mod cool;
 mod diff_menu;
 pub mod encoding_menu;
 mod guided;

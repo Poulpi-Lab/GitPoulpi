@@ -75,6 +75,7 @@ mod shell_parity_window;
 mod shell_window;
 mod single_window_window;
 mod split_window;
+mod tab_memory_window;
 mod tabs_gesture_window;
 mod tabs_left_window;
 mod tabs_window;

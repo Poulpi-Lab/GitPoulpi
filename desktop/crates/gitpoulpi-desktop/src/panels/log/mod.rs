@@ -17,6 +17,7 @@ pub(crate) mod cell_text;
 mod chooser;
 mod cols_ops;
 mod columns;
+mod cool;
 pub use columns::CHANGES_W;
 pub mod compare;
 mod data;
@@ -244,6 +245,9 @@ pub struct LogPanel {
     _page: Option<Task<()>>,
     /// A reload is in flight: no page is asked for the list it is replacing.
     reloading: bool,
+    /// The commits were dropped while the tab is out of sight (`cool.rs`), with the selected row's
+    /// identity; `None` while they are held.
+    cold: Option<Option<data::RowKey>>,
     _layout: Option<Task<()>>,
     /// The columns chooser, while it is open (`chooser.rs`).
     chooser: Option<chooser::Chooser>,
@@ -365,6 +369,7 @@ impl LogPanel {
             _dots: None,
             _page: None,
             reloading: false,
+            cold: None,
             _layout: None,
         };
         this.reload(cx);

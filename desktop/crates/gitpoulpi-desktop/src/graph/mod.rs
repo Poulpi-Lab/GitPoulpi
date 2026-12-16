@@ -16,6 +16,8 @@ use gitpoulpi_app::graph as app;
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
 use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
+#[cfg(debug_assertions)]
+pub use paint::take_drawn_corners;
 pub use paint::{
     avatar_r, band_h, band_top, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark,
     Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,

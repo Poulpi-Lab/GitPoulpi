@@ -177,6 +177,15 @@ fn ring_hw() -> f32 {
 fn corner_r() -> f32 {
     (cw() / 2.0).min(ch() / 2.0) * 0.85
 }
+/// The corner of an edge that leaves a commit for another lane (a fork or a merge: the corner's
+/// horizontal arm is a run from the commit's row): a wide quarter circle, so an edge starting at a commit
+/// reads apart from a lane that only passes through (which stays straight). From the compact row's height
+/// and the cell's width, so it scales with the zoom: at most a cell wide (two facing corners never meet in
+/// the connector cell between them) and half a row tall (the curve ends inside its row). About 8.5 px at
+/// 100 %, over twice [`corner_r`].
+pub(super) fn fork_corner_r() -> f32 {
+    (band_h() / 2.0).min(cw()) * 0.95
+}
 /// Stroke width of every lane line, run and corner: one value, so a junction is exactly as thick as
 /// its lane.
 pub(super) fn lane_w() -> f32 {
@@ -216,6 +225,14 @@ struct Ctx<'a> {
     phase_y: f32,
     /// x span of the row's node circle: horizontal runs never paint inside it.
     hole: Option<(f32, f32)>,
+    /// x spans a wide fork corner curves through outside its own cell: the straight runs of the
+    /// neighbouring cells leave them to the curve.
+    fillets: Vec<(f32, f32)>,
+    /// The radius of the next corner [`paint_cell`] draws.
+    corner: f32,
+    /// The row's index, for what the tests read back.
+    #[cfg(debug_assertions)]
+    row: usize,
     /// Commit nodes are drawn large enough to hold an author avatar.
     big: bool,
     window: &'a mut Window,
@@ -362,7 +379,14 @@ impl Ctx<'_> {
 
     /// A horizontal run from `x0` to `x1` at `y`, solid or dashed, minus the row's node circle.
     fn hrun(&mut self, color: Hsla, (x0, x1): (f32, f32), y: f32, dash: bool) {
-        for (a, b) in clip_run(x0, x1, self.hole) {
+        let mut pieces = clip_run(x0, x1, self.hole);
+        for f in &self.fillets {
+            pieces = pieces
+                .into_iter()
+                .flat_map(|(a, b)| clip_run(a, b, Some(*f)))
+                .collect();
+        }
+        for (a, b) in pieces {
             if dash {
                 self.dashes(dim(color), (a, y), (b, y));
             } else {
@@ -374,6 +398,8 @@ impl Ctx<'_> {
     /// A corner: a vertical arm, a quarter-circle fillet, a horizontal arm, all in `color` and
     /// all `lane_w()` wide; `dash` says which arm is dashed (see [`elbow_geom`]).
     fn elbow(&mut self, color: Hsla, e: &ElbowGeom, (dash_v, dash_h): (bool, bool)) {
+        #[cfg(debug_assertions)]
+        note_corner(self.row, e.arc_end.0 - e.arc_start.0);
         if !dash_v && !dash_h {
             // one stroked path: no joint to double-draw
             self.stroke(color, lane_w(), |pb, m| {
@@ -415,11 +441,12 @@ pub(super) struct ElbowGeom {
     pub h_far: P,
 }
 
-/// `center` is the cell's centre, `cell` its origin and size, `(sx, sy)` the direction the arms point.
-pub(super) fn elbow_geom(center: P, cell: (P, P), (sx, sy): P) -> ElbowGeom {
+/// `center` is the cell's centre, `cell` its origin and size, `(sx, sy)` the direction the arms point,
+/// `rr` the fillet's radius. A fillet wider than half the cell ends past the cell's side edge: the
+/// horizontal arm is then empty and the curve runs on into the neighbouring cell (see [`fillet_span`]).
+pub(super) fn elbow_geom(center: P, cell: (P, P), (sx, sy): P, rr: f32) -> ElbowGeom {
     let (cx, cy) = center;
     let ((x0, y0), (cw, ch)) = cell;
-    let rr = corner_r();
     let arc_start = (cx, cy + sy * rr);
     let arc_end = (cx + sx * rr, cy);
     let k = 0.5523 * rr;
@@ -429,8 +456,74 @@ pub(super) fn elbow_geom(center: P, cell: (P, P), (sx, sy): P) -> ElbowGeom {
         c1: (arc_start.0, arc_start.1 - sy * k),
         c2: (arc_end.0 - sx * k, arc_end.1),
         arc_end,
-        h_far: (if sx > 0.0 { x0 + cw } else { x0 }, cy),
+        h_far: (
+            if sx > 0.0 {
+                (x0 + cw).max(arc_end.0)
+            } else {
+                x0.min(arc_end.0)
+            },
+            cy,
+        ),
     }
+}
+
+/// The corner cells of a row: (cell index, the direction of its horizontal arm, its radius). A corner
+/// whose arm meets a run (the neighbour on that side is a horizontal connector: an edge from the row's
+/// commit) is a fork corner ([`fork_corner_r`]); any other keeps the small fillet.
+pub(super) fn corners(cells: &[TreeCell]) -> Vec<(usize, f32, f32)> {
+    cells
+        .iter()
+        .enumerate()
+        .filter_map(|(c, cell)| {
+            let elbow = matches!(
+                cell.part,
+                TreePart::BranchOutLeft
+                    | TreePart::BranchOutRight
+                    | TreePart::MergeInLeft
+                    | TreePart::MergeInRight
+            );
+            if !elbow {
+                return None;
+            }
+            let sx = if cell.part.sides().right { 1.0 } else { -1.0 };
+            let next = if sx > 0.0 {
+                cells.get(c + 1)
+            } else {
+                c.checked_sub(1).and_then(|n| cells.get(n))
+            };
+            let fork = next.is_some_and(|n| n.part == TreePart::Horizontal);
+            Some((c, sx, if fork { fork_corner_r() } else { corner_r() }))
+        })
+        .collect()
+}
+
+/// The x span (in row pixels) a corner of cell `c` with radius `rr` curves through outside its cell, on
+/// its arm's side `sx`; `None` when the curve stays inside the cell.
+pub(super) fn fillet_span(c: usize, sx: f32, rr: f32) -> Option<(f32, f32)> {
+    let x0 = c as f32 * cw();
+    let end = x0 + cw() / 2.0 + sx * rr;
+    if sx > 0.0 {
+        (end > x0 + cw()).then_some((x0 + cw(), end))
+    } else {
+        (end < x0).then_some((end, x0))
+    }
+}
+
+#[cfg(debug_assertions)]
+thread_local! {
+    /// The corners drawn since the last [`take_drawn_corners`]: (row index, radius).
+    static CORNERS: std::cell::RefCell<Vec<(usize, f32)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(debug_assertions)]
+fn note_corner(row: usize, r: f32) {
+    CORNERS.with(|c| c.borrow_mut().push((row, r.abs())));
+}
+
+/// The corners of the graph painted since the last call: (row index, radius in pixels), for the tests.
+#[cfg(debug_assertions)]
+pub fn take_drawn_corners() -> Vec<(usize, f32)> {
+    CORNERS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
 /// The parts of the run `x0..x1` outside `hole` (the node circle's x span).
@@ -511,7 +604,7 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
             let s: Sides = cell.part.sides();
             let sx = if s.right { 1.0 } else { -1.0 };
             let sy = if s.down { 1.0 } else { -1.0 };
-            let e = elbow_geom((cx, cy), ((x0, y0), (cw, ch)), (sx, sy));
+            let e = elbow_geom((cx, cy), ((x0, y0), (cw, ch)), (sx, sy), ctx.corner);
             let dv = d.up || d.down;
             let dh = d.left || d.right;
             ctx.elbow(color, &e, (dv, dh));
@@ -579,6 +672,10 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
         oy: bounds.origin.y.as_f32(),
         phase_y: 0.0,
         hole: None,
+        fillets: Vec::new(),
+        corner: corner_r(),
+        #[cfg(debug_assertions)]
+        row: 0,
         big: false,
         window,
     };
@@ -602,9 +699,18 @@ pub(super) fn paint_row(
         oy: bounds.origin.y.as_f32(),
         phase_y: row_index as f32 * ch(),
         hole: None,
+        fillets: Vec::new(),
+        corner: corner_r(),
+        #[cfg(debug_assertions)]
+        row: row_index,
         big,
         window,
     };
+    let corners = corners(&row.cells);
+    ctx.fillets = corners
+        .iter()
+        .filter_map(|&(c, sx, rr)| fillet_span(c, sx, rr))
+        .collect();
     let node_ix = row.lane * 2;
     // The ref-to-commit line, laid after the cells: it is one constant-width line in the node's colour
     // that the lanes crossing it interrupt, never thicken or tint.
@@ -635,9 +741,21 @@ pub(super) fn paint_row(
         }
         let own = pal.color(cell.color);
         let runs = run_colors(&row.cells, c, pal);
+        ctx.corner = corners
+            .iter()
+            .find(|(at, _, _)| *at == c)
+            .map_or(corner_r(), |&(_, _, rr)| rr);
         paint_cell(&mut ctx, cell, x0, own, runs);
     }
     if let Some((color, spans)) = link {
+        // Where a fork corner curves, the curve shows: the straight connector leaves it.
+        let mut spans = spans;
+        for f in &ctx.fillets {
+            spans = spans
+                .into_iter()
+                .flat_map(|(a, b)| clip_run(a, b, Some(*f)))
+                .collect();
+        }
         for (a, b) in spans {
             ctx.connector(color, a, b);
         }
@@ -931,7 +1049,7 @@ mod tests {
         let (x0, y0) = (18.0, 0.0);
         let c = (x0 + CW / 2.0, y0 + CH / 2.0);
         for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-            let e = elbow_geom(c, ((x0, y0), (CW, CH)), (sx, sy));
+            let e = elbow_geom(c, ((x0, y0), (CW, CH)), (sx, sy), corner_r());
             // vertical arm on the lane's centre line, from the cell edge to the fillet
             assert_eq!(e.v_far.0, c.0);
             assert_eq!(e.arc_start.0, c.0);
@@ -1020,5 +1138,124 @@ mod tests {
             assert!((z.6 - one.6 * f).abs() < 1e-3, "ring width at {f}");
         }
         crate::zoom::set_factor_for_tests(1.0);
+    }
+
+    /// A fork row: a lane passing through at lane 0, the commit at lane 2 (cell 4) with a run to the left
+    /// to the corner at lane 1 (cell 2) that turns down, and a lane passing through at lane 3 (cell 6).
+    fn fork_row() -> GraphRow {
+        let node = TreePart::Node {
+            kind: NodeKind::Commit,
+            sides: Sides::new(true, true, true, false),
+        };
+        GraphRow {
+            cells: vec![
+                cell(TreePart::Vertical),
+                cell(TreePart::Empty),
+                cell(TreePart::BranchOutLeft),
+                cell(TreePart::Horizontal),
+                cell(node),
+                cell(TreePart::Empty),
+                cell(TreePart::Vertical),
+            ],
+            lane: 2,
+            color: ColorRef::Lane(1),
+        }
+    }
+
+    /// The corner of an edge leaving a commit is a wide quarter circle (over twice the small fillet),
+    /// from the row height and the cell width, so it scales with the zoom; a corner that meets no run
+    /// keeps the small one.
+    #[test]
+    fn a_fork_corner_is_wide_and_scales_with_the_zoom() {
+        for f in [1.0, 1.5, 2.0] {
+            crate::zoom::set_factor_for_tests(f);
+            let row = fork_row();
+            let found = corners(&row.cells);
+            assert_eq!(found.len(), 1, "one corner at {f}: {found:?}");
+            let (c, sx, rr) = found[0];
+            assert_eq!((c, sx), (2, 1.0), "the corner's arm points at the commit");
+            assert!(
+                (rr - 0.95 * (band_h() / 2.0).min(cw())).abs() < 1e-4,
+                "fork radius {rr} at {f}"
+            );
+            assert!(rr > 2.0 * corner_r(), "{rr} vs {} at {f}", corner_r());
+            assert!(rr <= cw() && rr <= band_h() / 2.0, "fits its row at {f}");
+            // A corner next to no run (an elbow alone) keeps the small fillet.
+            let lone = corners(&[cell(TreePart::BranchOutLeft), cell(TreePart::Empty)]);
+            assert_eq!(lone, vec![(0, 1.0, corner_r())]);
+        }
+        crate::zoom::set_factor_for_tests(1.0);
+        let one = {
+            let r = fork_row();
+            corners(&r.cells)[0].2
+        };
+        crate::zoom::set_factor_for_tests(2.0);
+        let two = {
+            let r = fork_row();
+            corners(&r.cells)[0].2
+        };
+        crate::zoom::set_factor_for_tests(1.0);
+        assert!((two / one - 2.0).abs() < 0.08, "{one} -> {two}");
+    }
+
+    /// Painted: the fork corner's curve runs on into the connector cell and the run there stops where
+    /// the curve starts, while the lanes passing through stay straight, full-height lines.
+    #[gpui_kit::test]
+    fn the_fork_corner_curves_into_the_run_and_passing_lanes_stay_straight(
+        cx: &mut gpui_kit::TestAppContext,
+    ) {
+        use gpui_kit::{canvas, point as pt, size as sz, Styled as _};
+        let row = fork_row();
+        let pal = palette();
+        take_lines();
+        #[cfg(debug_assertions)]
+        take_drawn_corners();
+        let cx = cx.add_empty_window();
+        cx.draw(pt(px(0.0), px(0.0)), sz(px(200.0), px(ch())), |_, _| {
+            canvas(
+                |_, _, _| (),
+                move |bounds, _, window, _| paint_row(window, bounds, &row, 3, false, false, &pal),
+            )
+            .size_full()
+        });
+        let lines = take_lines();
+        let rr = fork_corner_r();
+        #[cfg(debug_assertions)]
+        {
+            let drawn = take_drawn_corners();
+            assert_eq!(drawn.len(), 1, "{drawn:?}");
+            assert_eq!(drawn[0].0, 3, "noted under the row's index");
+            assert!((drawn[0].1 - rr).abs() < 1e-3, "{drawn:?} vs {rr}");
+        }
+        let (y_mid, ox) = (ch() / 2.0, pad_x());
+        // The curve ends at the corner's centre plus the radius, inside the connector cell (cell 3).
+        let curve_end = ox + 2.0 * cw() + cw() / 2.0 + rr;
+        assert!(curve_end > ox + 3.0 * cw(), "the curve runs into cell 3");
+        let runs: Vec<_> = lines
+            .iter()
+            .filter(|l| l.a.1 == y_mid && l.b.1 == y_mid)
+            .collect();
+        assert!(!runs.is_empty(), "{lines:?}");
+        for l in &runs {
+            let lo = l.a.0.min(l.b.0);
+            assert!(
+                lo >= curve_end - 1e-3,
+                "no straight run under the curve: {l:?} (curve ends at {curve_end})"
+            );
+        }
+        // The lanes at cells 0 and 6 pass through: one straight vertical line each, top to bottom.
+        for c in [0usize, 6] {
+            let x = ox + c as f32 * cw() + cw() / 2.0;
+            let lane: Vec<_> = lines
+                .iter()
+                .filter(|l| (l.a.0 - x).abs() < 1e-3 && (l.b.0 - x).abs() < 1e-3)
+                .collect();
+            assert_eq!(lane.len(), 1, "cell {c}: {lines:?}");
+            assert_eq!(
+                (lane[0].a.1.min(lane[0].b.1), lane[0].a.1.max(lane[0].b.1)),
+                (0.0, ch()),
+                "cell {c} is one straight line"
+            );
+        }
     }
 }

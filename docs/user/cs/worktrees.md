@@ -96,11 +96,14 @@ Paleta má stejné akce na vybraném řádku (**Refs: Otevřít worktree v...**,
 
 ## Odebrání worktree
 
-Čistý worktree dostane prostou potvrzovací otázku. Je-li jeho větev už sloučená
-(do svého upstreamu, do větve hlavního worktree nebo do `main` / `master`),
-políčko **Smazat také větev <b>** je ve výchozím stavu zaškrtnuté; nesloučená větev
-oznámí, že zůstane. **Merge do... a odebrat** nejdřív provede merge a odebere až
-po merge dokončeném bez konfliktů.
+Čistý worktree dostane prostou potvrzovací otázku. Políčko **Smazat také větev
+<b>** se řídí stejným pravidlem jako **Smazat** u samotné větve: je-li větev
+sloučená (každý její commit je v HEAD nebo v jejím upstreamu), je ve výchozím
+stavu zaškrtnuté. Nezaškrtnuté a vypnuté, s uvedeným důvodem, je tehdy, když
+větev sloučená není, když je aktivní v jiném worktree nebo když je worktree na
+odpojeném HEAD. Nesloučenou větev lze smazat jen jejím vlastním **Smazat** v
+panelu Refs, které si nechá potvrdit ztracené commity. **Merge do... a
+odebrat** nejdřív provede merge a odebere až po merge dokončeném bez konfliktů.
 
 S necommitnutými změnami (sledovanými i nesledovanými) je dialog vypíše (počet,
 posuvný seznam) a nabídne:
@@ -132,3 +135,7 @@ MCP jsou `worktree_changes` a `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<úkol>"` vypíše názvy worktree a větve, které AI
 navrhuje (`{ name, worktree, branch }`), a nic nevytvoří; nástroj MCP je
 `ai_worktree_name`. Viz [Referenční příručka CLI](cli-reference.md).
+
+
+S `--delete-branch` se nesloučená větev odmítne dřív, než se cokoli odebere
+(návratový kód 2); `--force-delete-branch` ji smaže i tak.

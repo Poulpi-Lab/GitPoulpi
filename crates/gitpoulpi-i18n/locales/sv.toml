@@ -10457,7 +10457,7 @@ remove_title = { git = "Ta bort worktree {name}", local = "Ta bort worktree {nam
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge {branch} i en annan gren", local = "Slå ihop {branch} i en annan gren" }
 loading = "Kontrollerar worktree..."
-clean_text = "Ta bort {path}? Mappen raderas. Grenen {branch} finns kvar."
+clean_text = "Ta bort {path}? Mappen raderas."
 clean_text_detached = "Ta bort {path}? Mappen raderas. Den står på en frånkopplad HEAD, så ingen gren påverkas."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} ej incheckad ändring i {path}", other = "{n} ej incheckade ändringar i {path}" }
@@ -10477,7 +10477,11 @@ branch_hint = "HEAD är frånkopplad: namnge en gren för {$commit}en"
 need_message = "skriv ett meddelande för {$commit}en"
 need_branch = "namnge en gren för {$commit}en (HEAD är frånkopplad)"
 delete_branch = "Radera också grenen {branch} (efter {$merge} i {into})"
-branch_not_merged = "Ingen {$merge} av grenen {branch} har gjorts: den finns kvar."
+delete_branch_unmerged = "Radera också grenen {branch} (ingen {$merge} har gjorts: den finns kvar)"
+delete_branch_elsewhere = "Radera också grenen {branch} (utcheckad i {path})"
+delete_branch_detached = "Radera också grenen (HEAD är frånkopplad: det finns ingen)"
+delete_branch_checking = "Radera också grenen {branch} (kontrollerar om {$merge} har gjorts...)"
+delete_branch_unknown = "Radera också grenen {branch} (kunde inte kontrollera: {why})"
 # context: button
 commit_remove = { git = "Commit och ta bort", local = "Checka in och ta bort" }
 # context: button
@@ -11318,6 +11322,7 @@ choice_other_name = "Välj ett annat namn..."
 choice_track = "Låt {local} spåra {remote_branch}"
 worktree_elsewhere = "{branch} är utcheckad i en annan worktree: {path}"
 choice_open_worktree = "Öppna den worktreen"
+choice_remove_keep_branch = "Ta bort worktreen, behåll grenen"
 submodule_not_initialised = "Submodulen {path} är inte initierad än"
 choice_update_submodule = "Initiera och uppdatera den"
 stale_lock = "Ett annat git-program lämnade kvar .git/index.lock, och inget git-program körs nu"

@@ -10450,7 +10450,7 @@ remove_title = { git = "Rimuovi il worktree {name}", local = "Rimuovi l'albero d
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge di {branch} in un altro branch", local = "Unisci {branch} in un altro branch" }
 loading = "Controllo del worktree..."
-clean_text = "Rimuovere {path}? La sua cartella viene eliminata. Il branch {branch} resta."
+clean_text = "Rimuovere {path}? La sua cartella viene eliminata."
 clean_text_detached = "Rimuovere {path}? La sua cartella viene eliminata. È su un HEAD scollegato, quindi nessun branch è coinvolto."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} modifica non salvata in {path}", other = "{n} modifiche non salvate in {path}" }
@@ -10470,7 +10470,11 @@ branch_hint = "HEAD è scollegato: dai un nome a un branch per il commit"
 need_message = "scrivi un messaggio di commit"
 need_branch = "dai un nome a un branch per il commit (HEAD è scollegato)"
 delete_branch = "Elimina anche il branch {branch} (già integrato in {into} tramite {$merge_noun})"
-branch_not_merged = "Il branch {branch} non è ancora integrato tramite {$merge_noun}: resta."
+delete_branch_unmerged = "Elimina anche il branch {branch} (non ancora integrato tramite {$merge_noun}: resta)"
+delete_branch_elsewhere = "Elimina anche il branch {branch} (attivo in {path})"
+delete_branch_detached = "Elimina anche il branch (HEAD è scollegato: non ce n'è nessuno)"
+delete_branch_checking = "Elimina anche il branch {branch} (verifica dell'integrazione tramite {$merge_noun}...)"
+delete_branch_unknown = "Elimina anche il branch {branch} (impossibile verificare: {why})"
 # context: button
 commit_remove = { git = "{$Commit} e rimuovi", local = "{$Commit} e rimuovi" }
 # context: button
@@ -11311,6 +11315,7 @@ choice_other_name = "Scegli un altro nome..."
 choice_track = "Fai tracciare {remote_branch} a {local}"
 worktree_elsewhere = "{branch} è attivo in un altro worktree: {path}"
 choice_open_worktree = "Apri quel worktree"
+choice_remove_keep_branch = "Rimuovi il worktree, mantieni il branch"
 submodule_not_initialised = "Il sottomodulo {path} non è ancora inizializzato"
 choice_update_submodule = "Inizializzalo e aggiornalo"
 stale_lock = "Un altro programma git ha lasciato .git/index.lock e ora nessuno è in esecuzione"

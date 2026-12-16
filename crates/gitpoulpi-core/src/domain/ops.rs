@@ -230,6 +230,15 @@ pub struct WorktreeRemoved {
     pub commit: Option<Oid>,
     /// A stash was made first.
     pub stashed: bool,
+    /// The worktree's branch, deleted after it (the request's
+    /// `delete_branch`; journaled, so Undo brings it back).
+    #[serde(default)]
+    pub deleted_branch: Option<String>,
+    /// Why the branch asked to go was kept after all (the removal itself
+    /// went through): a commit made by the removal left it unmerged, or git
+    /// refused the delete.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch_kept: Option<String>,
 }
 
 /// What [`crate::GitBackend::patch_create`] turns into a patch file.

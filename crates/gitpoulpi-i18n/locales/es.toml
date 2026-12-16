@@ -10580,7 +10580,7 @@ remove_title = { git = "Eliminar worktree {name}", local = "Eliminar árbol de t
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge de {branch} en otra rama", local = "Fusionar {branch} en otra rama" }
 loading = "Comprobando el worktree..."
-clean_text = "¿Eliminar {path}? Se borra su carpeta. La rama {branch} se conserva."
+clean_text = "¿Eliminar {path}? Se borra su carpeta."
 clean_text_detached = "¿Eliminar {path}? Se borra su carpeta. Está en un HEAD desacoplado, así que ninguna rama se ve afectada."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} cambio sin confirmar en {path}", other = "{n} cambios sin confirmar en {path}" }
@@ -10600,7 +10600,11 @@ branch_hint = "HEAD está desacoplado: nombra una rama para tus {$commits}"
 need_message = "escribe un mensaje de {$commit}"
 need_branch = "nombra una rama para tus {$commits} (HEAD está desacoplado)"
 delete_branch = "Borrar también la rama {branch} (ya incluida por {$merge_noun} en {into})"
-branch_not_merged = "La rama {branch} aún no está incluida por {$merge_noun}: se conserva."
+delete_branch_unmerged = "Borrar también la rama {branch} (aún no incluida por {$merge_noun}: se conserva)"
+delete_branch_elsewhere = "Borrar también la rama {branch} (activa en {path})"
+delete_branch_detached = "Borrar también la rama (HEAD está desacoplado: no hay ninguna)"
+delete_branch_checking = "Borrar también la rama {branch} (comprobando si ya está incluida por {$merge_noun}...)"
+delete_branch_unknown = "Borrar también la rama {branch} (no se pudo comprobar: {why})"
 # context: button
 commit_remove = { git = "Hacer commit y eliminar", local = "Confirmar y eliminar" }
 # context: button
@@ -11441,6 +11445,7 @@ choice_other_name = "Elegir otro nombre..."
 choice_track = "Hacer que {local} siga a {remote_branch}"
 worktree_elsewhere = "{branch} está activa en otro worktree: {path}"
 choice_open_worktree = "Abrir ese worktree"
+choice_remove_keep_branch = "Eliminar el worktree y conservar la rama"
 submodule_not_initialised = "El submódulo {path} aún no está inicializado"
 choice_update_submodule = "Inicializarlo y actualizarlo"
 stale_lock = "Otro programa git dejó .git/index.lock y ahora no hay ninguno en ejecución"

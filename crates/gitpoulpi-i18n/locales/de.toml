@@ -10585,7 +10585,7 @@ remove_title = { git = "Worktree {name} entfernen", local = "Worktree {name} ent
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} von {branch} in einen anderen Branch", local = "{$Merge} von {branch} in einen anderen Branch" }
 loading = "Worktree wird geprüft..."
-clean_text = "{path} entfernen? Der Ordner wird gelöscht. Der Branch {branch} bleibt."
+clean_text = "{path} entfernen? Der Ordner wird gelöscht."
 clean_text_detached = "{path} entfernen? Der Ordner wird gelöscht. HEAD ist losgelöst, es ist also kein Branch betroffen."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} nicht committete Änderung in {path}", other = "{n} nicht committete Änderungen in {path}" }
@@ -10605,7 +10605,11 @@ branch_hint = "HEAD ist losgelöst: einen Branch für den {$Commit} benennen"
 need_message = "eine {$Commit}-Nachricht schreiben"
 need_branch = "einen Branch für den {$Commit} benennen (HEAD ist losgelöst)"
 delete_branch = "Auch Branch {branch} löschen (per {$Merge} in {into} übernommen)"
-branch_not_merged = "Branch {branch} ist nicht per {$Merge} übernommen: er bleibt."
+delete_branch_unmerged = "Auch Branch {branch} löschen (nicht per {$Merge} übernommen: er bleibt)"
+delete_branch_elsewhere = "Auch Branch {branch} löschen (ausgecheckt in {path})"
+delete_branch_detached = "Auch den Branch löschen (HEAD ist losgelöst: es gibt keinen)"
+delete_branch_checking = "Auch Branch {branch} löschen (Prüfung, ob er per {$Merge} übernommen ist...)"
+delete_branch_unknown = "Auch Branch {branch} löschen (Prüfung fehlgeschlagen: {why})"
 # context: button
 commit_remove = { git = "Committen und entfernen", local = "Committen und entfernen" }
 # context: button
@@ -11446,6 +11450,7 @@ choice_other_name = "Anderen Namen wählen..."
 choice_track = "Upstream von {local} auf {remote_branch} setzen"
 worktree_elsewhere = "{branch} ist in einem anderen Worktree ausgecheckt: {path}"
 choice_open_worktree = "Diesen Worktree öffnen"
+choice_remove_keep_branch = "Worktree entfernen, Branch behalten"
 submodule_not_initialised = "Das Submodul {path} ist noch nicht initialisiert"
 choice_update_submodule = "Initialisieren und aktualisieren"
 stale_lock = "Ein anderes git-Programm hat .git/index.lock zurückgelassen, und es läuft keines mehr"

@@ -136,6 +136,8 @@ pub fn worktree_remove(
         path: path.to_path_buf(),
         commit: None,
         stashed: false,
+        deleted_branch: None,
+        branch_kept: None,
     };
     let wt = match ensure_listed(repo, path) {
         Ok(wt) => wt,
@@ -228,5 +230,7 @@ pub fn worktree_remove(
         path: path.to_path_buf(),
         commit,
         stashed,
+        deleted_branch: None,
+        branch_kept: None,
     })
 }

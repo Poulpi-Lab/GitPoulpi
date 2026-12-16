@@ -10577,7 +10577,7 @@ remove_title = "워크트리 {name} 제거"
 # context: dialog title; {branch} is a branch name
 merge_title = "{branch}을(를) 다른 브랜치로 {$merge}"
 loading = "워크트리 확인 중..."
-clean_text = "{path}을(를) 제거할까요? 폴더가 삭제됩니다. 브랜치 {branch}은(는) 유지됩니다."
+clean_text = "{path}을(를) 제거할까요? 폴더가 삭제됩니다."
 clean_text_detached = "{path}을(를) 제거할까요? 폴더가 삭제됩니다. 분리된 HEAD이므로 영향받는 브랜치는 없습니다."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{path}에 {$commit}하지 않은 변경 {n}개", other = "{path}에 {$commit}하지 않은 변경 {n}개" }
@@ -10597,7 +10597,11 @@ branch_hint = "HEAD가 분리됨: {$commit}에 쓸 브랜치 이름을 입력하
 need_message = "{$commit} 메시지를 입력하세요"
 need_branch = "{$commit}에 쓸 브랜치 이름을 입력하세요 (HEAD가 분리됨)"
 delete_branch = "브랜치 {branch}도 삭제 ({into}에 {$merge}됨)"
-branch_not_merged = "브랜치 {branch}은(는) {$merge}되지 않았으므로 유지됩니다."
+delete_branch_unmerged = "브랜치 {branch}도 삭제 ({$merge}되지 않아 유지됨)"
+delete_branch_elsewhere = "브랜치 {branch}도 삭제 ({path}에 체크아웃되어 있음)"
+delete_branch_detached = "브랜치도 삭제 (HEAD가 분리되어 브랜치가 없음)"
+delete_branch_checking = "브랜치 {branch}도 삭제 ({$merge} 여부 확인 중...)"
+delete_branch_unknown = "브랜치 {branch}도 삭제 (확인할 수 없음: {why})"
 # context: button
 commit_remove = "{$Commit} 후 제거"
 # context: button
@@ -11438,6 +11442,7 @@ choice_other_name = "다른 이름 선택..."
 choice_track = "{local}이(가) {remote_branch}을(를) 추적하게 하기"
 worktree_elsewhere = { git = "{branch}은(는) 다른 worktree에 체크아웃되어 있습니다: {path}", local = "{branch}은(는) 다른 워크트리에 체크아웃되어 있습니다: {path}" }
 choice_open_worktree = { git = "그 worktree 열기", local = "그 워크트리 열기" }
+choice_remove_keep_branch = { git = "worktree 제거, 브랜치는 유지", local = "워크트리 제거, 브랜치는 유지" }
 submodule_not_initialised = "서브모듈 {path}은(는) 아직 초기화되지 않았습니다"
 choice_update_submodule = "초기화하고 업데이트"
 stale_lock = "다른 git 프로그램이 .git/index.lock을 남겼으며, 지금 실행 중인 git 프로그램은 없습니다"

@@ -598,12 +598,16 @@ pub enum Action {
         opts: WorktreeAddOptions,
     },
     /// Remove a linked worktree (`GitBackend::worktree_remove`), then, with
-    /// `delete_branch`, delete its branch with the journaled branch delete
-    /// (one Undo brings the branch back; the folder stays gone).
+    /// `delete_branch` (the branch's name, for the messages), delete its
+    /// branch with the journaled branch delete (one Undo brings the branch
+    /// back; the folder stays gone). One daemon request: an unmerged branch
+    /// is refused before anything is removed (`Guidance::DeleteUnmerged`)
+    /// unless `force_branch`, the branch delete's force path.
     WorktreeRemove {
         path: PathBuf,
         opts: Box<gitpoulpi_core::domain::WorktreeRemoveOptions>,
         delete_branch: Option<String>,
+        force_branch: bool,
     },
     /// Merge `from` (a local branch) into whatever is checked out in the
     /// worktree at `worktree`: the ordinary merge request, sent for that

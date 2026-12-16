@@ -95,11 +95,15 @@ openen in tabblad**).
 
 ## Een worktree verwijderen
 
-Een schone worktree krijgt een gewone bevestiging. Als zijn branch al is gemerged (in zijn
-upstream, de branch van de hoofdworktree of `main` / `master`) is het vak **Ook branch <b>
-verwijderen** standaard aangevinkt; bij een niet-gemergede branch staat dat hij blijft
-bestaan. **Merge in... en dan verwijderen** mergt eerst en verwijdert pas als de merge zonder
-conflicten is geland.
+Een schone worktree krijgt een gewone bevestiging. Het vak **Ook branch <b>
+verwijderen** volgt de regel van **Verwijderen** op de branch zelf: als de branch
+is gemerged (elke commit ervan staat in HEAD of in zijn upstream), is het
+standaard aangevinkt. Het staat uit en is uitgeschakeld, met de reden, als de
+branch niet is gemerged, als hij in een andere worktree is uitgecheckt of als de
+worktree op een losgekoppelde HEAD staat. Een niet-gemergede branch verwijder je
+alleen met zijn eigen **Verwijderen** in het Refs-paneel, dat vraagt de verloren
+commits te bevestigen. **Merge in... en dan verwijderen** mergt eerst en
+verwijdert pas als de merge zonder conflicten is geland.
 
 Bij niet-gecommitte wijzigingen (gevolgd of niet gevolgd) toont het dialoogvenster ze (aantal,
 scrollbaar) en biedt het aan:
@@ -132,3 +136,7 @@ geschiedenis.
 en `worktree_remove`. `gitpoulpi ai worktree-name --describe "<taak>"` drukt de worktree- en
 branchnamen af die de AI voorstelt (`{ name, worktree, branch }`) en maakt niets; de MCP-tool is
 `ai_worktree_name`. Zie de [CLI-referentie](cli-reference.md).
+
+
+Met `--delete-branch` wordt een niet-gemergede branch geweigerd voordat er iets
+wordt verwijderd (exitcode 2); `--force-delete-branch` verwijdert hem toch.

@@ -10469,7 +10469,7 @@ remove_title = { git = "Retirer le worktree {name}", local = "Retirer l'arbre de
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge de {branch} dans une autre branche", local = "Fusionner {branch} dans une autre branche" }
 loading = { git = "Vérification du worktree...", local = "Vérification de l'arbre de travail..." }
-clean_text = { git = "Retirer {path} ? Son dossier est supprimé. La branche {branch} reste.", local = "Retirer {path} ? Son dossier est supprimé. La branche {branch} reste." }
+clean_text = "Retirer {path} ? Son dossier est supprimé."
 clean_text_detached = "Retirer {path} ? Son dossier est supprimé. Il est sur un HEAD détaché : aucune branche n'est touchée."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = { git = "{n} modification non commitée dans {path}", local = "{n} modification non validée dans {path}" }, other = { git = "{n} modifications non commitées dans {path}", local = "{n} modifications non validées dans {path}" } }
@@ -10489,7 +10489,11 @@ branch_hint = { git = "HEAD est détaché : nommez une branch pour le commit", l
 need_message = { git = "écrivez un message de commit", local = "écrivez un message de validation" }
 need_branch = { git = "nommez une branch pour le commit (HEAD est détaché)", local = "nommez une branche pour la validation (HEAD est détaché)" }
 delete_branch = { git = "Supprimer aussi la branch {branch} (mergée dans {into})", local = "Supprimer aussi la branche {branch} (fusionnée dans {into})" }
-branch_not_merged = { git = "La branch {branch} n'est pas mergée : elle reste.", local = "La branche {branch} n'est pas fusionnée : elle reste." }
+delete_branch_unmerged = { git = "Supprimer aussi la branch {branch} (pas mergée : elle reste)", local = "Supprimer aussi la branche {branch} (pas fusionnée : elle reste)" }
+delete_branch_elsewhere = { git = "Supprimer aussi la branch {branch} (extraite dans {path})", local = "Supprimer aussi la branche {branch} (extraite dans {path})" }
+delete_branch_detached = { git = "Supprimer aussi la branch (HEAD est détaché : il n'y en a pas)", local = "Supprimer aussi la branche (HEAD est détaché : il n'y en a pas)" }
+delete_branch_checking = { git = "Supprimer aussi la branch {branch} (vérification du merge...)", local = "Supprimer aussi la branche {branch} (vérification de la fusion...)" }
+delete_branch_unknown = { git = "Supprimer aussi la branch {branch} (vérification impossible : {why})", local = "Supprimer aussi la branche {branch} (vérification impossible : {why})" }
 # context: button
 commit_remove = { git = "Commit puis retirer", local = "Valider puis retirer" }
 # context: button
@@ -11330,6 +11334,7 @@ choice_other_name = "Choisir un autre nom..."
 choice_track = "Faire suivre {remote_branch} à {local}"
 worktree_elsewhere = "{branch} est extraite dans un autre worktree : {path}"
 choice_open_worktree = "Ouvrir ce worktree"
+choice_remove_keep_branch = { git = "Retirer le worktree, garder la branch", local = "Retirer l'arbre de travail, garder la branche" }
 submodule_not_initialised = "Le sous-module {path} n'est pas encore initialisé"
 choice_update_submodule = "L'initialiser et le mettre à jour"
 stale_lock = "Un autre programme git a laissé .git/index.lock, et aucun ne tourne maintenant"

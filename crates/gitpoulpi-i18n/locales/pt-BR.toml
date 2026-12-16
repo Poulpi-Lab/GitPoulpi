@@ -10505,7 +10505,7 @@ remove_title = { git = "Remover o worktree {name}", local = "Remover o worktree 
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} de {branch} em outra branch", local = "Mesclagem de {branch} em outra branch" }
 loading = "Verificando o worktree..."
-clean_text = "Remover {path}? A pasta dele é excluída. A branch {branch} continua."
+clean_text = "Remover {path}? A pasta dele é excluída."
 clean_text_detached = "Remover {path}? A pasta dele é excluída. Ele está em HEAD desanexado, então nenhuma branch é afetada."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} alteração pendente em {path}", other = "{n} alterações pendentes em {path}" }
@@ -10525,7 +10525,11 @@ branch_hint = "HEAD está desanexado: dê um nome a uma branch para o {$commit}"
 need_message = "escreva uma mensagem de {$commit}"
 need_branch = "dê um nome a uma branch para o {$commit} (HEAD está desanexado)"
 delete_branch = "Excluir também a branch {branch} (já incluída em {into} por {$merge})"
-branch_not_merged = "A branch {branch} não passou por {$merge}: ela é mantida."
+delete_branch_unmerged = "Excluir também a branch {branch} (não passou por {$merge}: é mantida)"
+delete_branch_elsewhere = "Excluir também a branch {branch} (em checkout em {path})"
+delete_branch_detached = "Excluir também a branch (HEAD está desanexado: não há nenhuma)"
+delete_branch_checking = "Excluir também a branch {branch} (verificando se já passou por {$merge}...)"
+delete_branch_unknown = "Excluir também a branch {branch} (não foi possível verificar: {why})"
 # context: button
 commit_remove = { git = "Fazer {$commit} e remover", local = "Fazer {$commit} e remover" }
 # context: button
@@ -11574,6 +11578,7 @@ choice_other_name = "Escolher outro nome..."
 choice_track = "Fazer {local} rastrear {remote_branch}"
 worktree_elsewhere = "{branch} está em checkout em outro worktree: {path}"
 choice_open_worktree = "Abrir esse worktree"
+choice_remove_keep_branch = "Remover o worktree e manter a branch"
 submodule_not_initialised = "O submódulo {path} ainda não foi inicializado"
 choice_update_submodule = "Inicializar e atualizar"
 stale_lock = "Outro programa git deixou .git/index.lock para trás, e nenhum está em execução agora"

@@ -56,29 +56,9 @@ pub(super) async fn worktree(
             commit_branch,
             stash_message,
             delete_branch,
+            force_delete_branch,
         } => {
             let path = absolute(&path)?;
-            let branch = if delete_branch {
-                let listed: Vec<Worktree> =
-                    session.call(OperationKind::Worktrees, json!({})).await?;
-                let canonical = |p: &std::path::Path| {
-                    std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
-                };
-                let found = listed
-                    .iter()
-                    .find(|w| canonical(&w.path) == canonical(&path))
-                    .ok_or_else(|| {
-                        format!("{} is not a worktree of this repository", path.display())
-                    })?;
-                Some(
-                    found
-                        .branch
-                        .clone()
-                        .ok_or("the worktree is detached: it has no branch to delete")?,
-                )
-            } else {
-                None
-            };
             let opts = WorktreeRemoveOptions {
                 force,
                 commit: commit_message.map(|message| WorktreeCommit {
@@ -87,31 +67,40 @@ pub(super) async fn worktree(
                 }),
                 stash: stash_message,
             };
-            let removed: WorktreeRemoved = session
-                .call(
-                    OperationKind::WorktreeRemove,
-                    json!({ "path": path, "opts": opts }),
-                )
-                .await?;
-            // The journaled branch delete, after the folder is gone (git
-            // refuses to delete a branch a worktree has checked out).
-            let mut deleted = None;
-            if let Some(name) = branch {
-                let () = session
-                    .call(OperationKind::BranchDelete, json!({ "name": name }))
-                    .await?;
-                deleted = Some(name);
+            let mut args = json!({ "path": path, "opts": opts });
+            // One request: the daemon checks the branch first (nothing is
+            // removed when it would lose commits), removes the worktree,
+            // then deletes the branch with the journaled branch delete.
+            if delete_branch || force_delete_branch {
+                args["delete_branch"] = json!(true);
+                args["unmerged"] = json!(if force_delete_branch {
+                    "force"
+                } else {
+                    "refuse"
+                });
             }
-            let mut value = to_value(&removed)?;
-            value["deleted_branch"] = json!(deleted);
-            let human = format!(
-                "removed worktree {}{}",
-                removed.path.display(),
-                deleted
-                    .map(|b| format!(" and branch {b}"))
-                    .unwrap_or_default()
-            );
-            Ok(emitted(value, human))
+            let removed: WorktreeRemoved = match session
+                .call_typed(OperationKind::WorktreeRemove, args)
+                .await?
+            {
+                Ok(removed) => removed,
+                Err(e) => {
+                    return match e.kind {
+                        Some(gitpoulpi_core::TypedError::Guided(g)) => {
+                            Ok(crate::guided::refused(&g))
+                        }
+                        _ => Err(e.message),
+                    }
+                }
+            };
+            let mut human = format!("removed worktree {}", removed.path.display());
+            if let Some(b) = &removed.deleted_branch {
+                human.push_str(&format!(" and branch {b}"));
+            }
+            if let Some(why) = &removed.branch_kept {
+                human.push_str(&format!("; the branch is kept: {why}"));
+            }
+            Ok(emitted(to_value(&removed)?, human))
         }
         WorktreeAction::Add {
             path,

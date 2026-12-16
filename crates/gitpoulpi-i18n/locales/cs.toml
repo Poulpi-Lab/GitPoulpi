@@ -10577,7 +10577,7 @@ remove_title = { git = "Odebrat worktree {name}", local = "Odebrat worktree {nam
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} {branch} do jiné větve", local = "{$Merge} {branch} do jiné větve" }
 loading = "Kontrola worktree..."
-clean_text = "Odebrat {path}? Jeho složka se smaže. Větev {branch} zůstane."
+clean_text = "Odebrat {path}? Jeho složka se smaže."
 clean_text_detached = "Odebrat {path}? Je na odpojeném HEAD, takže se žádná větev nedotkne."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} necommitnutá změna v {path}", few = "{n} necommitnuté změny v {path}", other = "{n} necommitnutých změn v {path}" }
@@ -10597,7 +10597,11 @@ branch_hint = "HEAD je odpojený: pojmenujte větev pro {$commit}"
 need_message = "napište zprávu {$commit}u"
 need_branch = "pojmenujte větev pro {$commit} (HEAD je odpojený)"
 delete_branch = "Smazat také větev {branch} (její {$merge_noun} do {into} proběhl)"
-branch_not_merged = { git = "Větev {branch} není mergnutá: zůstane.", local = "Větev {branch} není sloučená: zůstane." }
+delete_branch_unmerged = { git = "Smazat také větev {branch} (není mergnutá: zůstane)", local = "Smazat také větev {branch} (není sloučená: zůstane)" }
+delete_branch_elsewhere = "Smazat také větev {branch} (je aktivní v {path})"
+delete_branch_detached = "Smazat také větev (HEAD je odpojený: žádná není)"
+delete_branch_checking = { git = "Smazat také větev {branch} (zjišťuje se, zda je mergnutá...)", local = "Smazat také větev {branch} (zjišťuje se, zda je sloučená...)" }
+delete_branch_unknown = "Smazat také větev {branch} (nelze ověřit: {why})"
 # context: button
 commit_remove = { git = "Commit a odebrat", local = "Commit a odebrat" }
 # context: button
@@ -11438,6 +11442,7 @@ choice_other_name = "Zvolit jiný název..."
 choice_track = "Nechat {local} sledovat {remote_branch}"
 worktree_elsewhere = "{branch} je aktivní v jiném pracovním stromu: {path}"
 choice_open_worktree = "Otevřít ten pracovní strom"
+choice_remove_keep_branch = "Odebrat pracovní strom, větev ponechat"
 submodule_not_initialised = "Submodul {path} ještě není inicializovaný"
 choice_update_submodule = "Inicializovat a aktualizovat"
 stale_lock = "Jiný program git zanechal .git/index.lock a teď žádný neběží"

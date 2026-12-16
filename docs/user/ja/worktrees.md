@@ -84,9 +84,12 @@ worktree を右クリックします（または選択してメニューキー�
 
 ## worktree を削除する
 
-変更のない worktree では、通常の確認だけです。そのブランチがすでに merge 済み
-（その upstream、メインの worktree のブランチ、または `main` / `master` に）なら、チェックボックス
-**ブランチ <b> も削除** が既定でオンになります。未 merge のブランチには、残ることが表示されます。
+変更のない worktree では、通常の確認だけです。チェックボックス **ブランチ <b> も削除**
+は、ブランチ自身の **削除** と同じ規則に従います。ブランチが merge 済み（すべての commit が
+HEAD かその upstream にある）なら、既定でオンになります。ブランチが未 merge のとき、別の
+worktree でチェックアウトされているとき、または worktree が切り離された HEAD のときは、
+理由を添えてオフのまま無効になります。未 merge のブランチは、Refs ペインにあるそのブランチ
+自身の **削除** でのみ削除でき、失われる commit の確認を求められます。
 **mergeしてから削除...** は先に merge し、競合なく merge できた場合にだけ削除します。
 
 未 commit の変更（追跡対象または未追跡）があると、ダイアログがそれを一覧表示し（件数付き、スクロール可）、次を提供します。
@@ -114,3 +117,7 @@ stash は一覧に残ります。**ブランチ <b> も削除** が加えるブ�
 `worktree_changes` と `worktree_remove` です。`gitpoulpi ai worktree-name --describe "<task>"` は、AI が提案する
 worktree 名とブランチ名（`{ name, worktree, branch }`）を表示するだけで、何も作成しません。MCP ツールは
 `ai_worktree_name` です。[CLI リファレンス](cli-reference.md)を参照してください。
+
+
+`--delete-branch` を付けると、未 merge のブランチは何も削除する前に拒否されます
+（終了コード 2）。`--force-delete-branch` を付けると、それでも削除します。

@@ -10588,7 +10588,7 @@ remove_title = { git = "Удалить worktree {name}", local = "Удалить
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} {branch} в другую ветку", local = "Слить {branch} в другую ветку" }
 loading = "Проверка worktree..."
-clean_text = "Удалить {path}? Его папка будет удалена. Ветка {branch} останется."
+clean_text = "Удалить {path}? Его папка будет удалена."
 clean_text_detached = "Удалить {path}? Его папка будет удалена. HEAD отсоединён, поэтому ни одна ветка не затрагивается."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} незафиксированное изменение в {path}", few = "{n} незафиксированных изменения в {path}", many = "{n} незафиксированных изменений в {path}", other = "{n} незафиксированных изменений в {path}" }
@@ -10608,7 +10608,11 @@ branch_hint = "HEAD отсоединён: задайте ветку для {$com
 need_message = "напишите сообщение для {$commit}"
 need_branch = "задайте ветку для {$commit} (HEAD отсоединён)"
 delete_branch = "Также удалить ветку {branch} (её {$merge} в {into} выполнено)"
-branch_not_merged = "Ветка {branch}: {$merge} не выполнено, она останется."
+delete_branch_unmerged = "Также удалить ветку {branch} ({$merge} не выполнено: она останется)"
+delete_branch_elsewhere = "Также удалить ветку {branch} (активна в {path})"
+delete_branch_detached = "Также удалить ветку (HEAD отсоединён: ветки нет)"
+delete_branch_checking = "Также удалить ветку {branch} (проверка, выполнено ли {$merge}...)"
+delete_branch_unknown = "Также удалить ветку {branch} (не удалось проверить: {why})"
 # context: button
 commit_remove = { git = "{$Commit} и удалить", local = "Коммит и удалить" }
 # context: button
@@ -11449,6 +11453,7 @@ choice_other_name = "Выбрать другое имя..."
 choice_track = "Сделать так, чтобы {local} отслеживала {remote_branch}"
 worktree_elsewhere = "{branch} активна в другом рабочем дереве: {path}"
 choice_open_worktree = "Открыть это рабочее дерево"
+choice_remove_keep_branch = "Удалить рабочее дерево, оставить ветку"
 submodule_not_initialised = "Подмодуль {path} ещё не инициализирован"
 choice_update_submodule = "Инициализировать и обновить"
 stale_lock = "Другой процесс git оставил .git/index.lock, а сейчас ни один не запущен"

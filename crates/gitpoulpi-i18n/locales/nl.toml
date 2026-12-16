@@ -10451,7 +10451,7 @@ remove_title = { git = "Worktree {name} verwijderen", local = "Worktree {name} v
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{$Merge} {branch} in een andere branch", local = "{$Merge} {branch} in een andere branch" }
 loading = "De worktree controleren..."
-clean_text = "{path} verwijderen? De map wordt gewist. De branch {branch} blijft bestaan."
+clean_text = "{path} verwijderen? De map wordt gewist."
 clean_text_detached = "{path} verwijderen? De map wordt gewist. De HEAD is losgekoppeld, dus er is geen branch die geraakt wordt."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} niet-gecommitte wijziging in {path}", other = "{n} niet-gecommitte wijzigingen in {path}" }
@@ -10471,7 +10471,11 @@ branch_hint = "HEAD is losgekoppeld: geef een branch een naam voor de commit"
 need_message = "schrijf een {$commit}-bericht"
 need_branch = "geef een branch een naam voor de commit (HEAD is losgekoppeld)"
 delete_branch = { git = "Ook branch {branch} verwijderen (gemerged in {into})", local = "Ook branch {branch} verwijderen (samengevoegd in {into})" }
-branch_not_merged = { git = "Branch {branch} is niet gemerged: hij blijft bestaan.", local = "Branch {branch} is niet samengevoegd: hij blijft bestaan." }
+delete_branch_unmerged = { git = "Ook branch {branch} verwijderen (niet gemerged: hij blijft bestaan)", local = "Ook branch {branch} verwijderen (niet samengevoegd: hij blijft bestaan)" }
+delete_branch_elsewhere = "Ook branch {branch} verwijderen (uitgecheckt in {path})"
+delete_branch_detached = "Ook de branch verwijderen (HEAD is losgekoppeld: er is er geen)"
+delete_branch_checking = { git = "Ook branch {branch} verwijderen (controleren of hij gemerged is...)", local = "Ook branch {branch} verwijderen (controleren of hij samengevoegd is...)" }
+delete_branch_unknown = "Ook branch {branch} verwijderen (controle mislukt: {why})"
 # context: button
 commit_remove = { git = "Committen en verwijderen", local = "Committen en verwijderen" }
 # context: button
@@ -11312,6 +11316,7 @@ choice_other_name = "Andere naam kiezen..."
 choice_track = "{local} {remote_branch} laten volgen"
 worktree_elsewhere = "{branch} is uitgecheckt in een andere worktree: {path}"
 choice_open_worktree = "Die worktree openen"
+choice_remove_keep_branch = "Worktree verwijderen, branch behouden"
 submodule_not_initialised = "De submodule {path} is nog niet geïnitialiseerd"
 choice_update_submodule = "Initialiseren en bijwerken"
 stale_lock = "Een ander git-programma heeft .git/index.lock achtergelaten en er draait er nu geen meer"

@@ -240,6 +240,47 @@ const MAX_BRANCH_ROWS: usize = 3;
 /// `None` when nothing can be proposed (the frontend shows the line only).
 pub fn question(guidance: &Guidance, action: Option<&Action>, refs: &[Ref]) -> Option<Question> {
     let (title, choices) = match guidance {
+        // Asked with a worktree removal (nothing was removed): delete the
+        // branch anyway (the branch delete's force path) or keep it.
+        Guidance::DeleteUnmerged {
+            branch,
+            commits,
+            worktree: Some(_),
+            ..
+        } => {
+            let Some(Action::WorktreeRemove {
+                path,
+                opts,
+                delete_branch,
+                ..
+            }) = action
+            else {
+                return None;
+            };
+            let with = |delete_branch: Option<String>, force_branch: bool| Action::WorktreeRemove {
+                path: path.clone(),
+                opts: opts.clone(),
+                delete_branch,
+                force_branch,
+            };
+            (
+                g::delete_unmerged(u64::from(*commits), branch),
+                vec![
+                    Choice {
+                        label: gitpoulpi_i18n::msg::confirm_button::DELETE
+                            .get()
+                            .to_string(),
+                        step: Step::Submit(with(delete_branch.clone(), true)),
+                        danger: true,
+                    },
+                    Choice {
+                        label: g::CHOICE_REMOVE_KEEP_BRANCH.get().to_string(),
+                        step: Step::Submit(with(None, false)),
+                        danger: false,
+                    },
+                ],
+            )
+        }
         Guidance::DeleteUnmerged {
             branch, commits, ..
         } => (
@@ -559,6 +600,43 @@ mod tests {
 
     fn steps(q: &Question) -> Vec<Step> {
         q.choices.iter().map(|c| c.step.clone()).collect()
+    }
+
+    #[test]
+    fn an_unmerged_branch_of_a_worktree_removal_offers_force_or_keep() {
+        let refused = Action::WorktreeRemove {
+            path: "/srv/wt".into(),
+            opts: Box::default(),
+            delete_branch: Some("topic".into()),
+            force_branch: false,
+        };
+        let g = Guidance::DeleteUnmerged {
+            branch: "topic".into(),
+            commits: 2,
+            upstream: None,
+            worktree: Some("/srv/wt".into()),
+        };
+        let q = question(&g, Some(&refused), &[]).unwrap();
+        assert_eq!(
+            steps(&q),
+            vec![
+                Step::Submit(Action::WorktreeRemove {
+                    path: "/srv/wt".into(),
+                    opts: Box::default(),
+                    delete_branch: Some("topic".into()),
+                    force_branch: true,
+                }),
+                Step::Submit(Action::WorktreeRemove {
+                    path: "/srv/wt".into(),
+                    opts: Box::default(),
+                    delete_branch: None,
+                    force_branch: false,
+                }),
+            ]
+        );
+        assert!(q.choices[0].danger && !q.choices[1].danger);
+        // Never the plain branch delete: the worktree still has the branch.
+        assert!(question(&g, None, &[]).is_none());
     }
 
     #[test]

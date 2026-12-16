@@ -902,6 +902,11 @@ fn dispatch_commit_stats(
 /// else is [`dispatch_plain`].
 pub fn dispatch(backend: &dyn GitBackend, request: &Request) -> Dispatched {
     use crate::journal::Caller;
+    // A removal with its branch: a sequence of ordinary requests, each
+    // dispatched (and journaled) on its own.
+    if let Some(done) = crate::worktree_branch::dispatch(backend, request) {
+        return done;
+    }
     let traits = request.command.traits();
     let watched = repo_ref(request).ok().filter(|_| {
         !traits.network

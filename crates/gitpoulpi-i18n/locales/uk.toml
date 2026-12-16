@@ -10455,7 +10455,7 @@ remove_title = { git = "Видалити worktree {name}", local = "Видали
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge {branch} в іншу гілку", local = "Злиття {branch} в іншу гілку" }
 loading = "Перевірка worktree..."
-clean_text = "Видалити {path}? Його папку буде видалено. Гілка {branch} лишиться."
+clean_text = "Видалити {path}? Його папку буде видалено."
 clean_text_detached = "Видалити {path}? Його папку буде видалено. Він на відокремленому HEAD, тож жодну гілку це не зачепить."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} незакомічена зміна в {path}", few = "{n} незакомічені зміни в {path}", many = "{n} незакомічених змін у {path}", other = "{n} незакомічених змін у {path}" }
@@ -10475,7 +10475,11 @@ branch_hint = "HEAD відокремлений: назвіть гілку для
 need_message = "напишіть повідомлення {$commit}"
 need_branch = "назвіть гілку для {$commit} (HEAD відокремлений)"
 delete_branch = "Також видалити гілку {branch} (після {$merge} в {into})"
-branch_not_merged = "{$Merge} гілки {branch} не було: вона лишається."
+delete_branch_unmerged = "Також видалити гілку {branch} ({$merge} не було: вона лишається)"
+delete_branch_elsewhere = "Також видалити гілку {branch} (активна в {path})"
+delete_branch_detached = "Також видалити гілку (HEAD від'єднано: гілки немає)"
+delete_branch_checking = "Також видалити гілку {branch} (перевірка, чи був {$merge}...)"
+delete_branch_unknown = "Також видалити гілку {branch} (не вдалося перевірити: {why})"
 # context: button
 commit_remove = { git = "{$Commit} і видалити", local = "Закомітити й видалити" }
 # context: button
@@ -11316,6 +11320,7 @@ choice_other_name = "Вибрати інше ім'я..."
 choice_track = "Налаштувати {local} на відстеження {remote_branch}"
 worktree_elsewhere = "Для {branch} виконано checkout в іншому worktree: {path}"
 choice_open_worktree = "Відкрити цей worktree"
+choice_remove_keep_branch = "Видалити worktree, залишити гілку"
 submodule_not_initialised = "Підмодуль {path} ще не ініціалізовано"
 choice_update_submodule = "Ініціалізувати й оновити"
 stale_lock = "Інша програма git залишила .git/index.lock, хоча зараз жодна не працює"

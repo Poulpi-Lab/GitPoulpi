@@ -48,6 +48,7 @@ mod token_command;
 mod undo_settings;
 mod viewers;
 mod workflow;
+mod worktree_branch;
 
 pub use account_source::set_credential_helper_exe;
 #[cfg(feature = "hosting")]

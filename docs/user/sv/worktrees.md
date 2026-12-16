@@ -96,10 +96,13 @@ i...**, **Refs: Merge worktreens gren i...**, **Refs: Ta bort worktree...**,
 
 ## Ta bort en worktree
 
-En ren worktree får en enkel bekräftelse. Om dess gren redan är mergad (in i
-sin upstream, den huvudsakliga worktreens gren eller `main` / `master`) är
-rutan **Radera också grenen <b> (efter merge i ...)** ikryssad som standard; en
-ej mergad gren anger att den finns kvar. **Merge i... och ta bort** mergar
+En ren worktree får en enkel bekräftelse. Rutan **Radera också grenen <b>**
+följer samma regel som grenens egen **Ta bort**: är grenen mergad (varje commit
+i den finns i HEAD eller i dess upstream) är den ikryssad som standard. Den är
+avkryssad och inaktiverad, med skälet, när grenen inte är mergad, när den är
+utcheckad i en annan worktree eller när worktreen står på en frånkopplad HEAD.
+En ej mergad gren tas bara bort med sin egen **Ta bort** i Refs-panelen, som ber
+dig bekräfta de commits som går förlorade. **Merge i... och ta bort** mergar
 först och tar bara bort worktreen när mergen gick igenom utan konflikter.
 
 Med ocommittade ändringar (spårade eller ospårade) listar dialogrutan dem
@@ -135,3 +138,7 @@ MCP-verktygen är `worktree_changes` och `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<uppgift>"` skriver ut worktree- och grennamnen som
 AI:n föreslår (`{ name, worktree, branch }`) och skapar ingenting; MCP-verktyget
 är `ai_worktree_name`. Se [CLI-referens](cli-reference.md).
+
+
+Med `--delete-branch` avvisas en ej mergad gren innan något tas bort
+(slutkod 2); `--force-delete-branch` raderar den ändå.

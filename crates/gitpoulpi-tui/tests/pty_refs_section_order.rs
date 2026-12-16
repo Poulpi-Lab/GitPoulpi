@@ -1,7 +1,8 @@
 //! The Refs pane's sections share its whole height and can be put in any
 //! order: a drag on the line between two sections takes the room from its
 //! neighbours, the section menu's Move up / Move down, a drag of a header
-//! (with the line it would land on marked), `Ctrl+N Shift+Up` / `Shift+Down`
+//! (with the line it would land on marked and a ghost of the header under
+//! the pointer; let go outside the pane, it moves nothing), `Ctrl+N Shift+Up` / `Shift+Down`
 //! and the palette's reset; the order is kept per repository across a
 //! restart. Each ref row carries its kind icon.
 //!
@@ -24,6 +25,8 @@ const SIDEBAR_RIGHT: u16 = 24;
 /// `BRANCH_ROW_ICON` and `TAG_ROW_ICON` in `gitpoulpi_tui::theme`.
 const BRANCH_ICON: &str = "\u{2387}";
 const TAG_ICON: &str = "\u{25CA}";
+/// The glyph that opens a carried section's ghost (`section_drag::ghost_label`).
+const GHOST: &str = "\u{21C5}";
 
 fn fixture() -> FixtureRepo {
     let repo = FixtureRepoBuilder::new()
@@ -104,6 +107,19 @@ fn wait_order(term: &Terminal, want: &[&str]) -> Screen {
 fn settle(term: &Terminal) -> Screen {
     term.wait_for_stable(Duration::from_millis(400), STEP)
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()))
+}
+
+/// The ghost of a carried header: the move glyph then `title` on one row,
+/// right of column `from`. `(col, row)` of the glyph.
+fn ghost(screen: &Screen, title: &str, from: u16) -> Option<(u16, u16)> {
+    screen.find_all(GHOST).into_iter().find(|(col, row)| {
+        *col > from
+            && screen
+                .line(*row)
+                .split(GHOST)
+                .nth(1)
+                .is_some_and(|rest| rest.contains(title))
+    })
 }
 
 /// The `n`th character of a screen row (cells hold one character each in
@@ -319,15 +335,31 @@ fn a_dragged_header_lands_on_the_marked_line_and_the_order_survives_a_restart() 
     term.press(col + 1, tags).unwrap();
     term.drag_to(col + 1, tags - 2).unwrap();
     term.drag_to(col + 1, local).unwrap();
-    term.wait_for("the drop line on LOCAL's header", STEP, |s| {
-        char_at(s, 2, local).as_deref() == Some("\u{250f}")
+    let screen = term
+        .wait_for("the drop line on LOCAL's header and the ghost", STEP, |s| {
+            char_at(s, 2, local).as_deref() == Some("\u{250f}") && ghost(s, "TAGS", col).is_some()
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // The ghost is next to the pointer, never on the drop line's row, and
+    // drawn on the accent (a fill the plain sidebar rows do not have).
+    let (gx, gy) = ghost(&screen, "TAGS", col).unwrap();
+    assert!(gy.abs_diff(local) <= 2 && gy != local, "{}", screen.text());
+    assert!(gx <= col + 4, "{}", screen.text());
+    let fill = screen.cell(gx, gy).unwrap().bg;
+    assert_ne!(fill, screen.cell(col + 1, local + 1).unwrap().bg);
+    // It follows the pointer down a row.
+    term.drag_to(col + 1, local + 1).unwrap();
+    term.wait_for("the ghost a row lower", STEP, |s| {
+        ghost(s, "TAGS", col).is_some_and(|(_, y)| y != gy)
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.drag_to(col + 1, local).unwrap();
     term.release(col + 1, local).unwrap();
     wait_order(&term, &["TAGS (", "LOCAL (", "REMOTE ("]);
-    // The mark goes with the drag.
+    // The mark and the ghost go with the drag.
     let screen = settle(&term);
     assert!(!screen.text().contains('\u{250f}'), "{}", screen.text());
+    assert!(!screen.text().contains(GHOST), "{}", screen.text());
     wait_saved(&repo, "the order on disk", |s| {
         s.contains("sidebar_sections_order")
     });
@@ -376,17 +408,50 @@ fn esc_drops_a_carried_header_where_it_was() {
     term.press(col + 1, tags).unwrap();
     term.drag_to(col + 1, tags - 2).unwrap();
     term.drag_to(col + 1, local).unwrap();
-    term.wait_for("the drop line", STEP, |s| {
-        char_at(s, 2, local).as_deref() == Some("\u{250f}")
+    term.wait_for("the drop line and the ghost", STEP, |s| {
+        char_at(s, 2, local).as_deref() == Some("\u{250f}") && ghost(s, "TAGS", col).is_some()
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Esc").unwrap();
-    term.wait_for("the mark gone", STEP, |s| !s.text().contains('\u{250f}'))
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.wait_for("the mark and the ghost gone", STEP, |s| {
+        !s.text().contains('\u{250f}') && !s.text().contains(GHOST)
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.release(col + 1, local).unwrap();
     let screen = settle(&term);
     assert_eq!(order(&screen), ["LOCAL (", "REMOTE (", "TAGS ("]);
     // The release after Esc did not fold TAGS either.
+    assert!(screen.text().contains("v1.0"), "{}", screen.text());
+    exit(term);
+}
+
+#[test]
+fn a_header_let_go_outside_the_pane_moves_nothing() {
+    let repo = fixture();
+    let config = tempfile::tempdir().unwrap();
+    let mut term = launch(repo.root(), "order-outside", config.path());
+    let screen = wait_order(&term, &["LOCAL (", "REMOTE (", "TAGS ("]);
+    let (col, tags) = header(&screen, "TAGS (");
+    let local = header_row(&screen, "LOCAL (").unwrap();
+    term.press(col + 1, tags).unwrap();
+    term.drag_to(col + 1, tags - 2).unwrap();
+    term.drag_to(col + 1, local).unwrap();
+    term.wait_for("the drop line", STEP, |s| {
+        char_at(s, 2, local).as_deref() == Some("\u{250f}")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    // Over the Log: the ghost follows, the drop line goes.
+    let out = SIDEBAR_RIGHT + 20;
+    term.drag_to(out, local).unwrap();
+    term.wait_for("the ghost over the Log and no line", STEP, |s| {
+        ghost(s, "TAGS", out).is_some() && !s.text().contains('\u{250f}')
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.release(out, local).unwrap();
+    term.wait_for("the ghost gone", STEP, |s| !s.text().contains(GHOST))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let screen = settle(&term);
+    assert_eq!(order(&screen), ["LOCAL (", "REMOTE (", "TAGS ("]);
     assert!(screen.text().contains("v1.0"), "{}", screen.text());
     exit(term);
 }

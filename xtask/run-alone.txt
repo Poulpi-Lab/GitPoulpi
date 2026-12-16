@@ -85,3 +85,5 @@ gitpoulpi-tui::pty_hosting::prs::the_pull_request_filter_is_still_there_after_ma
 gitpoulpi-tui::gitpoulpi_tui::preferences::ai_page::tests::profiles::a_typed_key_goes_to_the_token_store_and_never_to_config_toml
 gitpoulpi-tui::pty_image_editors_configure
 gitpoulpi-tui::pty_pull_request_drop
+# Drops a stash and undoes it through a click; times out under full-tier load.
+gitpoulpi-tui::pty_undo::clicking_undo_brings_back_a_dropped_stash_with_the_same_commit

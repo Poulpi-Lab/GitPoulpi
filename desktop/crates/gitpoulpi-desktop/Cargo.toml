@@ -98,10 +98,11 @@ anyhow = "1"
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
 
 # Windows: the toolkit shows both hands as the arrow, so the window draws its own (`util/grab/win_cursor.rs`).
-# Both crates are already in the lock file through the toolkit's Windows platform.
+# Both crates are already in the lock file through the toolkit's Windows platform. COM, the shell link and the
+# property store: the pinned taskbar button follows the desktop colour (`pinned_icon.rs`).
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging"] }
 
 # Linux (glibc): the allocator's arena cap (`memory::cap_arenas`). Already in the lock file through the toolkit.
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]

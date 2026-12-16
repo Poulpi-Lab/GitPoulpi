@@ -225,6 +225,10 @@ terminal UI's, and the other way round. The classification of every key is
 - **Row spacing** and **Graph circle size** (Settings > Log & graph): the space
   between two Log rows and the size of the graph's circles. Keys:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-look).
+- **Commit node style** (Settings > Log & graph): Dots (the small circles, the
+  default), Large dots (each circle filled with its lane's color) or Avatars
+  (the author's picture in each circle). Key:
+  [`ui.log_node_style`](desktop-toml.md#log-look).
 
 ![Settings > Appearance in the desktop window, with the Menu bar and Zoom (%) rows](images/desktop-settings.png)
 

@@ -149,6 +149,7 @@ leggere è il valore predefinito.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Lo spazio tra due righe del Log: `compact` (righe da 22 px), `comfortable` (4 px in più) o `spacious` (8 px in più). Il testo, le corsie e i cerchi del grafo e i connettori dei ref restano centrati. Impostazioni > Log e grafo > **Spaziatura delle righe**. |
 | `ui.log_node_size` | `"normal"` | La dimensione dei cerchi del grafo e degli avatar al loro interno: `small`, `normal` o `large`. Un cerchio non supera mai la sua riga: uno grande ottiene la sua dimensione piena con una spaziatura più ampia. Impostazioni > Log e grafo > **Dimensione dei cerchi del grafo**. |
+| `ui.log_node_style` | `"dots"` | Come il grafo disegna ogni commit: `dots` (i cerchi piccoli), `large_dots` (un disco grande del colore della sua linea) o `avatars` (l'immagine dell'autore in un cerchio grande; l'avatar di riserva finché non ce n'è una, e le immagini vengono cercate solo se `ui.avatars` non è `off`). Con `dots`, `ui.avatars = "graph"` mette ancora le immagini nei cerchi. Impostazioni > Log e grafo > **Stile dei nodi dei commit**. |
 | `ui.author_tooltip_avatar` | `false` | Il tooltip dell'autore di una riga del Log mostra l'avatar dell'autore accanto al nome e all'indirizzo. Disattivato, solo il nome e l'indirizzo. Impostazioni > Aspetto > **Mostra l'avatar nel tooltip dell'autore**. |
 
 ### Finestra e pannelli

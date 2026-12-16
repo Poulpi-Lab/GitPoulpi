@@ -145,6 +145,7 @@ výchozí.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Mezera mezi dvěma řádky Logu: `compact` (řádky po 22 px), `comfortable` (o 4 px víc) nebo `spacious` (o 8 px víc). Text, dráhy a kroužky grafu a spojnice refů zůstávají uprostřed. Nastavení > Log a graf > **Řádkování**. |
 | `ui.log_node_size` | `"normal"` | Velikost kroužků grafu a avatarů v nich: `small`, `normal` nebo `large`. Kroužek nikdy nepřeroste svůj řádek: velký dostane plnou velikost při volnějším řádkování. Nastavení > Log a graf > **Velikost kroužků grafu**. |
+| `ui.log_node_style` | `"dots"` | Jak graf kreslí každý commit: `dots` (malé kroužky), `large_dots` (velký kotouč v barvě své linie) nebo `avatars` (obrázek autora ve velkém kroužku; náhradní avatar, dokud žádný není, a obrázky se hledají jen tehdy, když `ui.avatars` není `off`). S `dots` nastavení `ui.avatars = "graph"` dál vkládá obrázky do kroužků. Nastavení > Log a graf > **Styl uzlů commitů**. |
 | `ui.author_tooltip_avatar` | `false` | Popisek autora řádku Logu ukazuje avatar autora vedle jména a adresy. Vypnuto: jen jméno a adresa. Nastavení > Vzhled > **Zobrazit avatar v popisku autora**. |
 
 ### Okno a panely

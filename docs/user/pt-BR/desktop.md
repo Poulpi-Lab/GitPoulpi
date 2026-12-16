@@ -223,6 +223,10 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   (Configurações > Log e grafo): o espaço entre duas linhas do Log e o tamanho
   dos círculos do grafo. Chaves:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aparência-do-log).
+- **Estilo dos nós de commit** (Configurações > Log e grafo): Pontos (os
+  círculos pequenos, padrão), Pontos grandes (cada círculo preenchido com a cor
+  da sua linha) ou Avatares (a imagem do autor em cada círculo). Chave:
+  [`ui.log_node_style`](desktop-toml.md#aparência-do-log).
 
 ![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
 

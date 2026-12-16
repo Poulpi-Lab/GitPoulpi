@@ -193,6 +193,7 @@ same_as_english = [
   "settings_value.direct",
   "settings_value.eol_crlf",
   "settings_value.image",
+  "settings_value.node_style_avatars",
   "settings_value.sections_global",
   "settings_value.spacing_compact",
   "settings_value.startup_radar",

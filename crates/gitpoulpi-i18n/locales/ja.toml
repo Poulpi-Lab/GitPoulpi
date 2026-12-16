@@ -660,6 +660,8 @@ log_row_spacing = "行の間隔"
 log_row_spacing_help = "Log の行と行の間隔です。「コンパクト」（既定）は詰まった一覧で、「ゆったり」と「広め」は間隔を広げます。グラフ、円、文字は中央のままです。すぐに反映されます。デスクトップアプリのみ。"
 log_node_size = "グラフの円の大きさ"
 log_node_size_help = "Log のグラフの円と、その中に描くアバターの大きさです：小、標準（既定）、大。円が行からはみ出すことはありません。すぐに反映されます。デスクトップアプリのみ。"
+log_node_style = "{$commit}ノードの表示"
+log_node_style_help = "Log のグラフで各{$commit}をどう描くかです。ドット（既定）：小さな円。大きなドット：レーンの色で塗りつぶした大きな円。アバター：大きな円の中に作者の画像。画像がない間はアバターのフォールバック（イニシャルまたは模様）。画像を探すのは「作成者のアバター」がオフでないときだけです。ドットのときも、「作成者のアバター」が graph なら画像は円の中に表示されます。すぐに反映されます。デスクトップアプリのみ。"
 
 
 [settings_git]
@@ -851,6 +853,9 @@ spacing_spacious = "広め"
 node_small = "小"
 node_normal = "標準"
 node_large = "大"
+node_style_dots = "ドット"
+node_style_large_dots = "大きなドット"
+node_style_avatars = "アバター"
 
 
 [reltime]

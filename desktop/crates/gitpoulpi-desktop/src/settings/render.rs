@@ -569,6 +569,7 @@ impl SettingsView {
         if matches!(row.control, Control::Heading) {
             // A blank line, then the title in the accent, a rule to the right edge.
             return h_flex()
+                .debug_selector(move || format!("set-heading-{ix}"))
                 .px(cells(1))
                 .pt(zpx(14.0))
                 .pb_1()

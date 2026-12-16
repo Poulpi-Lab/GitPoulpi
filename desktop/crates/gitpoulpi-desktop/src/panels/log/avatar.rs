@@ -66,6 +66,30 @@ impl Shape {
     }
 }
 
+/// [`avatar`], looking the picture up only with `lookup`: without it, the picture already known or the
+/// fallback, and nothing is asked over the network.
+#[allow(clippy::too_many_arguments)]
+pub fn avatar_with(
+    who: &Who<'_>,
+    ix: usize,
+    fallback: AvatarFallback,
+    size: f32,
+    skin: &Skin,
+    pictures: &Pictures,
+    lookup: bool,
+) -> AnyElement {
+    shaped(
+        who,
+        ix,
+        fallback,
+        size,
+        skin,
+        pictures,
+        Shape::Round,
+        lookup,
+    )
+}
+
 /// [`avatar`] cut as `shape` says; a square one's elements are named `log-avatar-<kind>-<ix>-square`.
 pub fn avatar_shaped(
     who: &Who<'_>,
@@ -75,6 +99,20 @@ pub fn avatar_shaped(
     skin: &Skin,
     pictures: &Pictures,
     shape: Shape,
+) -> AnyElement {
+    shaped(who, ix, fallback, size, skin, pictures, shape, true)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn shaped(
+    who: &Who<'_>,
+    ix: usize,
+    fallback: AvatarFallback,
+    size: f32,
+    skin: &Skin,
+    pictures: &Pictures,
+    shape: Shape,
+    lookup: bool,
 ) -> AnyElement {
     let radius = shape.radius(size);
     let suffix = shape.suffix();
@@ -98,7 +136,13 @@ pub fn avatar_shaped(
             .into_any_element()
     };
     // Made at the device pixels the avatar covers: one picture pixel is one screen pixel.
-    match pictures.shown_at(key, who.sha, fallback, super::pictures::device_px(size)) {
+    let side = super::pictures::device_px(size);
+    let shown = if lookup {
+        pictures.shown_at(key, who.sha, fallback, side)
+    } else {
+        pictures.known_at(key, fallback, side)
+    };
+    match shown {
         Shown::Picture(image) => picture(image, "picture"),
         Shown::Identicon(image) => picture(image, "identicon"),
         Shown::Initials => base()

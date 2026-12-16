@@ -86,6 +86,7 @@ gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--
 - **缩放（%）**（设置 > 外观）：整个窗口的缩放比例，从 50 到 300。键：[`ui.zoom_percent`](desktop-toml.md#菜单栏与缩放)。
 - **字体**（设置 > 外观）：界面、Log、侧栏、详情和代码各部分各自的字体族、字号和字重。键：[`ui.font_<area>_*`](desktop-toml.md#字体)。
 - **行间距** 和 **图形圆圈大小**（设置 > 日志与图）：两行 Log 之间的空间，以及图中圆圈的大小。键：[`ui.log_row_spacing`、`ui.log_node_size`](desktop-toml.md#log-外观)。
+- **提交节点样式**（设置 > 日志与图）：圆点（小圆圈，默认）、大圆点（每个圆用所在线路的颜色填充）或头像（每个圆中显示作者图片）。键：[`ui.log_node_style`](desktop-toml.md#log-外观)。
 
 ![桌面窗口中的“设置 > 外观”，带有“菜单栏”和“缩放（%）”两行](../images/desktop-settings.png)
 

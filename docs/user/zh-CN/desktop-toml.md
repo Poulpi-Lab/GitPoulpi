@@ -127,6 +127,7 @@
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | 两行 Log 之间的空间：`compact`（22 px 的行）、`comfortable`（多 4 px）或 `spacious`（多 8 px）。文字、图的泳道和圆圈以及 ref 连接线保持居中。设置 > 日志与图 > **行间距**。 |
 | `ui.log_node_size` | `"normal"` | 图中圆圈及其中头像的大小：`small`、`normal` 或 `large`。圆圈永远不会超出所在的行：大圆圈在更宽松的行间距下才有完整大小。设置 > 日志与图 > **图形圆圈大小**。 |
+| `ui.log_node_style` | `"dots"` | 图形绘制每个提交的方式：`dots`（小圆圈）、`large_dots`（所在线路颜色的大圆盘）或 `avatars`（大圆中的作者图片；没有图片时显示头像回退，且只有在 `ui.avatars` 不是 `off` 时才查找图片）。选 `dots` 时，`ui.avatars = "graph"` 仍会把图片放进圆圈。设置 > 日志与图 > **提交节点样式**。 |
 | `ui.author_tooltip_avatar` | `false` | Log 行作者的悬停提示在姓名和地址旁显示作者头像。关闭时只显示姓名和地址。设置 > 外观 > **在作者悬停提示中显示头像**。 |
 
 ### 窗口与窗格

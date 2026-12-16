@@ -1,0 +1,80 @@
+//! The corner of a graph edge that leaves a commit for another lane (the fork where a branch starts,
+//! the merge where it comes back) is a wide quarter circle, over twice the small fillet, so an edge
+//! starting at a commit reads apart from a lane that only passes through. Through the real window: the
+//! Log of a repository with one branch merged back draws exactly two corners (the fork and the merge),
+//! both wide, every other row none, and the radius follows the zoom.
+
+use crate::commit_ops_common::git_commit;
+use crate::log_audit_common::*;
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
+use gpui_kit::TestAppContext;
+
+/// main: initial, a, then `side` (two commits) forked from a, one more commit on main, and `side`
+/// merged back with a merge commit.
+fn merged_repo() -> FixtureRepo {
+    isolate_process_env();
+    let repo = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .build();
+    let main = repo.git(&["branch", "--show-current"]).trim().to_string();
+    repo.git(&["checkout", "-q", "-b", "side"]);
+    git_commit(&repo, "s1.txt", "one\n", "side one");
+    git_commit(&repo, "s2.txt", "two\n", "side two");
+    repo.git(&["checkout", "-q", &main]);
+    git_commit(&repo, "m.txt", "m\n", "main more");
+    repo.git(&["merge", "-q", "--no-ff", "-m", "merge side", "side"]);
+    repo
+}
+
+/// The corners the next frame draws, as (row, radius), sorted by row.
+fn corners(cx: &mut TestAppContext, win: &mut Win) -> Vec<(usize, f32)> {
+    gitpoulpi_desktop::graph::take_drawn_corners();
+    redraw(cx, win);
+    let mut out = gitpoulpi_desktop::graph::take_drawn_corners();
+    out.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    out.dedup_by(|a, b| a.0 == b.0 && (a.1 - b.1).abs() < 1e-3);
+    out
+}
+
+#[gpui_kit::test]
+fn the_fork_and_merge_corners_are_wide_and_passing_lanes_have_none(cx: &mut TestAppContext) {
+    let mut win = open_drawn(cx, merged_repo(), 6);
+    let n = win.ws.read_with(cx, |ws, cx| ws.log.read(cx).row_count());
+    assert_eq!(n, 6, "merge, main more, side two, side one, add a, initial");
+    let drawn = corners(cx, &mut win);
+    // 0.95 x min(half the 22 px row, the 9 px cell) at 100 %.
+    let wide = 0.95 * 9.0f32;
+    let small = 9.0f32 / 2.0 * 0.85;
+    let rows: Vec<usize> = drawn.iter().map(|(r, _)| *r).collect();
+    assert_eq!(
+        rows,
+        vec![0, 4],
+        "a corner on the merge row and on the fork row only, the side's own rows and main's \
+         row between them pass straight through: {drawn:?}"
+    );
+    for (row, r) in &drawn {
+        assert!(
+            (r - wide).abs() < 0.01,
+            "row {row}: the corner of an edge leaving a commit is wide ({r} vs {wide})"
+        );
+        assert!(*r > 2.0 * small, "row {row}: {r} is over twice {small}");
+    }
+
+    // The radius scales with the zoom.
+    cx.update(|cx| {
+        gitpoulpi_desktop::prefs::PrefsStore::set_setting(cx, "desktop.ui.zoom_percent", "200")
+    })
+    .unwrap();
+    let zoomed = corners(cx, &mut win);
+    assert!(!zoomed.is_empty());
+    for (row, r) in &zoomed {
+        assert!(
+            (r - 2.0 * wide).abs() < 0.1,
+            "row {row}: at 200 % the corner is twice as wide ({r})"
+        );
+    }
+}

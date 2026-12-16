@@ -18,8 +18,10 @@ use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
 pub use paint::{
     avatar_r, band_h, band_top, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark,
-    Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
+    NodeLook, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
 };
+#[cfg(debug_assertions)]
+pub use paint::{take_drawn_corners, take_drawn_nodes};
 
 /// One row of the Log, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -154,11 +156,13 @@ impl RowGraphic {
         Some(paint::pad_x() + ix as f32 * paint::cw() + paint::cw() / 2.0)
     }
 
-    /// The outer radius of the row's node circle (`big`: avatars in the circles), `None` on a row without
-    /// one. The plain disc under the circle and the start of the selection band use it.
-    pub fn node_outer_r(&self, big: bool) -> Option<f32> {
+    /// The outer radius of the row's node circle drawn as `look` says (`true`: avatars in the circles),
+    /// `None` on a row without one. The plain disc under the circle and the start of the selection band
+    /// use it.
+    pub fn node_outer_r(&self, look: impl Into<NodeLook>) -> Option<f32> {
+        let look = look.into();
         self.0.cells.iter().find_map(|c| match c.part {
-            app::TreePart::Node { kind, .. } => Some(paint::node_radius(kind, big)),
+            app::TreePart::Node { kind, .. } => Some(paint::node_radius(kind, look)),
             _ => None,
         })
     }
@@ -168,27 +172,27 @@ impl RowGraphic {
         paint::avatar_circle(&self.0)
     }
 
-    /// The circles the row's commit node is drawn with (`big`: avatars in the circles); empty for the
-    /// work-in-progress and stash rows.
-    pub fn node_marks(&self, big: bool) -> Vec<Mark> {
+    /// The circles the row's commit node is drawn with as `look` says (`true`: avatars in the circles);
+    /// empty for the work-in-progress and stash rows.
+    pub fn node_marks(&self, look: impl Into<NodeLook>) -> Vec<Mark> {
         match self.0.cells.get(self.0.lane * 2).map(|c| c.part) {
-            Some(app::TreePart::Node { kind, .. }) => paint::node_marks(kind, big),
+            Some(app::TreePart::Node { kind, .. }) => paint::node_marks(kind, look),
             _ => Vec::new(),
         }
     }
 
     /// Paints the row into `bounds`. With `connector`, the line from the Ref column's pill to the
-    /// node. With `big`, commit nodes are drawn large to hold an avatar.
+    /// node. The commit nodes are drawn as `look` says.
     pub fn paint(
         &self,
         window: &mut Window,
         bounds: Bounds<Pixels>,
         row_index: usize,
         connector: bool,
-        big: bool,
+        look: NodeLook,
         palette: &Palette,
     ) {
-        paint::paint_row(window, bounds, &self.0, row_index, connector, big, palette);
+        paint::paint_row(window, bounds, &self.0, row_index, connector, look, palette);
     }
 }
 

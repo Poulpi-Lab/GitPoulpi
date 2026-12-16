@@ -223,6 +223,10 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   grafiek): de ruimte tussen twee Log-rijen en de grootte van de cirkels van de
   grafiek. Sleutels:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#uiterlijk-van-de-log).
+- **Stijl van de commitknopen** (Instellingen > Log & grafiek): Stippen (de
+  kleine cirkels, standaard), Grote stippen (elke cirkel gevuld met de kleur van
+  zijn lijn) of Avatars (de afbeelding van de auteur in elke cirkel). Sleutel:
+  [`ui.log_node_style`](desktop-toml.md#uiterlijk-van-de-log).
 
 ![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)
 

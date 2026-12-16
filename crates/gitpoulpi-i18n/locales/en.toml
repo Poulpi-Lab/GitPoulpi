@@ -888,6 +888,9 @@ log_row_spacing = "Row spacing"
 log_row_spacing_help = "The space between two Log rows. Compact (default) is the dense list; Comfortable and Spacious add space, and the graph, the circles and the text stay centered. Applies immediately. Desktop app only."
 log_node_size = "Graph circle size"
 log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
+# context: label of a desktop-only setting: how each commit is drawn in the commit graph
+log_node_style = "Commit node style"
+log_node_style_help = "How each commit is drawn in the Log graph. Dots (default): the small circles. Large dots: a large circle filled with the lane's color. Avatars: the author's picture in a large circle; while there is none, the avatar fallback (initials or pattern). Pictures are looked up only when Author avatars is not Off. With Dots, Author avatars set to graph still puts the pictures in the circles. Applies immediately. Desktop app only."
 
 
 [settings_git]
@@ -1111,6 +1114,12 @@ node_small = "Small"
 node_normal = "Normal"
 # context: dropdown choice: a size of the graph's circles
 node_large = "Large"
+# context: dropdown choice: how commits are drawn in the graph
+node_style_dots = "Dots"
+# context: dropdown choice: how commits are drawn in the graph
+node_style_large_dots = "Large dots"
+# context: dropdown choice: how commits are drawn in the graph
+node_style_avatars = "Avatars"
 
 
 [reltime]

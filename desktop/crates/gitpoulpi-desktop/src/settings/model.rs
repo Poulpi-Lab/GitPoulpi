@@ -234,7 +234,10 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         }) {
             item.row.help = Some(gitpoulpi_i18n::msg::desktop::THEME_HELP.get().to_string());
         }
-        // The rows only this window has (`desktop.ui.menu_bar`), on the page the shared model names.
+        // The rows only this window has (`desktop.ui.menu_bar`, `desktop.ui.zoom_percent`), on the page
+        // the shared model names: on Appearance, at the end of its Layout group (the window's frame and
+        // size belong with the toolbar, status bar and tab positions, not with the dates).
+        let mut at = layout_group_end(&items);
         for only in gitpoulpi_app::settings::desktop_only::desktop_only_rows(
             store.ui().menu_bar,
             store.ui().zoom_percent,
@@ -242,10 +245,17 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
         .into_iter()
         .filter(|o| o.page == page)
         {
-            items.push(Item {
+            let item = Item {
                 row: only.row,
                 key: Some(only.key.to_string()),
-            });
+            };
+            match at.as_mut() {
+                Some(i) => {
+                    items.insert(*i, item);
+                    *i += 1;
+                }
+                None => items.push(item),
+            }
         }
         // The fonts of the window's parts (`desktop.ui.font_*`), under their own heading.
         if page == Page::Appearance {
@@ -527,6 +537,23 @@ fn apply_value(control: &mut Control, json: &serde_json::Value, store: &PrefsSto
 
 /// Drops the headings that lead nowhere (nothing selectable before the next heading), and a preview
 /// whose pattern row is gone.
+/// Where the Layout group of a page ends: the index of the first heading after the Layout heading, or
+/// the end of the page when Layout is its last group. `None` on a page without a Layout heading.
+fn layout_group_end(items: &[Item]) -> Option<usize> {
+    let layout = gitpoulpi_i18n::msg::settings_ui::HEADING_LAYOUT.get();
+    let heading = items
+        .iter()
+        .position(|i| matches!(i.row.control, Control::Heading) && i.row.label == layout)?;
+    Some(
+        items
+            .iter()
+            .enumerate()
+            .skip(heading + 1)
+            .find(|(_, i)| matches!(i.row.control, Control::Heading))
+            .map_or(items.len(), |(ix, _)| ix),
+    )
+}
+
 fn tidy(items: Vec<Item>, keep_tail: bool) -> Vec<Item> {
     let mut out: Vec<Item> = Vec::new();
     for item in items {

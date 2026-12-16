@@ -548,6 +548,226 @@ fn removing_a_worktree_open_in_another_tab_closes_that_tab(cx: &mut TestAppConte
     assert!(!worktree_paths(&repo).iter().any(|p| p.ends_with("held")));
 }
 
+/// A repository with two linked worktrees, `held` (branch `held-b`) and `other` (branch `other-b`), both
+/// open in tabs of their own after the repository's: the tabs read repository, other, held, and the window
+/// shows `held`'s tab. The repository's workspace, `held`'s and `held`'s folder come back.
+fn two_worktree_tabs(
+    cx: &mut TestAppContext,
+) -> (
+    FixtureRepo,
+    gpui_kit::AnyWindowHandle,
+    gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    std::path::PathBuf,
+) {
+    let (builder, _) = FixtureRepoBuilder::new()
+        .unwrap()
+        .with_initial()
+        .unwrap()
+        .commit_file("a.txt", "a\n", "add a")
+        .unwrap()
+        .with_origin()
+        .unwrap()
+        .push("HEAD:refs/heads/main")
+        .unwrap()
+        .track("main", "origin")
+        .unwrap()
+        .branch("topic")
+        .unwrap()
+        .checkout("main")
+        .unwrap()
+        .worktree("other", "other-b")
+        .unwrap()
+        .0
+        .worktree("held", "held-b")
+        .unwrap();
+    let repo = builder.build();
+    let (window, ws) = open(cx, &repo);
+    wait_until(cx, "both worktree rows", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs.read(cx).row_labels(SectionKind::Worktrees).len() >= 3
+        })
+    });
+    let path_of = |cx: &mut TestAppContext, tail: &str| {
+        ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .worktrees()
+                .iter()
+                .find(|w| w.path.ends_with(tail))
+                .unwrap()
+                .path
+                .clone()
+        })
+    };
+    let (other, held) = (path_of(cx, "other"), path_of(cx, "held"));
+    for (path, tail) in [(&other, "other"), (&held, "held")] {
+        run_repo(
+            cx,
+            window,
+            &ws,
+            RepoOp::WorktreeOpen,
+            Some(RefTarget::Worktree(path.to_string_lossy().into_owned())),
+        );
+        wait_until(cx, "the worktree's tab", |cx| {
+            active_root(cx).ends_with(tail)
+        });
+    }
+    assert_eq!(tab_count(cx), 3);
+    let held_ws = tab_on(cx, "held").expect("held's tab");
+    wait_until(cx, "held's own worktree rows", |cx| {
+        held_ws.read_with(cx, |ws, cx| {
+            ws.refs
+                .read(cx)
+                .row_labels(SectionKind::Worktrees)
+                .iter()
+                .any(|l| l == "held-b")
+        })
+    });
+    (repo, window, ws, held_ws, held)
+}
+
+/// Removes the worktree on branch `branch` the way a hand does: a right click on its row in `ws`'s
+/// WORKTREES section, a click on "Remove worktree...", a click on the dialog's Remove.
+fn remove_by_hand(
+    cx: &mut TestAppContext,
+    window: gpui_kit::AnyWindowHandle,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    branch: &str,
+) {
+    let at = gesture_common::refs_row_centre(cx, window, ws, SectionKind::Worktrees, branch);
+    gesture_common::right_click_at(cx, window, at);
+    let labels = menu_labels(cx, ws);
+    let remove = labels
+        .iter()
+        .position(|l| l.contains("Remove worktree"))
+        .unwrap_or_else(|| panic!("a Remove row in {labels:?}"));
+    click_form(cx, window, &format!("ref-menu-row-{remove}"));
+    wait_form(cx);
+    click_form(cx, window, "form-submit");
+}
+
+/// What the status line has said so far (its serial), to read what it says from now on.
+fn said_now(cx: &mut TestAppContext) -> u64 {
+    cx.update(|cx| gitpoulpi_desktop::commands::status::serial(cx))
+}
+
+/// No question, no form and no error line about the worktree's folder once it is gone (since `since`, a
+/// moment given for a late one).
+fn nothing_about_the_vanished_folder(cx: &mut TestAppContext, since: u64) {
+    cx.run_until_parked();
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    cx.run_until_parked();
+    let errors: Vec<String> = cx
+        .update(|cx| gitpoulpi_desktop::commands::status::said_since(cx, since))
+        .into_iter()
+        .filter(|n| n.error)
+        .map(|n| n.text)
+        .collect();
+    assert!(errors.is_empty(), "no error line: {errors:?}");
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::dialogs::current(cx))
+            .is_none(),
+        "no question is left open"
+    );
+    assert!(
+        cx.update(|cx| gitpoulpi_desktop::form_dialog::current(cx))
+            .is_none(),
+        "no form is left open"
+    );
+}
+
+/// Removing a worktree from its own tab (its row in that tab's WORKTREES section) closes that tab and shows
+/// the repository's tab, not the tab beside it.
+#[gpui_kit::test]
+fn removing_a_worktree_from_its_own_tab_closes_it_and_shows_the_repository(
+    cx: &mut TestAppContext,
+) {
+    let (repo, window, _ws, held_ws, held) = two_worktree_tabs(cx);
+    let since = said_now(cx);
+    remove_by_hand(cx, window, &held_ws, "held-b");
+    wait_until(cx, "the folder gone", |_| !held.exists());
+    wait_until(cx, "the worktree's tab closed", |cx| tab_count(cx) == 2);
+    assert!(tab_on(cx, "held").is_none());
+    assert!(tab_on(cx, "other").is_some(), "the other worktree stays");
+    assert_eq!(active_root(cx), repo.root());
+    nothing_about_the_vanished_folder(cx, since);
+    assert!(!worktree_paths(&repo).iter().any(|p| p.ends_with("held")));
+}
+
+/// The repository's tab was closed: removing the worktree from its own tab opens it again and shows it.
+#[gpui_kit::test]
+fn removing_a_worktree_from_its_own_tab_opens_the_repository_when_its_tab_is_closed(
+    cx: &mut TestAppContext,
+) {
+    use gpui_kit::AppContext as _;
+    let (repo, window, _ws, held_ws, held) = two_worktree_tabs(cx);
+    let base = cx.update(|cx| {
+        gitpoulpi_desktop::app::tabs::shell_of(cx)
+            .unwrap()
+            .read(cx)
+            .index_of(repo.root())
+            .unwrap()
+    });
+    cx.update_window(window, |_, w, cx| {
+        let shell = gitpoulpi_desktop::app::tabs::shell_of(cx).unwrap();
+        shell.update(cx, |s, cx| s.close_now(vec![base], w, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(tab_count(cx), 2);
+    assert!(active_root(cx).ends_with("held"));
+    let since = said_now(cx);
+    remove_by_hand(cx, window, &held_ws, "held-b");
+    wait_until(cx, "the folder gone", |_| !held.exists());
+    wait_until(cx, "the repository shown", |cx| {
+        tab_on(cx, "held").is_none() && active_root(cx) == repo.root()
+    });
+    assert_eq!(tab_count(cx), 2, "the repository's tab and other's");
+    nothing_about_the_vanished_folder(cx, since);
+}
+
+/// Removing from the repository's tab, the worktree's tab in the background: that tab goes, the
+/// repository's stays on screen.
+#[gpui_kit::test]
+fn removing_a_worktree_from_the_repository_tab_closes_its_background_tab(cx: &mut TestAppContext) {
+    let (repo, window, ws, _held_ws, held) = two_worktree_tabs(cx);
+    click_form(cx, window, "tab-0");
+    wait_until(cx, "back on the repository", |cx| {
+        active_root(cx) == repo.root()
+    });
+    let since = said_now(cx);
+    remove_by_hand(cx, window, &ws, "held-b");
+    wait_until(cx, "the folder gone", |_| !held.exists());
+    wait_until(cx, "the worktree's tab closed", |cx| tab_count(cx) == 2);
+    assert!(tab_on(cx, "held").is_none());
+    assert_eq!(active_root(cx), repo.root());
+    nothing_about_the_vanished_folder(cx, since);
+}
+
+/// A removal the window did not send (the command line or an agent, through the daemon) closes the
+/// worktree's tab too, and shows the repository's.
+#[gpui_kit::test]
+fn a_worktree_removed_by_another_client_closes_its_tab(cx: &mut TestAppContext) {
+    let (repo, _window, ws, _held_ws, held) = two_worktree_tabs(cx);
+    assert!(active_root(cx).ends_with("held"));
+    let since = said_now(cx);
+    ws.read_with(cx, |ws, _| {
+        ws.backend().submit(gitpoulpi_link::Action::WorktreeRemove {
+            path: held.clone(),
+            opts: Box::default(),
+            delete_branch: None,
+        })
+    });
+    wait_until(cx, "the folder gone", |_| !held.exists());
+    wait_until(cx, "the worktree's tab closed", |cx| {
+        tab_on(cx, "held").is_none()
+    });
+    assert_eq!(active_root(cx), repo.root());
+    assert_eq!(tab_count(cx), 2);
+    nothing_about_the_vanished_folder(cx, since);
+}
+
 /// The parent folder of a worktree made read-only: its folder can be neither renamed nor deleted, as a
 /// folder a program holds on Windows (the contract suite's `Held::dir`). Undone on drop.
 #[cfg(unix)]

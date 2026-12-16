@@ -124,11 +124,8 @@ commit하지 않은 변경 사항(추적 대상 또는 추적되지 않는 파�
 `gitpoulpi worktree changes <path>`는 워크트리의 commit하지 않은 변경 사항을
 나열합니다. `gitpoulpi worktree remove <path> [--force] [--commit-message M
 [--commit-branch B]] [--stash-message M] [--delete-branch]`는 워크트리를 제거합니다.
-MCP 도구는 `worktree_changes`와 `worktree_remove`입니다. `gitpoulpi ai
+`--delete-branch`를 쓰면 merge되지 않은 브랜치는 아무것도 제거하기 전에
+거부되며(종료 코드 2), `--force-delete-branch`를 쓰면 그래도 삭제합니다. MCP 도구는 `worktree_changes`와 `worktree_remove`입니다. `gitpoulpi ai
 worktree-name --describe "<task>"`는 AI가 제안하는 워크트리와 브랜치 이름
 (`{ name, worktree, branch }`)을 출력하며 아무것도 만들지 않습니다. MCP 도구는
 `ai_worktree_name`입니다. [CLI 참조](cli-reference.md)를 참고하세요.
-
-
-`--delete-branch`를 쓰면 merge되지 않은 브랜치는 아무것도 제거하기 전에
-거부됩니다(종료 코드 2). `--force-delete-branch`를 쓰면 그래도 삭제합니다.

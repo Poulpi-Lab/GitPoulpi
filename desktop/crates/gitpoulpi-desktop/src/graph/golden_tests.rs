@@ -57,7 +57,7 @@ fn render(f: &Fixture, palette_len: usize) -> String {
             Entry::Commit(i) => format!("c{i}"),
             Entry::Stash(i) => format!("s{i}"),
         };
-        let row = &layout.graphic(*entry).expect("row").row;
+        let row = &layout.graphic(*entry).expect("row").0;
         write!(out, "{label} lane={} color={:?} |", row.lane, row.color).unwrap();
         for cell in &row.cells {
             write!(

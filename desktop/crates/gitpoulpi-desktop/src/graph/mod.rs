@@ -10,7 +10,7 @@ mod fixtures;
 mod golden_tests;
 mod paint;
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 
 use gitpoulpi_app::graph as app;
 use gitpoulpi_core::domain::{CommitNode, Oid, Ref, Stash};
@@ -24,7 +24,7 @@ pub use paint::{
 pub use paint::{take_drawn_corners, take_drawn_nodes};
 
 /// One row of the Log, in display order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Entry {
     /// The working-tree pseudo commit on top.
     Wip,
@@ -53,8 +53,6 @@ pub struct GraphInput<'a> {
 pub struct GraphLayout {
     grid: app::GraphGrid,
     entries: Vec<Entry>,
-    /// The display row of each entry, to find the rows drawn above and below it.
-    display_of: HashMap<Entry, usize>,
     /// For each input stash, its slot in the lane layout (stashes without a commit or base have none).
     slot_of_stash: Vec<Option<usize>>,
     max_cells: usize,
@@ -94,7 +92,7 @@ impl GraphLayout {
             }
         }
         let order = grid.log_rows();
-        let entries: Vec<Entry> = (0..order.len(input.nodes.len()))
+        let entries = (0..order.len(input.nodes.len()))
             .filter_map(|display| match order.entry(display) {
                 app::LogEntry::Wip => Some(Entry::Wip),
                 app::LogEntry::Commit(i) => Some(Entry::Commit(i)),
@@ -105,11 +103,9 @@ impl GraphLayout {
             })
             .collect();
         let max_cells = grid.rows.iter().map(|r| r.cells.len()).max().unwrap_or(0);
-        let display_of = entries.iter().enumerate().map(|(i, e)| (*e, i)).collect();
         Self {
             grid,
             entries,
-            display_of,
             slot_of_stash,
             max_cells,
         }
@@ -125,53 +121,35 @@ impl GraphLayout {
         self.max_cells
     }
 
-    /// The drawable row of an entry, with the rows displayed just above and below it: an edge's curve
-    /// that turns from one row into the next is drawn in both.
+    /// The drawable row of an entry.
     pub fn graphic(&self, entry: Entry) -> Option<RowGraphic> {
-        let row = self.row_of(entry)?;
-        let display = self.display_of.get(&entry).copied();
-        let near = |d: Option<usize>| {
-            d.and_then(|d| self.entries.get(d))
-                .and_then(|e| self.row_of(*e))
-        };
-        Some(RowGraphic {
-            row,
-            above: near(display.and_then(|d| d.checked_sub(1))),
-            below: near(display.map(|d| d + 1)),
-        })
-    }
-
-    fn row_of(&self, entry: Entry) -> Option<app::GraphRow> {
-        match entry {
+        let row = match entry {
             Entry::Wip => self.grid.wip.clone(),
             Entry::Commit(i) => self.grid.rows.get(i).cloned(),
             Entry::Stash(orig) => {
                 let slot = (*self.slot_of_stash.get(orig)?)?;
                 self.grid.stashes.get(slot).cloned()
             }
-        }
+        };
+        row.map(RowGraphic)
     }
 }
 
-/// One row's graph cells, ready to paint, with the cells of the rows drawn above and below it.
+/// One row's graph cells, ready to paint.
 #[derive(Clone)]
-pub struct RowGraphic {
-    row: app::GraphRow,
-    above: Option<app::GraphRow>,
-    below: Option<app::GraphRow>,
-}
+pub struct RowGraphic(app::GraphRow);
 
 impl RowGraphic {
     /// The colour of this row's own lane (what its ref pills are tinted with).
     pub fn lane_color(&self, palette: &Palette) -> Hsla {
-        palette.color(self.row.color)
+        palette.color(self.0.color)
     }
 
     /// The x of the centre of the row's node inside its graph cell, `None` on a row without one (only
     /// lanes passing through). The `row_tint` band starts there (the terminal UI's raster, `node_column`).
     pub fn node_x(&self) -> Option<f32> {
         let ix = self
-            .row
+            .0
             .cells
             .iter()
             .position(|c| matches!(c.part, app::TreePart::Node { .. }))?;
@@ -183,7 +161,7 @@ impl RowGraphic {
     /// use it.
     pub fn node_outer_r(&self, look: impl Into<NodeLook>) -> Option<f32> {
         let look = look.into();
-        self.row.cells.iter().find_map(|c| match c.part {
+        self.0.cells.iter().find_map(|c| match c.part {
             app::TreePart::Node { kind, .. } => Some(paint::node_radius(kind, look)),
             _ => None,
         })
@@ -191,13 +169,13 @@ impl RowGraphic {
 
     /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.
     pub fn avatar_circle(&self) -> Option<(f32, f32, f32)> {
-        paint::avatar_circle(&self.row)
+        paint::avatar_circle(&self.0)
     }
 
     /// The circles the row's commit node is drawn with as `look` says (`true`: avatars in the circles);
     /// empty for the work-in-progress and stash rows.
     pub fn node_marks(&self, look: impl Into<NodeLook>) -> Vec<Mark> {
-        match self.row.cells.get(self.row.lane * 2).map(|c| c.part) {
+        match self.0.cells.get(self.0.lane * 2).map(|c| c.part) {
             Some(app::TreePart::Node { kind, .. }) => paint::node_marks(kind, look),
             _ => Vec::new(),
         }
@@ -214,12 +192,7 @@ impl RowGraphic {
         look: NodeLook,
         palette: &Palette,
     ) {
-        let around = paint::Around {
-            row: &self.row,
-            above: self.above.as_ref(),
-            below: self.below.as_ref(),
-        };
-        paint::paint_row(window, bounds, around, row_index, connector, look, palette);
+        paint::paint_row(window, bounds, &self.0, row_index, connector, look, palette);
     }
 }
 
@@ -238,15 +211,11 @@ pub(crate) fn test_row(cells: usize, node: Option<usize>) -> RowGraphic {
         color: app::ColorRef::Lane(0),
         ..app::TreeCell::empty()
     };
-    RowGraphic {
-        row: app::GraphRow {
-            cells: (0..cells).map(cell).collect(),
-            lane: node.unwrap_or(0) / 2,
-            color: app::ColorRef::Lane(0),
-        },
-        above: None,
-        below: None,
-    }
+    RowGraphic(app::GraphRow {
+        cells: (0..cells).map(cell).collect(),
+        lane: node.unwrap_or(0) / 2,
+        color: app::ColorRef::Lane(0),
+    })
 }
 
 #[cfg(test)]

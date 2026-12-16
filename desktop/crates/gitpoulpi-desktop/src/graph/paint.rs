@@ -1,22 +1,15 @@
 //! Vector painter for the TUI's graph cells (from `gitpoulpi-app`). The geometry is a port of
 //! `crates/gitpoulpi-tui/src/graph/raster/{metrics,shape}.rs` and of `shapes_for` in `raster.rs`:
-//! same stroke width, node radius, ring thickness, dash pattern and pending alpha, with the cell size
-//! (9 x 22 px here) standing where the terminal's cell pixels stood. A lane takes two cells (glyph +
-//! connector), exactly as in the TUI.
-//!
-//! Two things are the desktop's own, so an edge from a commit never reads like a lane crossing it: the
-//! corner where an edge turns into another lane is a quarter circle one lane spacing wide, which may run
-//! on into the next row (that row draws its end, see [`tails`]), and a run crossing a lane leaves a
-//! bridge on each side of it ([`bridge_gap`]).
+//! same stroke width, node radius, ring thickness, elbow fillets, dash pattern and pending alpha,
+//! with the cell size (9 x 22 px here) standing where the terminal's cell pixels stood. A lane takes
+//! two cells (glyph + connector), exactly as in the TUI.
 
 use crate::zoom::{live_factor, scale};
 use std::sync::Arc;
 
-use gpui_kit::{
-    fill, point, px, size, Bounds, ContentMask, Hsla, PathBuilder, Pixels, Point, Window,
-};
+use gpui_kit::{fill, point, px, size, Bounds, Hsla, PathBuilder, Pixels, Point, Window};
 
-use gitpoulpi_app::graph::{ColorRef, GraphRow, NodeKind, TreeCell, TreePart};
+use gitpoulpi_app::graph::{ColorRef, GraphRow, NodeKind, Sides, TreeCell, TreePart};
 
 pub const CW: f32 = 9.0;
 pub const CH: f32 = 22.0;
@@ -220,16 +213,17 @@ pub(super) fn avatar_circle(row: &GraphRow) -> Option<(f32, f32, f32)> {
 fn ring_hw() -> f32 {
     (hw() * 0.80).max(0.6 * live_factor())
 }
-/// The distance between two lanes' centre lines (a lane takes two cells): the radius of the curve an
-/// edge takes where it leaves a commit's row for another lane.
-pub(super) fn lane_spacing() -> f32 {
-    2.0 * cw()
+fn corner_r() -> f32 {
+    (cw() / 2.0).min(ch() / 2.0) * 0.85
 }
-/// The clear space a horizontal run leaves on each side of a vertical lane it crosses: the lane stays
-/// one unbroken line and the run visibly passes under it (a bridge), so a crossing never reads as a
-/// joint.
-pub(super) fn bridge_gap() -> f32 {
-    lane_w() * 0.45
+/// The corner of an edge that leaves a commit for another lane (a fork or a merge: the corner's
+/// horizontal arm is a run from the commit's row): a wide quarter circle, so an edge starting at a commit
+/// reads apart from a lane that only passes through (which stays straight). From the compact row's height
+/// and the cell's width, so it scales with the zoom: at most a cell wide (two facing corners never meet in
+/// the connector cell between them) and half a row tall (the curve ends inside its row). About 8.5 px at
+/// 100 %, over twice [`corner_r`].
+pub(super) fn fork_corner_r() -> f32 {
+    (band_h() / 2.0).min(cw()) * 0.95
 }
 /// Stroke width of every lane line, run and corner: one value, so a junction is exactly as thick as
 /// its lane.
@@ -251,27 +245,10 @@ pub(crate) struct Line {
     pub b: (f32, f32),
 }
 
-/// One edge curve handed to the window, as the tests read it back (absolute pixels).
-#[cfg(test)]
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct DrawnCurve {
-    /// Where the curve leaves the row's centre line (horizontal there).
-    pub start: (f32, f32),
-    /// Where it ends on the lane's centre line (vertical there).
-    pub end: (f32, f32),
-    pub r: f32,
-    /// The x range the curve may show in (outside: a node circle or a crossing's bridge).
-    pub clip_x: (f32, f32),
-    /// The row's own corner (else the end of a neighbouring row's curve).
-    pub own: bool,
-}
-
 #[cfg(test)]
 thread_local! {
     /// Every straight line `paint_row` and [`paint_ref_link`] handed to the window, in absolute pixels.
     static LINES: std::cell::RefCell<Vec<Line>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// Every curve `paint_row` handed to the window.
-    static CURVES: std::cell::RefCell<Vec<DrawnCurve>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Takes the lines painted since the last call (see [`Line`]).
@@ -280,41 +257,18 @@ pub(crate) fn take_lines() -> Vec<Line> {
     LINES.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
-/// Takes the curves painted since the last call (see [`DrawnCurve`]).
-#[cfg(test)]
-pub(crate) fn take_curves() -> Vec<DrawnCurve> {
-    CURVES.with(|l| std::mem::take(&mut *l.borrow_mut()))
-}
-
-/// A piece of horizontal run waiting to be stroked: the pieces of one colour that meet are stroked as
-/// one line, so a run is not cut into cell-wide strokes whose anti-aliased ends show as seams.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct RunPiece {
-    a: f32,
-    b: f32,
-    y: f32,
-    color: Hsla,
-    dash: bool,
-}
-
 struct Ctx<'a> {
     ox: f32,
     oy: f32,
-    /// The row's whole area, in window pixels: the curves are clipped to it.
-    clip: Bounds<Pixels>,
     /// absolute y of this row's top, in cell pixels, for a dash phase continuous across rows
     phase_y: f32,
     /// x span of the row's node circle: horizontal runs never paint inside it.
     hole: Option<(f32, f32)>,
-    /// x spans an edge's curve sweeps through: the straight runs leave them to the curve.
+    /// x spans a wide fork corner curves through outside its own cell: the straight runs of the
+    /// neighbouring cells leave them to the curve.
     fillets: Vec<(f32, f32)>,
-    /// Per cell, how far a neighbouring row's curve reaches in from the top and from the bottom: the
-    /// lane's straight line starts where the curve ends.
-    trims: Vec<(f32, f32)>,
-    /// Horizontal pieces, stroked together once the row's cells are laid out.
-    runs: Vec<RunPiece>,
-    /// Commit nodes, painted after the runs and curves so their circles stay on top.
-    nodes: Vec<(NodeKind, P, Hsla)>,
+    /// The radius of the next corner [`paint_cell`] draws.
+    corner: f32,
     /// The row's index, for what the tests read back.
     #[cfg(debug_assertions)]
     row: usize,
@@ -340,35 +294,6 @@ impl Ctx<'_> {
         f(&mut b, &map);
         if let Ok(path) = b.build() {
             self.window.paint_path(path, color);
-        }
-    }
-
-    /// [`Self::stroke`] shown only inside the row and the x range `clip_x` (row pixels).
-    fn stroke_clipped(
-        &mut self,
-        color: Hsla,
-        clip_x: (f32, f32),
-        f: impl FnOnce(&mut PathBuilder, &dyn Fn(P) -> Point<Pixels>),
-    ) {
-        let (ox, oy) = (self.ox, self.oy);
-        let map = move |p: P| point(px(ox + p.0), px(oy + p.1));
-        let mut b = PathBuilder::stroke(px(lane_w()));
-        f(&mut b, &map);
-        let row = self.clip;
-        let x0 = (ox + clip_x.0).max(row.origin.x.as_f32());
-        let x1 = (ox + clip_x.1).min(row.origin.x.as_f32() + row.size.width.as_f32());
-        if x1 <= x0 {
-            return;
-        }
-        let mask = Bounds::new(
-            point(px(x0), row.origin.y),
-            size(px(x1 - x0), row.size.height),
-        );
-        if let Ok(path) = b.build() {
-            self.window
-                .with_content_mask(Some(ContentMask { bounds: mask }), |w| {
-                    w.paint_path(path, color)
-                });
         }
     }
 
@@ -491,8 +416,7 @@ impl Ctx<'_> {
         }
     }
 
-    /// A horizontal run from `x0` to `x1` at `y`, solid or dashed, minus the row's node circle and the
-    /// spans the curves sweep through. Kept until [`Self::flush_runs`].
+    /// A horizontal run from `x0` to `x1` at `y`, solid or dashed, minus the row's node circle.
     fn hrun(&mut self, color: Hsla, (x0, x1): (f32, f32), y: f32, dash: bool) {
         let mut pieces = clip_run(x0, x1, self.hole);
         for f in &self.fillets {
@@ -502,313 +426,126 @@ impl Ctx<'_> {
                 .collect();
         }
         for (a, b) in pieces {
-            if b > a {
-                self.runs.push(RunPiece {
-                    a,
-                    b,
-                    y,
-                    color,
-                    dash,
-                });
-            }
-        }
-    }
-
-    /// Strokes the kept runs, the pieces of one colour that meet joined into one line.
-    fn flush_runs(&mut self) {
-        for p in merge_runs(std::mem::take(&mut self.runs)) {
-            if p.dash {
-                self.dashes(dim(p.color), (p.a, p.y), (p.b, p.y));
+            if dash {
+                self.dashes(dim(color), (a, y), (b, y));
             } else {
-                self.segment(p.color, (p.a, p.y), (p.b, p.y));
+                self.segment(color, (a, y), (b, y));
             }
         }
     }
 
-    /// An edge's curve `k`, `dy` below this row's centre line (0 for the row's own corner, a row up or
-    /// down for the end of a neighbouring row's curve), clipped to this row and to `clip_x`.
-    fn curve(&mut self, color: Hsla, k: &Corner, dy: f32, clip_x: (f32, f32)) {
-        let g = curve_geom(k, dy);
+    /// A corner: a vertical arm, a quarter-circle fillet, a horizontal arm, all in `color` and
+    /// all `lane_w()` wide; `dash` says which arm is dashed (see [`elbow_geom`]).
+    fn elbow(&mut self, color: Hsla, e: &ElbowGeom, (dash_v, dash_h): (bool, bool)) {
         #[cfg(debug_assertions)]
-        if dy == 0.0 {
-            note_corner(self.row, k.r);
-        }
-        #[cfg(test)]
-        {
-            let (s, e) = (self.pt(g.start), self.pt(g.end));
-            CURVES.with(|c| {
-                c.borrow_mut().push(DrawnCurve {
-                    start: (s.x.as_f32(), s.y.as_f32()),
-                    end: (e.x.as_f32(), e.y.as_f32()),
-                    r: k.r,
-                    clip_x: (self.ox + clip_x.0, self.ox + clip_x.1),
-                    own: dy == 0.0,
-                })
+        note_corner(self.row, e.arc_end.0 - e.arc_start.0);
+        if !dash_v && !dash_h {
+            // one stroked path: no joint to double-draw
+            self.stroke(color, lane_w(), |pb, m| {
+                pb.move_to(m(e.v_far));
+                pb.line_to(m(e.arc_start));
+                pb.cubic_bezier_to(m(e.arc_end), m(e.c1), m(e.c2));
+                pb.line_to(m(e.h_far));
+            });
+        } else {
+            let pend = dim(color);
+            if dash_v {
+                self.dashes(pend, e.arc_start, e.v_far);
+            } else {
+                self.segment(color, e.arc_start, e.v_far);
+            }
+            if dash_h {
+                self.dashes(pend, e.arc_end, e.h_far);
+            } else {
+                self.segment(color, e.arc_end, e.h_far);
+            }
+            self.stroke(color, lane_w(), |pb, m| {
+                pb.move_to(m(e.arc_start));
+                pb.cubic_bezier_to(m(e.arc_end), m(e.c1), m(e.c2));
             });
         }
-        let arm = g.edge.filter(|_| !k.dashed);
-        self.stroke_clipped(color, clip_x, |pb, m| {
-            pb.move_to(m(g.start));
-            pb.cubic_bezier_to(m(g.end), m(g.c1), m(g.c2));
-            if let Some(edge) = arm {
-                pb.line_to(m(edge));
-            }
-        });
-        // A pending (stash) connector's corner keeps its vertical arm dashed.
-        if let (true, Some(edge)) = (k.dashed, g.edge) {
-            self.dashes(dim(color), g.end, edge);
-        }
-    }
-
-    fn node(&mut self, kind: NodeKind, (cx, cy): P, color: Hsla) {
-        let r = node_radius(kind, self.look);
-        let rhw = ring_hw();
-        match kind {
-            NodeKind::Commit | NodeKind::Ref | NodeKind::Merge => {
-                #[cfg(debug_assertions)]
-                note_node(self.row, node_marks(kind, self.look), color);
-                for mark in node_marks(kind, self.look) {
-                    match mark {
-                        Mark::Ring { r, half_w } => self.ring(color, (cx, cy), r, half_w),
-                        Mark::Disc { r } => self.disc(color, (cx, cy), r),
-                    }
-                }
-            }
-            NodeKind::Wip => {
-                let step = std::f32::consts::TAU / 8.0;
-                let half = step * 0.55 / 2.0;
-                for k in 0..8 {
-                    let mid = std::f32::consts::FRAC_PI_2 + step * k as f32;
-                    self.ring_arc(dim(color), (cx, cy), r - rhw, rhw, mid - half, mid + half);
-                }
-            }
-            NodeKind::Stash => {
-                let h = r - rhw;
-                let c = [
-                    (cx - h, cy - h),
-                    (cx + h, cy - h),
-                    (cx + h, cy + h),
-                    (cx - h, cy + h),
-                ];
-                self.stroke(color, rhw * 2.0, |pb, m| {
-                    pb.move_to(m(c[0]));
-                    pb.line_to(m(c[1]));
-                    pb.line_to(m(c[2]));
-                    pb.line_to(m(c[3]));
-                    pb.close();
-                });
-            }
-        }
     }
 }
 
-/// The corner of an edge from the row's commit: where it turns from the row's centre line into another
-/// lane (a fork to a new lane, a merge coming in from one).
+/// The pieces of a junction cell's corner: the vertical arm from the cell's top or bottom edge
+/// (`v_far`) to where the fillet starts (`arc_start`), the fillet (a cubic to `arc_end`), the
+/// horizontal arm from there to the cell's side edge (`h_far`). The pieces join end to end.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct Corner {
-    /// The cell of the lane the edge turns into.
-    pub c: usize,
-    /// The way the horizontal arm points: towards the commit.
-    pub sx: f32,
-    /// The way the lane goes on: 1 down, -1 up.
-    pub sy: f32,
-    /// The curve's radius: one lane spacing, less when the next row has no room for the curve's end.
-    pub r: f32,
-    /// Another edge's run goes on straight past this lane (the curve branches off it).
-    pub through: bool,
-    /// A pending (stash) connector: its curve stays inside its row.
-    pub dashed: bool,
+pub(super) struct ElbowGeom {
+    pub v_far: P,
+    pub arc_start: P,
+    pub c1: P,
+    pub c2: P,
+    pub arc_end: P,
+    pub h_far: P,
 }
 
-impl Corner {
-    /// The x of the lane's centre line, in row pixels.
-    pub fn x(&self) -> f32 {
-        self.c as f32 * cw() + cw() / 2.0
-    }
-    /// Where the curve leaves the row's centre line.
-    pub fn start_x(&self) -> f32 {
-        self.x() + self.sx * self.r
-    }
-    /// The x span the curve sweeps through.
-    pub fn span(&self) -> (f32, f32) {
-        let (a, b) = (self.x(), self.start_x());
-        (a.min(b), a.max(b))
-    }
-}
-
-/// How far an edge's curve may run on into the next row through `next`, that row's cell in the curve's
-/// lane: through a lane line, up to its middle; towards a node, up to a lane width short of its circle;
-/// anything else (a run, another corner) keeps the curve in its own row.
-fn tail_room(next: Option<&TreeCell>, look: NodeLook) -> f32 {
-    let Some(n) = next else {
-        return 0.0;
-    };
-    if n.dashed.up || n.dashed.down {
-        return 0.0;
-    }
-    match n.part {
-        TreePart::Vertical => ch() / 2.0,
-        TreePart::Node { kind, .. } => (ch() / 2.0 - node_radius(kind, look) - lane_w()).max(0.0),
-        _ => 0.0,
+/// `center` is the cell's centre, `cell` its origin and size, `(sx, sy)` the direction the arms point,
+/// `rr` the fillet's radius. A fillet wider than half the cell ends past the cell's side edge: the
+/// horizontal arm is then empty and the curve runs on into the neighbouring cell (see [`fillet_span`]).
+pub(super) fn elbow_geom(center: P, cell: (P, P), (sx, sy): P, rr: f32) -> ElbowGeom {
+    let (cx, cy) = center;
+    let ((x0, y0), (cw, ch)) = cell;
+    let arc_start = (cx, cy + sy * rr);
+    let arc_end = (cx + sx * rr, cy);
+    let k = 0.5523 * rr;
+    ElbowGeom {
+        v_far: (cx, if sy > 0.0 { y0 + ch } else { y0 }),
+        arc_start,
+        c1: (arc_start.0, arc_start.1 - sy * k),
+        c2: (arc_end.0 - sx * k, arc_end.1),
+        arc_end,
+        h_far: (
+            if sx > 0.0 {
+                (x0 + cw).max(arc_end.0)
+            } else {
+                x0.min(arc_end.0)
+            },
+            cy,
+        ),
     }
 }
 
-/// The corners of `row`, with the rows drawn above and below it (where a curve may end). Each is a
-/// quarter circle of one lane spacing ([`lane_spacing`]): it starts right where the edge leaves the
-/// commit's row towards the lane and ends on that lane, so an edge from a commit is a wide sweep while a
-/// lane that only passes through stays straight. The radius shrinks to what the rows leave: the half
-/// row, plus the next row's room ([`tail_room`]).
-pub(super) fn corners(
-    row: &GraphRow,
-    above: Option<&GraphRow>,
-    below: Option<&GraphRow>,
-    look: NodeLook,
-) -> Vec<Corner> {
-    let node_ix = row.lane * 2;
-    row.cells
+/// The corner cells of a row: (cell index, the direction of its horizontal arm, its radius). A corner
+/// whose arm meets a run (the neighbour on that side is a horizontal connector: an edge from the row's
+/// commit) is a fork corner ([`fork_corner_r`]); any other keeps the small fillet.
+pub(super) fn corners(cells: &[TreeCell]) -> Vec<(usize, f32, f32)> {
+    cells
         .iter()
         .enumerate()
         .filter_map(|(c, cell)| {
-            let through = match cell.part {
+            let elbow = matches!(
+                cell.part,
                 TreePart::BranchOutLeft
-                | TreePart::BranchOutRight
-                | TreePart::MergeInLeft
-                | TreePart::MergeInRight => false,
-                TreePart::BranchOutCrossed | TreePart::MergeInCrossed => true,
-                _ => return None,
+                    | TreePart::BranchOutRight
+                    | TreePart::MergeInLeft
+                    | TreePart::MergeInRight
+            );
+            if !elbow {
+                return None;
+            }
+            let sx = if cell.part.sides().right { 1.0 } else { -1.0 };
+            let next = if sx > 0.0 {
+                cells.get(c + 1)
+            } else {
+                c.checked_sub(1).and_then(|n| cells.get(n))
             };
-            let s = cell.part.sides();
-            let sx = match (through, s.right, node_ix > c) {
-                (true, _, true) | (false, true, _) => 1.0,
-                _ => -1.0,
-            };
-            let sy = if s.down { 1.0 } else { -1.0 };
-            let d = cell.dashed;
-            let dashed = d.up || d.down || d.left || d.right;
-            let next = if sy > 0.0 { below } else { above }.and_then(|r| r.cells.get(c));
-            let room = if dashed { 0.0 } else { tail_room(next, look) };
-            Some(Corner {
-                c,
-                sx,
-                sy,
-                r: lane_spacing().min(ch() / 2.0 + room),
-                through,
-                dashed,
-            })
+            let fork = next.is_some_and(|n| n.part == TreePart::Horizontal);
+            Some((c, sx, if fork { fork_corner_r() } else { corner_r() }))
         })
         .collect()
 }
 
-/// The curves of the rows above and below that run on into `row`, each with its offset (a row up or
-/// down) from this row's centre line.
-pub(super) fn tails(
-    row: &GraphRow,
-    above: Option<&GraphRow>,
-    below: Option<&GraphRow>,
-    look: NodeLook,
-) -> Vec<(Corner, f32)> {
-    let half = ch() / 2.0;
-    let mut out = Vec::new();
-    if let Some(a) = above {
-        out.extend(
-            corners(a, None, Some(row), look)
-                .into_iter()
-                .filter(|k| k.sy > 0.0 && k.r > half + 1e-4)
-                .map(|k| (k, -ch())),
-        );
-    }
-    if let Some(b) = below {
-        out.extend(
-            corners(b, Some(row), None, look)
-                .into_iter()
-                .filter(|k| k.sy < 0.0 && k.r > half + 1e-4)
-                .map(|k| (k, ch())),
-        );
-    }
-    out
-}
-
-/// A curve's pieces in row pixels: the quarter circle from `start` (on the row's centre line,
-/// horizontal) to `end` (on the lane's centre line, vertical), and, when the curve ends inside its row,
-/// `edge`, where the lane's straight line from `end` leaves the row.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(super) struct CurveGeom {
-    pub start: P,
-    pub c1: P,
-    pub c2: P,
-    pub end: P,
-    pub edge: Option<P>,
-}
-
-/// The geometry of corner `k`'s curve, `dy` below this row's centre line.
-pub(super) fn curve_geom(k: &Corner, dy: f32) -> CurveGeom {
-    let cy = ch() / 2.0 + dy;
-    let x = k.x();
-    let start = (k.start_x(), cy);
-    let end = (x, cy + k.sy * k.r);
-    let kk = 0.5523 * k.r;
-    let edge_y = cy + k.sy * ch() / 2.0;
-    CurveGeom {
-        start,
-        c1: (start.0 - k.sx * kk, start.1),
-        c2: (end.0, end.1 - k.sy * kk),
-        end,
-        edge: ((edge_y - end.1) * k.sy > 1e-4).then_some((x, edge_y)),
-    }
-}
-
-/// The x spans a horizontal line keeps clear in a row: the node circle, and a bridge around every lane
-/// a run crosses ([`bridge_gap`] on each side of the lane's stroke).
-pub(super) fn keep_clear(cells: &[TreeCell], hole: Option<(f32, f32)>) -> Vec<(f32, f32)> {
-    let reach = lane_w() / 2.0 + bridge_gap();
-    let mut out: Vec<(f32, f32)> = hole.into_iter().collect();
-    for (c, cell) in cells.iter().enumerate() {
-        if cell.part == TreePart::Crossing {
-            let x = c as f32 * cw() + cw() / 2.0;
-            out.push((x - reach, x + reach));
-        }
-    }
-    out
-}
-
-/// The x range a corner's curve shows in: all of it, less the part of its start that lies in a span
-/// the row keeps clear (it starts at the next lane over, which may be the commit's circle or a lane it
-/// bridges).
-pub(super) fn curve_clip(k: &Corner, clear: &[(f32, f32)]) -> (f32, f32) {
-    let (x, start) = (k.x(), k.start_x());
-    let far = 1e6;
-    if k.sx > 0.0 {
-        let hi = clear
-            .iter()
-            .filter(|(a, b)| *a < start + 1e-3 && *b > x)
-            .map(|(a, _)| *a)
-            .fold(far, f32::min);
-        (-far, hi)
+/// The x span (in row pixels) a corner of cell `c` with radius `rr` curves through outside its cell, on
+/// its arm's side `sx`; `None` when the curve stays inside the cell.
+pub(super) fn fillet_span(c: usize, sx: f32, rr: f32) -> Option<(f32, f32)> {
+    let x0 = c as f32 * cw();
+    let end = x0 + cw() / 2.0 + sx * rr;
+    if sx > 0.0 {
+        (end > x0 + cw()).then_some((x0 + cw(), end))
     } else {
-        let lo = clear
-            .iter()
-            .filter(|(a, b)| *b > start - 1e-3 && *a < x)
-            .map(|(_, b)| *b)
-            .fold(-far, f32::max);
-        (lo, far)
+        (end < x0).then_some((end, x0))
     }
-}
-
-/// Joins the pieces of one colour, dash and line that meet end to end.
-fn merge_runs(mut pieces: Vec<RunPiece>) -> Vec<RunPiece> {
-    pieces.sort_by(|p, q| p.y.total_cmp(&q.y).then(p.a.total_cmp(&q.a)));
-    let mut out: Vec<RunPiece> = Vec::with_capacity(pieces.len());
-    for p in pieces {
-        match out.last_mut() {
-            Some(l)
-                if l.y == p.y && l.color == p.color && l.dash == p.dash && p.a <= l.b + 1e-3 =>
-            {
-                l.b = l.b.max(p.b)
-            }
-            _ => out.push(p),
-        }
-    }
-    out
 }
 
 #[cfg(debug_assertions)]
@@ -841,7 +578,6 @@ pub fn take_drawn_nodes() -> Vec<(usize, Vec<Mark>, Hsla)> {
 }
 
 /// The corners of the graph painted since the last call: (row index, radius in pixels), for the tests.
-/// Only a row's own corners count, not the ends of a neighbouring row's curves.
 #[cfg(debug_assertions)]
 pub fn take_drawn_corners() -> Vec<(usize, f32)> {
     CORNERS.with(|c| std::mem::take(&mut *c.borrow_mut()))
@@ -862,11 +598,12 @@ pub(super) fn clip_run(x0: f32, x1: f32, hole: Option<(f32, f32)>) -> Vec<(f32, 
     out
 }
 
-/// A crossing's horizontal run, in two pieces that stop a [`bridge_gap`] short of the vertical lane's
-/// stroke on each side: the lane stays one unbroken line and the run plainly passes under it.
+/// A crossing's horizontal run, in two pieces that end inside the vertical lane's stroke (a quarter
+/// of the stroke in), so the run passes under the lane with no gap and no colour bleed: the lane
+/// is painted after it, in its own colour.
 pub(super) fn crossing_run(x0: f32, cx: f32, x1: f32) -> [(f32, f32); 2] {
-    let reach = lane_w() / 2.0 + bridge_gap();
-    [(x0, cx - reach), (cx + reach, x1)]
+    let tuck = lane_w() / 4.0;
+    [(x0, cx - tuck), (cx + tuck, x1)]
 }
 
 fn dim(c: Hsla) -> Hsla {
@@ -877,60 +614,67 @@ fn dim(c: Hsla) -> Hsla {
 /// merged, not to the cell's own lane).
 type Runs = (Hsla, Hsla);
 
-fn paint_cell(ctx: &mut Ctx, c: usize, cell: &TreeCell, x0: f32, color: Hsla, (left, right): Runs) {
+fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right): Runs) {
     let (cw, ch) = (cw(), ch());
     let y0 = 0.0;
     let (cx, cy) = (x0 + cw / 2.0, y0 + ch / 2.0);
     let d = cell.dashed;
     let pend = dim(color);
     let vert_dashed = d.up || d.down;
-    // Where a neighbouring row's curve ends in this lane, the straight line starts after it.
-    let (top, bottom) = ctx.trims.get(c).copied().unwrap_or((0.0, 0.0));
-    let (y_top, y_bottom) = (y0 + top, y0 + ch - bottom);
 
     let seg = |ctx: &mut Ctx, a: P, b: P, dash: bool| {
-        if (b.1 - a.1).abs() <= 1e-4 && (b.0 - a.0).abs() <= 1e-4 {
-            return;
-        }
         if dash {
             ctx.dashes(pend, a, b);
         } else {
             ctx.segment(color, a, b);
         }
     };
-    let dash_h = d.left || d.right;
+    // A full-width run under a lane or corner: each half in its own side's colour, painted first
+    // so the vertical goes on top in its own colour.
+    let pass_under = |ctx: &mut Ctx| {
+        let dash = d.left || d.right;
+        let [l, r] = crossing_run(x0, cx, x0 + cw);
+        ctx.hrun(left, l, cy, dash);
+        ctx.hrun(right, r, cy, dash);
+    };
 
     match cell.part {
         TreePart::Empty => {}
-        TreePart::Vertical => seg(ctx, (cx, y_top), (cx, y_bottom), vert_dashed),
-        TreePart::Horizontal => ctx.hrun(color, (x0, x0 + cw), cy, dash_h),
+        TreePart::Vertical => seg(ctx, (cx, y0), (cx, y0 + ch), vert_dashed),
+        TreePart::Horizontal => ctx.hrun(color, (x0, x0 + cw), cy, d.left || d.right),
         TreePart::Crossing => {
-            // The run passes under the lane with a bridge on each side; the lane stays whole.
-            let [l, r] = crossing_run(x0, cx, x0 + cw);
-            ctx.hrun(left, l, cy, dash_h);
-            ctx.hrun(right, r, cy, dash_h);
-            seg(ctx, (cx, y_top), (cx, y_bottom), vert_dashed);
+            pass_under(ctx);
+            seg(ctx, (cx, y0), (cx, y0 + ch), vert_dashed);
         }
-        TreePart::BranchOutCrossed | TreePart::MergeInCrossed => {
-            // Another edge's run goes on straight past this lane; the lane's own curve (drawn with the
-            // row's corners) branches off it.
-            ctx.hrun(left, (x0, cx), cy, dash_h);
-            ctx.hrun(right, (cx, x0 + cw), cy, dash_h);
+        TreePart::BranchOutCrossed => {
+            pass_under(ctx);
+            seg(ctx, (cx, cy), (cx, y0 + ch), d.down);
         }
-        // Drawn whole by the row's corners (`Ctx::curve`).
+        TreePart::MergeInCrossed => {
+            pass_under(ctx);
+            seg(ctx, (cx, y0), (cx, cy), d.up);
+        }
         TreePart::BranchOutLeft
         | TreePart::BranchOutRight
         | TreePart::MergeInLeft
-        | TreePart::MergeInRight => {}
+        | TreePart::MergeInRight => {
+            let s: Sides = cell.part.sides();
+            let sx = if s.right { 1.0 } else { -1.0 };
+            let sy = if s.down { 1.0 } else { -1.0 };
+            let e = elbow_geom((cx, cy), ((x0, y0), (cw, ch)), (sx, sy), ctx.corner);
+            let dv = d.up || d.down;
+            let dh = d.left || d.right;
+            ctx.elbow(color, &e, (dv, dh));
+        }
         TreePart::Node { kind, sides } => {
             let r = node_radius(kind, ctx.look);
             let rhw = ring_hw();
             let stop = r - rhw * 0.5;
             if sides.up {
-                seg(ctx, (cx, y_top), (cx, cy - stop), d.up);
+                seg(ctx, (cx, y0), (cx, cy - stop), d.up);
             }
             if sides.down {
-                seg(ctx, (cx, cy + stop), (cx, y_bottom), d.down);
+                seg(ctx, (cx, cy + stop), (cx, y0 + ch), d.down);
             }
             // The arms take the colour of the run they start (the branch being forked or merged).
             if sides.left {
@@ -939,7 +683,42 @@ fn paint_cell(ctx: &mut Ctx, c: usize, cell: &TreeCell, x0: f32, color: Hsla, (l
             if sides.right {
                 ctx.hrun(right, (cx + stop, x0 + cw), cy, d.right);
             }
-            ctx.nodes.push((kind, (cx, cy), color));
+            match kind {
+                NodeKind::Commit | NodeKind::Ref | NodeKind::Merge => {
+                    #[cfg(debug_assertions)]
+                    note_node(ctx.row, node_marks(kind, ctx.look), color);
+                    for mark in node_marks(kind, ctx.look) {
+                        match mark {
+                            Mark::Ring { r, half_w } => ctx.ring(color, (cx, cy), r, half_w),
+                            Mark::Disc { r } => ctx.disc(color, (cx, cy), r),
+                        }
+                    }
+                }
+                NodeKind::Wip => {
+                    let step = std::f32::consts::TAU / 8.0;
+                    let half = step * 0.55 / 2.0;
+                    for k in 0..8 {
+                        let mid = std::f32::consts::FRAC_PI_2 + step * k as f32;
+                        ctx.ring_arc(pend, (cx, cy), r - rhw, rhw, mid - half, mid + half);
+                    }
+                }
+                NodeKind::Stash => {
+                    let h = r - rhw;
+                    let c = [
+                        (cx - h, cy - h),
+                        (cx + h, cy - h),
+                        (cx + h, cy + h),
+                        (cx - h, cy + h),
+                    ];
+                    ctx.stroke(color, rhw * 2.0, |pb, m| {
+                        pb.move_to(m(c[0]));
+                        pb.line_to(m(c[1]));
+                        pb.line_to(m(c[2]));
+                        pb.line_to(m(c[3]));
+                        pb.close();
+                    });
+                }
+            }
         }
     }
 }
@@ -950,13 +729,10 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
     let mut ctx = Ctx {
         ox: bounds.origin.x.as_f32(),
         oy: bounds.origin.y.as_f32(),
-        clip: bounds,
         phase_y: 0.0,
         hole: None,
         fillets: Vec::new(),
-        trims: Vec::new(),
-        runs: Vec::new(),
-        nodes: Vec::new(),
+        corner: corner_r(),
         #[cfg(debug_assertions)]
         row: 0,
         look: NodeLook::Dots,
@@ -965,75 +741,36 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
     ctx.connector(color, 0.0, bounds.size.width.as_f32());
 }
 
-/// A row with the rows drawn just above and below it (`None` past the ends of what is loaded).
-#[derive(Clone, Copy)]
-pub(super) struct Around<'a> {
-    pub row: &'a GraphRow,
-    pub above: Option<&'a GraphRow>,
-    pub below: Option<&'a GraphRow>,
-}
-
-impl<'a> Around<'a> {
-    #[cfg(test)]
-    pub(super) fn alone(row: &'a GraphRow) -> Self {
-        Around {
-            row,
-            above: None,
-            below: None,
-        }
-    }
-}
-
 /// Paints one row's graph into `bounds` (clipped by the caller's overflow). With `connector`, the
 /// ref-to-commit connector is laid after the cells: a lane-wide line in the node's lane colour from
 /// the left edge (where the Ref column's pill ends) to the node, as `draw_ref_connector` does.
-///
-/// Order: the lane lines, then the runs (joined), then the edges' curves (this row's corners, and the
-/// ends of the curves the rows above and below turn into this one), then the nodes, then the connector.
 pub(super) fn paint_row(
     window: &mut Window,
     bounds: Bounds<Pixels>,
-    around: Around<'_>,
+    row: &GraphRow,
     row_index: usize,
     connector: bool,
     look: impl Into<NodeLook>,
     pal: &Palette,
 ) {
     let look = look.into();
-    let row = around.row;
     let mut ctx = Ctx {
         ox: bounds.origin.x.as_f32() + pad_x(),
         oy: bounds.origin.y.as_f32(),
-        clip: bounds,
         phase_y: row_index as f32 * ch(),
         hole: None,
         fillets: Vec::new(),
-        trims: vec![(0.0, 0.0); row.cells.len()],
-        runs: Vec::new(),
-        nodes: Vec::new(),
+        corner: corner_r(),
         #[cfg(debug_assertions)]
         row: row_index,
         look,
         window,
     };
-    let corners = corners(row, around.above, around.below, look);
-    let tails = tails(row, around.above, around.below, look);
+    let corners = corners(&row.cells);
     ctx.fillets = corners
         .iter()
-        .filter(|k| !k.through)
-        .map(Corner::span)
+        .filter_map(|&(c, sx, rr)| fillet_span(c, sx, rr))
         .collect();
-    let half = ch() / 2.0;
-    for (k, dy) in &tails {
-        if let Some(t) = ctx.trims.get_mut(k.c) {
-            let reach = (k.r - half).max(0.0);
-            if *dy < 0.0 {
-                t.0 = t.0.max(reach);
-            } else {
-                t.1 = t.1.max(reach);
-            }
-        }
-    }
     let node_ix = row.lane * 2;
     // The ref-to-commit line, laid after the cells: it is one constant-width line in the node's colour
     // that the lanes crossing it interrupt, never thicken or tint.
@@ -1054,43 +791,24 @@ pub(super) fn paint_row(
             }
         }
     }
-    let width = bounds.size.width.as_f32();
     for (c, cell) in row.cells.iter().enumerate() {
         if cell.part == TreePart::Empty {
             continue;
         }
         let x0 = c as f32 * cw();
-        if x0 > width - pad_x() {
+        if x0 > bounds.size.width.as_f32() - pad_x() {
             break;
         }
         let own = pal.color(cell.color);
         let runs = run_colors(&row.cells, c, pal);
-        paint_cell(&mut ctx, c, cell, x0, own, runs);
-    }
-    ctx.flush_runs();
-    let clear = keep_clear(&row.cells, ctx.hole);
-    for k in &corners {
-        if k.span().0 > width - pad_x() {
-            continue;
-        }
-        let color = pal.color(row.cells[k.c].color);
-        ctx.curve(color, k, 0.0, curve_clip(k, &clear));
-    }
-    for (k, dy) in &tails {
-        let near = if *dy < 0.0 {
-            around.above
-        } else {
-            around.below
-        };
-        if let Some(cell) = near.and_then(|r| r.cells.get(k.c)) {
-            ctx.curve(pal.color(cell.color), k, *dy, (-1e6, 1e6));
-        }
-    }
-    for (kind, at, color) in std::mem::take(&mut ctx.nodes) {
-        ctx.node(kind, at, color);
+        ctx.corner = corners
+            .iter()
+            .find(|(at, _, _)| *at == c)
+            .map_or(corner_r(), |&(_, _, rr)| rr);
+        paint_cell(&mut ctx, cell, x0, own, runs);
     }
     if let Some((color, spans)) = link {
-        // Where a curve sweeps, the curve shows: the straight connector leaves it.
+        // Where a fork corner curves, the curve shows: the straight connector leaves it.
         let mut spans = spans;
         for f in &ctx.fillets {
             spans = spans
@@ -1104,18 +822,18 @@ pub(super) fn paint_row(
     }
 }
 
-/// The pieces of the ref-to-commit line from the column's left edge to `end`: broken where another
-/// lane's vertical stroke crosses it, with a bridge on each side as every run has ([`crossing_run`]),
-/// so what is painted is the same one pixel row, at every point, with nothing else laid over it. Fork and
-/// merge arms of the node's own row are horizontal, run under the line and do not interrupt it.
+/// The pieces of the ref-to-commit line from the column's left edge to `end`: broken only where another
+/// lane's vertical stroke crosses it (a gap as wide as that stroke), so what is painted is the same one
+/// pixel row, at every point, with nothing else laid over it. Fork and merge arms of the node's own row
+/// are horizontal, run under the line and do not interrupt it.
 pub(super) fn connector_spans(cells: &[TreeCell], node_ix: usize, end: f32) -> Vec<(f32, f32)> {
-    let reach = lane_w() / 2.0 + bridge_gap();
+    let half = lane_w() / 2.0;
     let mut gaps: Vec<(f32, f32)> = Vec::new();
     for (c, cell) in cells.iter().enumerate().take(node_ix) {
         let s = cell.part.sides();
         if s.up || s.down {
             let x = c as f32 * cw() + cw() / 2.0;
-            gaps.push((x - reach, x + reach));
+            gaps.push((x - half, x + half));
         }
     }
     let mut spans = Vec::new();
@@ -1150,7 +868,6 @@ fn run_colors(cells: &[TreeCell], c: usize, pal: &Palette) -> Runs {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gitpoulpi_app::graph::Sides;
 
     fn cell(part: TreePart) -> TreeCell {
         TreeCell::new(part, ColorRef::Lane(1))
@@ -1181,10 +898,10 @@ mod tests {
         let end = 4.0 * CW + CW / 2.0 - node_r() + ring_hw();
         let spans = connector_spans(&row.cells, 4, end);
         assert_eq!(spans.len(), 3, "{spans:?}");
-        // The gaps are the lanes' strokes and a bridge on each side, centred on their cells.
-        let reach = lane_w() / 2.0 + bridge_gap();
-        assert!((spans[0].1 - (CW / 2.0 - reach)).abs() < 1e-4);
-        assert!((spans[1].0 - (CW / 2.0 + reach)).abs() < 1e-4);
+        // The gaps are the lanes' strokes, centred on their cells.
+        let half = lane_w() / 2.0;
+        assert!((spans[0].1 - (CW / 2.0 - half)).abs() < 1e-4);
+        assert!((spans[1].0 - (CW / 2.0 + half)).abs() < 1e-4);
         assert!((spans[2].1 - end).abs() < 1e-4);
         // A row without crossings is one piece from the edge to the dot.
         let free = connector_spans(&[cell(TreePart::Empty), cell(TreePart::Empty)], 2, 30.0);
@@ -1224,7 +941,7 @@ mod tests {
                     canvas(
                         |_, _, _| (),
                         move |bounds, _, window, _| {
-                            paint_row(window, bounds, Around::alone(&row), 0, true, false, &pal)
+                            paint_row(window, bounds, &row, 0, true, false, &pal)
                         },
                     )
                     .flex_1()
@@ -1267,12 +984,9 @@ mod tests {
             }
             // The Ref column's half ends where the Graph column starts.
             assert_eq!((links[0].a.0, links[0].b.0), (0.0, 100.0));
-            // Between two Graph pieces: the crossing lane's stroke and a bridge on each side of it.
+            // Between two Graph pieces there is a gap exactly as wide as a lane's stroke.
             let gap = links[2].a.0 - links[1].b.0;
-            crate::zoom::set_factor_for_tests(f);
-            let bridge = bridge_gap();
-            crate::zoom::set_factor_for_tests(1.0);
-            assert!((gap - lane - 2.0 * bridge).abs() < 1e-3, "{gap} at {f}");
+            assert!((gap - lane).abs() < 1e-3, "{gap} at {f}");
         }
     }
 
@@ -1303,9 +1017,7 @@ mod tests {
         cx.draw(pt(px(0.0), px(0.0)), sz(px(200.0), px(ch())), |_, _| {
             canvas(
                 |_, _, _| (),
-                move |bounds, _, window, _| {
-                    paint_row(window, bounds, Around::alone(&row), 0, false, true, &pal)
-                },
+                move |bounds, _, window, _| paint_row(window, bounds, &row, 0, false, true, &pal),
             )
             .size_full()
         });
@@ -1392,47 +1104,26 @@ mod tests {
         assert!(node_x >= AVATAR_NODE_R + EDGE_PAD, "{node_x}");
     }
 
-    /// A curve is a quarter circle of its radius: it leaves the row's centre line horizontally `r` from
-    /// the lane and joins the lane's centre line vertically `r` from the row's middle, in all four
-    /// directions; inside its row the lane's straight line goes on to the row's edge.
     #[test]
-    fn a_curve_is_a_quarter_circle_from_the_run_to_the_lane() {
+    fn a_corner_is_orthogonal_and_its_pieces_join_end_to_end() {
+        let (x0, y0) = (18.0, 0.0);
+        let c = (x0 + CW / 2.0, y0 + CH / 2.0);
         for (sx, sy) in [(1.0, 1.0), (-1.0, 1.0), (1.0, -1.0), (-1.0, -1.0)] {
-            for r in [lane_spacing(), ch() / 2.0 - 1.0] {
-                let k = Corner {
-                    c: 4,
-                    sx,
-                    sy,
-                    r,
-                    through: false,
-                    dashed: false,
-                };
-                let g = curve_geom(&k, 0.0);
-                let (x, cy) = (k.x(), ch() / 2.0);
-                assert_eq!(g.start, (x + sx * r, cy));
-                assert_eq!(g.end, (x, cy + sy * r));
-                // tangents: horizontal at the start, vertical at the end
-                assert_eq!(g.c1.1, g.start.1);
-                assert_eq!(g.c2.0, g.end.0);
-                assert!((g.c1.0 - g.start.0).abs() > 0.5 * r);
-                // the curve's middle lies on the circle of radius r around (x + sx r, cy + sy r)
-                let mid =
-                    |a: f32, b: f32, c: f32, d: f32| 0.125 * a + 0.375 * b + 0.375 * c + 0.125 * d;
-                let (mx, my) = (
-                    mid(g.start.0, g.c1.0, g.c2.0, g.end.0),
-                    mid(g.start.1, g.c1.1, g.c2.1, g.end.1),
-                );
-                let (ox, oy) = (x + sx * r, cy + sy * r);
-                let d = ((mx - ox).powi(2) + (my - oy).powi(2)).sqrt();
-                assert!((d - r).abs() < 0.01 * r, "{d} vs {r}");
-                match g.edge {
-                    Some(e) => {
-                        assert!(r < ch() / 2.0);
-                        assert_eq!(e, (x, if sy > 0.0 { ch() } else { 0.0 }));
-                    }
-                    None => assert!(r >= ch() / 2.0),
-                }
-            }
+            let e = elbow_geom(c, ((x0, y0), (CW, CH)), (sx, sy), corner_r());
+            // vertical arm on the lane's centre line, from the cell edge to the fillet
+            assert_eq!(e.v_far.0, c.0);
+            assert_eq!(e.arc_start.0, c.0);
+            assert_eq!(e.v_far.1, if sy > 0.0 { y0 + CH } else { y0 });
+            // horizontal arm on the row's centre line, from the fillet to the cell edge
+            assert_eq!(e.arc_end.1, c.1);
+            assert_eq!(e.h_far.1, c.1);
+            assert_eq!(e.h_far.0, if sx > 0.0 { x0 + CW } else { x0 });
+            // the fillet starts vertical and ends horizontal (a quarter circle, no slant)
+            assert_eq!(e.c1.0, e.arc_start.0);
+            assert_eq!(e.c2.1, e.arc_end.1);
+            // arms have positive length, so nothing overlaps
+            assert!((e.v_far.1 - e.arc_start.1) * sy > 0.0);
+            assert!((e.h_far.0 - e.arc_end.0) * sx > 0.0);
         }
     }
 
@@ -1452,17 +1143,14 @@ mod tests {
         assert_eq!(clip_run(0.0, 36.0, None), vec![(0.0, 36.0)]);
     }
 
-    /// A run crossing a lane stops a bridge short of the lane's stroke on each side: the lane is one
-    /// unbroken line and the crossing never reads as a joint.
     #[test]
-    fn a_crossing_run_leaves_a_bridge_on_each_side_of_the_lane() {
+    fn a_crossing_run_ends_inside_the_lane_stroke_not_past_it() {
         let cx = 22.5;
         let [l, r] = crossing_run(18.0, cx, 27.0);
         assert_eq!((l.0, r.1), (18.0, 27.0));
-        let edge = lane_w() / 2.0;
-        assert!(bridge_gap() >= 1.0, "a visible gap: {}", bridge_gap());
-        assert!((cx - edge - l.1 - bridge_gap()).abs() < 1e-4, "{l:?}");
-        assert!((r.0 - (cx + edge) - bridge_gap()).abs() < 1e-4, "{r:?}");
+        // inside the lane's stroke (cx +- lane_w/2) so the vertical, painted after, hides the end
+        assert!(l.1 < cx && l.1 > cx - lane_w() / 2.0);
+        assert!(r.0 > cx && r.0 < cx + lane_w() / 2.0);
     }
 
     #[test]
@@ -1534,227 +1222,90 @@ mod tests {
         }
     }
 
-    /// A row of lanes only, at the given cells.
-    fn lanes_row(cells: usize, at: &[usize]) -> GraphRow {
-        GraphRow {
-            cells: (0..cells)
-                .map(|c| {
-                    cell(if at.contains(&c) {
-                        TreePart::Vertical
-                    } else {
-                        TreePart::Empty
-                    })
-                })
-                .collect(),
-            lane: 0,
-            color: ColorRef::Lane(1),
-        }
-    }
-
-    /// A merge row: the commit on lane 0 (cell 0), its run to the right over lanes 1 and 2 (crossings at
-    /// cells 2 and 4) to the corner at lane 3 (cell 6), where the merged lane comes in from above.
-    fn merge_row() -> GraphRow {
-        let node = TreePart::Node {
-            kind: NodeKind::Merge,
-            sides: Sides::new(true, true, false, true),
-        };
-        GraphRow {
-            cells: vec![
-                cell(node),
-                cell(TreePart::Horizontal),
-                cell(TreePart::Crossing),
-                cell(TreePart::Horizontal),
-                cell(TreePart::Crossing),
-                cell(TreePart::Horizontal),
-                cell(TreePart::MergeInRight),
-            ],
-            lane: 0,
-            color: ColorRef::Lane(1),
-        }
-    }
-
-    /// The curve where an edge leaves a commit's row for another lane is a quarter circle one lane
-    /// spacing wide, scaling with the zoom, in both directions (a fork down, a merge up); it only shrinks
-    /// when the next row has no room for its end (none loaded, or a node right there).
+    /// The corner of an edge leaving a commit is a wide quarter circle (over twice the small fillet),
+    /// from the row height and the cell width, so it scales with the zoom; a corner that meets no run
+    /// keeps the small one.
     #[test]
-    fn a_curve_spans_one_lane_and_scales_with_the_zoom() {
-        let mut at_one = 0.0;
+    fn a_fork_corner_is_wide_and_scales_with_the_zoom() {
         for f in [1.0, 1.5, 2.0] {
             crate::zoom::set_factor_for_tests(f);
-            let below = lanes_row(7, &[0, 2, 6]);
-            let fork = corners(&fork_row(), None, Some(&below), NodeLook::Dots);
-            assert_eq!(fork.len(), 1, "one corner at {f}: {fork:?}");
-            let k = fork[0];
-            assert_eq!((k.c, k.sx, k.sy), (2, 1.0, 1.0), "towards the commit, down");
-            assert!((k.r - lane_spacing()).abs() < 1e-4, "{} at {f}", k.r);
-            assert!((k.r - 2.0 * cw()).abs() < 1e-4);
+            let row = fork_row();
+            let found = corners(&row.cells);
+            assert_eq!(found.len(), 1, "one corner at {f}: {found:?}");
+            let (c, sx, rr) = found[0];
+            assert_eq!((c, sx), (2, 1.0), "the corner's arm points at the commit");
             assert!(
-                k.r > ch() / 2.0,
-                "the curve runs on into the next row at {f}"
+                (rr - 0.95 * (band_h() / 2.0).min(cw())).abs() < 1e-4,
+                "fork radius {rr} at {f}"
             );
-            if f == 1.0 {
-                at_one = k.r;
-            } else {
-                assert!(
-                    (k.r / at_one - f).abs() < 0.08,
-                    "{} vs {at_one} at {f}",
-                    k.r
-                );
-            }
-            // The merge: the lane comes in from above, the curve points back at the commit on the left.
-            let above = lanes_row(7, &[0, 2, 4, 6]);
-            let merge = corners(&merge_row(), Some(&above), None, NodeLook::Dots);
-            assert_eq!(merge.len(), 1);
-            assert_eq!((merge[0].c, merge[0].sx, merge[0].sy), (6, -1.0, -1.0));
-            assert!((merge[0].r - lane_spacing()).abs() < 1e-4);
-            // Spanning several lanes: the run goes straight and the curve starts one lane before the end.
-            assert!((merge[0].start_x() - (4.0 * cw() + cw() / 2.0)).abs() < 1e-4);
-            // No next row: the curve ends inside its own.
-            let alone = corners(&fork_row(), None, None, NodeLook::Dots);
-            assert!((alone[0].r - ch() / 2.0).abs() < 1e-4);
-            // A node right under the corner: the curve ends a lane width short of its circle.
-            let mut with_node = lanes_row(7, &[0, 6]);
-            with_node.cells[2] = cell(TreePart::Node {
-                kind: NodeKind::Commit,
-                sides: Sides::VERTICAL,
-            });
-            let near = corners(&fork_row(), None, Some(&with_node), NodeLook::Avatars);
-            let room = ch() / 2.0 - avatar_r() - lane_w();
-            assert!((near[0].r - (ch() / 2.0 + room.max(0.0)).min(lane_spacing())).abs() < 1e-4);
+            assert!(rr > 2.0 * corner_r(), "{rr} vs {} at {f}", corner_r());
+            assert!(rr <= cw() && rr <= band_h() / 2.0, "fits its row at {f}");
+            // A corner next to no run (an elbow alone) keeps the small fillet.
+            let lone = corners(&[cell(TreePart::BranchOutLeft), cell(TreePart::Empty)]);
+            assert_eq!(lone, vec![(0, 1.0, corner_r())]);
         }
         crate::zoom::set_factor_for_tests(1.0);
+        let one = {
+            let r = fork_row();
+            corners(&r.cells)[0].2
+        };
+        crate::zoom::set_factor_for_tests(2.0);
+        let two = {
+            let r = fork_row();
+            corners(&r.cells)[0].2
+        };
+        crate::zoom::set_factor_for_tests(1.0);
+        assert!((two / one - 2.0).abs() < 0.08, "{one} -> {two}");
     }
 
-    /// Paints `row` with the rows around it; returns the lines, the curves and the nodes drawn.
-    fn paint_around(
+    /// Painted: the fork corner's curve runs on into the connector cell and the run there stops where
+    /// the curve starts, while the lanes passing through stay straight, full-height lines.
+    #[gpui_kit::test]
+    fn the_fork_corner_curves_into_the_run_and_passing_lanes_stay_straight(
         cx: &mut gpui_kit::TestAppContext,
-        row: GraphRow,
-        above: Option<GraphRow>,
-        below: Option<GraphRow>,
-    ) -> (Vec<Line>, Vec<DrawnCurve>, usize) {
+    ) {
         use gpui_kit::{canvas, point as pt, size as sz, Styled as _};
+        let row = fork_row();
         let pal = palette();
         take_lines();
-        take_curves();
         #[cfg(debug_assertions)]
-        take_drawn_nodes();
+        take_drawn_corners();
         let cx = cx.add_empty_window();
         cx.draw(pt(px(0.0), px(0.0)), sz(px(200.0), px(ch())), |_, _| {
             canvas(
                 |_, _, _| (),
-                move |bounds, _, window, _| {
-                    let around = Around {
-                        row: &row,
-                        above: above.as_ref(),
-                        below: below.as_ref(),
-                    };
-                    paint_row(window, bounds, around, 3, false, false, &pal)
-                },
+                move |bounds, _, window, _| paint_row(window, bounds, &row, 3, false, false, &pal),
             )
             .size_full()
         });
-        #[cfg(debug_assertions)]
-        let nodes = take_drawn_nodes().len();
-        #[cfg(not(debug_assertions))]
-        let nodes = 0;
-        (take_lines(), take_curves(), nodes)
-    }
-
-    /// Painted, a merge over two lanes: the run is one straight line from the commit to the crossing,
-    /// leaves a bridge on each side of every lane it crosses (no run piece there, no node mark), the
-    /// lanes it crosses are each one unbroken line from the row's top to its bottom, and the curve starts
-    /// one lane before the merged lane, clipped clear of the last crossing's bridge.
-    #[gpui_kit::test]
-    fn a_merge_run_bridges_the_lanes_it_crosses_and_curves_into_its_lane(
-        cx: &mut gpui_kit::TestAppContext,
-    ) {
-        let above = lanes_row(7, &[0, 2, 4, 6]);
-        let below = lanes_row(7, &[0, 2, 4]);
-        let (lines, curves, nodes) = paint_around(cx, merge_row(), Some(above), Some(below));
-        let (ox, y_mid) = (pad_x(), ch() / 2.0);
-        let lane_x = |c: usize| ox + c as f32 * cw() + cw() / 2.0;
-        let reach = lane_w() / 2.0 + bridge_gap();
-        let runs: Vec<_> = lines
-            .iter()
-            .filter(|l| l.a.1 == y_mid && l.b.1 == y_mid)
-            .map(|l| (l.a.0.min(l.b.0), l.a.0.max(l.b.0)))
-            .collect();
-        // From the merge commit's circle to the first bridge: one line, not cell-sized pieces.
-        assert_eq!(runs.len(), 2, "{runs:?}");
-        assert!((runs[0].1 - (lane_x(2) - reach)).abs() < 1e-3, "{runs:?}");
-        assert!((runs[1].0 - (lane_x(2) + reach)).abs() < 1e-3, "{runs:?}");
-        assert!((runs[1].1 - (lane_x(4) - reach)).abs() < 1e-3, "{runs:?}");
-        for c in [2usize, 4] {
-            let x = lane_x(c);
-            for r in &runs {
-                assert!(
-                    r.1 <= x - reach + 1e-3 || r.0 >= x + reach - 1e-3,
-                    "a bridge around the lane at cell {c}: {r:?}"
-                );
-            }
-            let lane: Vec<_> = lines
-                .iter()
-                .filter(|l| (l.a.0 - x).abs() < 1e-3 && (l.b.0 - x).abs() < 1e-3)
-                .collect();
-            assert_eq!(lane.len(), 1, "cell {c} is one line: {lane:?}");
-            assert_eq!(
-                (lane[0].a.1.min(lane[0].b.1), lane[0].a.1.max(lane[0].b.1)),
-                (0.0, ch()),
-                "cell {c} runs straight from the top to the bottom"
-            );
-        }
-        #[cfg(debug_assertions)]
-        assert_eq!(nodes, 1, "the merge commit is the row's only node mark");
-        let _ = nodes;
-        let own: Vec<_> = curves.iter().filter(|c| c.own).collect();
-        assert_eq!(own.len(), 1, "{curves:?}");
-        let k = own[0];
-        assert!((k.r - lane_spacing()).abs() < 1e-4);
-        assert_eq!(k.start, (lane_x(4), y_mid), "starts one lane before");
-        assert_eq!(k.end, (lane_x(6), y_mid - k.r), "ends on the merged lane");
-        assert!(
-            (k.clip_x.0 - (lane_x(4) + reach)).abs() < 1e-3,
-            "the curve shows from the bridge on: {k:?}"
-        );
-    }
-
-    /// Painted, a fork: the curve's start under the commit's circle is clipped away, no straight run is
-    /// left under the curve, the lanes passing through stay straight, full-height lines; the row below
-    /// draws the end of the curve and its lane's straight line starts where the curve ends.
-    #[gpui_kit::test]
-    fn a_fork_curves_out_of_its_row_and_passing_lanes_stay_straight(
-        cx: &mut gpui_kit::TestAppContext,
-    ) {
-        #[cfg(debug_assertions)]
-        take_drawn_corners();
-        let below = lanes_row(7, &[0, 2, 4, 6]);
-        let (lines, curves, _) = paint_around(cx, fork_row(), None, Some(below.clone()));
+        let lines = take_lines();
+        let rr = fork_corner_r();
         #[cfg(debug_assertions)]
         {
             let drawn = take_drawn_corners();
             assert_eq!(drawn.len(), 1, "{drawn:?}");
             assert_eq!(drawn[0].0, 3, "noted under the row's index");
-            assert!((drawn[0].1 - lane_spacing()).abs() < 1e-3, "{drawn:?}");
+            assert!((drawn[0].1 - rr).abs() < 1e-3, "{drawn:?} vs {rr}");
         }
-        let (ox, y_mid) = (pad_x(), ch() / 2.0);
-        let lane_x = |c: usize| ox + c as f32 * cw() + cw() / 2.0;
-        assert_eq!(curves.len(), 1);
-        let k = curves[0];
-        assert_eq!(k.start, (lane_x(4), y_mid));
-        assert!(
-            k.clip_x.1 < lane_x(4),
-            "clipped at the commit's circle: {k:?}"
-        );
-        let under: Vec<_> = lines
+        let (y_mid, ox) = (ch() / 2.0, pad_x());
+        // The curve ends at the corner's centre plus the radius, inside the connector cell (cell 3).
+        let curve_end = ox + 2.0 * cw() + cw() / 2.0 + rr;
+        assert!(curve_end > ox + 3.0 * cw(), "the curve runs into cell 3");
+        let runs: Vec<_> = lines
             .iter()
             .filter(|l| l.a.1 == y_mid && l.b.1 == y_mid)
             .collect();
-        assert!(
-            under.is_empty(),
-            "no straight run under the curve: {under:?}"
-        );
+        assert!(!runs.is_empty(), "{lines:?}");
+        for l in &runs {
+            let lo = l.a.0.min(l.b.0);
+            assert!(
+                lo >= curve_end - 1e-3,
+                "no straight run under the curve: {l:?} (curve ends at {curve_end})"
+            );
+        }
+        // The lanes at cells 0 and 6 pass through: one straight vertical line each, top to bottom.
         for c in [0usize, 6] {
-            let x = lane_x(c);
+            let x = ox + c as f32 * cw() + cw() / 2.0;
             let lane: Vec<_> = lines
                 .iter()
                 .filter(|l| (l.a.0 - x).abs() < 1e-3 && (l.b.0 - x).abs() < 1e-3)
@@ -1765,30 +1316,6 @@ mod tests {
                 (0.0, ch()),
                 "cell {c} is one straight line"
             );
-        }
-        // The row below: the curve's end, then the lane's straight line from where it ends.
-        let (lines, curves, _) = paint_around(cx, below, Some(fork_row()), None);
-        assert_eq!(curves.len(), 1, "{curves:?}");
-        assert!(!curves[0].own);
-        let reach = lane_spacing() - ch() / 2.0;
-        assert!((curves[0].end.1 - reach).abs() < 1e-3, "{curves:?}");
-        let x = lane_x(2);
-        let lane: Vec<_> = lines
-            .iter()
-            .filter(|l| (l.a.0 - x).abs() < 1e-3 && (l.b.0 - x).abs() < 1e-3)
-            .collect();
-        assert_eq!(lane.len(), 1, "{lines:?}");
-        assert!(
-            (lane[0].a.1.min(lane[0].b.1) - reach).abs() < 1e-3,
-            "{lane:?}"
-        );
-        for c in [0usize, 4, 6] {
-            let x = lane_x(c);
-            let l = lines
-                .iter()
-                .find(|l| (l.a.0 - x).abs() < 1e-3)
-                .expect("lane");
-            assert_eq!((l.a.1.min(l.b.1), l.a.1.max(l.b.1)), (0.0, ch()));
         }
     }
 }

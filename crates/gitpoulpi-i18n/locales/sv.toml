@@ -4191,7 +4191,7 @@ diff_view_ignore_whitespace = "ignorera blankstegsändringar (även i fältets �
 diff_view_replaces_13 = "stage/unstage hunken under markören (bara diffar av arbetskatalogen)"
 diff_view_replaces_14 = "radmarkering i visuell stil: förankrar här (eller släpper den), j/k utökar den"
 diff_view_replaces_15 = "stage/unstage valda rader, eller raden under markören"
-diff_view_replaces_16 = "(Unstaged diff) förkasta hunken under markören i arbetskatalogen - bekräftas, Ångra tar tillbaka den"
+diff_view_replaces_16 = "(Unstaged diff) förkasta hunken under markören i arbetskatalogen - frågar först; Ångra tar tillbaka den"
 diff_view_replaces_17 = "(Unstaged diff) förkasta valda rader, eller raden under markören - bekräftas"
 diff_view_replaces_18 = "(på en hunk) dess egen meny: Stage/Unstage hunk, Förkasta hunk, och på en ändrad rad (eller inom markeringen) Stage/Unstage/Förkasta den här raden eller N rader; Filhistorik, Fil-blame, Kopiera filsökväg; Kopiera markering / Kopiera rad / Kopiera hunk"
 diff_view_replaces_19 = "kopiera den markerade texten; utan markering raden under markören (eller valda rader) - bara filtext: inga radnummer, inga +/-, ingen @@-rubrik"
@@ -9367,7 +9367,7 @@ tip_local = "Bara här: ingen remote har den här {$tag}. Gör en {$push_noun} f
 tip_remote = "Bara på {remotes}: finns inte i det här repositoryt. Gör en {$fetch} för att få en lokal kopia."
 tip_both = "Här och på {remotes}, vid samma {$commit}."
 tip_differs = "Här och på {remotes}, men vid olika {$commits}: en {$push_noun} skulle avvisas."
-tip_fetch_note = "En {$fetch} tar tillbaka en {$tag} som bara har tagits bort här medan en remote fortfarande har den. En {$tag} som har tagits bort på remoten finns kvar här: {$fetch_noun} erbjuder att ta bort den här också (Auto-prune {$tags} i Inställningar gör det direkt)."
+tip_fetch_note = "En {$fetch} tar tillbaka en {$tag} som bara har tagits bort här medan en remote fortfarande har den. En {$tag} som har tagits bort på remoten finns kvar här: efter en {$fetch} erbjuds du att ta bort den också (Auto-prune {$tags} i Inställningar gör det direkt)."
 fetch_tag = { git = "Fetch {name} från {remote}", local = "Hämta {name} från {remote}" }
 tip_differs_actions = "Från menyn: använd remotens version här, eller force-{$push}a din (den frågar först)."
 take_remote = "Använd {name} från {remote}"
@@ -9407,7 +9407,7 @@ gone_intro = "En {$fetch_noun} visade att de här {$tags} har tagits bort på si
 gone_row_on = "borttagen på {remotes}"
 gone_delete = "Ta bort lokalt"
 gone_keep = "Behåll alla"
-gone_hint = "Space markera  A alla/ingen  D ta bort lokalt  K behåll alla  Esc senare"
+gone_hint = "Mellanslag markera  A alla/ingen  D ta bort lokalt  K behåll alla  Esc senare"
 msg_gone_kept = { one = "Behöll {n} {$tag}: den erbjuds inte igen", other = "Behöll {n} {$tags}: de erbjuds inte igen" }
 msg_gone_nothing_ticked = "Inget är markerat: markera de {$tags} som ska tas bort, eller Behåll alla"
 why_not_remote_only = "Den här {$tag} finns redan i det här repositoryt"

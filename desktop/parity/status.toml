@@ -1966,6 +1966,10 @@ id = "palette.go_to_parent_commit"
 status = "done"
 
 [[action]]
+id = "palette.hide_deleted_tags_notice"
+status = "done"
+
+[[action]]
 id = "palette.hide_remote_in_graph"
 status = "done"
 
@@ -2957,6 +2961,10 @@ status = "done"
 
 [[action]]
 id = "palette.review_tab_overview"
+status = "done"
+
+[[action]]
+id = "palette.review_tags_deleted_on_remote"
 status = "done"
 
 [[action]]

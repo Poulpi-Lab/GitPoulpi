@@ -157,6 +157,8 @@ impl Workspace {
                 }
                 _ => say(self, msg::input::SELECT_REF_REFS.get(), cx),
             },
+            RefOp::ReviewGoneTags => self.review_gone_tags(window, cx),
+            RefOp::HideGoneTagsNotice => self.hide_gone_tags_notice(cx),
             RefOp::FetchTag | RefOp::TakeRemoteTag | RefOp::ForcePushTag => match selected {
                 Some(RefTarget::Tag(n)) => {
                     let plan = match op {

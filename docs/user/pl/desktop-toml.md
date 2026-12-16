@@ -49,7 +49,7 @@ i odpytuje połączone konto GitHub/GitLab)
 
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (w kółku commita na grafie), `author` (w kolumnie Autor), `off`. Domyślna wartość w wersji desktopowej to `graph`, w interfejsie terminalowym `off`. Stare `ui.show_avatars` (`true`) jest czytane jako `author`, dopóki brakuje `ui.avatars`. |
+| `ui.avatars` | `"graph"` | `graph` (w kółku commita na grafie, razem z `ui.log_node_style = "avatars"`; domyślne `dots` pokazuje zwykłe kropki), `author` (w kolumnie Autor), `off`. Domyślna wartość w wersji desktopowej to `graph`, w interfejsie terminalowym `off`. Stare `ui.show_avatars` (`true`) jest czytane jako `author`, dopóki brakuje `ui.avatars`. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generowany lokalnie) lub `initials`. |
 
 **Wyświetlanie diffa i edytora**
@@ -84,7 +84,7 @@ niezależnie od języka.
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | Okno przyjmuje `ui show` / `ui propose` od agentów. Zobacz [MCP i agenci](mcp-and-agents.md#pokazywanie-rzeczy-użytkownikowi). |
-| `ui.reuse_window` | `true` | Drugie uruchomienie z folderem otwiera go jako kartę już otwartego okna i wysuwa to okno na pierwszy plan. Wyłączone: każde uruchomienie otwiera nowe okno. |
+| `ui.reuse_window` | `true` | **Używaj otwartego okna** (Ustawienia > Uruchamianie z systemu). Ponowne uruchomienie wersji desktopowej, gdy jedno z jej okien jest otwarte, otwiera folder jako kartę tego okna i wysuwa to okno na pierwszy plan. Wyłączone: każde uruchomienie otwiera nowe okno. `gitpoulpi-desktop --add` zawsze używa otwartego okna. |
 
 **Obrazy**
 

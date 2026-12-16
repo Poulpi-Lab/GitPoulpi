@@ -109,26 +109,47 @@ sig inte självt (se [Uppdateringar](updates.md)).
 ## Första start
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` är ett repository eller en mapp inuti ett; utan det används den
-  aktuella mappen. Vilken flik som öppnas följer samma regler som i
-  terminalgränssnittet (inställningarna för **Startflik** under
+- `REPO` (eller `--repo PATH`, terminalgränssnittets stavning) är ett
+  repository eller en mapp inuti ett; utan det används den aktuella mappen.
+  Vilken flik som öppnas följer samma regler som i terminalgränssnittet
+  (inställningarna för **Startflik** under
   [Inställningar > Allmänt](settings.md#allmänt)).
-- En andra start med en mapp öppnar den mappen som en flik i det
-  GitPoulpi-fönster som redan är öppet och tar fram det, om inte **Visa det
-  öppna fönstret vid klick** ([`ui.reuse_window`](desktop-toml.md#ui-i-desktoptoml))
-  är avstängt.
-- `--session NAME` ansluter till en annan namngiven session, som `--session` gör
-  för CLI:t (se [CLI-referens](cli-reference.md)).
+- Ett fönster: startar du skrivbordsversionen igen medan ett av dess fönster är
+  öppet (från en terminal, ett kommandoalias eller en genväg) öppnas mappen som
+  en flik i det fönstret, fliken visas om mappen redan är öppen, fönstret tas
+  fram och starten avslutas. En start från en genväg, eller från en mapp utanför
+  alla repositoryn, tar bara fram fönstret. **Återanvänd öppet fönster**
+  (Inställningar > Startare, [`ui.reuse_window`](desktop-toml.md#ui-i-desktoptoml),
+  på som standard) stänger av detta: varje start öppnar då ett eget fönster.
+- `-a`, `--add [PATH]` öppnar PATH (standard: den aktuella mappen) som en flik i
+  det öppna fönstret även när **Återanvänd öppet fönster** är avstängt; om inget
+  fönster är öppet startas ett på den mappen. `--no-raise` lämnar fönstret där
+  det är, `--new-window` öppnar ett eget fönster en gång.
+- `-s`, `--session NAME` ansluter till en annan namngiven session, som
+  `--session` gör för CLI:t (se [CLI-referens](cli-reference.md)); med något av
+  alternativen ovan används bara ett fönster i den sessionen.
 - `--theme`, `--lane-theme` och `--lang` åsidosätter temat, grafens färgpalett
-  och språket bara för den här körningen.
+  och språket bara för den här körningen. `-h` visar alternativen, `-V`
+  versionen; ett okänt alternativ avvisas med listan.
+
+På Windows kommer fönstret fram. På Linux ber det skrivbordsmiljön att ta fram
+det; beroende på skrivbordsmiljön kommer det fram eller markeras bara som att
+det vill ha uppmärksamhet. Bara skrivbordsversionens fönster används: ett öppet
+terminalgränssnitt får aldrig fliken.
 
 Skrivbordsfönstret behöver inget annat GitPoulpi-program: det startar själv
-sessionens bakgrundsprocess när ingen körs. Ett `gitpoulpi`-CLI eller en
-MCP-server som är installerad på samma dator ansluter till samma session, så det
-som en agent gör syns i fönstret.
+sessionens bakgrundsprocess när ingen körs. Skrivbordsversionen och
+terminalgränssnittet är två separata program, vart och ett med egna
+bakgrundsprocesser, så inget av dem hittar, tar fram eller stoppar det andra,
+inte ens när båda kommer från samma installation eller samma kopia av
+källkoden. Ett `gitpoulpi`-CLI eller en AI-agent som startas från
+skrivbordsfönstret (en terminal eller en agent som det öppnar) ansluter till
+skrivbordsversionens session, så det som agenten gör syns i fönstret; startade
+någon annanstans arbetar de med terminalgränssnittets sessioner.
 
 ## Startarens post
 

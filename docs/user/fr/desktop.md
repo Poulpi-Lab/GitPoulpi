@@ -120,26 +120,50 @@ racine. Une version compilée depuis les sources ne se met pas à jour d'elle-m�
 ## Premier démarrage
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` est un dépôt ou un dossier à l'intérieur d'un dépôt ; sans lui, le
-  dossier courant. L'onglet qui s'ouvre suit les mêmes règles que l'interface
-  terminal (les paramètres **Onglet de démarrage** de
-  [Paramètres > Général](settings.md#général)).
-- Un second démarrage avec un dossier ouvre ce dossier comme onglet de la
-  fenêtre GitPoulpi déjà ouverte, et la met au premier plan, sauf si
-  **Afficher la fenêtre ouverte au clic**
-  ([`ui.reuse_window`](desktop-toml.md#ui-dans-desktoptoml)) est désactivé.
-- `--session NAME` rejoint une autre session nommée, comme `--session` le fait
-  pour la CLI (voir la [Référence CLI](cli-reference.md)).
+- `REPO` (ou `--repo PATH`, l'écriture de l'interface terminal) est un dépôt ou
+  un dossier à l'intérieur d'un dépôt ; sans lui, le dossier courant. L'onglet
+  qui s'ouvre suit les mêmes règles que l'interface terminal (les paramètres
+  **Onglet de démarrage** de [Paramètres > Général](settings.md#général)).
+- Une seule fenêtre : démarrer à nouveau le bureau alors qu'une de ses fenêtres
+  est ouverte (depuis un terminal, un alias de commande ou un raccourci) ouvre
+  le dossier comme onglet de cette fenêtre, affiche l'onglet si le dossier est
+  déjà ouvert, met la fenêtre au premier plan et s'arrête. Un démarrage depuis
+  un raccourci, ou depuis un dossier hors de tout dépôt, met seulement la
+  fenêtre au premier plan. **Réutiliser la fenêtre déjà ouverte**
+  (Paramètres > Lanceur, [`ui.reuse_window`](desktop-toml.md#ui-dans-desktoptoml),
+  activé par défaut) désactive ce comportement : chaque démarrage ouvre alors
+  sa propre fenêtre.
+- `-a`, `--add [PATH]` ouvre PATH (par défaut : le dossier courant) comme onglet
+  de la fenêtre ouverte même quand **Réutiliser la fenêtre déjà ouverte** est
+  désactivé ; sans fenêtre ouverte, il en démarre une sur ce dossier.
+  `--no-raise` laisse la fenêtre où elle est, `--new-window` ouvre une fenêtre
+  à part pour cette fois.
+- `-s`, `--session NAME` rejoint une autre session nommée, comme `--session` le
+  fait pour la CLI (voir la [Référence CLI](cli-reference.md)) ; avec l'une des
+  options ci-dessus, seule une fenêtre de cette session est utilisée.
 - `--theme`, `--lane-theme` et `--lang` remplacent le thème, la palette de
-  couleurs du graphe et la langue pour cette exécution seulement.
+  couleurs du graphe et la langue pour cette exécution seulement. `-h` affiche
+  les options, `-V` la version ; une option inconnue est refusée avec la liste.
+
+La fenêtre passe au premier plan sous Windows. Sous Linux, elle demande à
+l'environnement de bureau de la mettre au premier plan ; selon le bureau, elle
+y passe ou est seulement signalée comme demandant l'attention. Seules les
+fenêtres du bureau sont utilisées : une interface terminal ouverte ne reçoit
+jamais l'onglet.
 
 La fenêtre de bureau n'a besoin d'aucun autre programme GitPoulpi : elle lance
-elle-même le processus d'arrière-plan de la session quand aucun ne tourne. Une
-CLI `gitpoulpi` ou un serveur MCP installé sur la même machine rejoint la même
-session, donc ce que fait un agent apparaît dans la fenêtre.
+elle-même le processus d'arrière-plan de la session quand aucun ne tourne. Le
+bureau et l'interface terminal sont deux programmes distincts, chacun avec ses
+propres processus d'arrière-plan : aucun ne trouve, ne met au premier plan ni
+n'arrête l'autre, même quand les deux viennent d'une même installation ou d'une
+même copie des sources. Une CLI `gitpoulpi` ou un agent IA démarré depuis la
+fenêtre de bureau (un terminal ou un agent qu'elle ouvre) rejoint la session du
+bureau, donc ce que fait l'agent apparaît dans la fenêtre ; démarrés ailleurs,
+ils travaillent avec les sessions de l'interface terminal.
 
 ## L'entrée du lanceur
 

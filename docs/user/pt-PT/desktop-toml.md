@@ -49,7 +49,7 @@ consulta a sua conta GitHub/GitLab ligada)
 
 | Chave | Predefinição | Valores e efeito |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (no círculo do commit do grafo), `author` (na coluna Autor), `off`. A predefinição do ambiente de trabalho é `graph`; a da UI de terminal é `off`. O antigo `ui.show_avatars` (`true`) vale como `author` enquanto `ui.avatars` estiver ausente. |
+| `ui.avatars` | `"graph"` | `graph` (no círculo do commit do grafo, juntamente com `ui.log_node_style = "avatars"`; a predefinição `dots` mostra pontos simples), `author` (na coluna Autor), `off`. A predefinição do ambiente de trabalho é `graph`; a da UI de terminal é `off`. O antigo `ui.show_avatars` (`true`) vale como `author` enquanto `ui.avatars` estiver ausente. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (gerado localmente) ou `initials`. |
 
 **Apresentação do diff e do editor**
@@ -84,7 +84,7 @@ seja qual for o idioma.
 | Chave | Predefinição | Valores e efeito |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | A janela aceita `ui show` / `ui propose` dos agentes. Ver [MCP e agentes](mcp-and-agents.md#mostrar-coisas-ao-utilizador). |
-| `ui.reuse_window` | `true` | Um segundo arranque com uma pasta abre-a como separador da janela que já está aberta e traz essa janela para a frente. Desativado: cada arranque abre uma nova janela. |
+| `ui.reuse_window` | `true` | **Reutilizar a janela aberta** (Definições > Lançador). Arrancar de novo o ambiente de trabalho enquanto uma das suas janelas está aberta abre a pasta como separador dessa janela e traz essa janela para a frente. Desativado: cada arranque abre uma nova janela. `gitpoulpi-desktop --add` usa sempre a janela aberta. |
 
 **Imagens**
 

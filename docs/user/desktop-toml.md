@@ -48,7 +48,7 @@ and asks your connected GitHub/GitLab account)
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (in the commit circle of the graph), `author` (in the Author column), `off`. The desktop default is `graph`; the terminal UI's is `off`. The old `ui.show_avatars` (`true`) reads as `author` while `ui.avatars` is absent. |
+| `ui.avatars` | `"graph"` | `graph` (in the commit circle of the graph, together with `ui.log_node_style = "avatars"`; the default `dots` shows plain dots), `author` (in the Author column), `off`. The desktop default is `graph`; the terminal UI's is `off`. The old `ui.show_avatars` (`true`) reads as `author` while `ui.avatars` is absent. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generated locally) or `initials`. |
 
 **Diff and editor display**

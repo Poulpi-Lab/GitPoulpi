@@ -49,7 +49,7 @@ GitHub/GitLab hesabınıza sorar)
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (grafikteki commit dairesinde), `author` (Yazar sütununda), `off`. Masaüstünün varsayılanı `graph`, terminal arayüzününki `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken `author` olarak okunur. |
+| `ui.avatars` | `"graph"` | `graph` (grafikteki commit dairesinde, `ui.log_node_style = "avatars"` ile birlikte; varsayılan `dots` düz noktalar gösterir), `author` (Yazar sütununda), `off`. Masaüstünün varsayılanı `graph`, terminal arayüzününki `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken `author` olarak okunur. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (yerelde üretilir) ya da `initials`. |
 
 **Diff ve düzenleyici görünümü**
@@ -83,7 +83,7 @@ varsayılan, ya da `"english"`) dil ne olursa olsun ay ve gün adlarını İngil
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | Pencere ajanlardan `ui show` / `ui propose` kabul eder. Bkz. [MCP ve ajanlar](mcp-and-agents.md#kullanıcıya-bir-şeyler-göstermek). |
-| `ui.reuse_window` | `true` | Bir klasörle yapılan ikinci başlatma, klasörü zaten açık olan pencerenin bir sekmesi olarak açar ve o pencereyi öne getirir. Kapalı: her başlatma yeni bir pencere açar. |
+| `ui.reuse_window` | `true` | **Açık pencereyi yeniden kullan** (Ayarlar > Başlatıcı). Masaüstü sürümünün pencerelerinden biri açıkken onu yeniden başlatmak, klasörü o pencerenin bir sekmesi olarak açar ve o pencereyi öne getirir. Kapalı: her başlatma yeni bir pencere açar. `gitpoulpi-desktop --add` her zaman açık pencereyi kullanır. |
 
 **Görseller**
 

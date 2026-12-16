@@ -48,7 +48,7 @@ y consulta tu cuenta conectada de GitHub/GitLab)
 
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (en el círculo del commit del grafo), `author` (en la columna Autor), `off`. El valor por defecto del escritorio es `graph`; el de la interfaz de terminal es `off`. El antiguo `ui.show_avatars` (`true`) se lee como `author` mientras falte `ui.avatars`. |
+| `ui.avatars` | `"graph"` | `graph` (en el círculo del commit del grafo, junto con `ui.log_node_style = "avatars"`; el valor por defecto `dots` muestra puntos simples), `author` (en la columna Autor), `off`. El valor por defecto del escritorio es `graph`; el de la interfaz de terminal es `off`. El antiguo `ui.show_avatars` (`true`) se lee como `author` mientras falte `ui.avatars`. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generado localmente) o `initials`. |
 
 **Visualización del diff y del editor**
@@ -83,7 +83,7 @@ el idioma.
 | Clave | Por defecto | Valores y efecto |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | La ventana acepta `ui show` / `ui propose` de los agentes. Ver [MCP y agentes](mcp-and-agents.md#mostrar-cosas-al-usuario). |
-| `ui.reuse_window` | `true` | Un segundo inicio con una carpeta la abre como pestaña de la ventana ya abierta y la trae al frente. Desactivado: cada inicio abre una ventana nueva. |
+| `ui.reuse_window` | `true` | **Reutilizar la ventana abierta** (Ajustes > Lanzador). Arrancar de nuevo el escritorio mientras una de sus ventanas está abierta abre la carpeta como pestaña de esa ventana y trae esa ventana al frente. Desactivado: cada inicio abre una ventana nueva. `gitpoulpi-desktop --add` siempre usa la ventana abierta. |
 
 **Imágenes**
 

@@ -116,26 +116,51 @@ programa compilado desde el código fuente no se actualiza solo (consulta
 ## Primer arranque
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` es un repositorio o una carpeta dentro de uno; sin él, la carpeta
-  actual. La pestaña que se abre sigue las mismas reglas que en la interfaz de
-  terminal (los ajustes **Pestaña de arranque** de
+- `REPO` (o `--repo PATH`, la forma de la interfaz de terminal) es un
+  repositorio o una carpeta dentro de uno; sin él, la carpeta actual. La
+  pestaña que se abre sigue las mismas reglas que en la interfaz de terminal
+  (los ajustes **Pestaña de arranque** de
   [Ajustes > General](settings.md#general)).
-- Un segundo arranque con una carpeta abre esa carpeta como pestaña de la
-  ventana de GitPoulpi que ya está abierta y la trae al frente, salvo que
-  **Mostrar la ventana abierta al hacer clic**
-  ([`ui.reuse_window`](desktop-toml.md#ui-en-desktoptoml)) esté desactivado.
-- `--session NAME` se une a otra sesión con nombre, igual que `--session` en la
-  CLI (consulta la [Referencia de la CLI](cli-reference.md)).
+- Una sola ventana: arrancar de nuevo el escritorio mientras una de sus
+  ventanas está abierta (desde un terminal, un alias de comando o un acceso
+  directo) abre la carpeta como pestaña de esa ventana, muestra la pestaña si
+  la carpeta ya está abierta, trae la ventana al frente y termina. Un arranque
+  desde un acceso directo, o desde una carpeta fuera de cualquier repositorio,
+  solo trae la ventana al frente. **Reutilizar la ventana abierta**
+  (Ajustes > Lanzador, [`ui.reuse_window`](desktop-toml.md#ui-en-desktoptoml),
+  activado por defecto) lo desactiva: cada arranque abre entonces su propia
+  ventana.
+- `-a`, `--add [PATH]` abre PATH (por defecto, la carpeta actual) como pestaña
+  de la ventana abierta aunque **Reutilizar la ventana abierta** esté
+  desactivado; si no hay ninguna ventana abierta, arranca una en esa carpeta.
+  `--no-raise` deja la ventana donde está, `--new-window` abre una ventana
+  propia esa vez.
+- `-s`, `--session NAME` se une a otra sesión con nombre, igual que `--session`
+  en la CLI (consulta la [Referencia de la CLI](cli-reference.md)); con una de
+  las opciones anteriores, solo se usa una ventana de esa sesión.
 - `--theme`, `--lane-theme` y `--lang` sustituyen el tema, la paleta de colores
-  del grafo y el idioma solo para esa ejecución.
+  del grafo y el idioma solo para esa ejecución. `-h` muestra las opciones,
+  `-V` la versión; una opción desconocida se rechaza mostrando la lista.
+
+En Windows la ventana pasa al frente. En Linux pide al entorno de escritorio
+que la traiga al frente; según el escritorio, pasa al frente o solo se marca
+como que requiere atención. Solo se usan ventanas del escritorio: una interfaz
+de terminal abierta nunca recibe la pestaña.
 
 La ventana de escritorio no necesita ningún otro programa de GitPoulpi: arranca
 ella misma el proceso en segundo plano de la sesión cuando no hay ninguno en
-marcha. Una CLI `gitpoulpi` o un servidor MCP instalado en la misma máquina se
-une a la misma sesión, así que lo que hace un agente aparece en la ventana.
+marcha. El escritorio y la interfaz de terminal son dos programas distintos,
+cada uno con sus propios procesos en segundo plano, así que ninguno encuentra,
+trae al frente ni detiene al otro, aunque ambos vengan de una misma instalación
+o de una misma copia del código fuente. Una CLI `gitpoulpi` o un agente de IA
+arrancado desde la ventana de escritorio (un terminal o un agente que ella
+abre) se une a la sesión del escritorio, así que lo que hace el agente aparece
+en la ventana; arrancados en otro sitio, trabajan con las sesiones de la
+interfaz de terminal.
 
 ## La entrada del lanzador
 

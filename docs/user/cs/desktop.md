@@ -105,25 +105,45 @@ neaktualizuje (viz [Aktualizace](updates.md)).
 ## První spuštění
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` je repozitář nebo složka uvnitř něj; bez něj aktuální složka. Která
-  karta se otevře, se řídí stejnými pravidly jako v terminálovém UI (nastavení
-  **Karta při spuštění** v [Nastavení > Obecné](settings.md#obecné)).
-- Druhé spuštění se složkou otevře tuto složku jako kartu už otevřeného okna
-  GitPoulpi a přenese ho do popředí, pokud není vypnuto
-  **Při kliknutí zobrazit otevřené okno**
-  ([`ui.reuse_window`](desktop-toml.md#ui-v-desktoptoml)).
-- `--session NAME` se připojí k jiné pojmenované relaci, stejně jako
-  `--session` u CLI (viz [Referenční příručka CLI](cli-reference.md)).
+- `REPO` (nebo `--repo PATH`, zápis z terminálového UI) je repozitář nebo
+  složka uvnitř něj; bez něj aktuální složka. Která karta se otevře, se řídí
+  stejnými pravidly jako v terminálovém UI (nastavení **Karta při spuštění** v
+  [Nastavení > Obecné](settings.md#obecné)).
+- Jedno okno: nové spuštění desktopu, když je otevřené některé z jeho oken (z
+  terminálu, aliasu příkazu nebo zástupce), otevře složku jako kartu tohoto
+  okna, zobrazí kartu, pokud už je složka otevřená, přenese okno do popředí a
+  skončí. Spuštění ze zástupce nebo ze složky mimo jakýkoli repozitář jen
+  přenese okno do popředí. **Použít otevřené okno** (Nastavení > Spouštěč,
+  [`ui.reuse_window`](desktop-toml.md#ui-v-desktoptoml), ve výchozím stavu
+  zapnuto) toto chování vypne: každé spuštění pak otevře vlastní okno.
+- `-a`, `--add [PATH]` otevře PATH (výchozí: aktuální složka) jako kartu
+  otevřeného okna, i když je **Použít otevřené okno** vypnuto; když žádné okno
+  otevřené není, spustí nové s touto složkou. `--no-raise` nechá okno, kde je,
+  `--new-window` jednorázově otevře vlastní okno.
+- `-s`, `--session NAME` se připojí k jiné pojmenované relaci, stejně jako
+  `--session` u CLI (viz [Referenční příručka CLI](cli-reference.md)); s
+  některou z voleb výše se použije jen okno této relace.
 - `--theme`, `--lane-theme` a `--lang` přepíšou motiv, barevnou paletu grafu a
-  jazyk jen pro toto spuštění.
+  jazyk jen pro toto spuštění. `-h` vypíše volby, `-V` verzi; neznámá volba je
+  odmítnuta i se seznamem voleb.
+
+Ve Windows se okno přenese do popředí. V Linuxu požádá desktopové prostředí,
+aby ho přeneslo do popředí; podle prostředí se okno přenese do popředí, nebo
+se jen označí jako vyžadující pozornost. Používají se jen okna desktopu:
+otevřené terminálové UI kartu nikdy nedostane.
 
 Desktopové okno nepotřebuje žádný jiný program GitPoulpi: proces relace na
-pozadí spustí samo, když žádný neběží. CLI `gitpoulpi` nebo server MCP
-nainstalovaný na stejném počítači se připojí ke stejné relaci, takže to, co
-dělá agent, se ukáže v okně.
+pozadí spustí samo, když žádný neběží. Desktop a terminálové UI jsou dva
+samostatné programy, každý s vlastními procesy na pozadí, takže žádný z nich
+nenajde, nepřenese do popředí ani nezastaví ten druhý, a to ani tehdy, když
+oba pocházejí z jedné instalace nebo z jedné kopie zdrojového kódu. CLI
+`gitpoulpi` nebo AI agent spuštěný z desktopového okna (terminál nebo agent,
+který okno otevře) se připojí k relaci desktopu, takže to, co agent dělá, se
+ukáže v okně; spuštěné jinde pracují s relacemi terminálového UI.
 
 ## Položka spouštěče
 

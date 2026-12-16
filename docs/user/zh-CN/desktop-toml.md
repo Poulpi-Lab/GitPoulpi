@@ -46,7 +46,7 @@
 
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph`（在图中 commit 的圆圈内）、`author`（在作者列中）、`off`。桌面版默认是 `graph`，终端界面默认是 `off`。旧的 `ui.show_avatars`（`true`）在没有 `ui.avatars` 时按 `author` 读取。 |
+| `ui.avatars` | `"graph"` | `graph`（在图中 commit 的圆圈内，需同时设置 `ui.log_node_style = "avatars"`；默认的 `dots` 只显示普通圆点）、`author`（在作者列中）、`off`。桌面版默认是 `graph`，终端界面默认是 `off`。旧的 `ui.show_avatars`（`true`）在没有 `ui.avatars` 时按 `author` 读取。 |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`（本地生成）或 `initials`。 |
 
 **diff 与编辑器显示**
@@ -76,7 +76,7 @@
 | 键 | 默认值 | 取值与作用 |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | 窗口接受代理发来的 `ui show` / `ui propose`。见 [MCP 与代理](mcp-and-agents.md#向用户展示内容)。 |
-| `ui.reuse_window` | `true` | 带文件夹第二次启动时，会把该文件夹作为已打开窗口的标签页打开，并把该窗口带到前台。关闭：每次启动都打开新窗口。 |
+| `ui.reuse_window` | `true` | **复用已打开的窗口**（设置 > 启动器）。桌面版已有窗口打开时再次启动它，会把该文件夹作为那个窗口的标签页打开，并把该窗口带到前台。关闭：每次启动都打开新窗口。`gitpoulpi-desktop --add` 总是使用已打开的窗口。 |
 
 **图片**
 

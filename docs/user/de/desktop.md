@@ -119,26 +119,51 @@ Quellcode gebautes Programm aktualisiert sich nicht selbst (siehe
 ## Erster Start
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` ist ein Repository oder ein Ordner darin; ohne Angabe der aktuelle
-  Ordner. Welcher Tab sich öffnet, folgt denselben Regeln wie in der
-  Terminal-UI (die Einstellungen **Start-Tab** unter
+- `REPO` (oder `--repo PATH`, die Schreibweise der Terminal-UI) ist ein
+  Repository oder ein Ordner darin; ohne Angabe der aktuelle Ordner. Welcher
+  Tab sich öffnet, folgt denselben Regeln wie in der Terminal-UI (die
+  Einstellungen **Start-Tab** unter
   [Einstellungen > Allgemein](settings.md#allgemein)).
-- Ein zweiter Start mit einem Ordner öffnet diesen Ordner als Tab des bereits
-  offenen GitPoulpi-Fensters und holt es nach vorn, es sei denn,
-  **Geöffnetes Fenster beim Klick anzeigen**
-  ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) ist aus.
-- `--session NAME` tritt einer anderen benannten Sitzung bei, wie `--session`
-  bei der CLI (siehe die [CLI-Referenz](cli-reference.md)).
+- Ein Fenster: Wird der Desktop erneut gestartet, während eines seiner Fenster
+  offen ist (aus einem Terminal, über einen Befehlsalias oder eine
+  Verknüpfung), öffnet er den Ordner als Tab dieses Fensters, zeigt den Tab,
+  wenn der Ordner schon offen ist, holt das Fenster nach vorn und beendet sich.
+  Ein Start über eine Verknüpfung oder aus einem Ordner außerhalb jedes
+  Repositorys holt nur das Fenster nach vorn. **Vorhandenes Fenster
+  wiederverwenden** (Einstellungen > Starter,
+  [`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml), standardmäßig an)
+  schaltet das ab: Jeder Start öffnet dann ein eigenes Fenster.
+- `-a`, `--add [PATH]` öffnet PATH (Standard: der aktuelle Ordner) als Tab des
+  offenen Fensters, auch wenn **Vorhandenes Fenster wiederverwenden** aus ist;
+  ist kein Fenster offen, startet es eines mit diesem Ordner. `--no-raise`
+  lässt das Fenster, wo es ist, `--new-window` öffnet einmalig ein eigenes
+  Fenster.
+- `-s`, `--session NAME` tritt einer anderen benannten Sitzung bei, wie
+  `--session` bei der CLI (siehe die [CLI-Referenz](cli-reference.md)); mit
+  einer der Optionen oben wird nur ein Fenster dieser Sitzung verwendet.
 - `--theme`, `--lane-theme` und `--lang` überschreiben das Design, die
-  Farbpalette des Graphen und die Sprache nur für diesen Lauf.
+  Farbpalette des Graphen und die Sprache nur für diesen Lauf. `-h` zeigt die
+  Optionen, `-V` die Version; eine unbekannte Option wird mit der Liste
+  abgelehnt.
+
+Unter Windows kommt das Fenster nach vorn. Unter Linux bittet es die
+Desktop-Umgebung, es nach vorn zu holen; je nach Desktop kommt es nach vorn
+oder wird nur als Aufmerksamkeit anfordernd markiert. Es werden nur
+Desktop-Fenster verwendet: Eine offene Terminal-UI bekommt den Tab nie.
 
 Das Desktop-Fenster braucht kein anderes GitPoulpi-Programm: Es startet den
-Hintergrundprozess der Sitzung selbst, wenn keiner läuft. Eine
-`gitpoulpi`-CLI oder ein MCP-Server auf demselben Rechner tritt derselben
-Sitzung bei, sodass das, was ein Agent tut, im Fenster erscheint.
+Hintergrundprozess der Sitzung selbst, wenn keiner läuft. Desktop und
+Terminal-UI sind zwei getrennte Programme mit jeweils eigenen
+Hintergrundprozessen, sodass keines das andere findet, nach vorn holt oder
+beendet, selbst wenn beide aus einer Installation oder einem Quellcode-Checkout
+stammen. Eine `gitpoulpi`-CLI oder ein KI-Agent, der aus dem Desktop-Fenster
+gestartet wird (ein Terminal oder ein Agent, den es öffnet), tritt der Sitzung
+des Desktops bei, sodass das, was der Agent tut, im Fenster erscheint; anderswo
+gestartet, arbeiten sie mit den Sitzungen der Terminal-UI.
 
 ## Der Starter-Eintrag
 

@@ -46,7 +46,7 @@
 
 | キー | 既定値 | 値と効果 |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph`（グラフの commit の円の中）、`author`（作成者列）、`off`。デスクトップの既定値は `graph`、ターミナル UI の既定値は `off` です。古い `ui.show_avatars`（`true`）は、`ui.avatars` がないあいだ `author` として読み込まれます。 |
+| `ui.avatars` | `"graph"` | `graph`（グラフの commit の円の中。`ui.log_node_style = "avatars"` も必要で、既定の `dots` では無地の点になります）、`author`（作成者列）、`off`。デスクトップの既定値は `graph`、ターミナル UI の既定値は `off` です。古い `ui.show_avatars`（`true`）は、`ui.avatars` がないあいだ `author` として読み込まれます。 |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`（ローカルで生成）または `initials`。 |
 
 **diff とエディターの表示**
@@ -76,7 +76,7 @@ diff の中で切り替えた diff の設定は、すぐにここに保存され
 | キー | 既定値 | 値と効果 |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | ウィンドウがエージェントからの `ui show` / `ui propose` を受け付けます。[MCP とエージェント](mcp-and-agents.md#ユーザーに表示する)を参照してください。 |
-| `ui.reuse_window` | `true` | フォルダーを指定して 2 回目に起動すると、そのフォルダーをすでに開いているウィンドウのタブとして開き、そのウィンドウを前面に出します。オフ：起動のたびに新しいウィンドウを開きます。 |
+| `ui.reuse_window` | `true` | **既存のウィンドウを再利用**（設定 > ランチャー）。デスクトップ版のウィンドウが開いているあいだにもう一度起動すると、フォルダーをそのウィンドウのタブとして開き、そのウィンドウを前面に出します。オフ：起動のたびに新しいウィンドウを開きます。`gitpoulpi-desktop --add` は常に開いているウィンドウを使います。 |
 
 **画像**
 

@@ -110,26 +110,48 @@ się sam (zobacz [Aktualizacje](updates.md)).
 ## Pierwsze uruchomienie
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` to repozytorium albo folder w jego wnętrzu; bez niego bieżący folder.
-  To, która karta się otworzy, podlega tym samym regułom co w interfejsie terminalowym
+- `REPO` (albo `--repo PATH`, zapis z interfejsu terminalowego) to
+  repozytorium albo folder w jego wnętrzu; bez niego bieżący folder. To, która
+  karta się otworzy, podlega tym samym regułom co w interfejsie terminalowym
   (ustawienia **Karta startowa** w
   [Ustawienia > Ogólne](settings.md#ogólne)).
-- Drugie uruchomienie z folderem otwiera ten folder jako kartę już otwartego
-  okna GitPoulpi i wysuwa je na wierzch, chyba że **Pokaż otwarte okno po
-  kliknięciu** ([`ui.reuse_window`](desktop-toml.md#ui-w-desktoptoml)) jest
-  wyłączone.
-- `--session NAME` dołącza do innej nazwanej sesji, tak jak `--session` w CLI
-  (zobacz [Opis CLI](cli-reference.md)).
+- Jedno okno: ponowne uruchomienie wersji desktopowej, gdy jedno z jej okien
+  jest otwarte (z terminala, aliasu polecenia albo skrótu), otwiera folder jako
+  kartę tego okna, pokazuje kartę, jeśli folder jest już otwarty, wysuwa okno
+  na wierzch i kończy działanie. Uruchomienie ze skrótu albo z folderu poza
+  jakimkolwiek repozytorium tylko wysuwa okno na wierzch. **Używaj otwartego
+  okna** (Ustawienia > Uruchamianie z systemu,
+  [`ui.reuse_window`](desktop-toml.md#ui-w-desktoptoml), domyślnie włączone)
+  wyłącza to zachowanie: każde uruchomienie otwiera wtedy własne okno.
+- `-a`, `--add [PATH]` otwiera PATH (domyślnie bieżący folder) jako kartę
+  otwartego okna, nawet gdy **Używaj otwartego okna** jest wyłączone; gdy żadne
+  okno nie jest otwarte, uruchamia nowe z tym folderem. `--no-raise` zostawia
+  okno tam, gdzie jest, `--new-window` jednorazowo otwiera osobne okno.
+- `-s`, `--session NAME` dołącza do innej nazwanej sesji, tak jak `--session` w
+  CLI (zobacz [Opis CLI](cli-reference.md)); z jedną z powyższych opcji używane
+  jest tylko okno tej sesji.
 - `--theme`, `--lane-theme` i `--lang` zastępują motyw, paletę kolorów grafu
-  i język tylko na to jedno uruchomienie.
+  i język tylko na to jedno uruchomienie. `-h` wypisuje opcje, `-V` wersję;
+  nieznana opcja jest odrzucana razem z listą opcji.
+
+W Windows okno wysuwa się na wierzch. W Linuksie prosi środowisko graficzne o
+wysunięcie go na wierzch; zależnie od środowiska okno wysuwa się na wierzch
+albo jest tylko oznaczane jako wymagające uwagi. Używane są wyłącznie okna
+wersji desktopowej: otwarty interfejs terminalowy nigdy nie dostaje karty.
 
 Okno desktopowe nie potrzebuje żadnego innego programu GitPoulpi: samo
-uruchamia proces w tle sesji, gdy żaden nie działa. CLI `gitpoulpi` albo serwer
-MCP zainstalowany na tej samej maszynie dołącza do tej samej sesji, więc to, co
-robi agent, widać w oknie.
+uruchamia proces w tle sesji, gdy żaden nie działa. Wersja desktopowa i
+interfejs terminalowy to dwa osobne programy, każdy z własnymi procesami w tle,
+więc żaden nie znajduje, nie wysuwa na wierzch ani nie zatrzymuje drugiego,
+nawet gdy oba pochodzą z jednej instalacji albo z jednej kopii kodu źródłowego.
+CLI `gitpoulpi` albo agent AI uruchomiony z okna desktopowego (terminal albo
+agent, który ono otwiera) dołącza do sesji wersji desktopowej, więc to, co robi
+agent, widać w oknie; uruchomione gdzie indziej pracują z sesjami interfejsu
+terminalowego.
 
 ## Wpis w menu aplikacji
 

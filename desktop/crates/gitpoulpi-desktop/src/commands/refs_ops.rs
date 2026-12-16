@@ -39,6 +39,10 @@ pub enum RefOp {
     PushTag,
     /// Download a remote-only tag.
     FetchTag,
+    /// The list of the local tags a fetch saw their remote delete (`crate::gone_tags`).
+    ReviewGoneTags,
+    /// Hides the notice about those tags until another one comes (the notice's `Later`).
+    HideGoneTagsNotice,
     /// Use the remote's version of a tag that differs.
     TakeRemoteTag,
     /// Force push a tag that differs.
@@ -156,6 +160,8 @@ pub fn for_palette(command: PaletteCommand) -> Option<RefOp> {
         C::DeleteSelectedTagFromRemote => RefOp::DeleteTagFromRemote,
         C::PushSelectedTag => RefOp::PushTag,
         C::FetchSelectedTag => RefOp::FetchTag,
+        C::ReviewTagsDeletedOnRemote => RefOp::ReviewGoneTags,
+        C::HideDeletedTagsNotice => RefOp::HideGoneTagsNotice,
         C::TakeRemoteSelectedTag => RefOp::TakeRemoteTag,
         C::ForcePushSelectedTag => RefOp::ForcePushTag,
         C::MoveSelectedTagToSelectedCommit => RefOp::MoveTagToCommit,

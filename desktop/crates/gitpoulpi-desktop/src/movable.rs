@@ -355,6 +355,7 @@ const KNOWN: &[&str] = &[
     "confirm",
     "conflict_popup",
     "tag_delete",
+    "gone_tags",
     "reword",
     "ai_popup",
     "ai_sent",

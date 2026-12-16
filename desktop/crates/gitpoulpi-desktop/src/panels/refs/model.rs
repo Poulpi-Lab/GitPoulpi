@@ -718,6 +718,7 @@ TAGS (0)
                 pushed_to: pushed.iter().map(|s| s.to_string()).collect(),
                 differs_on: differs.iter().map(|s| s.to_string()).collect(),
                 local,
+                deleted_on: Box::default(),
             })
         };
         let mut local_only = tag("a-local", 1);

@@ -5,12 +5,12 @@ Generated from the shared registry (`gitpoulpi_app::registry::parity_rows`, ever
 `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` from `desktop/` to rewrite it.
 The branch merges when `parity_is_complete` passes (see `desktop/parity/README.md`).
 
-**988 rows: 971 done, 17 terminal only, 0 to do.**
+**990 rows: 973 done, 17 terminal only, 0 to do.**
 
 | Kind | Rows | Done | Terminal only | To do |
 |---|---:|---:|---:|---:|
 | action | 378 | 372 | 6 | 0 |
-| palette command | 595 | 594 | 1 | 0 |
+| palette command | 597 | 596 | 1 | 0 |
 | family | 15 | 5 | 10 | 0 |
 
 A palette command that is the only twin of a key action shares that action's row.
@@ -510,6 +510,8 @@ A palette command that is the only twin of a key action shares that action's row
 | `palette.push_selected_tag` | palette | Refs: Push Selected Tag to Default Remote |  | done |
 | `palette.delete_selected_tag_from_remote` | palette | Refs: Delete Selected Tag from Its Remote... |  | done |
 | `palette.fetch_selected_tag` | palette | Git: Fetch Selected Tag |  | done |
+| `palette.review_tags_deleted_on_remote` | palette | Git: Review Tags Deleted on the Remote... |  | done |
+| `palette.hide_deleted_tags_notice` | palette | Git: Hide the Deleted Tags Notice |  | done |
 | `palette.take_remote_selected_tag` | palette | Git: Use the Remote's Version of the Selected Tag |  | done |
 | `palette.force_push_selected_tag` | palette | Git: Force Push the Selected Tag to Its Remote |  | done |
 | `palette.annotate_selected_tag` | palette | Refs: Annotate Selected Tag... |  | done |

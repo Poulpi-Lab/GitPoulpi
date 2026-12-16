@@ -102,6 +102,8 @@ pub struct WindowState {
     pub commit_text_selection: bool,
     /// The repository has a pending auto-stash (its banner is up).
     pub auto_stash_pending: bool,
+    /// Some local tag was deleted on its remote and waits for Delete or Keep (`crate::gone_tags`).
+    pub tags_deleted_on_remote: bool,
     /// The Refs section with the keyboard can move up, down; the order is not the built-in one
     /// (`panels::refs::order`, the terminal UI's `sections_order`).
     pub refs_order: (bool, bool, bool),
@@ -157,6 +159,7 @@ impl Default for WindowState {
             text_selection: false,
             commit_text_selection: false,
             auto_stash_pending: false,
+            tags_deleted_on_remote: false,
             refs_order: (false, false, false),
         }
     }
@@ -186,6 +189,7 @@ impl WindowState {
             has_text_selection: self.text_selection,
             commit_text_selection: self.commit_text_selection,
             auto_stash_pending: self.auto_stash_pending,
+            tags_deleted_on_remote: self.tags_deleted_on_remote,
             in_repository_management: self.in_home || self.in_workspaces,
             workspace_active: self.workspaces.active,
             workspaces_known: self.workspaces.known,

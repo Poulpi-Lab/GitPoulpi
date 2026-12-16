@@ -2,7 +2,8 @@
 //! second one on its bottom border row (a third has no room and is not drawn). In the terminal UI's order:
 //! the operation (merge, cherry-pick, revert, rebase or `git am`), the running sequence, the pending
 //! auto-stash, the stale index lock, the proactive conflict badge, then the notice of the repository's own
-//! sequences nobody trusted yet (a question, so it only takes a row the others left free). Every strip is one painter: the
+//! sequences nobody trusted yet (a question, so it only takes a row the others left free), and last the
+//! notice of the tags a remote deleted (`gone_tags.rs`). Every strip is one painter: the
 //! theme's banner fill, the warning-coloured words that give way to an ellipsis, and the buttons on the
 //! right (the destructive one in the banner's danger fill, a hover in the button hover fill).
 //!
@@ -47,6 +48,8 @@ pub(in crate::app) enum StripAct {
     RepoSequences(crate::commands::sequence_ops::SequenceOp),
     /// Continue or Abort group of a grouped push or pull paused on conflicts (`group_strip.rs`).
     Group(super::group_strip::GroupBtn),
+    /// Review... or Later of the tags a remote deleted (`gone_tags.rs`): the palette commands' twins.
+    Refs(crate::commands::refs_ops::RefOp),
 }
 
 pub(in crate::app) struct StripBtn {
@@ -252,6 +255,7 @@ impl Workspace {
             StripAct::Stuck(op) => self.run_stuck_op(op, window, cx),
             StripAct::Badge => self.show_predicted_conflicts(cx),
             StripAct::Group(b) => self.group_strip_click(b, window, cx),
+            StripAct::Refs(op) => self.run_ref_op(op, None, window, cx),
             // Run after this update: the review opens a dialog and the answers rebuild the keymap.
             StripAct::RepoSequences(op) => window.defer(cx, move |window, cx| {
                 crate::commands::sequence_ops::run(op, window, cx);
@@ -288,6 +292,10 @@ impl Workspace {
             strips.push(self.paint_strip(s, window, cx));
         }
         if let Some(s) = self.repo_sequences_strip() {
+            strips.push(self.paint_strip(s, window, cx));
+        }
+        // The tags a remote deleted: after every banner above, as in the terminal UI.
+        if let Some(s) = self.gone_tags_strip() {
             strips.push(self.paint_strip(s, window, cx));
         }
         if strips.is_empty() {

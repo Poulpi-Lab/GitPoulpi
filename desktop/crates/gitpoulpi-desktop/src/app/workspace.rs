@@ -54,6 +54,7 @@ mod flow;
 mod folder_menu;
 mod git_patch;
 mod git_sync;
+mod gone_tags;
 pub mod group_strip;
 mod stuck;
 pub(in crate::app) use stuck::load_pending as load_pending_stash;
@@ -411,7 +412,9 @@ impl Workspace {
                             .update(cx, |l, cx| l.set_visibility(hidden, solo, cx));
                     }
                     RefsEvent::WorktreesListed(listed) => {
-                        crate::app::tabs::note_worktrees(listed.clone(), cx)
+                        crate::app::tabs::note_worktrees(listed.clone(), cx);
+                        // Sent once per landed reload: the tags a remote deleted follow the refs.
+                        this.sync_gone_tags(cx);
                     }
                 },
             ),
@@ -999,6 +1002,8 @@ impl Workspace {
             ref_popup_row: self.log.read(cx).popup_from_keyboard(),
             text_selection: self.has_text_selection(cx),
             auto_stash_pending: self.pending_auto_stash().is_some(),
+            tags_deleted_on_remote: !crate::gone_tags::pending(&self.backend.repo_root())
+                .is_empty(),
             ..WindowState::default()
         }
     }

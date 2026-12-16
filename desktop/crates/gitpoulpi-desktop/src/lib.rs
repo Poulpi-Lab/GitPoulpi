@@ -53,6 +53,7 @@ pub mod flow;
 pub mod folder_picker;
 pub mod fonts;
 pub mod form_dialog;
+pub mod gone_tags;
 pub mod graph;
 pub mod help;
 pub mod hints;

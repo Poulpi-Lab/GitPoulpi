@@ -125,7 +125,7 @@ Przy niezatwierdzonych zmianach (śledzonych lub nieśledzonych) okno je wylicza
 
 Usunięcia worktree nie można cofnąć: folder znika. To, co zapisano wcześniej,
 zostaje: commit jest na swojej gałęzi, stash na liście. Skasowanie gałęzi,
-które dodaje **Skasuj też gałąź**, jest zwykłym zapisanym w dzienniku:
+które dodaje **Skasuj też gałąź**, jest zwykłą operacją zapisaną w dzienniku:
 **Cofnij** przywraca gałąź (nie folder). Utworzenie worktree też nie należy do
 historii.
 
@@ -133,12 +133,10 @@ historii.
 
 `gitpoulpi worktree changes <path>` wylicza niezatwierdzone zmiany worktree.
 `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` je usuwa; narzędzia
+[--commit-branch B]] [--stash-message M] [--delete-branch]` je usuwa; z
+`--delete-branch` niescalona gałąź jest odrzucana, zanim cokolwiek zostanie
+usunięte (kod wyjścia 2), a `--force-delete-branch` i tak ją usuwa. Narzędzia
 MCP to `worktree_changes` i `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` wypisuje nazwy worktree i gałęzi, które AI
 proponuje (`{ name, worktree, branch }`), i niczego nie tworzy; narzędzie MCP to
 `ai_worktree_name`. Zob. [Opis CLI](cli-reference.md).
-
-
-Z `--delete-branch` niescalona gałąź jest odrzucana, zanim cokolwiek zostanie
-usunięte (kod wyjścia 2); `--force-delete-branch` i tak ją usuwa.

@@ -134,11 +134,9 @@ historiken.
 `gitpoulpi worktree changes <path>` listar de ocommittade ändringarna i en
 worktree. `gitpoulpi worktree remove <path> [--force] [--commit-message M
 [--commit-branch B]] [--stash-message M] [--delete-branch]` tar bort den;
-MCP-verktygen är `worktree_changes` och `worktree_remove`. `gitpoulpi ai
+med `--delete-branch` avvisas en ej mergad gren innan något tas bort
+(slutkod 2), och `--force-delete-branch` raderar den ändå. MCP-verktygen är
+`worktree_changes` och `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<uppgift>"` skriver ut worktree- och grennamnen som
 AI:n föreslår (`{ name, worktree, branch }`) och skapar ingenting; MCP-verktyget
 är `ai_worktree_name`. Se [CLI-referens](cli-reference.md).
-
-
-Med `--delete-branch` avvisas en ej mergad gren innan något tas bort
-(slutkod 2); `--force-delete-branch` raderar den ändå.

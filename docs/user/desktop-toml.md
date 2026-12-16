@@ -83,7 +83,7 @@ whatever the language.
 | Key | Default | Values and effect |
 |---|---|---|
 | `ui.allow_agent_view_control` | `true` | The window accepts `ui show` / `ui propose` from agents. See [MCP and agents](mcp-and-agents.md#showing-things-to-the-user). |
-| `ui.reuse_window` | `true` | A second start with a folder opens it as a tab of the window that is already open, and brings that window forward. Off: every start opens a new window. |
+| `ui.reuse_window` | `true` | **Reuse an existing window** (Settings > Launcher). Starting the desktop again while one of its windows is open opens the folder as a tab of that window and brings the window forward. Off: every start opens a new window. `gitpoulpi-desktop --add` always uses the open window. |
 
 **Images**
 

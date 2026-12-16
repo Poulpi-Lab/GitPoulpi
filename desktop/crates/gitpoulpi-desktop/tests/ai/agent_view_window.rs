@@ -82,7 +82,9 @@ fn reuse_window_off_starts_a_window_of_its_own(cx: &mut TestAppContext) {
     let path = a.root().to_path_buf();
     // The setting decides before the daemon is asked: off, nothing is joined and nothing is sent.
     let off = remote(cx, "the launch decision", move || async move {
-        gitpoulpi_desktop::launch::join_open_window(&path, None, false, true)
+        let mut args = gitpoulpi_desktop::cli::parse(Vec::new(), path).unwrap();
+        args.explicit_repo = true;
+        gitpoulpi_desktop::launch::single_window(&args, false)
     });
     assert_eq!(off, None);
     assert_eq!(w.names(cx).len(), 1);

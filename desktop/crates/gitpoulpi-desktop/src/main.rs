@@ -28,6 +28,9 @@ fn main() {
             std::process::exit(2);
         }
     };
+    // Before any thread and any daemon or session path: the desktop's daemons, port files and tab lists live
+    // apart from the terminal UI's, so neither program finds, raises or stops the other's.
+    gitpoulpi_desktop::namespace::enter();
     // A second start with a folder joins the window that is already open, unless `ui.reuse_window` is off.
     if args.explicit_repo {
         let reuse = gitpoulpi_desktop::prefs::PrefsStore::open(

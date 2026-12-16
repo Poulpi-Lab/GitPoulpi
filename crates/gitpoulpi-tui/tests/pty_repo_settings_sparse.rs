@@ -60,11 +60,14 @@ fn press_button(term: &mut Terminal, text: &str) {
     click_text(term, text);
 }
 
-/// Answers a destructive button's question with its confirming button
-/// (Cancel is focused, so Right then Enter).
+/// Answers the Stop question with its confirming button (Cancel is
+/// focused, so Right then Enter). The question says nothing is lost, not
+/// that it cannot be undone: Start sparse checkout limits it again.
 fn confirm_yes(term: &mut Terminal) {
-    term.wait_for("the confirmation", STEP, |s| s.contains("undone"))
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.wait_for("the confirmation", STEP, |s| {
+        s.contains("Nothing is lost") && !s.contains("cannot be undone")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Right").unwrap();
     term.send_keys("Enter").unwrap();
 }

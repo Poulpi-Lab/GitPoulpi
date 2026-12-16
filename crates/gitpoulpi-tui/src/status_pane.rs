@@ -1048,15 +1048,20 @@ mod tests {
             ..WorkingTree::default()
         };
         let all: Vec<PathBuf> = tree.files.iter().map(|f| f.path.clone()).collect();
-        assert_eq!(
-            discard_confirmation_prompt(&tree, &all),
-            "Discard 3 files (2 untracked)? This cannot be undone."
-        );
-        // No untracked paths among the ones asked about: no parenthetical.
         let just_a = vec![PathBuf::from("a.rs")];
+        let prompts = gitpoulpi_app::undo_note::with_test_enabled(true, || {
+            [
+                discard_confirmation_prompt(&tree, &all),
+                // No untracked paths among the ones asked about: no parenthetical.
+                discard_confirmation_prompt(&tree, &just_a),
+            ]
+        });
         assert_eq!(
-            discard_confirmation_prompt(&tree, &just_a),
-            "Discard 1 file? This cannot be undone."
+            prompts,
+            [
+                "Discard 3 files (2 untracked)? You can undo this with Undo (Ctrl+Z).",
+                "Discard 1 file? You can undo this with Undo (Ctrl+Z).",
+            ]
         );
     }
 

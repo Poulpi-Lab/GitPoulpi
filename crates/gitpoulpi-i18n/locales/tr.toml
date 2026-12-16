@@ -1036,7 +1036,7 @@ merge_no_patch = { git = "bir merge commit'i yamaya dönüştürülemez", local 
 head_detached = "HEAD ayrık"
 confirm_revert = { git = "{short} revert edilsin mi? Dokunduğu dosyalardaki commit'lenmemiş değişiklikler kaybolur.", local = "{short} revert edilsin mi? Dokunduğu dosyalardaki commit'lenmemiş değişiklikler kaybolur." }
 confirm_revert_merge = { git = "{short} merge'ü revert edilsin mi, ana hat olarak {n}. ebeveyn korunarak? Dokunduğu dosyalardaki commit'lenmemiş değişiklikler kaybolur.", local = "{short} birleştirmesi revert edilsin mi, ana hat olarak {n}. ebeveyn korunarak? Dokunduğu dosyalardaki commit'lenmemiş değişiklikler kaybolur." }
-confirm_reset_hard = { git = "{short} için reset --hard yapılsın mı? Commit'lenmemiş her değişiklik atılır. Bu geri alınamaz.", local = "{short} için reset --hard yapılsın mı? Commit'lenmemiş her değişiklik atılır. Bu geri alınamaz." }
+confirm_reset_hard = { git = "{short} için reset --hard yapılsın mı? Commit'lenmemiş her değişiklik atılır. Bunu Geri al ile geri alabilirsiniz.", local = "{short} için reset --hard yapılsın mı? Commit'lenmemiş her değişiklik atılır. Bunu Geri al ile geri alabilirsiniz." }
 no_uncommitted = { git = "commit'lenmemiş değişiklik yok", local = "commit'lenmemiş değişiklik yok" }
 wip_patch = "WIP değişikliklerinden yama oluştur..."
 apply_patch = "Yamayı uygula..."
@@ -4229,7 +4229,7 @@ diff_view_ignore_whitespace = "boşluk değişikliklerini yok say (çubuğun ⋯
 diff_view_replaces_13 = { git = "imleç altındaki hunk'ı stage'le/unstage'le (yalnızca çalışma ağacı diff'leri)", local = "imleç altındaki hunk'ı hazırla/hazırlıktan çıkar (yalnızca çalışma ağacı farkları)" }
 diff_view_replaces_14 = "görsel tarzı satır seçimi: burada demirler (veya bırakır), j/k genişletir"
 diff_view_replaces_15 = { git = "seçili satırları veya imleç altındaki satırı stage'le/unstage'le", local = "seçili satırları veya imleç altındaki satırı hazırla/hazırlıktan çıkar" }
-diff_view_replaces_16 = { git = "(Unstaged diff) imleç altındaki hunk'ı çalışma ağacında at - onaylı, geri alınamaz", local = "(Hazırlanmamış fark) imleç altındaki hunk'ı çalışma ağacında at - onaylı, geri alınamaz" }
+diff_view_replaces_16 = { git = "(Unstaged diff) imleç altındaki hunk'ı çalışma ağacında at - onaylı, Geri al ile geri gelir", local = "(Hazırlanmamış fark) imleç altındaki hunk'ı çalışma ağacında at - onaylı, Geri al ile geri gelir" }
 diff_view_replaces_17 = { git = "(Unstaged diff) seçili satırları veya imleç altındaki satırı at - onaylı", local = "(Hazırlanmamış fark) seçili satırları veya imleç altındaki satırı at - onaylı" }
 diff_view_replaces_18 = { git = "(bir hunk üzerinde) kendi menüsü: Hunk'ı Stage'le/Unstage'le, Hunk'ı At ve değişen bir satırda (veya seçimin içinde) Bu Satırı veya N Satırı Stage'le/Unstage'le/At; Dosya Geçmişi, Dosya Blame'i, Dosya yolunu kopyala; Seçimi / Satırı / Hunk'ı kopyala", local = "(bir hunk üzerinde) kendi menüsü: Hunk'ı Hazırla/Hazırlıktan Çıkar, Hunk'ı At ve değişen bir satırda (veya seçimin içinde) Bu Satırı veya N Satırı Hazırla/Hazırlıktan Çıkar/At; Dosya Geçmişi, Dosya Blame'i, Dosya yolunu kopyala; Seçimi / Satırı / Hunk'ı kopyala" }
 diff_view_replaces_19 = "seçili metni kopyala; yoksa imleç altındaki satırı (veya seçili satırları) - yalnızca dosya metni: satır numarası, +/-, @@ başlığı yok"
@@ -4925,14 +4925,17 @@ popping_stash = { git = "stash@{{{id}}} pop ediliyor...", local = "stash@{{{id}}
 no_stash_to_pop = "pop edilecek {$stash} yok"
 drop_stash = "stash@{{{id}}} atılsın mı?"
 drop_stash_final = "stash@{{{id}}} atılsın mı? Bu geri alınamaz."
+drop_stash_undo = "stash@{{{id}}} atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz."
 popping_autostash = { git = "otomatik stash pop ediliyor (stash@{{{id}}})...", local = "otomatik saklama geri alınıyor (stash@{{{id}}})..." }
 no_autostash = "bekleyen otomatik {$stash} yok"
 autostash_selected = "otomatik {$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} artık {$stash} listesinde değil"
 autostash_removed = "otomatik {$stash} GitPoulpi dışında silindi veya uygulandı - başlık kaldırıldı"
 drop_autostash = "Otomatik {$stash} (stash@{{{id}}}) silinsin mi? İçerdiği değişiklikler kaybolur."
+drop_autostash_undo = "Otomatik {$stash} (stash@{{{id}}}) silinsin mi? Bunu Geri al{key} ile geri alabilirsiniz."
 drop_autostash_conflicted = "Otomatik {$stash} silinsin mi? Değişiklikleriniz zaten çalışma ağacına döndü (çakışmalarla); yalnızca bir kopya tutuyor."
 drop_autostash_pop_failed = "Otomatik {$stash} silinsin mi? Hiçbir şey geri yüklenmedi: değişiklikleriniz YALNIZCA orada duruyor ve kalıcı olarak kaybolacak."
+drop_autostash_pop_failed_undo = "Otomatik {$stash} silinsin mi? Hiçbir şey geri yüklenmedi: değişiklikleriniz YALNIZCA orada duruyor. Bunu Geri al{key} ile geri alabilirsiniz."
 start_over_autostash = "Geri alınıp yeniden uygulansın mı? Otomatik {$stash} dosyalarındaki çalışma ağacı değişiklikleri atılır (bir kopya refs/gitpoulpi-backup/ altında kalır), onu kenara alan işlem geri alınır, sonra otomatik {$stash} oluşturulduğu yerde yeniden uygulanır."
 starting_over_autostash = "geri alınıyor ve yeniden uygulanıyor..."
 no_stash_selected = "atılacak {$stash} seçilmedi"
@@ -5168,7 +5171,9 @@ fo_create_file = "Bu klasörde dosya oluştur"
 fo_ignore_named = "'{folder}' içindeki tüm dosyaları yok say"
 empty_create_file = "Dosya Oluştur"
 discard_prompt = { one = "{n} dosya atılsın mı? Bu geri alınamaz.", other = "{n} dosya atılsın mı? Bu geri alınamaz." }
+discard_prompt_undo = { one = "{n} dosya atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz.", other = "{n} dosya atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz." }
 discard_prompt_untracked = { one = "{n} dosya ({untracked} izlenmeyen) atılsın mı? Bu geri alınamaz.", other = "{n} dosya ({untracked} izlenmeyen) atılsın mı? Bu geri alınamaz." }
+discard_prompt_untracked_undo = { one = "{n} dosya ({untracked} izlenmeyen) atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz.", other = "{n} dosya ({untracked} izlenmeyen) atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz." }
 
 [status_list]
 discard_all = "Tüm değişiklikleri at"
@@ -5193,6 +5198,7 @@ opened_default = "{path} varsayılan programla açıldı"
 showing_explorer = "{path} dosya gezgininde gösteriliyor"
 resolving = "{path} {side} ile çözülüyor..."
 discard_file_prompt = "{path} dosyasındaki tüm commit'lenmemiş değişiklikler atılsın mı? Bu geri alınamaz."
+discard_file_prompt_undo = "{path} dosyasındaki tüm commit'lenmemiş değişiklikler atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz."
 cant_discard = "atılamaz: HEAD bir dal ucuna çözümlenmiyor"
 copied_clipboard = "{path} panoya kopyalandı"
 opened_folder = "{path}/ dosya gezgininde açıldı"
@@ -5206,6 +5212,7 @@ selecting_lines = { git = "satırlar seçiliyor: genişletmek için j/k, stage'l
 unbound = "(atanmamış)"
 no_hunk = "imlecin altında hunk yok"
 discard_hunk_prompt = "{path} dosyasının {hunk}. hunk'ı atılsın mı? Çalışma ağacındaki değişiklikleri kaybolur. Bu geri alınamaz."
+discard_hunk_prompt_undo = "{path} dosyasının {hunk}. hunk'ı atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz."
 staging_hunk = { git = "{path} dosyasının {hunk}. hunk'ı stage'leniyor...", local = "{path} dosyasının {hunk}. hunk'ı hazırlanıyor..." }
 unstaging_hunk = { git = "{path} dosyasının {hunk}. hunk'ı unstage'leniyor...", local = "{path} dosyasının {hunk}. hunk'ı hazırlıktan çıkarılıyor..." }
 confirm_hint = "atmayı onayla (y / Enter) veya değişiklikleri koru (n / Esc)"
@@ -5213,6 +5220,7 @@ nothing_selected = "seçili bir şey yok"
 selection_no_lines = "seçim eklenen veya kaldırılan satırları kapsamıyor"
 spill = " (seçim başka bir hunk'a uzandı; yalnızca bu hunk işlenir)"
 discard_lines_prompt = { one = "{path} dosyasında {hunk}. hunk'ın {n} değişen satırı{spill} atılsın mı? Bu geri alınamaz.", other = "{path} dosyasında {hunk}. hunk'ın {n} değişen satırı{spill} atılsın mı? Bu geri alınamaz." }
+discard_lines_prompt_undo = { one = "{path} dosyasında {hunk}. hunk'ın {n} değişen satırı{spill} atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz.", other = "{path} dosyasında {hunk}. hunk'ın {n} değişen satırı{spill} atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz." }
 staging_lines = { one = { git = "{hunk}. hunk'ın {n} satırı{spill} stage'leniyor...", local = "{hunk}. hunk'ın {n} satırı{spill} hazırlanıyor..." }, other = { git = "{hunk}. hunk'ın {n} satırı{spill} stage'leniyor...", local = "{hunk}. hunk'ın {n} satırı{spill} hazırlanıyor..." } }
 unstaging_lines = { one = { git = "{hunk}. hunk'ın {n} satırı{spill} unstage'leniyor...", local = "{hunk}. hunk'ın {n} satırı{spill} hazırlıktan çıkarılıyor..." }, other = { git = "{hunk}. hunk'ın {n} satırı{spill} unstage'leniyor...", local = "{hunk}. hunk'ın {n} satırı{spill} hazırlıktan çıkarılıyor..." } }
 minimap_on = "minimap açık"
@@ -8353,6 +8361,7 @@ sparse_enable_help = "Yalnızca yukarıda listelenen klasörleri tutar."
 sparse_update_help = "Düzenlenen listeyi uygular: listeden çıkarılan klasör çalışma ağacınızdan kalkar."
 sparse_disable = "Kısmi checkout'u durdur"
 sparse_disable_help = "Tam checkout'a döner: tüm dosyalar geri yüklenir."
+sparse_disable_confirm = "Kısmi checkout durdurulsun mu? Tüm dosyalar çalışma dizininize geri gelir. Hiçbir şey kaybolmaz: Kısmi checkout'u başlat onu yeniden sınırlar."
 sparse_reapply = "Kısmi checkout'u yenile"
 sparse_reapply_help = "Listeyi olduğu gibi uygular; örneğin liste dışındaki dosyalar elle ya da başka bir araçla geri yüklendikten sonra."
 sparse_needs_enabled = "kısmi checkout etkinleştirilince kullanılabilir"
@@ -9189,7 +9198,7 @@ confirm_undo = { one = "{n} işlem için geri alma kaybolur.", other = "{n} işl
 confirm_yes = "Kalıcı olarak temizle"
 confirm_no = "Temizleme"
 drop_title = "{name} atılsın mı?"
-drop_prompt = "{name}, hiçbir {$commit} içinde olmayan çalışmayı tutuyor. Atmak bu çalışmayı kalıcı olarak siler."
+drop_prompt = "{name}, hiçbir {$commit} içinde olmayan çalışmayı tutuyor. Temizleme çalışana kadar Geri al onu geri getirebilir; temizleme bu çalışmayı kalıcı olarak siler."
 drop_yes = "At"
 drop_no = "Tut"
 running = "Temizleniyor: {step} (%{percent})"
@@ -9420,13 +9429,13 @@ opt_local = "Yerelde sil"
 opt_remote = "{remote} üzerinde sil"
 opt_both = "Yerelde ve {remote} üzerinde sil"
 detail_local = "Yalnızca bu depodan kaldırılır. {remotes} üzerinde hâlâ durur, bu yüzden sonraki {$fetch_noun} onu geri getirir."
-detail_remote = "{remote} üzerinden, onu kullanan herkes için kaldırılır. Yerel {$tag} kalır; geri alma onu {remote} üzerine geri koyamaz."
-detail_both = "Burada ve {remote} üzerinde herkes için kaldırılır, bu yüzden {$fetch_noun} onu geri getiremez. Geri alma yalnızca yerel {$tag} kaydını geri yükler; {remote} üzerine geri koymak için {$push_noun} gerekir."
+detail_remote = "{remote} üzerinden, onu kullanan herkes için kaldırılır. Yerel {$tag} kalır. Geri alma onu {remote} üzerine geri koyar."
+detail_both = "Burada ve {remote} üzerinde herkes için kaldırılır, bu yüzden {$fetch_noun} onu geri getiremez. Geri alma onu her iki yerde de geri yükler."
 dlg_hint = "Yukarı/Aşağı veya 1-9 seç  Enter sil  Esc iptal"
 confirm_local_warn = "{$Tag} '{name}' yerelde silinsin mi? {remotes} üzerinde hâlâ var: orada da silmezseniz sonraki {$fetch_noun} onu geri getirir."
 confirm_remote = "{$Tag} '{name}', {remote} üzerinde silinsin mi? {remote} deposundan alan herkes onu kaybeder. Yerel {$tag} kalır."
-confirm_both = "{$Tag} '{name}' burada VE {remote} üzerinde silinsin mi? {remote} deposundan alan herkes onu kaybeder. Geri alma onu yalnızca burada geri yükler."
-msg_deleted_both = "{name} burada ve {remote} üzerinde silindi. Geri alma yalnızca burada geri yükler; {remote} üzerine geri koymak için {$push_noun} gerekir."
+confirm_both = "{$Tag} '{name}' burada VE {remote} üzerinde silinsin mi? {remote} deposundan alan herkes onu kaybeder. Geri alma onu her iki yerde de geri yükler."
+msg_deleted_both = "{name} burada ve {remote} üzerinde silindi. Geri alma onu her iki yerde de geri yükler."
 msg_deleted_remote = "{name}, {remote} üzerinde silindi. Yerel {$tag} kalır."
 msg_deleted_local_still = "{name} burada silindi. {remotes} üzerinde hâlâ var: sonraki {$fetch_noun} onu geri getirir."
 msg_fetching = "{name}, {remote} deposundan indiriliyor..."
@@ -10505,7 +10514,7 @@ remove_title = { git = "{name} worktree'sini kaldır", local = "{name} worktree'
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "{branch} dalını başka bir dala merge et", local = "{branch} dalını başka bir dala birleştir" }
 loading = "Worktree denetleniyor..."
-clean_text = "{path} kaldırılsın mı? Klasörü silinir. {branch} dalı kalır."
+clean_text = "{path} kaldırılsın mı? Klasörü silinir."
 clean_text_detached = "{path} kaldırılsın mı? Klasörü silinir. Ayrık HEAD üzerinde olduğundan hiçbir dal etkilenmez."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{path} içinde {n} kaydedilmemiş değişiklik", other = "{path} içinde {n} kaydedilmemiş değişiklik" }
@@ -10525,7 +10534,11 @@ branch_hint = "HEAD ayrık: {$commit} için bir dal adı verin"
 need_message = "bir {$commit} mesajı yazın"
 need_branch = "{$commit} için bir dal adı verin (HEAD ayrık)"
 delete_branch = { git = "{branch} dalını da sil ({into} dalına merge edilmiş)", local = "{branch} dalını da sil ({into} dalına birleştirilmiş)" }
-branch_not_merged = { git = "{branch} dalı merge edilmemiş: kalır.", local = "{branch} dalı birleştirilmemiş: kalır." }
+delete_branch_unmerged = { git = "{branch} dalını da sil (merge edilmemiş: kalır)", local = "{branch} dalını da sil (birleştirilmemiş: kalır)" }
+delete_branch_elsewhere = "{branch} dalını da sil ({path} içinde etkin)"
+delete_branch_detached = "Dalı da sil (HEAD ayrık: dal yok)"
+delete_branch_checking = { git = "{branch} dalını da sil (merge edilip edilmediği denetleniyor...)", local = "{branch} dalını da sil (birleştirilip birleştirilmediği denetleniyor...)" }
+delete_branch_unknown = "{branch} dalını da sil (denetlenemedi: {why})"
 # context: button
 commit_remove = { git = "{$Commit} ve kaldır", local = "{$Commit} ve kaldır" }
 # context: button
@@ -11369,6 +11382,7 @@ choice_other_name = "Başka bir ad seç..."
 choice_track = "{local} dalı {remote_branch} dalını izlesin"
 worktree_elsewhere = "{branch} başka bir worktree içinde etkin: {path}"
 choice_open_worktree = "O worktree'yi aç"
+choice_remove_keep_branch = "Worktree'yi kaldır, dalı tut"
 submodule_not_initialised = "{path} alt modülü henüz başlatılmadı"
 choice_update_submodule = "Başlat ve güncelle"
 stale_lock = "Başka bir git programı .git/index.lock dosyasını geride bıraktı ve şu anda hiçbiri çalışmıyor"

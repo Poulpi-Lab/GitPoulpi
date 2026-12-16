@@ -77,3 +77,11 @@ gitpoulpi-tui::pty_log_cache::a_new_commit_and_a_resize_reach_the_cached_log_and
 # first window. Green alone (3/3), red in loaded full-tier runs.
 gitpoulpi-tui::pty_ui_intent_look::an_intent_that_waited_too_long_is_refused_as_stale
 gitpoulpi-tui::pty_hosting::prs::the_pull_request_filter_is_still_there_after_many_presses
+
+# Load-sensitive in loaded full-tier runs, green alone (checked one by one,
+# 2026-12-16): the AI page's token-store test waits up to 10 s for a
+# background store, the image editors page and the pull request drops drive a
+# whole TUI through several dialogs with step timeouts.
+gitpoulpi-tui::gitpoulpi_tui::preferences::ai_page::tests::profiles::a_typed_key_goes_to_the_token_store_and_never_to_config_toml
+gitpoulpi-tui::pty_image_editors_configure
+gitpoulpi-tui::pty_pull_request_drop

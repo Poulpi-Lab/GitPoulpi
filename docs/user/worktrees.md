@@ -12,7 +12,7 @@ pane lists them; the main one is marked `(main)`.
 
 The section is hidden in a repository that has no linked worktree yet. To see
 it anyway (it then reads "No worktree yet: + to create one"), use the palette
-command **Sidebar: Show Worktrees Section**, check **WORKTREES** in the
+command **Sidebar: Show Worktrees Section**, tick **WORKTREES** in the
 sidebar's show/hide list (right-click a section header), or run any of the
 create commands below. GitPoulpi remembers it for that repository (see
 **Left pane sections** in [Settings](settings.md)); another repository
@@ -75,7 +75,7 @@ Right-click a worktree (or select it and press the menu key, `Shift+F10` or
 
 - **Open in a new tab**: like a double click or `Enter`.
 - **Open in**: the [Open in](open-in.md) entries whose **Can open a worktree**
-  box is checked (Settings > Open in; every entry is checked by default). They
+  box is ticked (Settings > Open in; every entry is ticked by default). They
   run with the worktree's folder as `${cwd}`.
 - **Merge <branch> into...**: pick the branch to merge into (the main
   worktree's branch by default). The ordinary merge runs in the worktree where
@@ -97,11 +97,15 @@ In...**, **Refs: Merge Worktree Branch Into...**, **Refs: Remove Worktree...**,
 
 ## Removing a worktree
 
-A clean worktree gets a plain confirmation. If its branch is already merged
-(into its upstream, the main worktree's branch or `main` / `master`) the box
-**Also delete branch <b>** is checked by default; an unmerged branch says it
-stays. **Merge into... then remove** merges first and removes only once the
-merge landed without conflicts.
+A clean worktree gets a plain confirmation. The box **Also delete branch <b>**
+follows the rule of the branch's own **Delete**: when the branch is merged
+(every commit is in HEAD or in its upstream) it is ticked by default. It is
+off and disabled, with the reason, when the branch is not merged, when the
+branch is checked out in another worktree, or when the worktree is on a
+detached HEAD. An unmerged branch is deleted only through its own **Delete**
+in the Refs pane, which asks you to confirm the commits it loses.
+**Merge into... then remove** merges first and removes only once the merge
+landed without conflicts.
 
 With uncommitted changes (tracked or untracked) the dialog lists them
 (count, scrollable) and offers:
@@ -131,8 +135,10 @@ part of the history either.
 
 `gitpoulpi worktree changes <path>` lists the uncommitted changes of a
 worktree. `gitpoulpi worktree remove <path> [--force] [--commit-message M
-[--commit-branch B]] [--stash-message M] [--delete-branch]` removes it; the
-MCP tools are `worktree_changes` and `worktree_remove`. `gitpoulpi ai
+[--commit-branch B]] [--stash-message M] [--delete-branch]` removes it; with
+`--delete-branch`, an unmerged branch is refused before anything is removed
+(exit 2), and `--force-delete-branch` deletes it anyway. The MCP tools are
+`worktree_changes` and `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` prints the worktree and branch names the AI
 proposes (`{ name, worktree, branch }`) and creates nothing; the MCP tool is
 `ai_worktree_name`. See the [CLI reference](cli-reference.md).

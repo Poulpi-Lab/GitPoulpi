@@ -180,10 +180,10 @@ the highlighted row explains itself underneath:
    (git follows the remote's tags), unless you also delete it on the remote.
 2. **Delete on `<remote>`**: removes it there for everyone (`git push <remote>
    --delete`). It asks for a confirmation that names the remote. Your local tag
-   stays. This cannot be undone.
+   stays. Undo pushes the same tag back (refused if the remote changed it since).
 3. **Delete locally and on `<remote>`**: both, after the same confirmation, so a
-   fetch cannot bring it back. **Undo restores the local tag only** (the same tag
-   object); it is then local-only again and *Push* puts it back on the remote.
+   fetch cannot bring it back. **Undo puts it back in both places** (the same tag
+   object), in one step.
 
 ![The Delete tag dialog with its three rows, Delete locally, Delete on origin and Delete locally and on origin, over the Tags section of the refs pane where each tag carries a marker for local only or here and on origin](./images/tag-delete.png)
 

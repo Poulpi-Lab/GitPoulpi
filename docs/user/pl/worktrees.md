@@ -97,11 +97,14 @@ Paleta ma te same akcje na zaznaczonym wierszu (**Refs: Otwórz worktree w...**,
 
 ## Usuwanie worktree
 
-Czysty worktree dostaje zwykłe potwierdzenie. Jeśli jego gałąź jest już scalona
-(z jej upstreamem, gałęzią głównego worktree albo `main` / `master`), pole
-**Skasuj też gałąź <b>** jest domyślnie zaznaczone; niescalona gałąź mówi, że
-zostaje. **Merge do... i usuń** najpierw scala i usuwa dopiero, gdy merge
-zakończył się bez konfliktów.
+Czysty worktree dostaje zwykłe potwierdzenie. Pole **Skasuj też gałąź <b>**
+stosuje tę samą regułę co **Usuń** na samej gałęzi: gdy gałąź jest scalona (każdy
+jej commit jest w HEAD albo w jej upstreamie), jest domyślnie zaznaczone. Jest
+odznaczone i wyłączone, z podanym powodem, gdy gałąź nie jest scalona, gdy jest
+wybrana w innym worktree albo gdy worktree jest na odłączonym HEAD. Niescaloną
+gałąź usuwa się tylko jej własnym **Usuń** w panelu Refs, które prosi o
+potwierdzenie utraconych commitów. **Merge do... i usuń** najpierw scala i usuwa
+dopiero, gdy merge zakończył się bez konfliktów.
 
 Przy niezatwierdzonych zmianach (śledzonych lub nieśledzonych) okno je wylicza
 (liczba, z przewijaniem) i oferuje:
@@ -135,3 +138,7 @@ MCP to `worktree_changes` i `worktree_remove`. `gitpoulpi ai
 worktree-name --describe "<task>"` wypisuje nazwy worktree i gałęzi, które AI
 proponuje (`{ name, worktree, branch }`), i niczego nie tworzy; narzędzie MCP to
 `ai_worktree_name`. Zob. [Opis CLI](cli-reference.md).
+
+
+Z `--delete-branch` niescalona gałąź jest odrzucana, zanim cokolwiek zostanie
+usunięte (kod wyjścia 2); `--force-delete-branch` i tak ją usuwa.

@@ -381,7 +381,7 @@ fn removing_a_clean_worktree_asks_and_removes_it() {
     wait_section(&mut term);
     row_menu(&mut term, "feature-x");
     click_text(&mut term, "Remove worktree...", "the confirmation", |s| {
-        s.contains("Remove worktree wt-folder") && s.contains("is not merged")
+        s.contains("Remove worktree wt-folder") && s.contains("not merged: it stays")
     });
     // Cancel keeps it.
     click_text(&mut term, "Cancel", "closed", |s| {
@@ -390,11 +390,27 @@ fn removing_a_clean_worktree_asks_and_removes_it() {
     assert!(fx.wt.exists(), "Cancel removed it:\n{}", term.text());
     row_menu(&mut term, "feature-x");
     click_text(&mut term, "Remove worktree...", "the confirmation", |s| {
-        s.contains("Remove worktree wt-folder") && s.contains("is not merged")
+        s.contains("Remove worktree wt-folder") && s.contains("not merged: it stays")
     });
-    // The branch is not merged into main: no checkbox.
-    assert!(term.text().contains("is not merged"), "{}", term.text());
-    assert!(!term.text().contains("Also delete branch"));
+    // The branch is not merged into main: the box is off and disabled, with
+    // the reason; a click on it changes nothing.
+    assert!(
+        term.text()
+            .contains("[ ] Also delete branch feature-x (not merged: it stays)"),
+        "{}",
+        term.text()
+    );
+    let (c, r) = term
+        .screen()
+        .find("Also delete branch feature-x")
+        .expect("the box");
+    term.click(c, r).unwrap();
+    std::thread::sleep(Duration::from_millis(400));
+    assert!(
+        !term.text().contains("[x] Also delete branch"),
+        "a disabled box never ticks:\n{}",
+        term.text()
+    );
     click_text(&mut term, " Remove  ", "removed", |_| !fx.wt.exists());
     assert!(!worktree_list(&fx.root).contains("wt-folder"));
     assert!(
@@ -553,6 +569,43 @@ fn removing_a_merged_worktree_can_delete_its_branch_and_undo_brings_it_back() {
             .is_empty()
     });
     assert!(!wt.exists());
+    drop(repo);
+}
+
+/// The keyboard reaches the box: `Shift+Tab` from the default Remove button
+/// focuses it and `Space` unticks it; the removal then keeps the branch.
+#[test]
+fn the_branch_box_is_unticked_from_the_keyboard_and_the_branch_stays() {
+    let (repo, root) = repo();
+    let dir = tempfile::tempdir().unwrap();
+    let wt = dir.path().join("wt-kept");
+    common::git_ok(
+        &root,
+        &["worktree", "add", "-q", "-b", "kept", &wt.to_string_lossy()],
+    );
+    let config = tempfile::tempdir().unwrap();
+    let mut term = launch(&root, "pty-wt-keep-branch", config.path());
+    wait_section(&mut term);
+    row_menu(&mut term, "kept");
+    click_text(&mut term, "Remove worktree...", "the ticked box", |s| {
+        s.contains("[x] Also delete branch kept (merged into main)")
+    });
+    term.send_keys("BTab").unwrap();
+    term.send_keys("Space").unwrap();
+    term.wait_for("the box unticked", STEP, |s| {
+        s.contains("[ ] Also delete branch kept (merged into main)")
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.send_keys("Tab").unwrap();
+    term.send_keys("Enter").unwrap();
+    wait_until("removed", || !wt.exists());
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(
+        !common::git(&root, &["branch", "--list", "kept"])
+            .trim()
+            .is_empty(),
+        "the branch stays"
+    );
     drop(repo);
 }
 

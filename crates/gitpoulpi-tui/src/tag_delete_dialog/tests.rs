@@ -165,7 +165,10 @@ fn remote_and_both_ask_a_confirm_naming_the_remote_and_local_runs_at_once() {
         panic!("a combined delete is confirmed");
     };
     assert!(prompt.contains("here AND on origin"), "{prompt}");
-    assert!(prompt.contains("Undo restores it only here"), "{prompt}");
+    assert!(
+        prompt.contains("Undo puts it back in both places"),
+        "{prompt}"
+    );
     assert!(matches!(pending, PendingDestructive::DeleteTagBoth { .. }));
 
     let local = decide(Pick {

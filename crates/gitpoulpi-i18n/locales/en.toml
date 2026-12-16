@@ -1396,7 +1396,7 @@ confirm_revert = { git = "Revert {short}? Uncommitted changes to the files it to
 # context: confirmation before reverting a merge commit, after the user chose which parent stays; {short} is the short commit id, {n} the parent's number (1 is the branch the merge was made on)
 confirm_revert_merge = { git = "Revert merge {short}, keeping parent {n} as the mainline? Uncommitted changes to the files it touched will be lost.", local = "Revert merge {short}, keeping parent {n} as the mainline? Uncommitted changes to the files it touched will be lost." }
 # context: confirm prompt; {short} is the short commit id
-confirm_reset_hard = { git = "Reset --hard to {short}? Every uncommitted change is discarded. This cannot be undone.", local = "Reset --hard to {short}? Every uncommitted change is discarded. This cannot be undone." }
+confirm_reset_hard = { git = "Reset --hard to {short}? Every uncommitted change is discarded. You can undo this with Undo.", local = "Reset --hard to {short}? Every uncommitted change is discarded. You can undo this with Undo." }
 # context: reason a WIP row is grayed out
 no_uncommitted = { git = "no uncommitted changes", local = "no uncommitted changes" }
 # context: WIP menu row; WIP means the uncommitted working changes
@@ -5236,7 +5236,7 @@ diff_view_ignore_whitespace = "ignore whitespace changes (also in the bar's ⋯ 
 diff_view_replaces_13 = "stage/unstage the hunk under the cursor (working-tree diffs only)"
 diff_view_replaces_14 = "visual-style line selection: anchors here (or drops it), j/k extend it"
 diff_view_replaces_15 = "stage/unstage the selected lines, or the line under the cursor"
-diff_view_replaces_16 = "(Unstaged diff) discard the hunk under the cursor in the working tree - asks first, cannot be undone"
+diff_view_replaces_16 = "(Unstaged diff) discard the hunk under the cursor in the working tree - asks first; Undo brings it back"
 diff_view_replaces_17 = "(Unstaged diff) discard the selected lines, or the line under the cursor - asks first"
 diff_view_replaces_18 = "(on a hunk) its own menu: Stage/Unstage Hunk, Discard Hunk, and on a changed line (or inside the selection) Stage/Unstage/Discard This Line or N Lines; File History, File Blame, Copy file path; Copy selection / Copy line / Copy hunk"
 diff_view_replaces_19 = "copy the selected text; with none, the line under the cursor (or the selected lines) - file text only: no line numbers, no +/-, no @@ header"
@@ -6051,14 +6051,20 @@ popping_stash = { git = "popping stash@{{{id}}}...", local = "popping stash@{{{i
 no_stash_to_pop = "no {$stash} to pop"
 drop_stash = "Drop stash@{{{id}}}?"
 drop_stash_final = "Drop stash@{{{id}}}? This cannot be undone."
+# context: the stash drop confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+drop_stash_undo = "Drop stash@{{{id}}}? You can undo this with Undo{key}."
 popping_autostash = { git = "popping the auto-stash (stash@{{{id}}})...", local = "popping the auto-stash (stash@{{{id}}})..." }
 no_autostash = "no auto-{$stash} is pending"
 autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} is not in the {$stash} list any more"
 autostash_removed = "the auto-{$stash} was dropped or popped outside GitPoulpi - the banner is cleared"
 drop_autostash = "Delete the auto-{$stash} (stash@{{{id}}})? The changes it holds are lost."
+# context: the auto-stash drop confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+drop_autostash_undo = "Delete the auto-{$stash} (stash@{{{id}}})? You can undo this with Undo{key}."
 drop_autostash_conflicted = "Delete the auto-{$stash}? Your changes are already back in the working tree (with the conflicts); it only holds a copy."
 drop_autostash_pop_failed = "Delete the auto-{$stash}? Nothing was restored: your changes exist ONLY in it and will be lost for good."
+# context: the same after a failed pop, while Undo is on: the stash is the only copy, and Undo brings it back; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+drop_autostash_pop_failed_undo = "Delete the auto-{$stash}? Nothing was restored: your changes exist ONLY in it. You can undo this with Undo{key}."
 start_over_autostash = "Undo and re-apply? The working-tree changes to the files held by the auto-{$stash} are discarded (a copy is kept under refs/gitpoulpi-backup/), the operation that set it aside is undone, then the auto-{$stash} is applied again where it was made."
 starting_over_autostash = "undoing and re-applying..."
 no_stash_selected = "no {$stash} selected to drop"
@@ -6329,7 +6335,11 @@ fo_create_file = "Create a file in this folder"
 fo_ignore_named = "Ignore all files in '{folder}'"
 empty_create_file = "Create file"
 discard_prompt = { one = "Discard {n} file? This cannot be undone.", other = "Discard {n} files? This cannot be undone." }
+# context: the discard confirmation while Undo is on (the discard is in the undo history); {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+discard_prompt_undo = { one = "Discard {n} file? You can undo this with Undo{key}.", other = "Discard {n} files? You can undo this with Undo{key}." }
 discard_prompt_untracked = { one = "Discard {n} file ({untracked} untracked)? This cannot be undone.", other = "Discard {n} files ({untracked} untracked)? This cannot be undone." }
+# context: the same with untracked files: Undo brings those back too; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+discard_prompt_untracked_undo = { one = "Discard {n} file ({untracked} untracked)? You can undo this with Undo{key}.", other = "Discard {n} files ({untracked} untracked)? You can undo this with Undo{key}." }
 
 [status_list]
 discard_all = "Discard all changes"
@@ -6355,6 +6365,8 @@ opened_default = "opened {path} with the default program"
 showing_explorer = "showing {path} in the file explorer"
 resolving = "resolving {path} using {side}..."
 discard_file_prompt = "Discard all uncommitted changes to {path}? This cannot be undone."
+# context: the discard confirmation of one file while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+discard_file_prompt_undo = "Discard all uncommitted changes to {path}? You can undo this with Undo{key}."
 cant_discard = "can't discard: HEAD doesn't resolve to a branch tip"
 copied_clipboard = "copied {path} to the clipboard"
 opened_folder = "opened {path}/ in the file explorer"
@@ -6369,6 +6381,8 @@ selecting_lines = "selecting lines: j/k to extend, {add_key} to {$stage}, {disca
 unbound = "(unbound)"
 no_hunk = "no hunk under the cursor"
 discard_hunk_prompt = "Discard hunk {hunk} of {path}? Its changes in the working tree are lost. This cannot be undone."
+# context: the hunk discard confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+discard_hunk_prompt_undo = "Discard hunk {hunk} of {path}? You can undo this with Undo{key}."
 staging_hunk = "staging hunk {hunk} of {path}..."
 unstaging_hunk = "unstaging hunk {hunk} of {path}..."
 confirm_hint = "confirm the discard (y / Enter), or keep the changes (n / Esc)"
@@ -6376,6 +6390,8 @@ nothing_selected = "nothing selected"
 selection_no_lines = "the selection covers no added or removed lines"
 spill = " (the selection reached into another hunk; only this one is acted on)"
 discard_lines_prompt = { one = "Discard {n} changed line of hunk {hunk} in {path}{spill}? This cannot be undone.", other = "Discard {n} changed lines of hunk {hunk} in {path}{spill}? This cannot be undone." }
+# context: the line discard confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+discard_lines_prompt_undo = { one = "Discard {n} changed line of hunk {hunk} in {path}{spill}? You can undo this with Undo{key}.", other = "Discard {n} changed lines of hunk {hunk} in {path}{spill}? You can undo this with Undo{key}." }
 staging_lines = { one = "staging {n} line of hunk {hunk}{spill}...", other = "staging {n} lines of hunk {hunk}{spill}..." }
 unstaging_lines = { one = "unstaging {n} line of hunk {hunk}{spill}...", other = "unstaging {n} lines of hunk {hunk}{spill}..." }
 minimap_on = "minimap on"
@@ -10522,6 +10538,8 @@ sparse_update_help = "Applies the edited list: a directory that is no longer lis
 sparse_disable = "Stop sparse checkout"
 # context: help under the disable button
 sparse_disable_help = "Returns to a full checkout: all the files are restored."
+# context: confirmation of the disable button; nothing is lost, so it does not say "cannot be undone"
+sparse_disable_confirm = "Stop sparse checkout? All the files come back into your working directory. Nothing is lost: Start sparse checkout limits it again."
 # context: button
 sparse_reapply = "Refresh sparse checkout"
 # context: help under the reapply button
@@ -11476,7 +11494,7 @@ confirm_undo = { one = "Undo is lost for {n} operation.", other = "Undo is lost 
 confirm_yes = "Purge for good"
 confirm_no = "Do not purge"
 drop_title = "Drop {name}?"
-drop_prompt = "{name} holds work that is in no {$commit}. Dropping it deletes that work for good."
+drop_prompt = "{name} holds work that is in no {$commit}. Undo can bring it back until the purge runs; the purge then deletes that work for good."
 drop_yes = "Drop it"
 drop_no = "Keep it"
 running = "Purging: {step} ({percent}%)"
@@ -11711,13 +11729,13 @@ opt_local = "Delete locally"
 opt_remote = "Delete on {remote}"
 opt_both = "Delete locally and on {remote}"
 detail_local = "Removes it from this repository only. {remotes} still has it, so the next {$fetch} brings it back."
-detail_remote = "Removes it from {remote} for everyone who uses it. Your local {$tag} stays; undo cannot bring it back on {remote}."
-detail_both = "Removes it here and on {remote} for everyone, so a {$fetch} cannot bring it back. Undo restores only the local {$tag}; do a {$push_noun} to put it back on {remote}."
+detail_remote = "Removes it from {remote} for everyone who uses it. Your local {$tag} stays. Undo puts it back on {remote}."
+detail_both = "Removes it here and on {remote} for everyone, so a {$fetch} cannot bring it back. Undo puts it back in both places."
 dlg_hint = "Up/Down or 1-9 choose  Enter delete  Esc cancel"
 confirm_local_warn = "Delete {$tag} '{name}' locally? {remotes} still has it: the next {$fetch} brings it back unless you also delete it there."
 confirm_remote = "Delete {$tag} '{name}' on {remote}? Everyone who fetches from {remote} loses it. The local {$tag} stays."
-confirm_both = "Delete {$tag} '{name}' here AND on {remote}? Everyone who fetches from {remote} loses it. Undo restores it only here."
-msg_deleted_both = "Deleted {name} here and on {remote}. Undo restores it only here; do a {$push_noun} to put it back on {remote}."
+confirm_both = "Delete {$tag} '{name}' here AND on {remote}? Everyone who fetches from {remote} loses it. Undo puts it back in both places."
+msg_deleted_both = "Deleted {name} here and on {remote}. Undo puts it back in both places."
 msg_deleted_remote = "Deleted {name} on {remote}. The local {$tag} stays."
 msg_deleted_local_still = "Deleted {name} here. It is still on {remotes}: the next {$fetch} brings it back."
 msg_fetching = "Downloading {name} from {remote}..."
@@ -12968,7 +12986,7 @@ remove_title = { git = "Remove worktree {name}", local = "Remove worktree {name}
 # context: dialog title; {branch} is a branch name
 merge_title = { git = "Merge {branch} into another branch", local = "Merge {branch} into another branch" }
 loading = "Checking the worktree..."
-clean_text = "Remove {path}? Its folder is deleted. The branch {branch} stays."
+clean_text = "Remove {path}? Its folder is deleted."
 clean_text_detached = "Remove {path}? Its folder is deleted. It is on a detached HEAD, so no branch is affected."
 # context: plural: {n} changes of the worktree at {path}
 dirty_count = { one = "{n} uncommitted change in {path}", other = "{n} uncommitted changes in {path}" }
@@ -12988,7 +13006,16 @@ branch_hint = "HEAD is detached: name a branch for the commit"
 need_message = "write a commit message"
 need_branch = "name a branch for the commit (HEAD is detached)"
 delete_branch = "Also delete branch {branch} (merged into {into})"
-branch_not_merged = "Branch {branch} is not merged: it stays."
+# context: checkbox, disabled: the branch has commits found in neither HEAD nor its upstream
+delete_branch_unmerged = "Also delete branch {branch} (not merged: it stays)"
+# context: checkbox, disabled: {path} is another worktree where the branch is checked out
+delete_branch_elsewhere = "Also delete branch {branch} (checked out in {path})"
+# context: checkbox, disabled: the worktree is on a detached HEAD, so it has no branch
+delete_branch_detached = "Also delete the branch (HEAD is detached: there is none)"
+# context: checkbox, disabled while the check runs
+delete_branch_checking = "Also delete branch {branch} (checking whether it is merged...)"
+# context: checkbox, disabled: {why} is the error of the check
+delete_branch_unknown = "Also delete branch {branch} (could not check it: {why})"
 # context: button
 commit_remove = { git = "Commit and remove", local = "Commit and remove" }
 # context: button
@@ -14119,6 +14146,8 @@ choice_track = "Make {local} track {remote_branch}"
 worktree_elsewhere = "{branch} is checked out in another worktree: {path}"
 # context: menu row; opens the other worktree in a tab
 choice_open_worktree = "Open that worktree"
+# context: menu row after "Delete branch?": removes the worktree without deleting its branch
+choice_remove_keep_branch = "Remove the worktree, keep the branch"
 submodule_not_initialised = "The submodule {path} is not initialized yet"
 # context: menu row; initializes and clones the submodule
 choice_update_submodule = "Initialize and update it"

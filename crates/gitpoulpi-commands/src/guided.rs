@@ -131,6 +131,7 @@ mod tests {
             branch: "topic".into(),
             commits: 2,
             upstream: None,
+            worktree: None,
         });
         assert_eq!(json["case"], "delete_unmerged");
         assert_eq!(json["commits"], 2);

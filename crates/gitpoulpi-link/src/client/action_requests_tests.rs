@@ -424,6 +424,7 @@ fn every_action() -> Vec<Action> {
                 stash: None,
             }),
             delete_branch: Some(s("topic")),
+            force_branch: false,
         },
         Action::WorktreeMerge {
             worktree: path("../main"),
@@ -531,6 +532,7 @@ fn answer(command: OperationKind) -> serde_json::Value {
             "path": "../wt",
             "commit": Oid([2; 20]),
             "stashed": false,
+            "deleted_branch": "topic",
         }),
         OperationKind::PatchCreate => json!({ "path": "out.patch", "commits": 2, "bytes": 10 }),
         OperationKind::PatchApply => json!({ "files": ["a.txt"] }),

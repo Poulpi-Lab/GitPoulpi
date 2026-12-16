@@ -46,6 +46,7 @@ fn a_worktree_folder_in_use_is_offered_again_and_then_removed() {
             ..Default::default()
         }),
         delete_branch: Some("busy-b".into()),
+        force_branch: false,
     };
 
     let held = Held::dir(&wt);

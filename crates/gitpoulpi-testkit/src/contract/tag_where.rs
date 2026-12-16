@@ -254,6 +254,98 @@ pub fn check_a_fetch_notices_a_tag_deleted_on_the_remote(backend: &dyn GitBacken
     );
 }
 
+fn deleted_on(backend: &dyn GitBackend, repo: &RepoRef, name: &str) -> Vec<String> {
+    tag(backend, repo, name)
+        .and_then(|r| r.tag_sync)
+        .map(|s| s.deleted_on.into_vec())
+        .unwrap_or_default()
+}
+
+/// A plain fetch (no `prune_tags`) that sees the remote lose tags this
+/// repository still has at the remote's commit records them
+/// (`FetchOutcome::deleted_on_remote`, `TagSync::deleted_on`), for the user
+/// to delete or keep. Never offered: a tag that was never on the remote, one
+/// moved here since, one another remote still has. Keep forgets the record
+/// and no later fetch brings it back; deleting the tag hides the record
+/// and putting the tag back (an undo) shows it again; a re-push clears it.
+pub fn check_a_fetch_records_the_tags_the_remote_deleted(backend: &dyn GitBackend) {
+    let repo = TestRepoBuilder::new()
+        .with_initial()
+        .with_origin()
+        .push("main")
+        .build();
+    let r = repo.repo_ref();
+    let head = head_oid(backend, &r);
+    for name in ["gone", "gone2", "kept", "mine", "moved"] {
+        backend.tag_create(&r, name, head, None).unwrap();
+    }
+    for name in ["gone", "gone2", "kept", "moved"] {
+        push(backend, &r, name);
+    }
+    assert!(deleted_on(backend, &r, "gone").is_empty());
+
+    // `moved` is re-made here at another commit before the remote drops it.
+    repo.git(&["commit", "--allow-empty", "-m", "second"]);
+    repo.git(&["tag", "-f", "moved"]);
+    for name in ["gone", "gone2", "moved"] {
+        repo.git_in_remote(&["tag", "-d", name]);
+    }
+    let out = block_on(backend.fetch(&r, "origin", &FetchOptions::default())).unwrap();
+    let mut found: Vec<(String, String)> = out
+        .deleted_on_remote
+        .iter()
+        .map(|g| (g.remote.clone(), g.tag.clone()))
+        .collect();
+    found.sort();
+    assert_eq!(
+        found,
+        vec![
+            ("origin".to_string(), "gone".to_string()),
+            ("origin".to_string(), "gone2".to_string())
+        ]
+    );
+    assert!(out.pruned_tags.is_empty());
+    assert_eq!(deleted_on(backend, &r, "gone"), vec!["origin".to_string()]);
+    assert!(tag(backend, &r, "gone").unwrap().is_deleted_on_remote_tag());
+    assert_eq!(where_of(backend, &r, "gone"), Some(TagWhere::Local));
+    for name in ["kept", "mine", "moved"] {
+        assert!(
+            deleted_on(backend, &r, name).is_empty(),
+            "{name} is not one the remote deleted at our commit"
+        );
+    }
+
+    // A second fetch finds nothing new and keeps the record.
+    let out = block_on(backend.fetch(&r, "origin", &FetchOptions::default())).unwrap();
+    assert!(out.deleted_on_remote.is_empty());
+    assert_eq!(deleted_on(backend, &r, "gone"), vec!["origin".to_string()]);
+
+    // Keep forgets `gone` for good; `gone2` still waits.
+    backend
+        .tag_keep_deleted_on_remote(&r, &["gone".to_string(), "unknown".to_string()])
+        .unwrap();
+    assert!(deleted_on(backend, &r, "gone").is_empty());
+    assert!(tag(backend, &r, "gone").is_some(), "the tag stays");
+    assert_eq!(deleted_on(backend, &r, "gone2"), vec!["origin".to_string()]);
+    block_on(backend.fetch(&r, "origin", &FetchOptions::default())).unwrap();
+    assert!(
+        deleted_on(backend, &r, "gone").is_empty(),
+        "never asked again"
+    );
+
+    // Deleted here: no row; put back at the same commit (what undo does):
+    // the question is back.
+    backend.tag_delete(&r, "gone2").unwrap();
+    assert!(tag(backend, &r, "gone2").is_none());
+    backend.tag_create(&r, "gone2", head, None).unwrap();
+    assert_eq!(deleted_on(backend, &r, "gone2"), vec!["origin".to_string()]);
+
+    // Pushed again: the remote has it, nothing to ask.
+    push(backend, &r, "gone2");
+    assert!(deleted_on(backend, &r, "gone2").is_empty());
+    assert_eq!(where_of(backend, &r, "gone2"), Some(TagWhere::Both));
+}
+
 // -- moving a tag, and merging a branch into one --
 
 fn tag_object_type(repo: &crate::FixtureRepo, name: &str) -> String {

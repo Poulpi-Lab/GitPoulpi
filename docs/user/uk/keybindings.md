@@ -628,6 +628,8 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Refs: push вибраного tag'а на типовий remote |  |
 | Refs: видалити вибраний tag з його remote... |  |
 | Git: Fetch вибраного tag'а |  |
+| Git: Переглянути tag'и, видалені на remote... |  |
+| Git: Сховати сповіщення про видалені tag'и |  |
 | Git: взяти версію Tag з віддаленого репозиторію |  |
 | Git: force Push вибраного Tag у його віддалений репозиторій |  |
 | Refs: анотувати вибраний tag... |  |

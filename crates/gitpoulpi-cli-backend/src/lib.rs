@@ -14,6 +14,7 @@ mod conflicts;
 mod content;
 mod convert_ops;
 mod count;
+mod deleted_tags;
 mod diff;
 mod discard;
 mod discover;
@@ -107,6 +108,7 @@ use gitpoulpi_core::{GitBackend, Result};
 pub use cancel_cleanup::remove_stale_transfer_files;
 pub use command_run::{run_command, CommandOutput, CommandRunError};
 pub use content::{body_of, lfs_local_object};
+pub use deleted_tags::apply_deleted_on_remote;
 pub use reflog_ops::reflog_via_git;
 pub use refs::{apply_tag_sync, tag_sync_for};
 pub use scoped_config::{
@@ -678,6 +680,9 @@ impl GitBackend for SystemGitBackend {
     fn tag_take_remote(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
         let _runner = self.enter();
         tags::tag_take_remote(repo, remote, name)
+    }
+    fn tag_keep_deleted_on_remote(&self, repo: &RepoRef, names: &[String]) -> Result<()> {
+        deleted_tags::keep(repo, names)
     }
     async fn tag_force_push(&self, repo: &RepoRef, remote: &str, name: &str) -> Result<()> {
         crate::runner::scope_async(self.runner.clone(), async move {

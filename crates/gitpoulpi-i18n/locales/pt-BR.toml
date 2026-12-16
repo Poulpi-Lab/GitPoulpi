@@ -3924,6 +3924,9 @@ rewrite_strip_exec = "Reescrita: remover o bit de execução..."
 rewrite_file_encoding = "Reescrita: converter a codificação dos arquivos..."
 # s22:end
 git_fetch_selected_tag = "Git: {$Fetch} da {$tag} selecionada"
+git_review_tags_deleted_on_remote = "Git: Revisar {$tags} excluídas no remoto..."
+git_hide_deleted_tags_notice = "Git: Ocultar o aviso de {$tags} excluídas"
+why_no_tag_deleted_on_remote = "nenhuma {$tag} local foi excluída no remoto dela"
 git_use_remote_version_of_selected_tag = "Git: usar a versão do remoto da {$tag} selecionada"
 git_force_push_selected_tag = { git = "Git: forçar {$push} da {$tag} selecionada para o remoto dela", local = "Git: forçar o envio da {$tag} selecionada ao remoto dela" }
 # s24:begin
@@ -6987,6 +6990,7 @@ op_discard = "descartar"
 op_delete_file = "excluir arquivo"
 op_delete_branch = "excluir branch"
 op_delete_tag = "excluir {$tag}"
+op_delete_tags = { one = "excluir {n} {$tag}", other = "excluir {n} {$tags}" }
 op_reset_hard = "reset"
 op_stash_drop = "descartar {$stash}"
 op_remove_remote = "remover remoto"
@@ -7079,6 +7083,7 @@ sparse_set = "Definir sparse checkout"
 sparse_disable = "Desativar sparse checkout"
 tag_create = { git = "Criar {$tag} {name}", local = "Criar {$tag} {name}" }
 tag_delete = { git = "Excluir {$tag} {name}", local = "Excluir {$tag} {name}" }
+tags_delete = "Excluir {$tags} {names}"
 tag_annotate = { git = "Anotar {$tag} {name}", local = "Anotar {$tag} {name}" }
 tag_move = { git = "Mover {$tag} {name}", local = "Mover {$tag} {name}" }
 tag_merge_branch = { git = "Merge de {branch} na {$tag} {name}", local = "Mesclar {branch} na {$tag} {name}" }
@@ -9379,7 +9384,7 @@ tip_local = "Só aqui: nenhum remoto tem esta {$tag}. Faça um {$push_noun} para
 tip_remote = { git = "Só em {remotes}: não está neste repositório. Faça um {$fetch_noun} dela para ter uma cópia local.", local = "Só em {remotes}: não está neste repositório. Faça uma {$fetch_noun} dela para ter uma cópia local." }
 tip_both = "Aqui e em {remotes}, no mesmo {$commit}."
 tip_differs = "Aqui e em {remotes}, mas em {$commits} diferentes: um {$push_noun} seria recusado."
-tip_fetch_note = { git = "Um {$fetch_noun} traz de volta uma {$tag} excluída só aqui enquanto algum remoto ainda a tiver. Uma {$tag} excluída no remoto só sai deste repositório com Auto-prune de {$tags} (Configurações).", local = "Uma {$fetch_noun} traz de volta uma {$tag} excluída só aqui enquanto algum remoto ainda a tiver. Uma {$tag} excluída no remoto só sai deste repositório com Poda automática de {$tags} (Configurações)." }
+tip_fetch_note = { git = "Um {$fetch_noun} traz de volta uma {$tag} excluída só aqui enquanto algum remoto ainda a tiver. Uma {$tag} excluída no remoto continua aqui: o {$fetch_noun} oferece excluí-la também (Auto-prune de {$tags} em Configurações faz isso na hora).", local = "Uma {$fetch_noun} traz de volta uma {$tag} excluída só aqui enquanto algum remoto ainda a tiver. Uma {$tag} excluída no remoto continua aqui: a {$fetch_noun} oferece excluí-la também (Poda automática de {$tags} em Configurações faz isso na hora)." }
 fetch_tag = "{$Fetch} {name} de {remote}"
 tip_differs_actions = "Pelo menu dela: use a versão do remoto aqui ou faça um {$push_noun} forçado da sua (ele pergunta antes)."
 take_remote = "Usar {name} de {remote}"
@@ -9411,6 +9416,17 @@ msg_fetching = "Baixando {name} de {remote}..."
 msg_fetched = "{name} baixada de {remote}"
 msg_not_local = { git = "{name} só existe em {remotes}: faça um {$fetch_noun} dela antes", local = "{name} só existe em {remotes}: faça uma {$fetch_noun} dela antes" }
 msg_pruned_tags = "{$Tags} locais que o remoto excluiu foram excluídas: {names}"
+gone_notice = { one = "{n} {$tag} foi excluída em {remotes} e ainda está aqui", other = "{n} {$tags} foram excluídas em {remotes} e ainda estão aqui" }
+gone_review = "Revisar..."
+gone_later = "Depois"
+gone_title = "{$Tags} excluídas no remoto"
+gone_intro = { git = "Um {$fetch_noun} encontrou estas {$tags} excluídas no remoto delas; elas ainda estão aqui. Excluir localmente remove as marcadas em um só passo (Desfazer as traz de volta) e mantém as outras. {$Tags} mantidas não são oferecidas de novo.", local = "Uma {$fetch_noun} encontrou estas {$tags} excluídas no remoto delas; elas ainda estão aqui. Excluir localmente remove as marcadas em um só passo (Desfazer as traz de volta) e mantém as outras. {$Tags} mantidas não são oferecidas de novo." }
+gone_row_on = "excluída em {remotes}"
+gone_delete = "Excluir localmente"
+gone_keep = "Manter todas"
+gone_hint = "Space marcar  A todas/nenhuma  D excluir localmente  K manter todas  Esc depois"
+msg_gone_kept = { one = "{n} {$tag} mantida: ela não será oferecida de novo", other = "{n} {$tags} mantidas: elas não serão oferecidas de novo" }
+msg_gone_nothing_ticked = "Nada marcado: marque as {$tags} a excluir, ou Manter todas"
 why_not_remote_only = "Esta {$tag} já está neste repositório"
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

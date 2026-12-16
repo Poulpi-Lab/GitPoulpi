@@ -401,6 +401,7 @@ macro_rules! for_each_contract_check {
             check_a_fetch_brings_a_tag_back_unless_deleted_on_the_remote,
             check_tag_fetch_brings_one_remote_only_tag,
             check_a_fetch_notices_a_tag_deleted_on_the_remote,
+            check_a_fetch_records_the_tags_the_remote_deleted,
             check_take_remote_moves_a_lightweight_tag,
             check_take_remote_keeps_an_annotated_tag_object,
             check_take_remote_refuses_what_it_cannot_take,

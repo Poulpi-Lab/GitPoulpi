@@ -709,6 +709,12 @@ impl WindowState {
         if let Ok(refs) = self.refs_result.as_ref() {
             crate::tag_where_ui::install(refs);
         }
+        // The tags a remote deleted: the notice over the Log comes up when a
+        // refresh brings one this window had not seen.
+        crate::gone_tags::sync(
+            &self.repo_root,
+            self.refs_result.as_ref().ok().map(Vec::as_slice),
+        );
 
         let wip_selected = self.normalize_right_panel();
         // The WIP row becoming selected restores a collapsed Status
@@ -1008,6 +1014,7 @@ impl WindowState {
                         crate::tag_where_ui::lookup(n)
                             .is_some_and(|i| i.place == gitpoulpi_core::domain::TagWhere::Remote)
                     }),
+                tags_deleted_on_remote: !crate::gone_tags::pending().is_empty(),
                 selected_tag_differs: ref_kind == Some(RefRowKind::Tag)
                     && selected_ref.as_deref().is_some_and(|n| {
                         crate::tag_where_ui::lookup(n)

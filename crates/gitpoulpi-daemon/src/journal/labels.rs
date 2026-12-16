@@ -59,7 +59,10 @@ pub(super) fn label_for(request: &Request) -> String {
         OperationKind::SparseSet => "Set sparse checkout".to_string(),
         OperationKind::SparseDisable => "Disable sparse checkout".to_string(),
         OperationKind::TagCreate => format!("Create tag {}", arg("name")),
-        OperationKind::TagDelete => format!("Delete tag {}", arg("name")),
+        OperationKind::TagDelete => match super::capture::tag_delete_names(request).as_slice() {
+            [one] => format!("Delete tag {one}"),
+            many => format!("Delete tags {}", many.join(", ")),
+        },
         OperationKind::BranchDeleteRemote => {
             format!("Delete branch {} on {}", arg("name"), arg("remote"))
         }

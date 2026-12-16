@@ -89,6 +89,22 @@ pub(super) fn arg_str(request: &Request, key: &str) -> Option<String> {
     request.args.get(key)?.as_str().map(str::to_string)
 }
 
+/// The tags a `TagDelete` deletes: its `names` (several, one request and one
+/// undo entry), else its one `name`. Empty when it names none.
+pub(crate) fn tag_delete_names(request: &Request) -> Vec<String> {
+    let mut names: Vec<String> = request
+        .args
+        .get("names")
+        .and_then(|v| serde_json::from_value(v.clone()).ok())
+        .unwrap_or_default();
+    if names.is_empty() {
+        names.extend(arg_str(request, "name"));
+    }
+    let mut seen = std::collections::HashSet::new();
+    names.retain(|n| seen.insert(n.clone()));
+    names
+}
+
 pub(super) fn capture_before(
     backend: &dyn GitBackend,
     repo: &RepoRef,
@@ -235,8 +251,17 @@ pub(super) fn capture_before(
             let branch = arg_str(request, "branch").unwrap_or_default();
             capture_sections(backend, repo, &mut before, &[branch_section(&branch)])?;
         }
+        OperationKind::TagDelete => {
+            for name in tag_delete_names(request) {
+                // An annotated tag's own object (not the commit) must
+                // outlive the delete.
+                let full = format!("refs/tags/{name}");
+                let old = read_ref(backend, repo, &full)?;
+                before.refs.push((full, old));
+                before.pins.extend(old);
+            }
+        }
         OperationKind::TagCreate
-        | OperationKind::TagDelete
         | OperationKind::TagAnnotate
         | OperationKind::TagMove
         | OperationKind::TagMergeBranch

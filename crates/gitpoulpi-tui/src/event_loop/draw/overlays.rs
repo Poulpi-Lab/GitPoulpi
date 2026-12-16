@@ -1054,6 +1054,31 @@ pub(in crate::event_loop) fn draw_overlays(frame: &mut Frame, ctx: &mut Overlays
             frame_hits.splice(0..0, front);
         }
     }
+    // Tags a remote deleted that are still here: a notice, after every
+    // banner above.
+    if central_view == CentralView::Log {
+        let slot = run_slots
+            + usize::from(pending_auto_stash.is_some())
+            + usize::from(group_paused)
+            + usize::from(index_lock.as_ref().is_some_and(|l| l.stale))
+            + usize::from(conflict_prediction.is_some())
+            + usize::from(crate::sequence_run::repo::notice().is_some());
+        if let (Some((count, remotes)), Some(strip)) = (
+            crate::gone_tags::notice(),
+            crate::operation_banner::strip_rect(log_area, slot),
+        ) {
+            let hovered_button = match &hovered_target {
+                Some(HitTarget::GoneTags(button)) => Some(*button),
+                _ => None,
+            };
+            let front: Vec<(Rect, HitTarget)> =
+                crate::gone_tags::render_notice(frame, strip, count, &remotes, hovered_button)
+                    .into_iter()
+                    .map(|(rect, button)| (rect, HitTarget::GoneTags(button)))
+                    .collect();
+            frame_hits.splice(0..0, front);
+        }
+    }
     *ctx.file_insight_area = file_insight_area;
 }
 

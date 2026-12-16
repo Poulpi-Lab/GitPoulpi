@@ -3909,6 +3909,9 @@ rewrite_strip_exec = "Herschrijven: Het uitvoerbaarheidsbit verwijderen..."
 rewrite_file_encoding = "Herschrijven: Tekencodering van bestanden omzetten..."
 # s22:end
 git_fetch_selected_tag = { git = "Git: Geselecteerde {$tag} fetchen", local = "Git: Geselecteerd {$tag} ophalen" }
+git_review_tags_deleted_on_remote = "Git: Op de remote verwijderde {$tags} bekijken..."
+git_hide_deleted_tags_notice = "Git: Melding over verwijderde {$tags} verbergen"
+why_no_tag_deleted_on_remote = "geen lokale {$tag} is op zijn remote verwijderd"
 git_use_remote_version_of_selected_tag = "Git: De versie van de remote van de geselecteerde {$tag} gebruiken"
 git_force_push_selected_tag = "Git: Force {$push} van de geselecteerde {$tag} naar de remote"
 # s24:begin
@@ -6963,6 +6966,7 @@ op_discard = "verwerpen"
 op_delete_file = "bestand verwijderen"
 op_delete_branch = "branch verwijderen"
 op_delete_tag = "{$tag} verwijderen"
+op_delete_tags = { one = "{n} {$tag} verwijderen", other = "{n} {$tags} verwijderen" }
 op_reset_hard = "reset"
 op_stash_drop = "{$stash} laten vallen"
 op_remove_remote = "remote verwijderen"
@@ -7054,6 +7058,7 @@ sparse_set = "Gedeeltelijke checkout instellen"
 sparse_disable = "Gedeeltelijke checkout uitschakelen"
 tag_create = { git = "{$Tag} {name} maken", local = "{$Tag} {name} maken" }
 tag_delete = { git = "{$Tag} {name} verwijderen", local = "{$Tag} {name} verwijderen" }
+tags_delete = "{$Tags} {names} verwijderen"
 tag_annotate = { git = "{$Tag} {name} annoteren", local = "{$Tag} {name} annoteren" }
 tag_move = { git = "{$Tag} {name} verplaatsen", local = "{$Tag} {name} verplaatsen" }
 tag_merge_branch = { git = "{branch} mergen in {$tag} {name}", local = "{branch} samenvoegen in {$tag} {name}" }
@@ -9356,7 +9361,7 @@ tip_local = { git = "Alleen hier: geen enkele remote heeft deze {$tag}. Doe een 
 tip_remote = { git = "Alleen op {remotes}: niet in deze repository. Doe een {$fetch_noun} voor een lokale kopie.", local = "Alleen op {remotes}: niet in deze repository. Haal het op voor een lokale kopie." }
 tip_both = "Hier en op {remotes}, op dezelfde {$commit}."
 tip_differs = "Hier en op {remotes}, maar op verschillende {$commits}: een {$push} zou worden geweigerd."
-tip_fetch_note = { git = "Een {$fetch_noun} brengt een {$tag} terug die alleen hier is verwijderd terwijl een remote hem nog heeft. Een op de remote verwijderde {$tag} verdwijnt hier alleen met {$Tags} automatisch opschonen (Instellingen).", local = "Opnieuw ophalen brengt een {$tag} terug dat alleen hier is verwijderd terwijl een remote het nog heeft. Een op de remote verwijderd {$tag} verdwijnt hier alleen met {$Tags} automatisch opschonen (Instellingen)." }
+tip_fetch_note = { git = "Een {$fetch_noun} brengt een {$tag} terug die alleen hier is verwijderd terwijl een remote hem nog heeft. Een op de remote verwijderde {$tag} blijft hier: de {$fetch_noun} biedt aan hem ook hier te verwijderen ({$Tags} automatisch opschonen in Instellingen doet het meteen).", local = "Opnieuw ophalen brengt een {$tag} terug dat alleen hier is verwijderd terwijl een remote het nog heeft. Een op de remote verwijderd {$tag} blijft hier: het ophalen biedt aan het ook hier te verwijderen ({$Tags} automatisch opschonen in Instellingen doet het meteen)." }
 fetch_tag = { git = "{name} fetchen van {remote}", local = "{name} ophalen van {remote}" }
 tip_differs_actions = { git = "Via het menu: gebruik hier de versie van de remote, of force {$push} de jouwe (er wordt eerst gevraagd).", local = "Via het menu: gebruik hier de versie van de remote, of force {$push} de jouwe (er wordt eerst gevraagd)." }
 take_remote = "{name} van {remote} gebruiken"
@@ -9388,6 +9393,17 @@ msg_fetching = "{name} wordt gedownload van {remote}..."
 msg_fetched = "{name} gedownload van {remote}"
 msg_not_local = { git = "{name} staat alleen op {remotes}: {$fetch} hem eerst", local = "{name} staat alleen op {remotes}: haal het eerst op" }
 msg_pruned_tags = "Lokale {$tags} verwijderd die de remote al had verwijderd: {names}"
+gone_notice = { one = "{n} {$tag} is op {remotes} verwijderd en staat hier nog", other = "{n} {$tags} zijn op {remotes} verwijderd en staan hier nog" }
+gone_review = "Bekijken..."
+gone_later = "Later"
+gone_title = "Op de remote verwijderde {$tags}"
+gone_intro = "Bij een {$fetch_noun} bleek dat deze {$tags} op hun remote zijn verwijderd; hier staan ze nog. Lokaal verwijderen haalt de aangevinkte in één stap weg (Ongedaan maken zet ze terug) en houdt de andere. Gehouden {$tags} worden niet opnieuw aangeboden."
+gone_row_on = "verwijderd op {remotes}"
+gone_delete = "Lokaal verwijderen"
+gone_keep = "Alle houden"
+gone_hint = "Space aanvinken  A alle/geen  D lokaal verwijderen  K alle houden  Esc later"
+msg_gone_kept = { one = "{n} {$tag} gehouden: wordt niet opnieuw aangeboden", other = "{n} {$tags} gehouden: worden niet opnieuw aangeboden" }
+msg_gone_nothing_ticked = "Niets aangevinkt: vink de {$tags} aan die weg moeten, of kies Alle houden"
 why_not_remote_only = { git = "Deze {$tag} staat al in deze repository", local = "Dit {$tag} staat al in deze repository" }
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

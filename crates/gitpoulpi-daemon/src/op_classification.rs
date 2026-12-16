@@ -84,6 +84,7 @@ const GOLDEN: &[(OperationKind, &str, &str)] = &[
     (K::TagDeleteRemote, "N", "REFS|LOG"),
     (K::TagFetch, "N", "REFS|LOG"),
     (K::TagTakeRemote, "J", "REFS|LOG"),
+    (K::TagKeepDeletedOnRemote, "", "REFS"),
     (K::TagForcePush, "N", "REFS|LOG"),
     (K::Merge, "CJPH", "ALL"),
     (K::Rebase, "CJPH", "ALL"),

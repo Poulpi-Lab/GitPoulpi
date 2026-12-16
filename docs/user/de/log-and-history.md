@@ -197,6 +197,8 @@ Tags standardmäßig nicht bereinigt. **Einstellungen > Synchronisierung > Auto-
 Remote gelegen hatte: Ein Tag, den Sie nie gepusht oder den Sie verschoben haben, wird nie
 angefasst. Um zu erfahren, was bereinigt wurde, braucht es Git 2.41 oder neuer.
 
+**Auf dem Remote gelöschte Tags.** Findet ein Fetch solche Tags, sagt ein Hinweis über dem Log, wie viele und auf welchem Remote. **Prüfen...** (oder *Git: Auf dem Remote gelöschte Tags prüfen...* in der Palette) listet sie auf, alle angehakt: Jeder lag auf diesem Remote an genau diesem Commit, kein Remote hat ihn mehr, und Sie haben ihn seitdem nicht verschoben. **Lokal löschen** löscht die angehakten in einem Schritt (ein einziges `Ctrl+Z` holt alle zurück) und behält die anderen; **Alle behalten** behält alle. Ein behaltener Tag wird nicht wieder angeboten, außer er wird erneut gepusht und auf dem Remote gelöscht. **Später** oder `Esc` in der Liste entscheidet nichts, und der Palettenbefehl öffnet die Liste weiterhin. CLI: `gitpoulpi tag list --deleted-on-remote`, dann `gitpoulpi tag delete <name> <name>...` (ein einziger Rückgängig-Eintrag) oder `gitpoulpi tag keep <name>...`.
+
 **Neuer Branch oder Tag.** Die Schaltflächen **Branch** und **Tag** der
 Symbolleiste, `Ctrl+G b` und `Ctrl+G t`, oder *Branch hier erstellen...* eines
 Commits fragen den Namen in einem Inline-Feld in der Spalte Ref ab, in der Zeile des

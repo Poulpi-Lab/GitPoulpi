@@ -84,6 +84,9 @@ pub struct PaletteContext {
     /// The selected tag is on a remote only (not in this repository): the
     /// one state `Fetch Selected Tag` applies to.
     pub selected_tag_remote_only: bool,
+    /// Some local tag was deleted on its remote and waits for Delete or
+    /// Keep (`TagSync::deleted_on`).
+    pub tags_deleted_on_remote: bool,
     /// The selected tag is here and on a remote at another commit: the one
     /// state `Use the Remote's Version` and `Force Push` apply to.
     pub selected_tag_differs: bool,
@@ -681,6 +684,9 @@ fn base_reason(command: PaletteCommand, ctx: PaletteContext) -> Option<&'static 
                 None
             }
         }
+        C::ReviewTagsDeletedOnRemote | C::HideDeletedTagsNotice => (!ctx
+            .tags_deleted_on_remote)
+            .then_some(msg::palette::WHY_NO_TAG_DELETED_ON_REMOTE.get()),
         C::TakeRemoteSelectedTag | C::ForcePushSelectedTag => {
             if !ctx.selected_tag {
                 Some(msg::palette::WHY_SELECT_A_TAG_IN_THE_REFS_PANE_FIRST.get())

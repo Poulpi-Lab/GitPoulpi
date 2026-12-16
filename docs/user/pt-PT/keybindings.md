@@ -632,6 +632,8 @@ As teclas são as predefinidas.
 | Refs: push da tag selecionada para o remoto predefinido |  |
 | Refs: eliminar a tag selecionada do seu remoto... |  |
 | Git: Fetch da Tag selecionada |  |
+| Git: Rever tags eliminadas no remoto... |  |
+| Git: Ocultar o aviso de tags eliminadas |  |
 | Git: usar a versão do remoto da tag selecionada |  |
 | Git: push forçado da tag selecionada para o seu remoto |  |
 | Refs: anotar a tag selecionada... |  |

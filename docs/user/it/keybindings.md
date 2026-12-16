@@ -638,6 +638,8 @@ applicano. I tasti sono quelli predefiniti.
 | Refs: Push del tag selezionato verso il remoto predefinito |  |
 | Refs: Elimina il tag selezionato dal suo remoto... |  |
 | Git: Fetch del tag selezionato |  |
+| Git: Rivedi i tag eliminati sul remoto... |  |
+| Git: Nascondi l'avviso dei tag eliminati |  |
 | Git: Usa la versione remota del Tag selezionato |  |
 | Git: Push forzato del Tag selezionato sul suo remote |  |
 | Refs: Annota il tag selezionato... |  |

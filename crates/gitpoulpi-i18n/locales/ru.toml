@@ -3901,6 +3901,9 @@ rewrite_strip_exec = "Переписывание: убрать бит испол
 rewrite_file_encoding = "Переписывание: преобразовать кодировку файлов..."
 # s22:end
 git_fetch_selected_tag = "Git: {$Fetch} выбранный {$tag}"
+git_review_tags_deleted_on_remote = { git = "Git: Просмотреть tag'и, удалённые на remote...", local = "Git: Просмотреть теги, удалённые на remote..." }
+git_hide_deleted_tags_notice = { git = "Git: Скрыть уведомление об удалённых tag'ах", local = "Git: Скрыть уведомление об удалённых тегах" }
+why_no_tag_deleted_on_remote = { git = "ни один локальный tag не удалён на своём remote", local = "ни один локальный тег не удалён на своём remote" }
 git_use_remote_version_of_selected_tag = "Git: взять версию выбранного {$tag} с remote"
 git_force_push_selected_tag = "Git: force {$Push} выбранного {$tag} в его remote"
 # s24:begin
@@ -6959,6 +6962,7 @@ op_discard = "отбрасывание изменений"
 op_delete_file = "удаление файла"
 op_delete_branch = "удаление ветки"
 op_delete_tag = "удаление {$tag}"
+op_delete_tags = { one = { git = "удаление tag'ов ({n})", local = "удаление тегов ({n})" }, few = { git = "удаление tag'ов ({n})", local = "удаление тегов ({n})" }, many = { git = "удаление tag'ов ({n})", local = "удаление тегов ({n})" }, other = { git = "удаление tag'ов ({n})", local = "удаление тегов ({n})" } }
 op_reset_hard = "reset"
 op_stash_drop = "удаление {$stash}"
 op_remove_remote = "удаление remote"
@@ -7061,6 +7065,7 @@ sparse_set = "Задать sparse checkout"
 sparse_disable = "Отключить sparse checkout"
 tag_create = { git = "Создать {$tag} {name}", local = "Создать {$tag} {name}" }
 tag_delete = { git = "Удалить {$tag} {name}", local = "Удалить {$tag} {name}" }
+tags_delete = { git = "Удалить tag'и {names}", local = "Удалить теги {names}" }
 tag_annotate = { git = "Аннотировать {$tag} {name}", local = "Аннотировать {$tag} {name}" }
 tag_move = "Переместить {$tag} {name}"
 tag_merge_branch = "{$Merge} {branch} в {$tag} {name}"
@@ -9363,7 +9368,7 @@ tip_local = { git = "Только здесь: ни на одном remote нет
 tip_remote = { git = "Только на {remotes}: этого tag'а нет в этом репозитории. Сделайте fetch, чтобы получить локальную копию.", local = "Только на {remotes}: этого тега нет в этом репозитории. Загрузите его, чтобы получить локальную копию." }
 tip_both = { git = "Здесь и на {remotes}, на том же commit'е.", local = "Здесь и на {remotes}, на том же коммите." }
 tip_differs = { git = "Здесь и на {remotes}, но на разных commit'ах: push будет отклонён.", local = "Здесь и на {remotes}, но на разных коммитах: отправка будет отклонена." }
-tip_fetch_note = { git = "Fetch возвращает tag, удалённый только здесь, пока он есть на remote. Tag, удалённый на remote, пропадает из этого репозитория только при включённой автоочистке tag'ов (Настройки).", local = "Загрузка возвращает тег, удалённый только здесь, пока он есть на remote. Тег, удалённый на remote, пропадает из этого репозитория только при включённой автоочистке тегов (Настройки)." }
+tip_fetch_note = { git = "Fetch возвращает tag, удалённый только здесь, пока он есть на remote. Tag, удалённый на remote, остаётся здесь: fetch предложит удалить его и здесь (автоочистка tag'ов в Настройках делает это сразу).", local = "Загрузка возвращает тег, удалённый только здесь, пока он есть на remote. Тег, удалённый на remote, остаётся здесь: загрузка предложит удалить его и здесь (автоочистка тегов в Настройках делает это сразу)." }
 fetch_tag = "{$Fetch} {name} с {remote}"
 tip_differs_actions = "В его меню: взять версию с remote здесь или сделать force {$push} своей (сначала спросит)."
 take_remote = "Взять {name} с {remote}"
@@ -9395,6 +9400,17 @@ msg_fetching = "Скачивание {name} с {remote}..."
 msg_fetched = "Скачано с {remote}: {name}"
 msg_not_local = { git = "{name} есть только на {remotes}: сначала сделайте fetch", local = "{name} есть только на {remotes}: сначала загрузите его" }
 msg_pruned_tags = { git = "Удалены локальные tag'и, которых больше нет на remote: {names}", local = "Удалены локальные теги, которых больше нет на remote: {names}" }
+gone_notice = { one = { git = "Удалено на {remotes}, но ещё есть здесь: {n} tag", local = "Удалено на {remotes}, но ещё есть здесь: {n} тег" }, few = { git = "Удалено на {remotes}, но ещё есть здесь: {n} tag'а", local = "Удалено на {remotes}, но ещё есть здесь: {n} тега" }, many = { git = "Удалено на {remotes}, но ещё есть здесь: {n} tag'ов", local = "Удалено на {remotes}, но ещё есть здесь: {n} тегов" }, other = { git = "Удалено на {remotes}, но ещё есть здесь: {n} tag'а", local = "Удалено на {remotes}, но ещё есть здесь: {n} тега" } }
+gone_review = "Просмотреть..."
+gone_later = "Позже"
+gone_title = { git = "Tag'и, удалённые на remote", local = "Теги, удалённые на remote" }
+gone_intro = { git = "Fetch обнаружил, что эти tag'и удалены на своём remote; здесь они ещё есть. «Удалить локально» удаляет отмеченные за один шаг (Отмена возвращает их) и оставляет остальные. Оставленные tag'и больше не предлагаются.", local = "Загрузка обнаружила, что эти теги удалены на своём remote; здесь они ещё есть. «Удалить локально» удаляет отмеченные за один шаг (Отмена возвращает их) и оставляет остальные. Оставленные теги больше не предлагаются." }
+gone_row_on = "удалён на {remotes}"
+gone_delete = "Удалить локально"
+gone_keep = "Оставить все"
+gone_hint = "Space отметить  A все/ни одного  D удалить локально  K оставить все  Esc позже"
+msg_gone_kept = { one = { git = "Оставлено: {n} tag, больше не предлагается", local = "Оставлено: {n} тег, больше не предлагается" }, few = { git = "Оставлено: {n} tag'а, больше не предлагаются", local = "Оставлено: {n} тега, больше не предлагаются" }, many = { git = "Оставлено: {n} tag'ов, больше не предлагаются", local = "Оставлено: {n} тегов, больше не предлагаются" }, other = { git = "Оставлено: {n} tag'а, больше не предлагаются", local = "Оставлено: {n} тега, больше не предлагаются" } }
+msg_gone_nothing_ticked = { git = "Ничего не отмечено: отметьте tag'и для удаления или нажмите «Оставить все»", local = "Ничего не отмечено: отметьте теги для удаления или нажмите «Оставить все»" }
 why_not_remote_only = { git = "Этот tag уже есть в этом репозитории", local = "Этот тег уже есть в этом репозитории" }
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

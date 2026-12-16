@@ -196,6 +196,8 @@ bo domyślnie git nie czyści tagów. **Ustawienia > Synchronizacja > Auto-prune
 nigdy nie wypchnięto, albo przesunięty, nie jest nigdy ruszany. Do ustalenia, co usunięto, potrzebny jest
 git 2.41 lub nowszy.
 
+**Tagi usunięte na zdalnym.** Gdy fetch znajdzie takie tagi, powiadomienie nad Log mówi, ile ich jest i na którym zdalnym. **Przejrzyj...** (albo *Git: Przejrzyj tagi usunięte na zdalnym...* w palecie) pokazuje ich listę, wszystkie zaznaczone: każdy był na tym zdalnym dokładnie na tym commicie, teraz nie ma go na żadnym zdalnym i nie przesuwałeś go od tamtej pory. **Usuń lokalnie** usuwa zaznaczone w jednym kroku (jedno `Ctrl+Z` przywraca wszystkie) i zachowuje pozostałe; **Zachowaj wszystkie** zachowuje wszystkie. Zachowany tag nie jest już proponowany, chyba że zostanie ponownie wypchnięty i znów usunięty na zdalnym. **Później** albo `Esc` na liście niczego nie rozstrzyga, a polecenie z palety nadal otwiera listę. CLI: `gitpoulpi tag list --deleted-on-remote`, potem `gitpoulpi tag delete <name> <name>...` (jeden wpis cofania) albo `gitpoulpi tag keep <name>...`.
+
 **Nowa gałąź lub tag.** Przyciski **Gałąź** i **Tag** na pasku narzędzi,
 `Ctrl+G b` i `Ctrl+G t` albo *Utwórz gałąź tutaj...* z menu commita pytają o
 nazwę we wbudowanym polu w kolumnie Ref, w wierszu docelowego commita. `Enter`

@@ -801,6 +801,16 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
     )
     .requires(crate::features::Feature::Lfs),
     entry(
+        msg::palette::GIT_REVIEW_TAGS_DELETED_ON_REMOTE,
+        "",
+        PaletteCommand::ReviewTagsDeletedOnRemote,
+    ),
+    entry(
+        msg::palette::GIT_HIDE_DELETED_TAGS_NOTICE,
+        "",
+        PaletteCommand::HideDeletedTagsNotice,
+    ),
+    entry(
         msg::palette::GIT_USE_REMOTE_VERSION_OF_SELECTED_TAG,
         "",
         PaletteCommand::TakeRemoteSelectedTag,

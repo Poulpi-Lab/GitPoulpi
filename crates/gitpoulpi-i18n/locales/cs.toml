@@ -3908,6 +3908,9 @@ rewrite_strip_exec = "Přepis: Odebrat příznak spustitelnosti..."
 rewrite_file_encoding = "Přepis: Převést kódování souborů..."
 # s22:end
 git_fetch_selected_tag = { git = "Git: Fetch vybraného tagu", local = "Git: Načíst vybranou značku" }
+git_review_tags_deleted_on_remote = { git = "Git: Zkontrolovat tagy smazané na remote...", local = "Git: Zkontrolovat značky smazané na remote..." }
+git_hide_deleted_tags_notice = { git = "Git: Skrýt upozornění na smazané tagy", local = "Git: Skrýt upozornění na smazané značky" }
+why_no_tag_deleted_on_remote = { git = "žádný lokální tag nebyl smazán na svém remote", local = "žádná lokální značka nebyla smazána na svém remote" }
 git_use_remote_version_of_selected_tag = { git = "Git: Použít verzi remote pro vybraný {$Tag}", local = "Git: Použít verzi remote pro vybranou značku" }
 git_force_push_selected_tag = { git = "Git: Force {$Push} vybraného {$Tag}u na jeho remote", local = "Git: Vynuceně odeslat vybranou značku na její remote" }
 # s24:begin
@@ -6962,6 +6965,7 @@ op_discard = "zahození změn"
 op_delete_file = "smazání souboru"
 op_delete_branch = "smazání větve"
 op_delete_tag = { git = "smazání tagu", local = "smazání značky" }
+op_delete_tags = { one = { git = "smazání tagů ({n})", local = "smazání značek ({n})" }, few = { git = "smazání tagů ({n})", local = "smazání značek ({n})" }, other = { git = "smazání tagů ({n})", local = "smazání značek ({n})" } }
 op_reset_hard = "reset"
 op_stash_drop = { git = "zahození stashe", local = "zahození odložených změn" }
 op_remove_remote = "odebrání remote"
@@ -7052,6 +7056,7 @@ sparse_set = "Nastavit částečný checkout"
 sparse_disable = "Vypnout částečný checkout"
 tag_create = { git = "Vytvořit tag {name}", local = "Vytvořit značku {name}" }
 tag_delete = { git = "Smazat tag {name}", local = "Smazat značku {name}" }
+tags_delete = { git = "Smazat tagy {names}", local = "Smazat značky {names}" }
 tag_annotate = { git = "Anotovat tag {name}", local = "Anotovat značku {name}" }
 tag_move = { git = "Přesunout {$tag} {name}", local = "Přesunout značku {name}" }
 tag_merge_branch = { git = "{$Merge} {branch} do {$tag}u {name}", local = "{$Merge} {branch} do značky {name}" }
@@ -9352,7 +9357,7 @@ tip_local = { git = "Jen tady: tag na žádném remote není. Ke sdílení prove
 tip_remote = "Jen na {remotes}: v tomto repozitáři není. Lokální kopii získáte pomocí {$fetch_noun}."
 tip_both = "Tady i na {remotes}, na stejném {$commit}u."
 tip_differs = { git = "Tady i na {remotes}, ale na různých {$commit}ech: push by byl odmítnut.", local = "Tady i na {remotes}, ale na různých {$commit}ech: odeslání by bylo odmítnuto." }
-tip_fetch_note = { git = "Fetch vrátí tag smazaný jen tady, pokud ho některý remote ještě má. Tag smazaný na remote z tohoto repozitáře zmizí jen s volbou „Automaticky mazat tagy“ (Nastavení).", local = "Načtení vrátí značku smazanou jen tady, pokud ji některý remote ještě má. Značka smazaná na remote z tohoto repozitáře zmizí jen s volbou „Automaticky mazat značky“ (Nastavení)." }
+tip_fetch_note = { git = "Fetch vrátí tag smazaný jen tady, pokud ho některý remote ještě má. Tag smazaný na remote tady zůstane: fetch nabídne smazat ho i tady (volba „Automaticky mazat tagy“ v Nastavení to udělá hned).", local = "Načtení vrátí značku smazanou jen tady, pokud ji některý remote ještě má. Značka smazaná na remote tady zůstane: načtení nabídne smazat ji i tady (volba „Automaticky mazat značky“ v Nastavení to udělá hned)." }
 fetch_tag = "{$Fetch} {name} z {remote}"
 tip_differs_actions = { git = "Z jeho nabídky: použijte zde verzi z remote, nebo proveďte force {$push} té své (nejdřív se zeptá).", local = "Z její nabídky: použijte zde verzi z remote, nebo vynuťte odeslání té své (nejdřív se zeptá)." }
 take_remote = "Použít {name} z {remote}"
@@ -9384,6 +9389,17 @@ msg_fetching = "Stahování {name} z {remote}..."
 msg_fetched = "Staženo {name} z {remote}"
 msg_not_local = "{name} je jen na {remotes}: nejdřív proveďte {$fetch_noun}"
 msg_pruned_tags = "Smazány lokální {$tags}, které remote smazal: {names}"
+gone_notice = { one = { git = "Smazáno na {remotes}, ale stále tady: {n} tag", local = "Smazáno na {remotes}, ale stále tady: {n} značka" }, few = { git = "Smazáno na {remotes}, ale stále tady: {n} tagy", local = "Smazáno na {remotes}, ale stále tady: {n} značky" }, other = { git = "Smazáno na {remotes}, ale stále tady: {n} tagů", local = "Smazáno na {remotes}, ale stále tady: {n} značek" } }
+gone_review = "Zkontrolovat..."
+gone_later = "Později"
+gone_title = { git = "Tagy smazané na remote", local = "Značky smazané na remote" }
+gone_intro = { git = "Fetch zjistil, že tyto tagy byly smazány na svém remote; tady stále jsou. Smazat lokálně odstraní zaškrtnuté v jednom kroku (Zpět je vrátí) a ostatní ponechá. Ponechané tagy už nebudou nabízeny.", local = "Načtení zjistilo, že tyto značky byly smazány na svém remote; tady stále jsou. Smazat lokálně odstraní zaškrtnuté v jednom kroku (Zpět je vrátí) a ostatní ponechá. Ponechané značky už nebudou nabízeny." }
+gone_row_on = "smazáno na {remotes}"
+gone_delete = "Smazat lokálně"
+gone_keep = "Ponechat vše"
+gone_hint = "Space zaškrtnout  A vše/nic  D smazat lokálně  K ponechat vše  Esc později"
+msg_gone_kept = { one = { git = "Ponechán {n} tag: už nebude nabízen", local = "Ponechána {n} značka: už nebude nabízena" }, few = { git = "Ponechány {n} tagy: už nebudou nabízeny", local = "Ponechány {n} značky: už nebudou nabízeny" }, other = { git = "Ponecháno {n} tagů: už nebudou nabízeny", local = "Ponecháno {n} značek: už nebudou nabízeny" } }
+msg_gone_nothing_ticked = { git = "Nic není zaškrtnuto: zaškrtněte tagy ke smazání, nebo Ponechat vše", local = "Nic není zaškrtnuto: zaškrtněte značky ke smazání, nebo Ponechat vše" }
 why_not_remote_only = { git = "Tento tag už v tomto repozitáři je", local = "Tato značka už v tomto repozitáři je" }
 
 # Expand/collapse every folder of a tree: the refs sections, the Unstaged and

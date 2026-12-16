@@ -250,6 +250,7 @@ const TOOLS: &[(&str, &str, bool)] = &[
     ("tag_delete_remote", "destructive", true),
     ("tag_take_remote", "write", false),
     ("tag_force_push", "destructive", true),
+    ("tag_keep", "write", false),
     ("tag_list", "read", false),
     ("tag_push", "write", true),
     ("licenses", "read", false),

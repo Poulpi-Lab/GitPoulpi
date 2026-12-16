@@ -280,6 +280,9 @@ fn hover_style_for(target: &HitTarget) -> HoverKind {
         HitTarget::RepoSequences(_) => Required(
             "sequence_run::repo_strip::render(hovered) - Review/Trust/Ignore light with plain_button_style(true) through paint_strip; the strip's render test",
         ),
+        HitTarget::GoneTags(_) => Required(
+            "gone_tags::render_notice(hovered) - Review/Later light with plain_button_style(true) through paint_strip; gone_tags' notice test",
+        ),
         HitTarget::ConflictBadge => Required(
             "conflict_badge::render(hovered) - the button lights with plain_button_style(true); conflict_badge's render test",
         ),
@@ -533,6 +536,7 @@ fn sample_hit_targets() -> Vec<HitTarget> {
         HitTarget::PushGroupStrip(crate::push_group_ui::StripButton::Abort),
         HitTarget::SequenceStrip(crate::sequence_run::strip::StripButton::Close),
         HitTarget::RepoSequences(crate::sequence_run::repo_strip::NoticeButton::Trust),
+        HitTarget::GoneTags(crate::gone_tags::NoticeButton::Later),
         HitTarget::ConflictBadge,
         HitTarget::OperationBanner(crate::operation_banner::OperationBannerButton::Abort),
         HitTarget::StuckBanner(crate::stuck_banner::StuckBannerButton::AmAbort),

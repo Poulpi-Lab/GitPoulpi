@@ -9149,7 +9149,7 @@ confirm_undo = { one = "Ongedaan maken gaat verloren voor {n} bewerking.", other
 confirm_yes = "Voorgoed opruimen"
 confirm_no = "Niet opruimen"
 drop_title = "{name} verwijderen?"
-drop_prompt = "{name} bevat werk dat in geen enkele {$commit} staat. Tot het opruimen draait, haalt Ongedaan maken het terug; het opruimen wist dat werk daarna voorgoed."
+drop_prompt = "{name} bevat werk dat in geen enkele {$commit} staat. Zolang er niet is opgeruimd, kan Ongedaan maken het terughalen; het opruimen wist dat werk daarna voorgoed."
 drop_yes = "Verwijderen"
 drop_no = "Behouden"
 running = "Opruimen: {step} ({percent}%)"

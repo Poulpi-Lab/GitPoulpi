@@ -132,11 +132,9 @@ geschiedenis.
 
 `gitpoulpi worktree changes <path>` toont de niet-gecommitte wijzigingen van een worktree.
 `gitpoulpi worktree remove <path> [--force] [--commit-message M [--commit-branch B]]
-[--stash-message M] [--delete-branch]` verwijdert hem; de MCP-tools zijn `worktree_changes`
-en `worktree_remove`. `gitpoulpi ai worktree-name --describe "<taak>"` drukt de worktree- en
+[--stash-message M] [--delete-branch]` verwijdert hem; met `--delete-branch` wordt een
+niet-gemergede branch geweigerd voordat er iets wordt verwijderd (exitcode 2), en
+`--force-delete-branch` verwijdert hem toch. De MCP-tools zijn `worktree_changes` en
+`worktree_remove`. `gitpoulpi ai worktree-name --describe "<taak>"` drukt de worktree- en
 branchnamen af die de AI voorstelt (`{ name, worktree, branch }`) en maakt niets; de MCP-tool is
 `ai_worktree_name`. Zie de [CLI-referentie](cli-reference.md).
-
-
-Met `--delete-branch` wordt een niet-gemergede branch geweigerd voordat er iets
-wordt verwijderd (exitcode 2); `--force-delete-branch` verwijdert hem toch.

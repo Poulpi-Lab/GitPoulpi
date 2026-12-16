@@ -149,12 +149,13 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                 .collect()
         });
         let config = cx.update(|cx| PrefsStore::get(cx).common().clone());
-        let mut desktop_extra: Vec<String> =
-            desktop_only::desktop_only_rows(Default::default(), 100)
-                .into_iter()
-                .filter(|o| o.page == page)
-                .map(|o| o.row.label)
-                .collect();
+        // The desktop-only rows (Menu bar, Zoom) close Appearance's Layout group, before Date and time.
+        let only: Vec<String> = desktop_only::desktop_only_rows(Default::default(), 100)
+            .into_iter()
+            .filter(|o| o.page == page)
+            .map(|o| o.row.label)
+            .collect();
+        let mut desktop_extra: Vec<String> = Vec::new();
         // The desktop's own Fonts section closes Appearance; its Log look rows close Log & graph.
         let ui = gitpoulpi_config::DesktopUiConfig::default();
         match page {
@@ -183,6 +184,9 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
                     rows.extend(shared::repo::conflict_global_rows(&config));
                 }
                 let mut l = labels(&rows);
+                let date_time = gitpoulpi_i18n::msg::settings_ui::HEADING_DATE_TIME.get();
+                let at = l.iter().position(|x| x == date_time).unwrap_or(l.len());
+                l.splice(at..at, only);
                 l.extend(desktop_extra);
                 Some(l)
             }

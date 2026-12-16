@@ -661,7 +661,7 @@ log_row_spacing_help = "Lo spazio tra due righe del Log. Compatta (predefinita) 
 log_node_size = "Dimensione dei cerchi del grafo"
 log_node_size_help = "La dimensione dei cerchi del grafo del Log e degli avatar disegnati al loro interno: Piccola, Normale (predefinita) o Grande. Un cerchio non supera mai la sua riga. Si applica subito. Solo app desktop."
 log_node_style = "Stile dei nodi dei commit"
-log_node_style_help = "Come viene disegnato ogni commit nel grafo del Log. Punti (predefinito): i cerchi piccoli. Punti grandi: un cerchio grande riempito con il colore della sua linea. Avatar: l'immagine dell'autore in un cerchio grande; finché non ce n'è una, l'avatar di riserva (iniziali o motivo). Le immagini vengono cercate solo se Avatar degli autori non è disattivato. Con Punti, Avatar degli autori impostato su graph mette ancora le immagini nei cerchi. Si applica subito. Solo app desktop."
+log_node_style_help = "Come viene disegnato ogni commit nel grafo del Log. Punti (predefinito): i cerchi piccoli, mai un'immagine. Punti grandi: un cerchio grande riempito con il colore della sua linea. Avatar: l'immagine dell'autore in un cerchio grande, solo se Avatar degli autori è impostato su graph; finché non ce n'è una, l'avatar di riserva (iniziali o motivo). Con qualsiasi altro valore di Avatar degli autori, Avatar mostra i cerchi piccoli, come Punti. Si applica subito. Solo app desktop."
 
 
 [settings_git]

@@ -146,7 +146,7 @@ läsa är standardvärdet.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Utrymmet mellan två Log-rader: `compact` (rader på 22 px), `comfortable` (4 px mer) eller `spacious` (8 px mer). Texten, grafens spår och cirklar och ref-kopplingarna förblir centrerade. Inställningar > Log & graf > **Radavstånd**. |
 | `ui.log_node_size` | `"normal"` | Storleken på grafens cirklar och avatarerna i dem: `small`, `normal` eller `large`. En cirkel växer aldrig ur sin rad: en stor får sin fulla storlek med ett luftigare avstånd. Inställningar > Log & graf > **Storlek på grafens cirklar**. |
-| `ui.log_node_style` | `"dots"` | Hur grafen ritar varje commit: `dots` (de små cirklarna), `large_dots` (en stor skiva i linjens färg) eller `avatars` (författarens bild i en stor cirkel; avatarreserven så länge ingen finns, och bilder hämtas bara när `ui.avatars` inte är `off`). Med `dots` lägger `ui.avatars = "graph"` fortfarande bilderna i cirklarna. Inställningar > Log & graf > **Stil för commitnoder**. |
+| `ui.log_node_style` | `"dots"` | Hur grafen ritar varje commit: `dots` (de små cirklarna, aldrig en bild, inte ens med `ui.avatars = "graph"`), `large_dots` (en stor skiva i linjens färg, aldrig en bild) eller `avatars` (författarens bild i en stor cirkel, bara så länge `ui.avatars` är `graph`, med avatarreserven så länge ingen finns; med något annat värde på `ui.avatars` de små cirklarna, som `dots`). Inställningar > Log & graf > **Stil för commitnoder**. |
 | `ui.author_tooltip_avatar` | `false` | Tooltipen för en Log-rads författare visar författarens avatar bredvid namn och adress. Av: bara namn och adress. Inställningar > Utseende > **Visa avataren i författarens tooltip**. |
 
 ### Fönster och paneler

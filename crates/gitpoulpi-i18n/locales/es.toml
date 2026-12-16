@@ -661,7 +661,7 @@ log_row_spacing_help = "El espacio entre dos filas del Log. Compacto (predetermi
 log_node_size = "Tamaño de los círculos del grafo"
 log_node_size_help = "El tamaño de los círculos del grafo del Log y de los avatares dibujados en ellos: Pequeño, Normal (predeterminado) o Grande. Un círculo nunca supera su fila. Se aplica al instante. Solo en la aplicación de escritorio."
 log_node_style = "Estilo de los nodos de {$commit}"
-log_node_style_help = "Cómo se dibuja cada {$commit} en el grafo del Log. Puntos (predeterminado): los círculos pequeños. Puntos grandes: un círculo grande relleno del color de su línea. Avatares: la imagen del autor en un círculo grande; mientras no haya ninguna, el avatar de reserva (iniciales o patrón). Las imágenes solo se buscan si Avatares de autor no está desactivado. Con Puntos, Avatares de autor en graph sigue poniendo las imágenes en los círculos. Se aplica al instante. Solo en la aplicación de escritorio."
+log_node_style_help = "Cómo se dibuja cada {$commit} en el grafo del Log. Puntos (predeterminado): los círculos pequeños, nunca una imagen. Puntos grandes: un círculo grande relleno del color de su línea. Avatares: la imagen del autor en un círculo grande, solo si Avatares de autor está en graph; mientras no haya ninguna, el avatar de reserva (iniciales o patrón). Con cualquier otro valor de Avatares de autor, Avatares muestra los círculos pequeños, como Puntos. Se aplica al instante. Solo en la aplicación de escritorio."
 
 
 [settings_git]

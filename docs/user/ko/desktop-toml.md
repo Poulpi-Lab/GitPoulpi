@@ -143,7 +143,7 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Log 두 행 사이의 공간: `compact`(22 px 행), `comfortable`(4 px 더), `spacious`(8 px 더). 글자, 그래프의 레인과 원, ref 연결선은 가운데에 머뭅니다. 설정 > 로그 및 그래프 > **행 간격**. |
 | `ui.log_node_size` | `"normal"` | 그래프 원과 그 안의 아바타 크기: `small`, `normal`, `large`. 원은 행보다 커지지 않습니다. 큰 원은 더 넉넉한 간격에서 제 크기가 됩니다. 설정 > 로그 및 그래프 > **그래프 원 크기**. |
-| `ui.log_node_style` | `"dots"` | 그래프가 각 커밋을 그리는 방식: `dots`(작은 원), `large_dots`(레인 색의 큰 원판), `avatars`(큰 원 안의 작성자 이미지. 이미지가 없는 동안에는 아바타 대체 이미지이며, 이미지는 `ui.avatars`가 `off`가 아닐 때만 찾습니다). `dots`에서도 `ui.avatars = "graph"`이면 이미지가 원 안에 들어갑니다. 설정 > 로그 및 그래프 > **커밋 노드 모양**. |
+| `ui.log_node_style` | `"dots"` | 그래프가 각 커밋을 그리는 방식: `dots`(작은 원, `ui.avatars = "graph"`여도 이미지는 표시하지 않음), `large_dots`(레인 색의 큰 원판, 이미지는 표시하지 않음), `avatars`(`ui.avatars`가 `graph`일 때만 큰 원 안의 작성자 이미지. 이미지가 없는 동안에는 아바타 대체 이미지. `ui.avatars`가 다른 값이면 `dots`와 같은 작은 원). 설정 > 로그 및 그래프 > **커밋 노드 모양**. |
 | `ui.author_tooltip_avatar` | `false` | Log 행 작성자의 툴팁이 이름과 이메일 옆에 작성자의 아바타를 보여 줍니다. 꺼져 있으면 이름과 이메일만 보입니다. 설정 > 모양 > **작성자 툴팁에 아바타 표시**. |
 
 ### 창과 패널

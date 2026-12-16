@@ -190,7 +190,7 @@ CLI나 MCP 서버는 같은 세션에 참여하므로, 에이전트가 하는 �
   공간과 그래프 원의 크기. 키:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-모양).
 - **커밋 노드 모양** (설정 > 로그 및 그래프): 점(작은 원, 기본값), 큰 점(각 원을 레인 색으로 채움), 아바타(각 원에 작성자
-  이미지). 키: [`ui.log_node_style`](desktop-toml.md#log-모양).
+  이미지). 점과 큰 점은 이미지를 표시하지 않습니다. 아바타는 **작성자 아바타**가 graph일 때만 이미지를 표시하고, 그 밖에는 작은 원을 표시합니다. 키: [`ui.log_node_style`](desktop-toml.md#log-모양).
 
 ![데스크톱 창의 설정 > 모양과 메뉴 표시줄, 확대/축소 (%) 행](../images/desktop-settings.png)
 

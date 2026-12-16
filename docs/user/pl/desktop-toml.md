@@ -147,7 +147,7 @@ odczytać, to wartość domyślna.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Odstęp między dwoma wierszami Logu: `compact` (wiersze po 22 px), `comfortable` (o 4 px więcej) lub `spacious` (o 8 px więcej). Tekst, tory i kółka grafu oraz łączniki refów zostają wyśrodkowane. Ustawienia > Log i graf > **Odstęp między wierszami**. |
 | `ui.log_node_size` | `"normal"` | Rozmiar kółek grafu i awatarów w nich: `small`, `normal` lub `large`. Kółko nigdy nie przerasta swojego wiersza: duże dostaje pełny rozmiar przy luźniejszym odstępie. Ustawienia > Log i graf > **Rozmiar kółek grafu**. |
-| `ui.log_node_style` | `"dots"` | Jak graf rysuje każdy commit: `dots` (małe kółka), `large_dots` (duży dysk w kolorze jego linii) lub `avatars` (obraz autora w dużym kółku; awatar zapasowy, dopóki go nie ma, a obrazy są wyszukiwane tylko wtedy, gdy `ui.avatars` nie jest `off`). Przy `dots` ustawienie `ui.avatars = "graph"` nadal umieszcza obrazy w kółkach. Ustawienia > Log i graf > **Styl węzłów commitów**. |
+| `ui.log_node_style` | `"dots"` | Jak graf rysuje każdy commit: `dots` (małe kółka, nigdy obraz, nawet przy `ui.avatars = "graph"`), `large_dots` (duży dysk w kolorze jego linii, nigdy obraz) lub `avatars` (obraz autora w dużym kółku, tylko gdy `ui.avatars` ma wartość `graph`, z awatarem zapasowym, dopóki go nie ma; przy każdej innej wartości `ui.avatars` małe kółka, jak `dots`). Ustawienia > Log i graf > **Styl węzłów commitów**. |
 | `ui.author_tooltip_avatar` | `false` | Podpowiedź autora wiersza Logu pokazuje awatar autora obok nazwiska i adresu. Wyłączone: tylko nazwisko i adres. Ustawienia > Wygląd > **Pokazuj awatar w podpowiedzi autora**. |
 
 ### Okno i panele

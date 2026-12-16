@@ -663,7 +663,7 @@ log_row_spacing_help = "Utrymmet mellan två rader i loggen. Kompakt (standard) 
 log_node_size = "Storlek på grafens cirklar"
 log_node_size_help = "Storleken på cirklarna i loggens graf och på avatarerna i dem: Liten, Normal (standard) eller Stor. En cirkel blir aldrig större än sin rad. Gäller direkt. Endast skrivbordsappen."
 log_node_style = "Nodstil för {$commits}"
-log_node_style_help = "Hur varje {$commit} ritas i loggens graf. Prickar (standard): de små cirklarna. Stora prickar: en stor cirkel fylld med linjens färg. Avatarer: författarens bild i en stor cirkel; så länge ingen finns, Avatarreserv (initialer eller mönster). Bilder hämtas bara när Författaravatarer inte är av. Med Prickar lägger Författaravatarer satt till graph fortfarande bilderna i cirklarna. Gäller direkt. Endast skrivbordsappen."
+log_node_style_help = "Hur varje {$commit} ritas i loggens graf. Prickar (standard): de små cirklarna, aldrig en bild. Stora prickar: en stor cirkel fylld med linjens färg. Avatarer: författarens bild i en stor cirkel, bara när Författaravatarer är satt till graph; så länge ingen finns, Avatarreserv (initialer eller mönster). Med något annat värde på Författaravatarer visar Avatarer de små cirklarna, som Prickar. Gäller direkt. Endast skrivbordsappen."
 
 
 [settings_git]

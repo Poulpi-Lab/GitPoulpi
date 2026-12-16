@@ -661,7 +661,7 @@ log_row_spacing_help = "Místo mezi dvěma řádky Logu. Kompaktní (výchozí) 
 log_node_size = "Velikost kroužků grafu"
 log_node_size_help = "Velikost kroužků v grafu Logu a avatarů v nich: Malá, Normální (výchozí) nebo Velká. Kroužek nikdy nepřeroste svůj řádek. Projeví se okamžitě. Jen v desktopové aplikaci."
 log_node_style = "Styl uzlů commitů"
-log_node_style_help = "Jak se každý commit kreslí v grafu Logu. Tečky (výchozí): malé kroužky. Velké tečky: velký kroužek vyplněný barvou své linie. Avatary: obrázek autora ve velkém kroužku; dokud žádný není, náhradní avatar (iniciály nebo vzor). Obrázky se hledají jen tehdy, když Avatary autorů nejsou vypnuté. S Tečkami nastavení Avatary autorů na graph dál vkládá obrázky do kroužků. Projeví se okamžitě. Jen v desktopové aplikaci."
+log_node_style_help = "Jak se každý commit kreslí v grafu Logu. Tečky (výchozí): malé kroužky, nikdy obrázek. Velké tečky: velký kroužek vyplněný barvou své linie. Avatary: obrázek autora ve velkém kroužku, jen když jsou Avatary autorů nastavené na graph; dokud žádný není, náhradní avatar (iniciály nebo vzor). Při jakékoli jiné hodnotě Avatarů autorů ukazují Avatary malé kroužky jako Tečky. Projeví se okamžitě. Jen v desktopové aplikaci."
 
 
 [settings_git]

@@ -228,7 +228,9 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspecto-del-log).
 - **Estilo de los nodos de commit** (Ajustes > Log y grafo): Puntos (los
   círculos pequeños, predeterminado), Puntos grandes (cada círculo relleno del
-  color de su línea) o Avatares (la imagen del autor en cada círculo). Clave:
+  color de su línea) o Avatares (la imagen del autor en cada círculo). Puntos y Puntos grandes nunca muestran una imagen;
+  Avatares muestra las imágenes solo si **Avatares de autor** está en graph, y
+  si no, los círculos pequeños. Clave:
   [`ui.log_node_style`](desktop-toml.md#aspecto-del-log).
 
 ![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)

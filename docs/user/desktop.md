@@ -227,7 +227,9 @@ terminal UI's, and the other way round. The classification of every key is
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-look).
 - **Commit node style** (Settings > Log & graph): Dots (the small circles, the
   default), Large dots (each circle filled with its lane's color) or Avatars
-  (the author's picture in each circle). Key:
+  (the author's picture in each circle). Dots and Large dots never show a picture; Avatars shows
+  the pictures only when **Author avatars** is graph, and the small circles
+  otherwise. Key:
   [`ui.log_node_style`](desktop-toml.md#log-look).
 
 ![Settings > Appearance in the desktop window, with the Menu bar and Zoom (%) rows](images/desktop-settings.png)

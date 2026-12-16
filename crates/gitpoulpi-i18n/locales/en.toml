@@ -890,7 +890,7 @@ log_node_size = "Graph circle size"
 log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
 # context: label of a desktop-only setting: how each commit is drawn in the commit graph
 log_node_style = "Commit node style"
-log_node_style_help = "How each commit is drawn in the Log graph. Dots (default): the small circles. Large dots: a large circle filled with the lane's color. Avatars: the author's picture in a large circle; while there is none, the avatar fallback (initials or pattern). Pictures are looked up only when Author avatars is not Off. With Dots, Author avatars set to graph still puts the pictures in the circles. Applies immediately. Desktop app only."
+log_node_style_help = "How each commit is drawn in the Log graph. Dots (default): the small circles, never a picture. Large dots: a large circle filled with the lane's color. Avatars: the author's picture in a large circle, only when Author avatars is set to graph; while there is none, the avatar fallback (initials or pattern). With any other Author avatars value, Avatars shows the small circles, as Dots does. Applies immediately. Desktop app only."
 
 
 [settings_git]

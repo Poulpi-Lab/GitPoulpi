@@ -104,8 +104,8 @@ pub const EDGE_PAD: f32 = 2.0;
 /// plus [`EDGE_PAD`] inside the column instead of being clipped by it.
 pub const PAD_X: f32 = AVATAR_NODE_R + EDGE_PAD - CW / 2.0;
 
-/// How the commit nodes are drawn: the Log's `desktop.ui.log_node_style`, with `ui.avatars = graph`
-/// standing for [`NodeLook::Avatars`] while the style is the default dots.
+/// How the commit nodes are drawn: the Log's `desktop.ui.log_node_style`, where the avatars style is
+/// [`NodeLook::Avatars`] only while `ui.avatars` is `graph` (`panels::log::rows::node_look`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum NodeLook {
     /// The small circles: a ring for a commit, a disc for a ref, the bullseye for a merge.

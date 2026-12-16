@@ -212,7 +212,9 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#vzhled-logu).
 - **Styl uzlů commitů** (Nastavení > Log a graf): Tečky (malé kroužky, výchozí),
   Velké tečky (každý kroužek vyplněný barvou své linie) nebo Avatary (obrázek
-  autora v každém kroužku). Klíč:
+  autora v každém kroužku). Tečky a Velké tečky nikdy neukazují obrázek; Avatary
+  ukazují obrázky jen tehdy, když jsou **Avatary autorů** nastavené na graph,
+  jinak malé kroužky. Klíč:
   [`ui.log_node_style`](desktop-toml.md#vzhled-logu).
 
 ![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](../images/desktop-settings.png)

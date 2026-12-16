@@ -225,7 +225,9 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#uiterlijk-van-de-log).
 - **Stijl van de commitknopen** (Instellingen > Log & grafiek): Stippen (de
   kleine cirkels, standaard), Grote stippen (elke cirkel gevuld met de kleur van
-  zijn lijn) of Avatars (de afbeelding van de auteur in elke cirkel). Sleutel:
+  zijn lijn) of Avatars (de afbeelding van de auteur in elke cirkel). Stippen en Grote stippen tonen nooit een afbeelding;
+  Avatars toont de afbeeldingen alleen als **Avatars van auteurs** op graph
+  staat, anders de kleine cirkels. Sleutel:
   [`ui.log_node_style`](desktop-toml.md#uiterlijk-van-de-log).
 
 ![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)

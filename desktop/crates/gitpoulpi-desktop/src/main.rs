@@ -24,30 +24,46 @@ fn main() {
     let args = match cli::parse(std::env::args().skip(1), cwd) {
         Ok(a) => a,
         Err(e) => {
-            eprintln!("gitpoulpi-desktop: {e}");
+            eprintln!("gitpoulpi-desktop: {e}\n\n{}", cli::USAGE);
             std::process::exit(2);
         }
     };
-    // A second start with a folder joins the window that is already open, unless `ui.reuse_window` is off.
-    if args.explicit_repo {
-        let reuse = gitpoulpi_desktop::prefs::PrefsStore::open(
-            gitpoulpi_config::ConfigPaths::discover(),
-            args.overrides.clone(),
-        )
-        .ui()
-        .reuse_window;
-        if let Some(code) = gitpoulpi_desktop::launch::join_open_window(
-            &args.repo,
-            args.session.as_deref(),
-            reuse,
-            false,
-        ) {
-            std::process::exit(code);
-        }
+    if args.help {
+        println!("{}", cli::USAGE);
+        return;
+    }
+    if args.version {
+        println!("gitpoulpi-desktop {}", app::version_label());
+        return;
+    }
+    // Before any thread and any daemon or session path: the desktop's daemons, port files and tab lists live
+    // apart from the terminal UI's, so neither program finds, raises or stops the other's.
+    gitpoulpi_desktop::namespace::enter();
+    // Single window: a start while a desktop window is open becomes a tab of it ("Reuse an existing
+    // window", `ui.reuse_window` of `desktop.toml`; `--add` always, `--new-window` never).
+    let reuse = gitpoulpi_desktop::prefs::PrefsStore::open(
+        gitpoulpi_config::ConfigPaths::discover(),
+        args.overrides.clone(),
+    )
+    .ui()
+    .reuse_window;
+    if let Some(code) = gitpoulpi_desktop::launch::single_window(&args, reuse) {
+        std::process::exit(code);
+    }
+    let (repo, explicit_repo) = gitpoulpi_desktop::launch::start_folder(&args);
+    // The launch tests' hook: what would open a window says so instead (`tests/single_window.rs`).
+    if std::env::var_os(gitpoulpi_desktop::launch::PRINT_START_ENV).is_some() {
+        let start = serde_json::json!({
+            "action": "start",
+            "repo": repo.to_string_lossy(),
+            "explicit_repo": explicit_repo,
+        });
+        println!("{start}");
+        return;
     }
     let launch = app::Launch {
-        repo: args.repo,
-        explicit_repo: args.explicit_repo,
+        repo,
+        explicit_repo,
         session: args.session,
         launcher: args.launcher,
     };

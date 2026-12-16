@@ -105,24 +105,45 @@ the build of the root folder. A build made from source does not update itself
 ## First start
 
 ```
-gitpoulpi-desktop [REPO] [--session NAME] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
+gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--no-raise]
+                  [--new-window] [--launcher] [--theme SLUG] [--lane-theme SLUG] [--lang CODE]
 ```
 
-- `REPO` is a repository or a folder inside one; without it, the current folder.
-  Which tab opens follows the same rules as the terminal UI (the **Start tab**
-  settings of [Settings > General](settings.md#general)).
-- A second start with a folder opens that folder as a tab of the GitPoulpi
-  window that is already open, and brings it forward, unless **Show the open
-  window on click** ([`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml)) is off.
-- `--session NAME` joins another named session, as `--session` does for the
-  CLI (see the [CLI reference](cli-reference.md)).
+- `REPO` (or `--repo PATH`, the terminal UI's spelling) is a repository or a
+  folder inside one; without it, the current folder. Which tab opens follows the
+  same rules as the terminal UI (the **Start tab** settings of
+  [Settings > General](settings.md#general)).
+- One window: starting the desktop again while one of its windows is open (from
+  a terminal, a command alias or a shortcut) opens the folder as a tab of that
+  window, shows the tab when the folder is already open, brings the window
+  forward and ends. A start from a shortcut, or from a folder outside any
+  repository, only brings the window forward. **Reuse an existing window**
+  (Settings > Launcher, [`ui.reuse_window`](desktop-toml.md#ui-in-desktoptoml),
+  on by default) turns this off: every start then opens a window of its own.
+- `-a`, `--add [PATH]` opens PATH (default: the current folder) as a tab of the
+  open window even when **Reuse an existing window** is off; with no window
+  open it starts one on that folder. `--no-raise` leaves the window where it
+  is, `--new-window` opens a window of its own once.
+- `-s`, `--session NAME` joins another named session, as `--session` does for
+  the CLI (see the [CLI reference](cli-reference.md)); with one of the options
+  above, only a window of that session is used.
 - `--theme`, `--lane-theme` and `--lang` override the theme, the graph color
-  palette and the language for this run only.
+  palette and the language for this run only. `-h` prints the options, `-V`
+  the version; an unknown option is refused with the list.
+
+The window comes forward on Windows. On Linux it asks the desktop environment
+to bring it forward; depending on the desktop it comes forward or is only
+marked as wanting attention. Only desktop windows are ever used: a terminal UI
+that is open is never given the tab.
 
 The desktop window needs no other GitPoulpi program: it starts the session's
-background process itself when none is running. A `gitpoulpi` CLI or MCP server
-installed on the same machine joins the same session, so what an agent does
-shows up in the window.
+background process itself when none is running. The desktop and the terminal UI
+are two separate programs, each with its own background processes, so neither
+finds, brings forward or stops the other, even when both come from one
+installation or one source checkout. A `gitpoulpi` CLI or AI agent started from
+the desktop window (a terminal or an agent it opens) joins the desktop's
+session, so what the agent does shows up in the window; one started elsewhere
+works with the terminal UI's sessions.
 
 ## The launcher entry
 

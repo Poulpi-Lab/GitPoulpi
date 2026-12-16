@@ -193,7 +193,18 @@ fn every_page_shows_the_terminals_row_model(cx: &mut TestAppContext) {
             Page::Launcher => {
                 // The terminal UI's name and colour rows are the desktop's own name and colour rows here,
                 // under the same labels (the desktop never writes the terminal ones).
-                let want: Vec<String> = labels(&tidy(table_rows(page), false));
+                // `ui.reuse_window` is the desktop's single window here, in the desktop's words.
+                let want: Vec<String> = labels(&tidy(table_rows(page), false))
+                    .into_iter()
+                    .map(|l| {
+                        use gitpoulpi_i18n::msg::launcher as t;
+                        if l == t::REUSE.get() {
+                            t::REUSE_DESKTOP.get().to_string()
+                        } else {
+                            l
+                        }
+                    })
+                    .collect();
                 assert!(shown.len() > want.len(), "the machine's rows follow");
                 assert_eq!(shown[..want.len()], want[..], "Launcher: the table's rows");
                 audited.push(page);

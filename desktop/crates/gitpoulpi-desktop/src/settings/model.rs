@@ -438,6 +438,13 @@ fn item_of(mut row: Row, store: &PrefsStore, host: &super::host_page::HostFacts)
             custom: false,
         };
     }
+    // Single window (`launch::single_window`): the desktop's own words, the shared row speaks of the terminal
+    // UI's shortcut clicks. The value is `desktop.toml`'s, on by default (`UiConfig::default`).
+    if shared_key == "ui.reuse_window" {
+        use gitpoulpi_i18n::msg::launcher as t;
+        row.label = t::REUSE_DESKTOP.get().to_string();
+        row.help = Some(t::REUSE_DESKTOP_HELP.get().to_string());
+    }
     Some(Item {
         row,
         key: Some(key),

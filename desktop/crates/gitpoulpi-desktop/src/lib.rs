@@ -64,6 +64,7 @@ pub mod memory;
 pub mod menu;
 pub mod meta;
 pub mod movable;
+pub mod namespace;
 pub mod newest_handoff;
 pub mod open_with;
 pub mod pane_menu;

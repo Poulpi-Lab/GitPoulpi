@@ -167,6 +167,11 @@ path = "tests/crash_hook.rs"
 name = "workspaces_window"
 path = "tests/workspaces_window.rs"
 
+# Moves the whole process into the desktop's environment (`namespace::enter`, as `main` does).
+[[test]]
+name = "single_window"
+path = "tests/single_window.rs"
+
 [[test]]
 name = "history_loading_window"
 path = "tests/history_loading_window.rs"

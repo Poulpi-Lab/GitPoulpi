@@ -79,6 +79,9 @@ fn keyed(key: &str, raw: &str) -> Option<M> {
         ("ui.log_node_size", "small") => v::NODE_SMALL,
         ("ui.log_node_size", "normal") => v::NODE_NORMAL,
         ("ui.log_node_size", "large") => v::NODE_LARGE,
+        ("ui.log_node_style", "dots") => v::NODE_STYLE_DOTS,
+        ("ui.log_node_style", "large_dots") => v::NODE_STYLE_LARGE_DOTS,
+        ("ui.log_node_style", "avatars") => v::NODE_STYLE_AVATARS,
         (k, w) if k.starts_with("ui.font_") && k.ends_with("_weight") => match w {
             "light" => v::WEIGHT_LIGHT,
             "regular" => v::WEIGHT_REGULAR,

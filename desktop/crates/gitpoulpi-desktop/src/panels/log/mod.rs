@@ -856,6 +856,7 @@ impl LogPanel {
             wip: None,
             avatars: avatar::placement(crate::prefs::PrefsStore::get(cx).ui()),
             avatar_fallback: crate::prefs::PrefsStore::get(cx).ui().avatar_fallback,
+            node_style: crate::prefs::PrefsStore::get(cx).ui().log_node_style,
             author_tooltip_avatar: crate::prefs::PrefsStore::get(cx).ui().author_tooltip_avatar,
             pictures: self.sync_pictures(cx),
             inline: self.inline_cell(),

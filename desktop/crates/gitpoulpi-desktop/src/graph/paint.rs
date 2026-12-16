@@ -104,6 +104,41 @@ pub const EDGE_PAD: f32 = 2.0;
 /// plus [`EDGE_PAD`] inside the column instead of being clipped by it.
 pub const PAD_X: f32 = AVATAR_NODE_R + EDGE_PAD - CW / 2.0;
 
+/// How the commit nodes are drawn: the Log's `desktop.ui.log_node_style`, with `ui.avatars = graph`
+/// standing for [`NodeLook::Avatars`] while the style is the default dots.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum NodeLook {
+    /// The small circles: a ring for a commit, a disc for a ref, the bullseye for a merge.
+    #[default]
+    Dots,
+    /// Large discs in the lane's colour (a merge keeps its bullseye, at the large size).
+    LargeDots,
+    /// Large rings holding the author's picture.
+    Avatars,
+}
+
+impl From<bool> for NodeLook {
+    /// `true`: avatars in the circles, as `ui.avatars = graph` draws them; `false`: the small dots.
+    fn from(avatars: bool) -> Self {
+        if avatars {
+            NodeLook::Avatars
+        } else {
+            NodeLook::Dots
+        }
+    }
+}
+
+/// The nodes drawn at the large size in `look`: the ones holding a picture (and the work-in-progress
+/// circle beside them) with avatars, every commit, ref and merge (and the work-in-progress circle) with
+/// large dots.
+fn grows(kind: NodeKind, look: NodeLook) -> bool {
+    match look {
+        NodeLook::Dots => false,
+        NodeLook::Avatars => avatarable(kind) || kind == NodeKind::Wip,
+        NodeLook::LargeDots => kind != NodeKind::Stash,
+    }
+}
+
 /// The nodes that hold their author's picture: a commit and a ref. A merge keeps its double ring (the
 /// bullseye, at the plain node size) and has no picture nor its hover, as the terminal UI's
 /// (`takes_avatar`); the work-in-progress and stash markers carry no author.
@@ -121,8 +156,8 @@ pub enum Mark {
 /// The node's radius: large to hold a picture (`big`, a node that takes one), else the plain size.
 /// The work-in-progress marker's dashed circle takes the avatar size too while avatars are in the nodes,
 /// so it is exactly as wide as the commit circles under it.
-pub(super) fn node_radius(kind: NodeKind, big: bool) -> f32 {
-    if big && (avatarable(kind) || kind == NodeKind::Wip) {
+pub(super) fn node_radius(kind: NodeKind, look: impl Into<NodeLook>) -> f32 {
+    if grows(kind, look.into()) {
         avatar_r()
     } else {
         node_r()
@@ -133,13 +168,17 @@ pub(super) fn node_radius(kind: NodeKind, big: bool) -> f32 {
 /// a commit is a ring, a ref a disc (a ring around its picture when it holds one), a merge the
 /// bullseye of the terminal UI's raster (`NodeKind::Merge`): the ring and a centre dot that leaves air
 /// inside it.
-pub(super) fn node_marks(kind: NodeKind, big: bool) -> Vec<Mark> {
-    let (r, rhw) = (node_radius(kind, big), ring_hw());
+/// With large dots, a commit and a ref are one large disc in the lane's colour.
+pub(super) fn node_marks(kind: NodeKind, look: impl Into<NodeLook>) -> Vec<Mark> {
+    let look = look.into();
+    let big = look == NodeLook::Avatars;
+    let (r, rhw) = (node_radius(kind, look), ring_hw());
     let ring = Mark::Ring {
         r: r - rhw,
         half_w: rhw,
     };
     match kind {
+        NodeKind::Commit | NodeKind::Ref if look == NodeLook::LargeDots => vec![Mark::Disc { r }],
         NodeKind::Commit => vec![ring],
         NodeKind::Ref if big && avatarable(kind) => vec![ring],
         NodeKind::Ref => vec![Mark::Disc { r }],
@@ -233,8 +272,8 @@ struct Ctx<'a> {
     /// The row's index, for what the tests read back.
     #[cfg(debug_assertions)]
     row: usize,
-    /// Commit nodes are drawn large enough to hold an author avatar.
-    big: bool,
+    /// How the commit nodes are drawn.
+    look: NodeLook,
     window: &'a mut Window,
 }
 
@@ -520,6 +559,24 @@ fn note_corner(row: usize, r: f32) {
     CORNERS.with(|c| c.borrow_mut().push((row, r.abs())));
 }
 
+#[cfg(debug_assertions)]
+thread_local! {
+    /// The commit nodes drawn since the last [`take_drawn_nodes`]: (row index, circles, colour).
+    static NODES: std::cell::RefCell<Vec<(usize, Vec<Mark>, Hsla)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(debug_assertions)]
+fn note_node(row: usize, marks: Vec<Mark>, color: Hsla) {
+    NODES.with(|n| n.borrow_mut().push((row, marks, color)));
+}
+
+/// The commit, ref and merge nodes painted since the last call: (row index, its circles, the lane
+/// colour they were filled or stroked with), for the tests.
+#[cfg(debug_assertions)]
+pub fn take_drawn_nodes() -> Vec<(usize, Vec<Mark>, Hsla)> {
+    NODES.with(|n| std::mem::take(&mut *n.borrow_mut()))
+}
+
 /// The corners of the graph painted since the last call: (row index, radius in pixels), for the tests.
 #[cfg(debug_assertions)]
 pub fn take_drawn_corners() -> Vec<(usize, f32)> {
@@ -610,7 +667,7 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
             ctx.elbow(color, &e, (dv, dh));
         }
         TreePart::Node { kind, sides } => {
-            let r = node_radius(kind, ctx.big);
+            let r = node_radius(kind, ctx.look);
             let rhw = ring_hw();
             let stop = r - rhw * 0.5;
             if sides.up {
@@ -628,7 +685,9 @@ fn paint_cell(ctx: &mut Ctx, cell: &TreeCell, x0: f32, color: Hsla, (left, right
             }
             match kind {
                 NodeKind::Commit | NodeKind::Ref | NodeKind::Merge => {
-                    for mark in node_marks(kind, ctx.big) {
+                    #[cfg(debug_assertions)]
+                    note_node(ctx.row, node_marks(kind, ctx.look), color);
+                    for mark in node_marks(kind, ctx.look) {
                         match mark {
                             Mark::Ring { r, half_w } => ctx.ring(color, (cx, cy), r, half_w),
                             Mark::Disc { r } => ctx.disc(color, (cx, cy), r),
@@ -676,7 +735,7 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
         corner: corner_r(),
         #[cfg(debug_assertions)]
         row: 0,
-        big: false,
+        look: NodeLook::Dots,
         window,
     };
     ctx.connector(color, 0.0, bounds.size.width.as_f32());
@@ -691,9 +750,10 @@ pub(super) fn paint_row(
     row: &GraphRow,
     row_index: usize,
     connector: bool,
-    big: bool,
+    look: impl Into<NodeLook>,
     pal: &Palette,
 ) {
+    let look = look.into();
     let mut ctx = Ctx {
         ox: bounds.origin.x.as_f32() + pad_x(),
         oy: bounds.origin.y.as_f32(),
@@ -703,7 +763,7 @@ pub(super) fn paint_row(
         corner: corner_r(),
         #[cfg(debug_assertions)]
         row: row_index,
-        big,
+        look,
         window,
     };
     let corners = corners(&row.cells);
@@ -717,7 +777,7 @@ pub(super) fn paint_row(
     let mut link: Option<(Hsla, Vec<(f32, f32)>)> = None;
     if let Some(cell) = row.cells.get(node_ix) {
         if let TreePart::Node { kind, .. } = cell.part {
-            let r = node_radius(kind, big);
+            let r = node_radius(kind, look);
             let cx = node_ix as f32 * cw() + cw() / 2.0;
             ctx.hole = Some((cx - r + ring_hw() * 0.5, cx + r - ring_hw() * 0.5));
             if connector {

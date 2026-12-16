@@ -215,6 +215,10 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
 - **Radavstånd** och **Storlek på grafens cirklar** (Inställningar > Log &
   graf): utrymmet mellan två Log-rader och storleken på grafens cirklar.
   Nycklar: [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#loggens-utseende).
+- **Stil för commitnoder** (Inställningar > Log & graf): Prickar (de små
+  cirklarna, standard), Stora prickar (varje cirkel fylld med linjens färg)
+  eller Avatarer (författarens bild i varje cirkel). Nyckel:
+  [`ui.log_node_style`](desktop-toml.md#loggens-utseende).
 
 ![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)
 

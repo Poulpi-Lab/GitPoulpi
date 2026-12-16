@@ -226,6 +226,10 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   grafo): el espacio entre dos filas del Log y el tamaño de los círculos del
   grafo. Claves:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspecto-del-log).
+- **Estilo de los nodos de commit** (Ajustes > Log y grafo): Puntos (los
+  círculos pequeños, predeterminado), Puntos grandes (cada círculo relleno del
+  color de su línea) o Avatares (la imagen del autor en cada círculo). Clave:
+  [`ui.log_node_style`](desktop-toml.md#aspecto-del-log).
 
 ![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)
 

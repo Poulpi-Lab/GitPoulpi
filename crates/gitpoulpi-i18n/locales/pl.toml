@@ -660,6 +660,8 @@ log_row_spacing = "Odstęp między wierszami"
 log_row_spacing_help = "Odstęp między dwoma wierszami Logu. Zwarty (domyślny) to gęsta lista; Wygodny i Przestronny dodają miejsca, a graf, kółka i tekst pozostają wyśrodkowane. Działa od razu. Tylko w aplikacji desktopowej."
 log_node_size = "Rozmiar kółek grafu"
 log_node_size_help = "Rozmiar kółek w grafie Logu i rysowanych w nich awatarów: Mały, Normalny (domyślny) lub Duży. Kółko nigdy nie wychodzi poza swój wiersz. Działa od razu. Tylko w aplikacji desktopowej."
+log_node_style = { git = "Styl węzłów commitów", local = "Styl węzłów zatwierdzeń" }
+log_node_style_help = { git = "Jak każdy commit jest rysowany w grafie Logu. Kropki (domyślnie): małe kółka. Duże kropki: duże kółko wypełnione kolorem jego linii. Awatary: obraz autora w dużym kółku; dopóki go nie ma, awatar zastępczy (inicjały lub wzór). Obrazy są wyszukiwane tylko wtedy, gdy Awatary autorów nie są wyłączone. Przy Kropkach ustawienie Awatary autorów na graph nadal umieszcza obrazy w kółkach. Działa od razu. Tylko w aplikacji desktopowej.", local = "Jak każde zatwierdzenie jest rysowane w grafie Logu. Kropki (domyślnie): małe kółka. Duże kropki: duże kółko wypełnione kolorem jego linii. Awatary: obraz autora w dużym kółku; dopóki go nie ma, awatar zastępczy (inicjały lub wzór). Obrazy są wyszukiwane tylko wtedy, gdy Awatary autorów nie są wyłączone. Przy Kropkach ustawienie Awatary autorów na graph nadal umieszcza obrazy w kółkach. Działa od razu. Tylko w aplikacji desktopowej." }
 
 
 [settings_git]
@@ -851,6 +853,9 @@ spacing_spacious = "Przestronny"
 node_small = "Mały"
 node_normal = "Normalny"
 node_large = "Duży"
+node_style_dots = "Kropki"
+node_style_large_dots = "Duże kropki"
+node_style_avatars = "Awatary"
 
 
 [reltime]

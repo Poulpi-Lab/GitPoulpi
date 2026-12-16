@@ -148,6 +148,7 @@ varsayılan değerdir.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | İki Log satırı arasındaki boşluk: `compact` (22 px satırlar), `comfortable` (4 px fazla) veya `spacious` (8 px fazla). Metin, grafiğin şeritleri ve daireleri ve ref bağlayıcıları ortada kalır. Ayarlar > Log ve grafik > **Satır aralığı**. |
 | `ui.log_node_size` | `"normal"` | Grafik dairelerinin ve içlerindeki avatarların boyutu: `small`, `normal` veya `large`. Bir daire satırını asla aşmaz: büyük bir daire tam boyutuna daha geniş bir aralıkla ulaşır. Ayarlar > Log ve grafik > **Grafik dairelerinin boyutu**. |
+| `ui.log_node_style` | `"dots"` | Grafiğin her commit'i nasıl çizdiği: `dots` (küçük daireler), `large_dots` (hattının renginde büyük bir disk) veya `avatars` (yazarın resmi büyük bir dairede; resim yokken avatar yedeği, resimler de yalnızca `ui.avatars` `off` değilse aranır). `dots` ile `ui.avatars = "graph"` resimleri yine dairelere koyar. Ayarlar > Log ve grafik > **Commit düğümü stili**. |
 | `ui.author_tooltip_avatar` | `false` | Bir Log satırındaki yazarın ipucu, ad ve adresin yanında yazarın avatarını gösterir. Kapalıyken yalnızca ad ve adres. Ayarlar > Görünüm > **Yazar ipucunda avatarı göster**. |
 
 ### Pencere ve paneller

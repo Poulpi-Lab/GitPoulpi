@@ -232,6 +232,10 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   Journal et graphe) : l'espace entre deux lignes du Log et la taille des
   cercles du graphe. Clés :
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspect-du-log).
+- **Style des nœuds de commit** (Paramètres > Journal et graphe) : Points (les
+  petits cercles, par défaut), Gros points (chaque cercle rempli de la couleur
+  de sa branche) ou Avatars (l'image de l'auteur dans chaque cercle). Clé :
+  [`ui.log_node_style`](desktop-toml.md#aspect-du-log).
 
 ![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](../images/desktop-settings.png)
 

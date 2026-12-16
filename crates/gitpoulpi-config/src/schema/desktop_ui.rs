@@ -67,6 +67,7 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "font_code_weight",
     "log_row_spacing",
     "log_node_size",
+    "log_node_style",
 ];
 
 /// The room between two Log rows (`desktop.ui.log_row_spacing`): the row is taller, the text, the lanes
@@ -136,6 +137,35 @@ impl LogNodeSize {
             LogNodeSize::Small => 0.8,
             LogNodeSize::Normal => 1.0,
             LogNodeSize::Large => 1.15,
+        }
+    }
+}
+
+/// How the Log graph draws each commit (`desktop.ui.log_node_style`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LogNodeStyle {
+    /// The small circles (default); `ui.avatars = graph` still puts the pictures in them.
+    #[default]
+    Dots,
+    /// A large circle filled with the lane's colour.
+    LargeDots,
+    /// The author's picture in a large circle, the avatar fallback while there is none.
+    Avatars,
+}
+
+impl LogNodeStyle {
+    pub const ALL: [LogNodeStyle; 3] = [
+        LogNodeStyle::Dots,
+        LogNodeStyle::LargeDots,
+        LogNodeStyle::Avatars,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            LogNodeStyle::Dots => "dots",
+            LogNodeStyle::LargeDots => "large_dots",
+            LogNodeStyle::Avatars => "avatars",
         }
     }
 }
@@ -720,6 +750,10 @@ pub struct DesktopUiConfig {
     /// other value is the default.
     #[serde(deserialize_with = "lenient_node_size")]
     pub log_node_size: LogNodeSize,
+    /// How the graph draws each commit: `dots` (default), `large_dots`, `avatars`. Any other value is
+    /// the default.
+    #[serde(deserialize_with = "lenient_node_style")]
+    pub log_node_style: LogNodeStyle,
 }
 
 impl Default for DesktopUiConfig {
@@ -819,6 +853,7 @@ impl Default for DesktopUiConfig {
             font_code_weight: FontWeightPref::Regular,
             log_row_spacing: LogRowSpacing::Compact,
             log_node_size: LogNodeSize::Normal,
+            log_node_style: LogNodeStyle::Dots,
         }
     }
 }
@@ -972,6 +1007,19 @@ fn lenient_node_size<'de, D: serde::Deserializer<'de>>(
             .find(|v| v.word() == s.trim())
             .unwrap_or_default(),
         _ => LogNodeSize::default(),
+    })
+}
+
+/// A node style word; any other value is the default.
+fn lenient_node_style<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<LogNodeStyle, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => LogNodeStyle::ALL
+            .into_iter()
+            .find(|v| v.word() == s.trim())
+            .unwrap_or_default(),
+        _ => LogNodeStyle::default(),
     })
 }
 
@@ -1136,6 +1184,7 @@ pub(crate) fn coerce_desktop(
     let words: Option<Vec<&str>> = match bare {
         "log_row_spacing" => Some(LogRowSpacing::ALL.iter().map(|v| v.word()).collect()),
         "log_node_size" => Some(LogNodeSize::ALL.iter().map(|v| v.word()).collect()),
+        "log_node_style" => Some(LogNodeStyle::ALL.iter().map(|v| v.word()).collect()),
         _ => None,
     };
     if let Some(words) = words {

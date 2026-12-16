@@ -230,6 +230,10 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   Graph): der Raum zwischen zwei Log-Zeilen und die Größe der Kreise des
   Graphen. Schlüssel:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-darstellung).
+- **Darstellung der Commit-Knoten** (Einstellungen > Verlauf & Graph): Punkte
+  (die kleinen Kreise, Standard), Große Punkte (jeder Kreis in der Farbe seiner
+  Linie gefüllt) oder Avatare (das Bild des Autors in jedem Kreis). Schlüssel:
+  [`ui.log_node_style`](desktop-toml.md#log-darstellung).
 
 ![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](../images/desktop-settings.png)
 

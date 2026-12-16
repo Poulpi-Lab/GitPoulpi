@@ -210,6 +210,10 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
 - **Řádkování** a **Velikost kroužků grafu** (Nastavení > Log a graf): mezera
   mezi dvěma řádky Logu a velikost kroužků grafu. Klíče:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#vzhled-logu).
+- **Styl uzlů commitů** (Nastavení > Log a graf): Tečky (malé kroužky, výchozí),
+  Velké tečky (každý kroužek vyplněný barvou své linie) nebo Avatary (obrázek
+  autora v každém kroužku). Klíč:
+  [`ui.log_node_style`](desktop-toml.md#vzhled-logu).
 
 ![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](../images/desktop-settings.png)
 

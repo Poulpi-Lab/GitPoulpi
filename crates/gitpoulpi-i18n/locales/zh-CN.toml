@@ -660,6 +660,8 @@ log_row_spacing = "行间距"
 log_row_spacing_help = "Log 中两行之间的间距。紧凑（默认）为密集列表；舒适和宽松会增加间距，图形、圆圈和文字保持居中。立即生效。仅限桌面应用。"
 log_node_size = "图形圆圈大小"
 log_node_size_help = "Log 图形中圆圈及其中头像的大小：小、正常（默认）或大。圆圈不会超出所在行。立即生效。仅限桌面应用。"
+log_node_style = { git = "{$commit} 节点样式", local = "{$commit}节点样式" }
+log_node_style_help = { git = "Log 图形中每个 {$commit} 的画法。圆点（默认）：小圆圈。大圆点：用所在线路颜色填充的大圆。头像：大圆中显示作者图片；没有图片时显示头像回退（首字母或图案）。只有在作者头像未关闭时才会查找图片。选圆点时，若作者头像设为 graph，图片仍会显示在圆圈中。立即生效。仅限桌面应用。", local = "Log 图形中每个{$commit}的画法。圆点（默认）：小圆圈。大圆点：用所在线路颜色填充的大圆。头像：大圆中显示作者图片；没有图片时显示头像回退（首字母或图案）。只有在作者头像未关闭时才会查找图片。选圆点时，若作者头像设为 graph，图片仍会显示在圆圈中。立即生效。仅限桌面应用。" }
 
 
 [settings_git]
@@ -851,6 +853,9 @@ spacing_spacious = "宽松"
 node_small = "小"
 node_normal = "正常"
 node_large = "大"
+node_style_dots = "圆点"
+node_style_large_dots = "大圆点"
+node_style_avatars = "头像"
 
 
 [reltime]

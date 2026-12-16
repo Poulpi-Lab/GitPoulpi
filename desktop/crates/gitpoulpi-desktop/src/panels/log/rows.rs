@@ -20,7 +20,7 @@ use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::tips::with_tip;
 use super::LogPanel;
-use crate::graph::{band_h, band_top, ch, Entry, Palette, RowGraphic};
+use crate::graph::{band_h, band_top, ch, Entry, NodeLook, Palette, RowGraphic};
 use crate::prefs::ColumnLayout;
 use crate::strings;
 use crate::theme::Skin;
@@ -61,6 +61,8 @@ pub(super) struct RowsContext {
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
     pub avatars: gitpoulpi_config::AvatarPlacement,
     pub avatar_fallback: gitpoulpi_config::AvatarFallback,
+    /// `desktop.ui.log_node_style`: how the graph draws each commit.
+    pub node_style: gitpoulpi_config::LogNodeStyle,
     /// `ui.author_tooltip_avatar`: the author's tooltip shows the avatar beside the name and address.
     pub author_tooltip_avatar: bool,
     /// Where the authors' pictures come from (shared by the window's Log and its commit column).
@@ -110,6 +112,21 @@ pub fn dimmed_text(skin: &Skin) -> Hsla {
 
 /// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
 /// window test can read the colour a cell's text was drawn in.
+/// How the graph draws the commits: `desktop.ui.log_node_style`, where the default dots still hold the
+/// pictures while `ui.avatars` is `graph` (the look before the style existed).
+pub fn node_look(
+    style: gitpoulpi_config::LogNodeStyle,
+    avatars: gitpoulpi_config::AvatarPlacement,
+) -> NodeLook {
+    use gitpoulpi_config::{AvatarPlacement, LogNodeStyle};
+    match style {
+        LogNodeStyle::Dots if avatars == AvatarPlacement::Graph => NodeLook::Avatars,
+        LogNodeStyle::Dots => NodeLook::Dots,
+        LogNodeStyle::LargeDots => NodeLook::LargeDots,
+        LogNodeStyle::Avatars => NodeLook::Avatars,
+    }
+}
+
 fn noted(sel: impl FnOnce() -> String, color: Hsla) -> Hsla {
     #[cfg(debug_assertions)]
     crate::weight::note_color(&sel(), color);
@@ -400,13 +417,14 @@ impl RowsContext {
             &self.palette,
             l.graph_w,
         );
-        let in_graph = self.avatars == gitpoulpi_config::AvatarPlacement::Graph;
+        let look = node_look(self.node_style, self.avatars);
+        let in_graph = look == NodeLook::Avatars;
         // The node's centre and outer radius in the Graph cell: the plain disc under the circle; the
         // selection and hover bands start at the centre, as the tint does, and go around the circle.
         let node = cells.graphic.as_ref().and_then(|(g, _)| {
             g.node_x()
                 .filter(|x| *x < l.graph_w)
-                .zip(g.node_outer_r(in_graph))
+                .zip(g.node_outer_r(look))
         });
         let stretches = highlight_stretches(&self.order, &l, self.changes_w, node.map(|(x, _)| x));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
@@ -459,8 +477,10 @@ impl RowsContext {
                 Some((graphic, connector)) => {
                     let palette = self.palette.clone();
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
-                    let big = in_graph;
-                    let circle = graphic.avatar_circle().filter(|_| big);
+                    let circle = graphic.avatar_circle().filter(|_| in_graph);
+                    // The pictures are looked up only while avatars are on (`ui.avatars` not `off`);
+                    // otherwise the avatars style shows the fallback, made on this computer.
+                    let lookup = self.avatars != gitpoulpi_config::AvatarPlacement::Off;
                     let avatar =
                         circle
                             .zip(cells.who.as_ref())
@@ -472,7 +492,7 @@ impl RowsContext {
                                     .absolute()
                                     .left(px(cx - d / 2.0))
                                     .top(px(cy - d / 2.0))
-                                    .child(avatar::avatar(
+                                    .child(avatar::avatar_with(
                                         &avatar::Who {
                                             name: n,
                                             email: e,
@@ -483,6 +503,7 @@ impl RowsContext {
                                         d,
                                         skin,
                                         &self.pictures,
+                                        lookup,
                                     ));
                                 match cells.tips.author.clone() {
                                     Some(tip) => self.author_tip(dot, tip, n, e, sha),
@@ -493,7 +514,7 @@ impl RowsContext {
                         gpui_kit::canvas(
                             |_, _, _| (),
                             move |bounds, _, window, _| {
-                                graphic.paint(window, bounds, ix, connector, big, &palette)
+                                graphic.paint(window, bounds, ix, connector, look, &palette)
                             },
                         )
                         .size_full(),

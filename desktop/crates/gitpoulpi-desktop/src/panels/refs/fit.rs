@@ -38,19 +38,6 @@ pub type Fitted = std::rc::Rc<std::cell::RefCell<HashMap<Slot, Share>>>;
 /// Where each section was last drawn, its whole height (a drag starts from what is on screen).
 pub type Drawn = std::rc::Rc<std::cell::RefCell<HashMap<Slot, f32>>>;
 
-/// The lines between the hosting lists, as the Refs pane sees them this frame: the stack item of the first
-/// list, which lines can move space and which one is held. A press on one starts the Refs pane's drag.
-#[derive(Default)]
-pub struct Lines {
-    pub first: usize,
-    pub movable: Vec<bool>,
-    pub held: Option<usize>,
-    pub pane: Option<gpui_kit::WeakEntity<super::RefsPanel>>,
-}
-
-/// [`Lines`], shared with the hosting lists.
-pub type SharedLines = std::rc::Rc<std::cell::RefCell<Lines>>;
-
 /// The height of every section header, in pixels at 100 %.
 pub const HEAD: f32 = 28.0;
 

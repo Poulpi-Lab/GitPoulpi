@@ -5,12 +5,14 @@
 //! lists and the hidden ones included, remembered per repository by title in
 //! `RepoState::sidebar_sections_order` (empty for the built-in order). Both frontends read and write that
 //! one field the same way: a section the stored order misses comes back right after its built-in
-//! predecessor. The desktop draws the Refs sections in that order; the hosting lists stay under them.
+//! predecessor. The desktop draws every section of the pane in that order, the hosting lists included: they
+//! move like the Refs sections (the terminal UI arranges them with the others too).
 
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
 use gitpoulpi_app::sections_order;
+use gitpoulpi_link::hosting_rows::HostingList;
 use gitpoulpi_session::RepoState;
 use gpui_kit::AppContext as _;
 
@@ -33,37 +35,49 @@ pub fn kinds(order: &[SidebarSection]) -> Vec<Kind> {
         .collect()
 }
 
-fn sections(shown: &[Kind]) -> Vec<SidebarSection> {
-    shown.iter().map(|k| k.section()).collect()
+/// The hosting list a shared section stands for.
+pub fn hosting_list(section: SidebarSection) -> Option<HostingList> {
+    match section {
+        SidebarSection::PullRequests => Some(HostingList::Pulls),
+        SidebarSection::Issues => Some(HostingList::Issues),
+        _ => None,
+    }
 }
 
-/// `order` with `kind` moved one place among the `shown` sections (`delta` -1 up, 1 down): before the one
-/// above it, or after the one below (`sections_order::move_section`). `None` at the ends, or when `kind`
-/// is not shown.
+/// The shared section of a hosting list.
+pub fn hosting_section(list: HostingList) -> SidebarSection {
+    match list {
+        HostingList::Pulls => SidebarSection::PullRequests,
+        HostingList::Issues => SidebarSection::Issues,
+    }
+}
+
+/// `order` with `section` moved one place among the `shown` sections (`delta` -1 up, 1 down): before the
+/// one above it, or after the one below (`sections_order::move_section`). `None` at the ends, or when
+/// `section` is not shown.
 pub fn moved(
     order: &[SidebarSection],
-    shown: &[Kind],
-    kind: Kind,
+    shown: &[SidebarSection],
+    section: SidebarSection,
     delta: isize,
 ) -> Option<Vec<SidebarSection>> {
     if delta == 0 {
         return None;
     }
     let mut out = sections_order::full_order(order);
-    sections_order::move_section(&mut out, &sections(shown), kind.section(), delta < 0)
-        .then_some(out)
+    sections_order::move_section(&mut out, shown, section, delta < 0).then_some(out)
 }
 
-/// `order` with `kind` dropped in gap `gap` of the `shown` sections (0 above the first, `shown.len()` under
-/// the last; `sections_order::drop_at`). `None` when that leaves it where it is.
+/// `order` with `section` dropped in gap `gap` of the `shown` sections (0 above the first, `shown.len()`
+/// under the last; `sections_order::drop_at`). `None` when that leaves it where it is.
 pub fn dropped(
     order: &[SidebarSection],
-    shown: &[Kind],
-    kind: Kind,
+    shown: &[SidebarSection],
+    section: SidebarSection,
     gap: usize,
 ) -> Option<Vec<SidebarSection>> {
     let mut out = sections_order::full_order(order);
-    sections_order::drop_at(&mut out, &sections(shown), kind.section(), gap).then_some(out)
+    sections_order::drop_at(&mut out, shown, section, gap).then_some(out)
 }
 
 /// Writes `order` to the repository's state file off the UI thread; the newest value wins.
@@ -83,29 +97,65 @@ pub(super) fn save(root: PathBuf, order: &[SidebarSection], cx: &mut gpui_kit::A
 }
 
 /// Whether a section can go up and down one place now (the menu's rows are grayed at the ends).
-pub(super) fn can_move(shown: &[Kind], kind: Kind) -> (bool, bool) {
-    let shown = sections(shown);
+pub(super) fn can_move(shown: &[SidebarSection], section: SidebarSection) -> (bool, bool) {
     (
-        sections_order::can_move(&shown, kind.section(), true),
-        sections_order::can_move(&shown, kind.section(), false),
+        sections_order::can_move(shown, section, true),
+        sections_order::can_move(shown, section, false),
     )
 }
 
-/// A section header being carried to another place.
+/// A section header (a Refs section's or a hosting list's) being carried to another place.
 #[derive(Clone, Copy, Debug)]
-pub struct DraggedSection(pub Kind);
+pub struct DraggedSection(pub SidebarSection);
+
+/// What sits at one place of the pane's stack: a Refs section (its index in `sections`) or a hosting list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entry {
+    Refs(usize),
+    Hosting(HostingList),
+}
 
 impl super::RefsPanel {
+    /// The pane's stack in drawing order: the Refs sections and the hosting lists shown, in the user's order.
+    pub(super) fn stack(&self, cx: &gpui_kit::App) -> Vec<(SidebarSection, Entry)> {
+        let mut out: Vec<(SidebarSection, Entry)> = self
+            .sections
+            .iter()
+            .enumerate()
+            .map(|(si, s)| (s.kind.section(), Entry::Refs(si)))
+            .collect();
+        out.extend(
+            self.hosting
+                .read(cx)
+                .visible_lists()
+                .into_iter()
+                .map(|l| (hosting_section(l), Entry::Hosting(l))),
+        );
+        let order = sections_order::full_order(&self.order);
+        out.sort_by_key(|(s, _)| order.iter().position(|o| o == s).unwrap_or(usize::MAX));
+        out
+    }
+
+    /// Every section shown in the pane, in drawing order (the hosting lists included).
+    pub fn shown_stack(&self, cx: &gpui_kit::App) -> Vec<SidebarSection> {
+        self.stack(cx).into_iter().map(|(s, _)| s).collect()
+    }
+
+    /// The place of `section` in the stack, if it is shown.
+    pub(super) fn stack_pos(&self, section: SidebarSection, cx: &gpui_kit::App) -> Option<usize> {
+        self.stack(cx).iter().position(|(s, _)| *s == section)
+    }
+
     /// A carried header is over gap `gap`: the drop line is drawn there, unless the drop would leave the
     /// section where it is.
-    pub(super) fn note_section_drop(
+    pub(crate) fn note_section_drop(
         &mut self,
-        kind: Kind,
+        section: SidebarSection,
         gap: usize,
         cx: &mut gpui_kit::Context<Self>,
     ) {
-        let shown = self.shown_sections();
-        let now = dropped(&self.order, &shown, kind, gap).map(|_| (kind, gap));
+        let shown = self.shown_stack(cx);
+        let now = dropped(&self.order, &shown, section, gap).map(|_| (section, gap));
         if self.section_drop != now {
             self.section_drop = now;
             cx.notify();
@@ -114,8 +164,8 @@ impl super::RefsPanel {
 
     /// The carried header was let go over the pane: it lands where the drop line was.
     pub(super) fn end_section_drop(&mut self, cx: &mut gpui_kit::Context<Self>) {
-        if let Some((kind, gap)) = self.section_drop.take() {
-            self.drop_section(kind, gap, cx);
+        if let Some((section, gap)) = self.section_drop.take() {
+            self.drop_section(section, gap, cx);
         }
         cx.notify();
     }
@@ -130,12 +180,32 @@ impl super::RefsPanel {
         kinds(&self.order)
     }
 
+    /// The section the order keys act on: the hosting list with the keyboard when the hosting lists have it,
+    /// else the Refs section the keys act on.
+    pub fn active_section(
+        &self,
+        hosting_focused: bool,
+        cx: &gpui_kit::App,
+    ) -> Option<SidebarSection> {
+        if hosting_focused {
+            if let Some(list) = self.hosting.read(cx).keyed_list() {
+                return Some(hosting_section(list));
+            }
+        }
+        self.active_kind().map(Kind::section)
+    }
+
+    /// Whether the hosting lists have the keyboard now.
+    pub fn hosting_focused(&self, window: &gpui_kit::Window, cx: &gpui_kit::App) -> bool {
+        self.hosting.read(cx).has_focus(window, cx)
+    }
+
     /// What the palette grays its order rows by: the section with the keyboard can move up, down; the order
-    /// is not the built-in one.
-    pub fn order_facts(&self) -> (bool, bool, bool) {
+    /// is not the built-in one. The keyboard as of the last frame drawn.
+    pub fn order_facts(&self, cx: &gpui_kit::App) -> (bool, bool, bool) {
         let (up, down) = self
-            .active_kind()
-            .map_or((false, false), |k| can_move(&self.shown_sections(), k));
+            .active_section(self.hosting_had_focus, cx)
+            .map_or((false, false), |s| can_move(&self.shown_stack(cx), s));
         (up, down, self.has_custom_order())
     }
 
@@ -144,16 +214,16 @@ impl super::RefsPanel {
         !sections_order::is_default(&self.order)
     }
 
-    /// Moves `kind` one place up (`delta` -1) or down (1) among the shown sections. `false` when it is
+    /// Moves `section` one place up (`delta` -1) or down (1) among the shown sections. `false` when it is
     /// already at that end (or not shown).
     pub fn move_section(
         &mut self,
-        kind: Kind,
+        section: SidebarSection,
         delta: isize,
         cx: &mut gpui_kit::Context<Self>,
     ) -> bool {
-        let shown = self.shown_sections();
-        match moved(&self.order, &shown, kind, delta) {
+        let shown = self.shown_stack(cx);
+        match moved(&self.order, &shown, section, delta) {
             Some(order) => {
                 self.set_order(order, cx);
                 true
@@ -162,15 +232,15 @@ impl super::RefsPanel {
         }
     }
 
-    /// Puts `kind` in gap `gap` of the shown sections (a header dropped on the line between two others).
+    /// Puts `section` in gap `gap` of the shown sections (a header dropped on the line between two others).
     pub fn drop_section(
         &mut self,
-        kind: Kind,
+        section: SidebarSection,
         gap: usize,
         cx: &mut gpui_kit::Context<Self>,
     ) -> bool {
-        let shown = self.shown_sections();
-        match dropped(&self.order, &shown, kind, gap) {
+        let shown = self.shown_stack(cx);
+        match dropped(&self.order, &shown, section, gap) {
             Some(order) => {
                 self.set_order(order, cx);
                 true
@@ -191,8 +261,18 @@ impl super::RefsPanel {
     fn set_order(&mut self, order: Vec<SidebarSection>, cx: &mut gpui_kit::Context<Self>) {
         self.order = order;
         self.apply_order();
+        self.share_hosting_order(cx);
         save(self.backend.repo_root(), &self.order, cx);
         cx.notify();
+    }
+
+    /// Hands the hosting lists their order (their keyboard walks them as they are drawn).
+    pub(super) fn share_hosting_order(&mut self, cx: &mut gpui_kit::Context<Self>) {
+        let lists: Vec<HostingList> = sections_order::full_order(&self.order)
+            .into_iter()
+            .filter_map(hosting_list)
+            .collect();
+        self.hosting.update(cx, |h, cx| h.set_list_order(lists, cx));
     }
 
     /// Sorts the built sections by the user's order.
@@ -211,6 +291,10 @@ impl super::RefsPanel {
 mod tests {
     use super::*;
     use Kind::*;
+
+    fn secs(shown: &[Kind]) -> Vec<SidebarSection> {
+        shown.iter().map(|k| k.section()).collect()
+    }
 
     #[test]
     fn the_stored_titles_come_first_and_a_missing_section_follows_its_built_in_predecessor() {
@@ -236,23 +320,30 @@ mod tests {
         // WORKTREES and SUBMODULES are not shown: TAGS goes up over STASHES only.
         let shown = [Local, Remote, Stashes, Tags];
         assert_eq!(
-            kinds(&moved(&all, &shown, Tags, -1).unwrap()),
+            kinds(&moved(&all, &secs(&shown), Tags.section(), -1).unwrap()),
             vec![Local, Remote, Worktrees, Tags, Stashes, Submodules]
         );
         // Down lands just before the next shown section but one (the shared rule): the hidden WORKTREES
         // stays where it was among the shown ones.
         assert_eq!(
-            kinds(&moved(&all, &shown, Local, 1).unwrap()),
+            kinds(&moved(&all, &secs(&shown), Local.section(), 1).unwrap()),
             vec![Remote, Worktrees, Local, Stashes, Tags, Submodules]
         );
-        assert_eq!(moved(&all, &shown, Local, -1), None);
-        assert_eq!(moved(&all, &shown, Tags, 1), None);
-        assert_eq!(moved(&all, &shown, Worktrees, 1), None, "not shown");
-        assert_eq!(can_move(&shown, Local), (false, true));
-        assert_eq!(can_move(&shown, Tags), (true, false));
-        // The hosting lists, drawn apart on the desktop, keep their place in the stored order.
+        assert_eq!(moved(&all, &secs(&shown), Local.section(), -1), None);
+        assert_eq!(moved(&all, &secs(&shown), Tags.section(), 1), None);
+        assert_eq!(
+            moved(&all, &secs(&shown), Worktrees.section(), 1),
+            None,
+            "not shown"
+        );
+        assert_eq!(can_move(&secs(&shown), Local.section()), (false, true));
+        assert_eq!(can_move(&secs(&shown), Tags.section()), (true, false));
+        // The hosting lists, not shown here, keep their place in the stored order.
         let pr = |o: &[SidebarSection]| o.iter().position(|s| *s == SidebarSection::PullRequests);
-        assert_eq!(pr(&moved(&all, &shown, Local, 1).unwrap()), pr(&all));
+        assert_eq!(
+            pr(&moved(&all, &secs(&shown), Local.section(), 1).unwrap()),
+            pr(&all)
+        );
     }
 
     #[test]
@@ -260,15 +351,15 @@ mod tests {
         let all = SidebarSection::ORDER.to_vec();
         let shown = [Local, Remote, Stashes, Tags];
         assert_eq!(
-            kinds(&dropped(&all, &shown, Tags, 0).unwrap()),
+            kinds(&dropped(&all, &secs(&shown), Tags.section(), 0).unwrap()),
             vec![Tags, Local, Remote, Worktrees, Stashes, Submodules]
         );
         assert_eq!(
-            kinds(&dropped(&all, &shown, Local, 4).unwrap())[..4],
+            kinds(&dropped(&all, &secs(&shown), Local.section(), 4).unwrap())[..4],
             [Remote, Worktrees, Stashes, Tags]
         );
-        assert_eq!(dropped(&all, &shown, Remote, 1), None);
-        assert_eq!(dropped(&all, &shown, Remote, 2), None);
-        assert_eq!(dropped(&all, &shown, Remote, 9), None);
+        assert_eq!(dropped(&all, &secs(&shown), Remote.section(), 1), None);
+        assert_eq!(dropped(&all, &secs(&shown), Remote.section(), 2), None);
+        assert_eq!(dropped(&all, &secs(&shown), Remote.section(), 9), None);
     }
 }

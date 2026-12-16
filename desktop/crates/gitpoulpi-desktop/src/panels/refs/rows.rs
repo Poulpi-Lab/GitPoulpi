@@ -554,9 +554,13 @@ impl RefsPanel {
             .into_any_element()
     }
 
+    /// Refs section `si`, at place `pos` of the pane's stack (`order.rs`); `edge` draws the drop line on its
+    /// top (`true`) or bottom edge.
     pub(super) fn section_box(
         &mut self,
         si: usize,
+        pos: usize,
+        edge: Option<bool>,
         pal: &Palette,
         border: Hsla,
         cx: &mut Context<Self>,
@@ -570,12 +574,6 @@ impl RefsPanel {
         // Its part of the pane's height (`fit.rs`): open with rows, it shares the pane with the others.
         let slot = super::fit::Slot::Refs(ki);
         let share = self.fitted.borrow().get(&slot).copied();
-        // The rows shown whole in what the body was last given, over its bottom strip.
-        let list_h = self.bodies.borrow().get(&slot).map(|h| {
-            super::fit::whole_rows(*h, super::row_h(), crate::zoom::scale(8.0)) as f32
-                * super::row_h()
-                + crate::zoom::scale(8.0)
-        });
         let soloing = !self.solo.is_empty() && kind.ref_kind().is_some();
         let count_text = if soloing {
             let soloed = section
@@ -628,10 +626,6 @@ impl RefsPanel {
             },
         )
         .size_full()
-        // The body is its rows plus a strip at the bottom (`body_px`): a section given fewer rows than it
-        // holds shows whole rows over that strip, never the top of the next one (the terminal UI keeps
-        // whole rows in every section).
-        .pb(px(crate::zoom::scale(8.0)))
         .with_width_from_item(widest)
         .with_horizontal_sizing_behavior(gpui_kit::ListHorizontalSizingBehavior::Unconstrained)
         .track_scroll(&scroll);
@@ -674,7 +668,7 @@ impl RefsPanel {
                 cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                     cx.stop_propagation();
                     cx.emit(RefsEvent::PaneMenu {
-                        menu: this.section_menu(kind),
+                        menu: this.section_menu(kind, cx),
                         at: ev.position,
                     });
                 }),
@@ -689,7 +683,7 @@ impl RefsPanel {
             // shows where it lands (`section_drop`), the drop moves it there.
             .copy_drag(
                 Hand::Row,
-                super::order::DraggedSection(kind),
+                super::order::DraggedSection(kind.section()),
                 head_copy,
                 |_, _, _| {},
             )
@@ -738,7 +732,7 @@ impl RefsPanel {
                     if !b.contains(&p) {
                         return;
                     }
-                    let gap = if p.y < b.center().y { si } else { si + 1 };
+                    let gap = if p.y < b.center().y { pos } else { pos + 1 };
                     this.note_section_drop(ev.drag(cx).0, gap, cx);
                 },
             ))
@@ -754,7 +748,7 @@ impl RefsPanel {
                         cx.listener(move |this, ev: &gpui_kit::MouseDownEvent, _, cx| {
                             cx.stop_propagation();
                             cx.emit(RefsEvent::PaneMenu {
-                                menu: this.section_menu(kind),
+                                menu: this.section_menu(kind, cx),
                                 at: ev.position,
                             });
                         }),
@@ -763,21 +757,21 @@ impl RefsPanel {
                 .flex_1()
                 .min_h_0()
                 .child(
-                    // The list in whole rows of the body (a section given less than its rows never shows
-                    // the top of the next one); what is left under it stays blank.
+                    // The list fills the whole body at any size: a section given less than its rows shows
+                    // rows down to its bottom edge (the last one cut there, the rest a scroll away), never a
+                    // blank band under them. It used to be cut to whole rows of the height measured on the
+                    // frame before, which left a band (and a sliver of the next row in its bottom strip)
+                    // whenever the size was not whole rows or had just changed.
                     div()
                         .debug_selector(move || format!("sec-list-{si}"))
                         .relative()
                         .w_full()
-                        .map(|d| match list_h {
-                            Some(h) => d.h(px(h)),
-                            None => d.h_full(),
-                        })
+                        .h_full()
                         .child(list)
                         .child(Scrollbar::vertical(&scroll))
                         // The terminal UI's sideways bar on the section's bottom edge, there while a name is
                         // wider than the section (`hscroll.rs`). Shown only while the list scrolls sideways,
-                        // never by hover: its track lies along the bottom of the whole rows, which the pointer
+                        // never by hover: its track lies along the bottom of the rows, which the pointer
                         // crosses on its way to the line between two sections, and a thumb lit there (thick,
                         // rounded, in the accent) read as that line's highlight, a row or more above it.
                         .child(
@@ -832,14 +826,9 @@ impl RefsPanel {
             let skin = cx.global::<crate::theme::Skin>().clone();
             boxed = boxed.child(crate::commands::nav_badges::chip(c, &skin));
         }
-        // The drop line: the gap a carried header would land in, drawn on the top edge of the section under
-        // it (on the bottom edge of the last one for the gap under it).
-        let line = match self.section_drop {
-            Some((_, gap)) if gap == si => Some(true),
-            Some((_, gap)) if gap == si + 1 && si + 1 == self.sections.len() => Some(false),
-            _ => None,
-        };
-        if let Some(top) = line {
+        // The drop line of the stack's top or bottom edge (`edge`); the gaps between two sections have it on
+        // their line (`size.rs`).
+        if let Some(top) = edge {
             boxed = boxed.child(
                 div()
                     .debug_selector(|| "sec-drop-line".into())
@@ -848,7 +837,7 @@ impl RefsPanel {
                     .right_0()
                     .when(top, |d| d.top_0())
                     .when(!top, |d| d.bottom_0())
-                    .h(px(2.0))
+                    .h(px(crate::util::splitter::LIT_PX))
                     .bg(pal.accent),
             );
         }

@@ -167,6 +167,23 @@ fn grip_of(
 /// ([`pane_handle`]), so every lit line of the desktop is one width.
 pub const LIT_PX: f32 = 2.0;
 
+/// Where a band's 1 px hairline starts, from the band's start (snapped to a device pixel).
+fn rest_offset() -> f32 {
+    crate::zoom::snap(crate::zoom::scale(GRIP) / 2.0 - 0.5)
+}
+
+/// Where a band's lit line ([`LIT_PX`] thick) starts, from the band's start: over the hairline, as centred
+/// on it as whole device pixels allow (each is as thick as the toolkit lays it out). A mark drawn on the
+/// line a band moves (the Refs pane's drop line) sits there too, so it covers the hairline exactly.
+pub fn lit_offset() -> f32 {
+    let s = crate::zoom::device_scale().max(f32::EPSILON);
+    let (rest_d, lit_d) = (
+        (crate::zoom::as_laid_out(1.0) * s).round(),
+        (crate::zoom::as_laid_out(LIT_PX) * s).round(),
+    );
+    rest_offset() - ((lit_d - rest_d).max(0.0) / 2.0).floor() / s
+}
+
 /// The hairline `rest` (1 px) and its lit line ([`LIT_PX`]) across a band [`GRIP`] thick, each placed at
 /// its own fixed offset from the band's start, snapped to a device pixel (`zoom::snap`) so the toolkit
 /// keeps it as it is: the lit line covers the hairline at every zoom and display scale. Both are laid out
@@ -175,16 +192,7 @@ pub const LIT_PX: f32 = 2.0;
 /// knows the hover, so the lit line kept the hairline's 1 px, and the centring's half pixel was rounded
 /// to one side or the other depending on the scale.)
 fn across(rest: Div, line: Line, held: bool, group: SharedString, accent: Hsla) -> [Div; 2] {
-    let band = crate::zoom::scale(GRIP);
-    let rest_at = crate::zoom::snap(band / 2.0 - 0.5);
-    // The lit line over the hairline, as centred on it as whole device pixels allow (each is as thick as
-    // the toolkit lays it out).
-    let s = crate::zoom::device_scale().max(f32::EPSILON);
-    let (rest_d, lit_d) = (
-        (crate::zoom::as_laid_out(1.0) * s).round(),
-        (crate::zoom::as_laid_out(LIT_PX) * s).round(),
-    );
-    let lit_at = rest_at - ((lit_d - rest_d).max(0.0) / 2.0).floor() / s;
+    let (rest_at, lit_at) = (rest_offset(), lit_offset());
     let lit = div()
         .absolute()
         .flex_none()

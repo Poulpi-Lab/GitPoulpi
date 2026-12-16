@@ -1,7 +1,7 @@
 //! The PULL REQUESTS and ISSUES sections of the Refs sidebar. The rows, folds, counts and titles are the
 //! shared `gitpoulpi_link::hosting_rows` ones (the terminal UI lists the same); the state is the
-//! [`HostingUi`] (worker, refresh policy, snapshot). This entity draws the sections below the ref
-//! sections and reports to the window through [`HostingEvent`].
+//! [`HostingUi`] (worker, refresh policy, snapshot). The Refs pane draws each list among its own sections, in
+//! the user's order (`refs/order.rs`, `list_box`); this entity reports to the window through [`HostingEvent`].
 //!
 //! Keyboard: Up / Down (or `k` / `j`) move over the rows of the open sections, Enter opens the item's
 //! conversation (a control row: its chooser), Left and Right fold and unfold the group or the section, `o` opens the row in
@@ -113,8 +113,8 @@ pub struct HostingSections {
     fields: FieldBounds,
     /// The bodies' heights the Refs pane's height leaves the sections (`refs/fit.rs`).
     pub(crate) fitted: crate::panels::refs::fit::Fitted,
-    /// The lines between the lists, as the Refs pane sees them (`refs/fit.rs`).
-    lines: crate::panels::refs::fit::SharedLines,
+    /// The lists in the user's order (`refs/order.rs`): drawn, and walked by the keys, so.
+    list_order: Vec<HostingList>,
     /// Each list's whole height as last drawn (the Refs pane's drag starts from it).
     pub(crate) drawn: crate::panels::refs::fit::Drawn,
     /// The open list of a filter or provider field (the terminal UI's combobox).
@@ -191,7 +191,7 @@ impl HostingSections {
             row_origin: Default::default(),
             fields: Default::default(),
             fitted: Default::default(),
-            lines: Default::default(),
+            list_order: vec![HostingList::Pulls, HostingList::Issues],
             drawn: Default::default(),
             combo: None,
             carried: None,
@@ -329,10 +329,28 @@ impl HostingSections {
 
     /// The sections drawn now, in order.
     pub fn visible_lists(&self) -> Vec<HostingList> {
-        [HostingList::Pulls, HostingList::Issues]
-            .into_iter()
+        self.list_order
+            .iter()
+            .copied()
             .filter(|l| self.section_shown(*l))
             .collect()
+    }
+
+    /// The lists in the user's order (the Refs pane hands it over, `refs/order.rs`).
+    pub(crate) fn set_list_order(&mut self, order: Vec<HostingList>, cx: &mut Context<Self>) {
+        if self.list_order != order {
+            self.list_order = order;
+            cx.notify();
+        }
+    }
+
+    /// The list the keys act on: the cursor's, else the first shown.
+    pub fn keyed_list(&self) -> Option<HostingList> {
+        self.cursor
+            .as_ref()
+            .map(|c| c.list)
+            .filter(|l| self.section_shown(*l))
+            .or_else(|| self.visible_lists().first().copied())
     }
 
     /// The rows of a section as drawn.

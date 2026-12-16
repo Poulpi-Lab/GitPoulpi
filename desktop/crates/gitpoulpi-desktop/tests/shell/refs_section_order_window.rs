@@ -446,3 +446,100 @@ fn the_nav_prefix_keys_move_the_selected_section(cx: &mut TestAppContext) {
     press(cx, window, "ctrl-n shift-down");
     assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
 }
+
+/// Carries the header of shown section `from_i` with the mouse, in a few steps, to `to`, and draws. The
+/// button stays down.
+fn carry(cx: &mut TestAppContext, window: AnyWindowHandle, from_i: usize, to: Point<Pixels>) {
+    let from = header_point(cx, window, from_i);
+    let m = Modifiers::default();
+    {
+        let mut v = VisualTestContext::from_window(window, cx);
+        v.simulate_mouse_move(from, None, m);
+        v.simulate_mouse_down(from, MouseButton::Left, m);
+        for i in 1..=8 {
+            let t = i as f32 / 8.0;
+            let p = point(from.x, from.y + (to.y - from.y) * t);
+            v.simulate_mouse_move(p, MouseButton::Left, m);
+        }
+        v.run_until_parked();
+    }
+    draw(cx, window);
+}
+
+/// The line between sections `i` and `i + 1` (its band, and the y of its hairline): a splitter, or the
+/// plain rule when it cannot move space.
+fn line_under(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    i: usize,
+) -> (Bounds<Pixels>, Pixels) {
+    if let Some(band) = bounds(cx, window, &format!("sec-split-{i}")) {
+        let hair = bounds(cx, window, &format!("sec-split-{i}-line")).expect("its hairline");
+        return (band, hair.center().y);
+    }
+    let rule = bounds(cx, window, &format!("sec-rule-{i}")).expect("a line under the section");
+    (rule, rule.center().y)
+}
+
+/// The drop line of a gap between two sections lies on the line between them, where a resize lights it:
+/// centred on the hairline under the section above (within a pixel), inside that line's band, over neither
+/// the next header nor the section above. Checked for both inner gaps: TAGS carried over the lower half of
+/// LOCAL (the gap under LOCAL), then LOCAL over the lower half of TAGS (the gap under TAGS); let go, the
+/// section lands in that gap.
+///
+/// Falsified: the drop line drawn on the top edge of the section under the gap (its former place,
+/// `section_box`) sits half a band under the hairline, over the next header's top (red).
+#[gpui_kit::test]
+fn the_drop_line_lies_on_the_line_between_the_two_sections(cx: &mut TestAppContext) {
+    let repo = repo();
+    let (window, ws) = open(cx, &repo);
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(1100.0), px(900.0)));
+    draw(cx, window);
+    assert_eq!(shown(cx, &ws), vec![Local, Remote, Tags]);
+    // (carried header, the section whose lower half it is carried over, the order once let go)
+    for (from_i, over, after) in [
+        (2, 0, vec![Local, Tags, Remote]),
+        (0, 1, vec![Tags, Local, Remote]),
+    ] {
+        let gap = over + 1;
+        let target = bounds(cx, window, &format!("sec-box-{over}")).expect("the section");
+        let to = point(target.center().x, target.bottom() - px(6.0));
+        carry(cx, window, from_i, to);
+        assert_eq!(
+            ws.read_with(cx, |ws, cx| ws.refs.read(cx).section_drop_gap()),
+            Some(gap),
+            "carried over the lower half of section {over}: the gap under it"
+        );
+        let line = bounds(cx, window, "sec-drop-line").expect("the drop line is drawn");
+        let (band, hair_y) = line_under(cx, window, over);
+        let head = bounds(cx, window, &format!("sec-head-{gap}")).expect("the next header");
+        let above = bounds(cx, window, &format!("sec-box-{over}")).expect("the section above");
+        assert!(
+            (line.center().y - hair_y).abs() <= px(1.0),
+            "gap {gap}: the drop line is on the hairline: {line:?} / {hair_y:?}"
+        );
+        assert!(
+            line.top() >= band.top() - px(0.5) && line.bottom() <= band.bottom() + px(0.5),
+            "gap {gap}: inside the line's band: {line:?} / {band:?}"
+        );
+        assert!(
+            line.bottom() <= head.top() + px(0.5),
+            "gap {gap}: not over the next header: {line:?} / {head:?}"
+        );
+        assert!(
+            line.top() >= above.bottom() - px(0.5),
+            "gap {gap}: not over the section above: {line:?} / {above:?}"
+        );
+        {
+            let mut v = VisualTestContext::from_window(window, cx);
+            v.simulate_mouse_up(to, MouseButton::Left, Modifiers::default());
+            v.run_until_parked();
+        }
+        draw(cx, window);
+        assert_eq!(shown(cx, &ws), after);
+        assert!(
+            bounds(cx, window, "sec-drop-line").is_none(),
+            "the line is gone"
+        );
+    }
+}

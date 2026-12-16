@@ -103,17 +103,19 @@ impl Workspace {
                 }
             }
             RefsPaneOp::MoveSection { section, delta } => {
-                let kind = section
-                    .and_then(SectionKind::of_section)
-                    .or_else(|| self.refs.read(cx).active_kind());
-                let Some(kind) = kind else {
+                // The named section, else the one with the keyboard: a hosting list (PULL REQUESTS,
+                // ISSUES) moves like a Refs section.
+                let hosting_focused = self.refs.read(cx).hosting_focused(window, cx);
+                let target =
+                    section.or_else(|| self.refs.read(cx).active_section(hosting_focused, cx));
+                let Some(target) = target else {
                     return self.say(msg::sidebar::NONE.get(), cx);
                 };
                 // Palette: the pane is shown, the keyboard goes to it.
                 self.show_left = true;
                 if !self
                     .refs
-                    .update(cx, |r, cx| r.move_section(kind, delta, cx))
+                    .update(cx, |r, cx| r.move_section(target, delta, cx))
                 {
                     let why = if delta < 0 {
                         msg::sidebar::WHY_FIRST_SECTION.get()
@@ -122,7 +124,8 @@ impl Workspace {
                     };
                     self.say(why, cx);
                 }
-                if section.is_none() {
+                // The keyboard stays on the hosting lists when they had it.
+                if section.is_none() && !hosting_focused {
                     self.refs.read(cx).focus_handle(cx).focus(window, cx);
                 }
             }

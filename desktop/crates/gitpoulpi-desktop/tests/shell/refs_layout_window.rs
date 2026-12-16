@@ -205,9 +205,9 @@ fn ctrl_n_minus_and_plus_move_a_capped_section_by_one_drawn_row(cx: &mut TestApp
         })
     };
     let rows_drawn = |cx: &mut TestAppContext| {
-        // The list shows whole rows over its 8 px strip.
+        // The whole rows of the list, which fills the body (the sizes keep an 8 px strip under them).
         let list = bounds(cx, window, "sec-list-0").expect("the Local list is drawn");
-        ((list.size.height.as_f32() - 8.0) / 24.0).round() as u16
+        (((list.size.height.as_f32() - 8.0) / 24.0) + 1e-3).floor() as u16
     };
     let start = shown(cx);
     assert!(start >= 5, "{start}");
@@ -225,39 +225,111 @@ fn ctrl_n_minus_and_plus_move_a_capped_section_by_one_drawn_row(cx: &mut TestApp
     assert_eq!(rows_drawn(cx), start);
 }
 
-/// At 960 x 700 the crowded sections share the pane in whole rows, as the terminal UI's: a section given
-/// fewer rows than it holds shows none of the next one's top under its frame.
-#[gpui_kit::test]
-fn a_shortened_section_shows_whole_rows_only(cx: &mut TestAppContext) {
-    let repo = crowded();
-    let (window, _ws) = open(cx, &repo);
-    VisualTestContext::from_window(window, cx).simulate_resize(size(px(960.0), px(700.0)));
+/// A drag with the real mouse on the line under section `i`, by `dy` pixels, in a few steps.
+fn drag_line(cx: &mut TestAppContext, window: AnyWindowHandle, i: usize, dy: f32) {
+    let id: &'static str = Box::leak(format!("sec-split-{i}").into_boxed_str());
+    let from = bounds(cx, window, id).expect("a splitter").center();
+    let none = Modifiers::default();
+    let to = Point::new(from.x, from.y + px(dy));
+    let mut v = VisualTestContext::from_window(window, cx);
+    v.simulate_event(MouseMoveEvent {
+        position: from,
+        modifiers: none,
+        pressed_button: None,
+    });
+    v.simulate_event(MouseDownEvent {
+        position: from,
+        modifiers: none,
+        button: MouseButton::Left,
+        click_count: 1,
+        first_mouse: false,
+    });
+    for step in 1..=5 {
+        let t = step as f32 / 5.0;
+        v.simulate_event(MouseMoveEvent {
+            position: Point::new(from.x, from.y + px(dy * t)),
+            modifiers: none,
+            pressed_button: Some(MouseButton::Left),
+        });
+        v.run_until_parked();
+    }
+    v.simulate_event(MouseUpEvent {
+        position: to,
+        modifiers: none,
+        button: MouseButton::Left,
+        click_count: 1,
+    });
+    v.run_until_parked();
     draw(cx, window);
-    draw(cx, window);
-    // The body is whatever the pane leaves it; the list in it is whole rows and its bottom strip.
-    let body = bounds(cx, window, "sec-list-0").expect("LOCAL's list");
-    let rows: Vec<Bounds<Pixels>> = (0..12)
+}
+
+/// LOCAL (shortened: it holds more rows than it shows) uses its whole body for rows: its list fills the
+/// body to its bottom edge and a row is drawn there, with no blank band under the rows.
+fn assert_local_fills(cx: &mut TestAppContext, window: AnyWindowHandle, what: &str) {
+    let body = bounds(cx, window, "sec-body-0").expect("LOCAL's body");
+    let list = bounds(cx, window, "sec-list-0").expect("LOCAL's list");
+    assert!(
+        (list.bottom() - body.bottom()).abs() <= px(0.5)
+            && (list.top() - body.top()).abs() <= px(0.5),
+        "{what}: the list fills the body: {list:?} in {body:?}"
+    );
+    let rows: Vec<Bounds<Pixels>> = (0..16)
         .filter_map(|ix| {
             let id: &'static str =
                 Box::leak(format!("ref-row-{}", 1_000_000 + ix).into_boxed_str());
             bounds(cx, window, id)
         })
         .collect();
-    assert!(rows.len() >= 2, "LOCAL draws rows: {}", rows.len());
-    let strip = (body.size.height.as_f32() - 8.0) / 24.0;
+    assert!(rows.len() >= 2, "{what}: LOCAL draws rows: {}", rows.len());
+    let lowest = rows
+        .iter()
+        .map(|r| r.bottom())
+        .fold(px(f32::MIN), |a, b| a.max(b));
     assert!(
-        (strip - strip.round()).abs() < 0.01,
-        "the body is whole rows and its bottom strip: {body:?}"
+        lowest >= body.bottom() - px(0.5),
+        "{what}: rows reach the body's bottom edge, no blank band: lowest row ends at {lowest:?}, \
+         body {body:?}"
     );
+}
+
+/// A shortened section fills its whole height with rows at any size: at 960 x 700, after drags of the lines
+/// under it and under the next section to sizes that are not whole rows, and after the window is resized.
+/// The rows used to be cut to whole rows of the height measured on the frame before, over a bottom strip:
+/// a blank band (and a sliver of the next row in that strip) stayed under them.
+///
+/// Falsified: the list cut back to whole rows of the measured body (`rows.rs`) leaves a band under the rows
+/// after the 37 px drag (red).
+#[gpui_kit::test]
+fn a_shortened_section_fills_its_whole_height_with_rows(cx: &mut TestAppContext) {
+    let repo = crowded();
+    let (window, ws) = open(cx, &repo);
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(960.0), px(700.0)));
+    draw(cx, window);
+    draw(cx, window);
+    let total = ws.read_with(cx, |ws, cx| {
+        ws.refs.read(cx).row_labels(SectionKind::Local).len()
+    });
     assert!(
-        rows.len() < 10,
-        "LOCAL is shortened (it holds more than it shows): {}",
-        rows.len()
+        ws.read_with(cx, |ws, cx| ws
+            .refs
+            .read(cx)
+            .section_rows_shown(SectionKind::Local))
+            < total as u16,
+        "LOCAL is shortened"
     );
-    for r in &rows {
-        assert!(
-            r.bottom() <= body.bottom() + px(0.5),
-            "a row runs under the section's frame: {r:?} in {body:?}"
-        );
+    assert_local_fills(cx, window, "at 960 x 700");
+    drag_line(cx, window, 0, -37.0);
+    assert_local_fills(cx, window, "after a 37 px drag up");
+    drag_line(cx, window, 0, 13.0);
+    assert_local_fills(cx, window, "after a 13 px drag down");
+    if bounds(cx, window, "sec-split-1").is_some() {
+        drag_line(cx, window, 1, 29.0);
+        assert_local_fills(cx, window, "after a drag of the next line");
     }
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(960.0), px(661.0)));
+    draw(cx, window);
+    assert_local_fills(cx, window, "after the window is resized to 661");
+    VisualTestContext::from_window(window, cx).simulate_resize(size(px(960.0), px(733.0)));
+    draw(cx, window);
+    assert_local_fills(cx, window, "after the window is resized to 733");
 }

@@ -11,6 +11,9 @@
 //! writer), so a running window groups with its pinned shortcut and shows that shortcut's icon, the same
 //! colour.
 //!
+//! The button pinned to the taskbar draws its shortcut's icon, not the window's: [`crate::pinned_icon`]
+//! follows the colour there, driven from [`tick`].
+//!
 //! Nothing happens until `main` calls [`install`]: no test touches a real window's icon.
 
 use std::collections::BTreeSet;
@@ -61,11 +64,18 @@ struct Follower {
 
 impl Global for Follower {}
 
-/// Starts following (`main` only).
+/// Starts following (`main` only), the pinned taskbar button too ([`crate::pinned_icon`]).
 pub fn install(cx: &mut App) {
     cx.set_global(Follower {
         follow: Follow::default(),
     });
+    crate::pinned_icon::install(
+        cx,
+        std::sync::Arc::new(|| {
+            gitpoulpi_link::launcher::Env::real(crate::settings::host_page::icon_set)
+                .windowed(crate::settings::host_page::window_exe())
+        }),
+    );
 }
 
 /// Gives the windows the icon of the colour the title bar draws, when it changed or a window is new.
@@ -85,6 +95,7 @@ pub fn tick(cx: &mut App) {
     }
     let raws: Vec<isize> = open.iter().map(|(r, _)| *r).collect();
     let due = cx.global_mut::<Follower>().follow.step(&slug, &raws);
+    crate::pinned_icon::tick(cx, &slug);
     if due.is_empty() {
         return;
     }

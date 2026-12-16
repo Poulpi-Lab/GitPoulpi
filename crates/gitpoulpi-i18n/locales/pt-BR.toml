@@ -4205,7 +4205,7 @@ diff_view_ignore_whitespace = "ignorar alterações de espaços em branco (tamb�
 diff_view_replaces_13 = { git = "stage/unstage do hunk sob o cursor (só diffs da árvore de trabalho)", local = "preparar/remover da preparação o hunk sob o cursor (só diferenças da árvore de trabalho)" }
 diff_view_replaces_14 = "seleção de linhas estilo visual: ancora aqui (ou solta), j/k a estendem"
 diff_view_replaces_15 = { git = "stage/unstage das linhas selecionadas, ou a linha sob o cursor", local = "preparar/remover da preparação as linhas selecionadas, ou a linha sob o cursor" }
-diff_view_replaces_16 = { git = "(diff Unstaged) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, Desfazer o traz de volta", local = "(diferença não preparada) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, Desfazer o traz de volta" }
+diff_view_replaces_16 = { git = "(diff Unstaged) descartar o hunk sob o cursor na árvore de trabalho - com confirmação; Desfazer o traz de volta", local = "(diferença não preparada) descartar o hunk sob o cursor na árvore de trabalho - com confirmação; Desfazer o traz de volta" }
 diff_view_replaces_17 = { git = "(diff Unstaged) descartar as linhas selecionadas, ou a linha sob o cursor - com confirmação", local = "(diferença não preparada) descartar as linhas selecionadas, ou a linha sob o cursor - com confirmação" }
 diff_view_replaces_18 = { git = "(em um hunk) menu próprio: Stage/Unstage hunk, Descartar hunk e, em uma linha alterada (ou dentro da seleção), Stage/unstage/Descartar esta linha ou N linhas; Histórico do arquivo, Blame do arquivo, Copiar caminho do arquivo; Copiar seleção / linha / hunk", local = "(em um hunk) menu próprio: Preparar/Remover hunk da preparação, Descartar hunk e, em uma linha alterada (ou dentro da seleção), Preparar/Remover/Descartar esta linha ou N linhas; Histórico do arquivo, Blame do arquivo, Copiar caminho do arquivo; Copiar seleção / linha / hunk" }
 diff_view_replaces_19 = "copiar o texto selecionado; sem seleção, a linha sob o cursor (ou as linhas selecionadas) - só o texto do arquivo: sem números de linha, sem +/-, sem cabeçalho @@"
@@ -9172,7 +9172,7 @@ confirm_undo = { one = "Desfazer deixa de valer para {n} operação.", other = "
 confirm_yes = "Apagar de vez"
 confirm_no = "Não apagar"
 drop_title = "{$Stash_drop} {name}?"
-drop_prompt = "{name} guarda trabalho que não está em nenhum {$commit}. Desfazer o traz de volta até a limpeza rodar; a limpeza então apaga esse trabalho de vez."
+drop_prompt = "{name} guarda trabalho que não está em nenhum {$commit}. Desfazer pode trazê-lo de volta até a exclusão rodar; depois, a exclusão apaga esse trabalho de vez."
 drop_yes = "{$Stash_drop}"
 drop_no = "Manter"
 running = "Apagando: {step} ({percent}%)"
@@ -9424,7 +9424,7 @@ gone_intro = { git = "Um {$fetch_noun} encontrou estas {$tags} excluídas no rem
 gone_row_on = "excluída em {remotes}"
 gone_delete = "Excluir localmente"
 gone_keep = "Manter todas"
-gone_hint = "Space marcar  A todas/nenhuma  D excluir localmente  K manter todas  Esc depois"
+gone_hint = "Espaço marcar  A todas/nenhuma  D excluir localmente  K manter todas  Esc depois"
 msg_gone_kept = { one = "{n} {$tag} mantida: ela não será oferecida de novo", other = "{n} {$tags} mantidas: elas não serão oferecidas de novo" }
 msg_gone_nothing_ticked = "Nada marcado: marque as {$tags} a excluir, ou Manter todas"
 why_not_remote_only = "Esta {$tag} já está neste repositório"

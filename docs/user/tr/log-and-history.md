@@ -172,10 +172,9 @@ ağa hiçbir şey sorulmaz; biri bir uzak deponun tag'lerini değiştirdiyse gö
 1. **Yerelde sil**: yalnızca bu depodan kaldırır. Hemen çalışır ve iletisi uzak depoda hâlâ olduğunu söyler.
    **Sonraki fetch onu geri getirir** (git uzak deponun tag'lerini izler); uzak depoda da silmediyseniz.
 2. **`<remote>` üzerinde sil**: orada herkes için kaldırır (`git push <remote> --delete`). Uzak depoyu
-   adlandıran bir onay ister. Yerel tag'iniz kalır. Bu geri alınamaz.
+   adlandıran bir onay ister. Yerel tag'iniz kalır. Geri alma aynı tag'i geri push eder (uzak depo onu o zamandan beri değiştirdiyse reddedilir).
 3. **Yerelde ve `<remote>` üzerinde sil**: aynı onaydan sonra ikisi birden; bu yüzden bir fetch onu geri
-   getiremez. **Geri alma yalnızca yerel tag'i geri yükler** (aynı tag nesnesi); o zaman yeniden yalnızca
-   yereldir ve *Push* onu uzak depoya geri koyar.
+   getiremez. **Geri alma onu her iki yerde de geri yükler** (aynı tag nesnesi), tek adımda.
 
 ![Üç satırlı Tag sil iletişim kutusu: Yerelde sil, origin üzerinde sil ve Yerelde ve origin üzerinde sil; altında refs panelinin Tag bölümü, burada her tag'in yalnızca yerel mi yoksa origin'de de mi olduğunu gösteren bir işareti var](../images/tag-delete.png)
 

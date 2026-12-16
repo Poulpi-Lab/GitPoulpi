@@ -16,18 +16,20 @@ fn folder_discard_opens_a_confirm_modal_naming_its_own_paths() {
     };
     let mut input_mode = InputMode::Normal;
     let mut last_message = None;
-    apply_folder_context_action(
-        FolderContextAction::Discard,
-        Path::new("src"),
-        &tree,
-        &mut input_mode,
-        &mut last_message,
-    );
+    gitpoulpi_app::undo_note::with_test_enabled(true, || {
+        apply_folder_context_action(
+            FolderContextAction::Discard,
+            Path::new("src"),
+            &tree,
+            &mut input_mode,
+            &mut last_message,
+        )
+    });
     match input_mode {
         InputMode::Confirm { prompt, action } => {
             assert_eq!(
                 prompt,
-                "Discard 2 files (1 untracked)? This cannot be undone."
+                "Discard 2 files (1 untracked)? You can undo this with Undo (Ctrl+Z)."
             );
             match action {
                 ConfirmAction::Destructive(PendingDestructive::DiscardPaths(mut paths)) => {

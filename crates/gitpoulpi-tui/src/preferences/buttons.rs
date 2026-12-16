@@ -38,6 +38,21 @@ pub(super) fn is_destructive(action: PrefAction) -> bool {
     }
 }
 
+/// Stopping sparse checkout loses nothing (every file comes back, and the
+/// start button narrows it again), so it does not get the generic "cannot
+/// be undone" question the other destructive buttons share.
+fn sparse_confirm_text(action: PrefAction) -> Option<String> {
+    matches!(
+        action,
+        PrefAction::RepoPage(super::repo_pages::RpButton::Disable)
+    )
+    .then(|| {
+        gitpoulpi_i18n::msg::settings_repo::SPARSE_DISABLE_CONFIRM
+            .get()
+            .to_string()
+    })
+}
+
 impl PreferencesState {
     /// A `Buttons` row: the label (unless the button is its own label), the
     /// state text, then the buttons, wrapped to the page width, then the
@@ -202,6 +217,7 @@ impl PreferencesState {
                 button.label.clone(),
                 self.install_confirm_text(button.action)
                     .or_else(|| self.conflict_confirm_text(button.action))
+                    .or_else(|| sparse_confirm_text(button.action))
                     .unwrap_or_else(|| screen::confirm_action(&button.label)),
                 vec![
                     (screen::CANCEL.get().to_string(), false),

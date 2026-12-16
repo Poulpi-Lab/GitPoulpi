@@ -992,7 +992,7 @@ merge_no_patch = { git = "um commit de merge não pode ser transformado em patch
 head_detached = "HEAD está desanexado"
 confirm_revert = "Reverter {short}? As alterações não commitadas nos arquivos em que ele mexe serão perdidas."
 confirm_revert_merge = { git = "Reverter o merge {short}, mantendo o pai {n} como linha principal? As alterações não commitadas nos arquivos em que ele mexe serão perdidas.", local = "Reverter a mesclagem {short}, mantendo o pai {n} como linha principal? As alterações não commitadas nos arquivos em que ela mexe serão perdidas." }
-confirm_reset_hard = { git = "Reset --hard para {short}? Toda alteração não commitada é descartada. Isto não pode ser desfeito.", local = "Redefinir (--hard) para {short}? Toda alteração não commitada é descartada. Isto não pode ser desfeito." }
+confirm_reset_hard = { git = "Reset --hard para {short}? Toda alteração não commitada é descartada. Você pode desfazer isso com Desfazer.", local = "Redefinir (--hard) para {short}? Toda alteração não commitada é descartada. Você pode desfazer isso com Desfazer." }
 no_uncommitted = "nenhuma alteração não commitada"
 wip_patch = "Criar patch das alterações do WIP..."
 apply_patch = "Aplicar patch..."
@@ -4202,7 +4202,7 @@ diff_view_ignore_whitespace = "ignorar alterações de espaços em branco (tamb�
 diff_view_replaces_13 = { git = "stage/unstage do hunk sob o cursor (só diffs da árvore de trabalho)", local = "preparar/remover da preparação o hunk sob o cursor (só diferenças da árvore de trabalho)" }
 diff_view_replaces_14 = "seleção de linhas estilo visual: ancora aqui (ou solta), j/k a estendem"
 diff_view_replaces_15 = { git = "stage/unstage das linhas selecionadas, ou a linha sob o cursor", local = "preparar/remover da preparação as linhas selecionadas, ou a linha sob o cursor" }
-diff_view_replaces_16 = { git = "(diff Unstaged) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, não pode ser desfeito", local = "(diferença não preparada) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, não pode ser desfeito" }
+diff_view_replaces_16 = { git = "(diff Unstaged) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, Desfazer o traz de volta", local = "(diferença não preparada) descartar o hunk sob o cursor na árvore de trabalho - com confirmação, Desfazer o traz de volta" }
 diff_view_replaces_17 = { git = "(diff Unstaged) descartar as linhas selecionadas, ou a linha sob o cursor - com confirmação", local = "(diferença não preparada) descartar as linhas selecionadas, ou a linha sob o cursor - com confirmação" }
 diff_view_replaces_18 = { git = "(em um hunk) menu próprio: Stage/Unstage hunk, Descartar hunk e, em uma linha alterada (ou dentro da seleção), Stage/unstage/Descartar esta linha ou N linhas; Histórico do arquivo, Blame do arquivo, Copiar caminho do arquivo; Copiar seleção / linha / hunk", local = "(em um hunk) menu próprio: Preparar/Remover hunk da preparação, Descartar hunk e, em uma linha alterada (ou dentro da seleção), Preparar/Remover/Descartar esta linha ou N linhas; Histórico do arquivo, Blame do arquivo, Copiar caminho do arquivo; Copiar seleção / linha / hunk" }
 diff_view_replaces_19 = "copiar o texto selecionado; sem seleção, a linha sob o cursor (ou as linhas selecionadas) - só o texto do arquivo: sem números de linha, sem +/-, sem cabeçalho @@"
@@ -4897,14 +4897,17 @@ popping_stash = { git = "pop de stash@{{{id}}}...", local = "aplicando e removen
 no_stash_to_pop = "nenhum {$stash} para o pop"
 drop_stash = "Descartar stash@{{{id}}}?"
 drop_stash_final = "Descartar stash@{{{id}}}? Isto não pode ser desfeito."
+drop_stash_undo = "Descartar stash@{{{id}}}? Você pode desfazer isso com Desfazer{key}."
 popping_autostash = { git = "pop do auto-stash (stash@{{{id}}})...", local = "aplicando e removendo o auto-stash (stash@{{{id}}})..." }
 no_autostash = "nenhum auto-{$stash} pendente"
 autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} não está mais na lista de {$stash}"
 autostash_removed = "o auto-{$stash} foi descartado ou aplicado fora do GitPoulpi - o aviso foi removido"
 drop_autostash = "Apagar o auto-{$stash} (stash@{{{id}}})? As alterações que ele guarda são perdidas."
+drop_autostash_undo = "Apagar o auto-{$stash} (stash@{{{id}}})? Você pode desfazer isso com Desfazer{key}."
 drop_autostash_conflicted = "Apagar o auto-{$stash}? Suas alterações já voltaram à árvore de trabalho (com os conflitos); ele guarda só uma cópia."
 drop_autostash_pop_failed = "Apagar o auto-{$stash}? Nada foi restaurado: suas alterações existem SOMENTE nele e serão perdidas para sempre."
+drop_autostash_pop_failed_undo = "Apagar o auto-{$stash}? Nada foi restaurado: suas alterações existem SOMENTE nele. Você pode desfazer isso com Desfazer{key}."
 start_over_autostash = "Desfazer e reaplicar? As alterações da árvore de trabalho nos arquivos do auto-{$stash} são descartadas (uma cópia fica em refs/gitpoulpi-backup/), a operação que o guardou é desfeita e depois o auto-{$stash} é reaplicado onde foi criado."
 starting_over_autostash = "desfazendo e reaplicando..."
 no_stash_selected = "nenhum {$stash} selecionado para descartar"
@@ -5139,7 +5142,9 @@ fo_create_file = "Criar um arquivo nesta pasta"
 fo_ignore_named = "Ignorar todos os arquivos em '{folder}'"
 empty_create_file = "Criar arquivo"
 discard_prompt = { one = "Descartar {n} arquivo? Isto não pode ser desfeito.", other = "Descartar {n} arquivos? Isto não pode ser desfeito." }
+discard_prompt_undo = { one = "Descartar {n} arquivo? Você pode desfazer isso com Desfazer{key}.", other = "Descartar {n} arquivos? Você pode desfazer isso com Desfazer{key}." }
 discard_prompt_untracked = { one = "Descartar {n} arquivo ({untracked} não rastreado)? Isto não pode ser desfeito.", other = "Descartar {n} arquivos ({untracked} não rastreados)? Isto não pode ser desfeito." }
+discard_prompt_untracked_undo = { one = "Descartar {n} arquivo ({untracked} não rastreado)? Você pode desfazer isso com Desfazer{key}.", other = "Descartar {n} arquivos ({untracked} não rastreados)? Você pode desfazer isso com Desfazer{key}." }
 
 [status_list]
 discard_all = "Descartar todas as alterações"
@@ -5164,6 +5169,7 @@ opened_default = "{path} aberto com o programa padrão"
 showing_explorer = "mostrando {path} no explorador de arquivos"
 resolving = "resolvendo {path} com {side}..."
 discard_file_prompt = "Descartar todas as alterações não commitadas em {path}? Isto não pode ser desfeito."
+discard_file_prompt_undo = "Descartar todas as alterações não commitadas em {path}? Você pode desfazer isso com Desfazer{key}."
 cant_discard = "não é possível descartar: HEAD não resolve para a ponta de uma branch"
 copied_clipboard = "{path} copiado para a área de transferência"
 opened_folder = "{path}/ aberta no explorador de arquivos"
@@ -5177,6 +5183,7 @@ selecting_lines = { git = "selecionando linhas: j/k para estender, {add_key} par
 unbound = "(sem tecla)"
 no_hunk = "nenhum hunk sob o cursor"
 discard_hunk_prompt = "Descartar o hunk {hunk} de {path}? As alterações dele na árvore de trabalho são perdidas. Isto não pode ser desfeito."
+discard_hunk_prompt_undo = "Descartar o hunk {hunk} de {path}? Você pode desfazer isso com Desfazer{key}."
 staging_hunk = { git = "fazendo stage do hunk {hunk} de {path}...", local = "preparando o hunk {hunk} de {path}..." }
 unstaging_hunk = { git = "fazendo unstage do hunk {hunk} de {path}...", local = "removendo da preparação o hunk {hunk} de {path}..." }
 confirm_hint = "confirme o descarte (y / Enter), ou mantenha as alterações (n / Esc)"
@@ -5184,6 +5191,7 @@ nothing_selected = "nada selecionado"
 selection_no_lines = "a seleção não cobre nenhuma linha adicionada ou removida"
 spill = " (a seleção chegou a outro hunk; só este é afetado)"
 discard_lines_prompt = { one = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Isto não pode ser desfeito.", other = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Isto não pode ser desfeito." }
+discard_lines_prompt_undo = { one = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Você pode desfazer isso com Desfazer{key}.", other = "Descartar {n} linha(s) alterada(s) do hunk {hunk} em {path}{spill}? Você pode desfazer isso com Desfazer{key}." }
 staging_lines = { one = { git = "fazendo stage de {n} linha(s) do hunk {hunk}{spill}...", local = "preparando {n} linha(s) do hunk {hunk}{spill}..." }, other = { git = "fazendo stage de {n} linha(s) do hunk {hunk}{spill}...", local = "preparando {n} linha(s) do hunk {hunk}{spill}..." } }
 unstaging_lines = { one = { git = "fazendo unstage de {n} linha(s) do hunk {hunk}{spill}...", local = "removendo da preparação {n} linha(s) do hunk {hunk}{spill}..." }, other = { git = "fazendo unstage de {n} linha(s) do hunk {hunk}{spill}...", local = "removendo da preparação {n} linha(s) do hunk {hunk}{spill}..." } }
 minimap_on = "minimapa ativado"
@@ -8322,6 +8330,7 @@ sparse_enable_help = "Mantém apenas os diretórios listados acima."
 sparse_update_help = "Aplica a lista editada: um diretório que deixou de constar nela desaparece da sua árvore de trabalho."
 sparse_disable = "Encerrar checkout parcial"
 sparse_disable_help = "Volta ao checkout completo: todos os arquivos são restaurados."
+sparse_disable_confirm = "Encerrar o checkout parcial? Todos os arquivos voltam ao seu diretório de trabalho. Nada se perde: Iniciar checkout parcial o limita de novo."
 sparse_reapply = "Atualizar checkout parcial"
 sparse_reapply_help = "Aplica a lista como ela está, por exemplo depois que arquivos fora dela foram restaurados à mão ou por outra ferramenta."
 sparse_needs_enabled = "disponível depois de ativar o checkout parcial"
@@ -9158,7 +9167,7 @@ confirm_undo = { one = "Desfazer deixa de valer para {n} operação.", other = "
 confirm_yes = "Apagar de vez"
 confirm_no = "Não apagar"
 drop_title = "{$Stash_drop} {name}?"
-drop_prompt = "{name} guarda trabalho que não está em nenhum {$commit}. Excluí-lo apaga esse trabalho de vez."
+drop_prompt = "{name} guarda trabalho que não está em nenhum {$commit}. Desfazer o traz de volta até a limpeza rodar; a limpeza então apaga esse trabalho de vez."
 drop_yes = "{$Stash_drop}"
 drop_no = "Manter"
 running = "Apagando: {step} ({percent}%)"
@@ -9389,13 +9398,13 @@ opt_local = "Excluir localmente"
 opt_remote = "Excluir em {remote}"
 opt_both = "Excluir localmente e em {remote}"
 detail_local = { git = "Remove só deste repositório. Ela continua em {remotes}, então o próximo {$fetch_noun} a traz de volta.", local = "Remove só deste repositório. Ela continua em {remotes}, então a próxima {$fetch_noun} a traz de volta." }
-detail_remote = "Remove de {remote} para todos que a usam. A {$tag} local continua; desfazer não a recoloca em {remote}."
-detail_both = { git = "Remove aqui e em {remote} para todos, então um {$fetch_noun} não consegue trazê-la de volta. Desfazer restaura só a {$tag} local; faça um {$push_noun} para recolocá-la em {remote}.", local = "Remove aqui e em {remote} para todos, então uma {$fetch_noun} não consegue trazê-la de volta. Desfazer restaura só a {$tag} local; faça um {$push_noun} para recolocá-la em {remote}." }
+detail_remote = "Remove de {remote} para todos que a usam. A {$tag} local continua. Desfazer a recoloca em {remote}."
+detail_both = { git = "Remove aqui e em {remote} para todos, então um {$fetch_noun} não consegue trazê-la de volta. Desfazer a restaura nos dois lugares.", local = "Remove aqui e em {remote} para todos, então uma {$fetch_noun} não consegue trazê-la de volta. Desfazer a restaura nos dois lugares." }
 dlg_hint = "Cima/Baixo ou 1-9: escolher  Enter: excluir  Esc: cancelar"
 confirm_local_warn = { git = "Excluir a {$tag} '{name}' localmente? Ela continua em {remotes}: o próximo {$fetch_noun} a traz de volta, a menos que você a exclua lá também.", local = "Excluir a {$tag} '{name}' localmente? Ela continua em {remotes}: a próxima {$fetch_noun} a traz de volta, a menos que você a exclua lá também." }
 confirm_remote = { git = "Excluir a {$tag} '{name}' em {remote}? Todos que fazem fetch de {remote} a perdem. A {$tag} local continua.", local = "Excluir a {$tag} '{name}' em {remote}? Todos que buscam em {remote} a perdem. A {$tag} local continua." }
-confirm_both = { git = "Excluir a {$tag} '{name}' aqui E em {remote}? Todos que fazem fetch de {remote} a perdem. Desfazer a restaura só aqui.", local = "Excluir a {$tag} '{name}' aqui E em {remote}? Todos que buscam em {remote} a perdem. Desfazer a restaura só aqui." }
-msg_deleted_both = "{name} excluída aqui e em {remote}. Desfazer a restaura só aqui; faça um {$push_noun} para recolocá-la em {remote}."
+confirm_both = { git = "Excluir a {$tag} '{name}' aqui E em {remote}? Todos que fazem fetch de {remote} a perdem. Desfazer a restaura nos dois lugares.", local = "Excluir a {$tag} '{name}' aqui E em {remote}? Todos que buscam em {remote} a perdem. Desfazer a restaura nos dois lugares." }
+msg_deleted_both = "{name} excluída aqui e em {remote}. Desfazer a restaura nos dois lugares."
 msg_deleted_remote = "{name} excluída em {remote}. A {$tag} local continua."
 msg_deleted_local_still = { git = "{name} excluída aqui. Ela continua em {remotes}: o próximo {$fetch_noun} a traz de volta.", local = "{name} excluída aqui. Ela continua em {remotes}: a próxima {$fetch_noun} a traz de volta." }
 msg_fetching = "Baixando {name} de {remote}..."

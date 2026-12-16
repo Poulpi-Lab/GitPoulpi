@@ -994,7 +994,7 @@ merge_no_patch = { git = "en merge-commit kan inte bli en patch", local = "en sa
 head_detached = "HEAD är frånkopplad"
 confirm_revert = { git = "Revert {short}? Ocommittade ändringar i filerna den rör går förlorade.", local = "Revert {short}? Oincheckade ändringar i filerna den rör går förlorade." }
 confirm_revert_merge = { git = "Revert merge {short} och behålla förälder {n} som huvudlinje? Ocommittade ändringar i filerna den rör går förlorade.", local = "Revertera sammanslagning {short} och behålla förälder {n} som huvudlinje? Oincheckade ändringar i filerna den rör går förlorade." }
-confirm_reset_hard = { git = "Reset --hard till {short}? Varje ocommittad ändring förkastas. Detta kan inte ångras.", local = "Reset --hard till {short}? Varje oincheckad ändring förkastas. Detta kan inte ångras." }
+confirm_reset_hard = { git = "Reset --hard till {short}? Varje ocommittad ändring förkastas. Du kan ångra detta med Ångra.", local = "Reset --hard till {short}? Varje oincheckad ändring förkastas. Du kan ångra detta med Ångra." }
 no_uncommitted = { git = "inga ocommittade ändringar", local = "inga oincheckade ändringar" }
 wip_patch = "Skapa patch från WIP-ändringar..."
 apply_patch = "Tillämpa patch..."
@@ -4188,7 +4188,7 @@ diff_view_ignore_whitespace = "ignorera blankstegsändringar (även i fältets �
 diff_view_replaces_13 = "stage/unstage hunken under markören (bara diffar av arbetskatalogen)"
 diff_view_replaces_14 = "radmarkering i visuell stil: förankrar här (eller släpper den), j/k utökar den"
 diff_view_replaces_15 = "stage/unstage valda rader, eller raden under markören"
-diff_view_replaces_16 = "(Unstaged diff) förkasta hunken under markören i arbetskatalogen - bekräftas, kan inte ångras"
+diff_view_replaces_16 = "(Unstaged diff) förkasta hunken under markören i arbetskatalogen - bekräftas, Ångra tar tillbaka den"
 diff_view_replaces_17 = "(Unstaged diff) förkasta valda rader, eller raden under markören - bekräftas"
 diff_view_replaces_18 = "(på en hunk) dess egen meny: Stage/Unstage hunk, Förkasta hunk, och på en ändrad rad (eller inom markeringen) Stage/Unstage/Förkasta den här raden eller N rader; Filhistorik, Fil-blame, Kopiera filsökväg; Kopiera markering / Kopiera rad / Kopiera hunk"
 diff_view_replaces_19 = "kopiera den markerade texten; utan markering raden under markören (eller valda rader) - bara filtext: inga radnummer, inga +/-, ingen @@-rubrik"
@@ -4879,14 +4879,17 @@ popping_stash = { git = "poppar stash@{{{id}}}...", local = "poppar stash@{{{id}
 no_stash_to_pop = "ingen {$stash} att pop:a"
 drop_stash = "Droppa stash@{{{id}}}?"
 drop_stash_final = "Droppa stash@{{{id}}}? Detta kan inte ångras."
+drop_stash_undo = "Droppa stash@{{{id}}}? Du kan ångra detta med Ångra{key}."
 popping_autostash = { git = "poppar auto-stashen (stash@{{{id}}})...", local = "poppar auto-stashen (stash@{{{id}}})..." }
 no_autostash = "ingen auto-{$stash} väntar"
 autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} finns inte längre i {$stash}-listan"
 autostash_removed = "auto-{$stash} togs bort eller tillämpades utanför GitPoulpi - bannern är borttagen"
 drop_autostash = "Ta bort auto-{$stash} (stash@{{{id}}})? Ändringarna den innehåller går förlorade."
+drop_autostash_undo = "Ta bort auto-{$stash} (stash@{{{id}}})? Du kan ångra detta med Ångra{key}."
 drop_autostash_conflicted = "Ta bort auto-{$stash}? Dina ändringar är redan tillbaka i arbetskatalogen (med konflikterna); den har bara en kopia."
 drop_autostash_pop_failed = "Ta bort auto-{$stash}? Inget återställdes: dina ändringar finns ENDAST där och går förlorade för alltid."
+drop_autostash_pop_failed_undo = "Ta bort auto-{$stash}? Inget återställdes: dina ändringar finns ENDAST där. Du kan ångra detta med Ångra{key}."
 start_over_autostash = "Ångra och tillämpa igen? Ändringarna i arbetskatalogen på filerna i auto-{$stash} kastas (en kopia sparas under refs/gitpoulpi-backup/), åtgärden som lade undan dem ångras och sedan tillämpas auto-{$stash} igen där den skapades."
 starting_over_autostash = "ångrar och tillämpar igen..."
 no_stash_selected = "ingen {$stash} vald att droppa"
@@ -5122,7 +5125,9 @@ fo_create_file = "Skapa en fil i den här mappen"
 fo_ignore_named = "Ignorera alla filer i '{folder}'"
 empty_create_file = "Skapa fil"
 discard_prompt = { one = "Förkasta {n} fil? Detta kan inte ångras.", other = "Förkasta {n} filer? Detta kan inte ångras." }
+discard_prompt_undo = { one = "Förkasta {n} fil? Du kan ångra detta med Ångra{key}.", other = "Förkasta {n} filer? Du kan ångra detta med Ångra{key}." }
 discard_prompt_untracked = { one = "Förkasta {n} fil ({untracked} ospårad)? Detta kan inte ångras.", other = "Förkasta {n} filer ({untracked} ospårade)? Detta kan inte ångras." }
+discard_prompt_untracked_undo = { one = "Förkasta {n} fil ({untracked} ospårad)? Du kan ångra detta med Ångra{key}.", other = "Förkasta {n} filer ({untracked} ospårade)? Du kan ångra detta med Ångra{key}." }
 
 [status_list]
 discard_all = "Förkasta alla ändringar"
@@ -5147,6 +5152,7 @@ opened_default = "öppnade {path} med standardprogrammet"
 showing_explorer = "visar {path} i filutforskaren"
 resolving = "löser {path} med {side}..."
 discard_file_prompt = { git = "Förkasta alla ocommittade ändringar i {path}? Detta kan inte ångras.", local = "Förkasta alla oincheckade ändringar i {path}? Detta kan inte ångras." }
+discard_file_prompt_undo = { git = "Förkasta alla ocommittade ändringar i {path}? Du kan ångra detta med Ångra{key}.", local = "Förkasta alla oincheckade ändringar i {path}? Du kan ångra detta med Ångra{key}." }
 cant_discard = "kan inte förkasta: HEAD pekar inte på en grenspets"
 copied_clipboard = "kopierade {path} till urklipp"
 opened_folder = "öppnade {path}/ i filutforskaren"
@@ -5160,6 +5166,7 @@ selecting_lines = "markerar rader: j/k för att utöka, {add_key} för att stage
 unbound = "(obunden)"
 no_hunk = "ingen hunk under markören"
 discard_hunk_prompt = "Förkasta hunk {hunk} av {path}? Dess ändringar i arbetskatalogen går förlorade. Detta kan inte ångras."
+discard_hunk_prompt_undo = "Förkasta hunk {hunk} av {path}? Du kan ångra detta med Ångra{key}."
 staging_hunk = "stagear hunk {hunk} av {path}..."
 unstaging_hunk = "unstagear hunk {hunk} av {path}..."
 confirm_hint = "bekräfta förkastandet (y / Enter), eller behåll ändringarna (n / Esc)"
@@ -5167,6 +5174,7 @@ nothing_selected = "inget markerat"
 selection_no_lines = "markeringen täcker inga tillagda eller borttagna rader"
 spill = " (markeringen nådde in i en annan hunk; bara den här påverkas)"
 discard_lines_prompt = { one = "Förkasta {n} ändrad rad i hunk {hunk} i {path}{spill}? Detta kan inte ångras.", other = "Förkasta {n} ändrade rader i hunk {hunk} i {path}{spill}? Detta kan inte ångras." }
+discard_lines_prompt_undo = { one = "Förkasta {n} ändrad rad i hunk {hunk} i {path}{spill}? Du kan ångra detta med Ångra{key}.", other = "Förkasta {n} ändrade rader i hunk {hunk} i {path}{spill}? Du kan ångra detta med Ångra{key}." }
 staging_lines = { one = "stagear {n} rad i hunk {hunk}{spill}...", other = "stagear {n} rader i hunk {hunk}{spill}..." }
 unstaging_lines = { one = "unstagear {n} rad i hunk {hunk}{spill}...", other = "unstagear {n} rader i hunk {hunk}{spill}..." }
 minimap_on = "minikarta på"
@@ -8305,6 +8313,7 @@ sparse_enable_help = "Behåller bara katalogerna som listas ovan."
 sparse_update_help = "Tillämpar den ändrade listan: en katalog som inte längre står med försvinner från din arbetskatalog."
 sparse_disable = "Stoppa delvis utcheckning"
 sparse_disable_help = "Återgår till full utcheckning: alla filer återställs."
+sparse_disable_confirm = "Stoppa delvis utcheckning? Alla filer kommer tillbaka till din arbetskatalog. Inget går förlorat: Starta delvis utcheckning begränsar den igen."
 sparse_reapply = "Uppdatera delvis utcheckning"
 sparse_reapply_help = "Tillämpar listan som den är, till exempel efter att filer utanför den har återställts för hand eller av ett annat verktyg."
 sparse_needs_enabled = "tillgängligt när delvis utcheckning är aktiverad"
@@ -9141,7 +9150,7 @@ confirm_undo = { one = "Ångra går förlorat för {n} åtgärd.", other = "Ång
 confirm_yes = "Rensa för gott"
 confirm_no = "Rensa inte"
 drop_title = "{$Stash_drop} {name}?"
-drop_prompt = "{name} innehåller arbete som inte finns i någon {$commit}. Om du tar bort den raderas det arbetet för gott."
+drop_prompt = "{name} innehåller arbete som inte finns i någon {$commit}. Ångra kan ta tillbaka den tills rensningen körs; rensningen raderar sedan det arbetet för gott."
 drop_yes = "Ta bort den"
 drop_no = "Behåll den"
 running = "Rensar: {step} ({percent}%)"
@@ -9372,13 +9381,13 @@ opt_local = "Ta bort lokalt"
 opt_remote = "Ta bort på {remote}"
 opt_both = "Ta bort lokalt och på {remote}"
 detail_local = "Tar bara bort den från det här repositoryt. {remotes} har den kvar, så nästa {$fetch} tar tillbaka den."
-detail_remote = "Tar bort den från {remote} för alla som använder den. Din lokala {$tag} finns kvar; Ångra kan inte ta tillbaka den på {remote}."
-detail_both = "Tar bort den här och på {remote} för alla, så en {$fetch} kan inte ta tillbaka den. Ångra återställer bara den lokala {$tag}; gör en {$push_noun} för att lägga tillbaka den på {remote}."
+detail_remote = "Tar bort den från {remote} för alla som använder den. Din lokala {$tag} finns kvar. Ångra lägger tillbaka den på {remote}."
+detail_both = "Tar bort den här och på {remote} för alla, så en {$fetch} kan inte ta tillbaka den. Ångra återställer den på båda ställena."
 dlg_hint = "Upp/Ned eller 1-9 väljer  Enter tar bort  Esc avbryter"
 confirm_local_warn = "Ta bort {$tag} '{name}' lokalt? {remotes} har den kvar: nästa {$fetch} tar tillbaka den om du inte tar bort den där också."
 confirm_remote = "Ta bort {$tag} '{name}' på {remote}? Alla som använder {remote} förlorar den. Den lokala {$tag} finns kvar."
-confirm_both = "Ta bort {$tag} '{name}' här OCH på {remote}? Alla som använder {remote} förlorar den. Ångra återställer den bara här."
-msg_deleted_both = "Tog bort {name} här och på {remote}. Ångra återställer den bara här; gör en {$push_noun} för att lägga tillbaka den på {remote}."
+confirm_both = "Ta bort {$tag} '{name}' här OCH på {remote}? Alla som använder {remote} förlorar den. Ångra återställer den på båda ställena."
+msg_deleted_both = "Tog bort {name} här och på {remote}. Ångra återställer den på båda ställena."
 msg_deleted_remote = "Tog bort {name} på {remote}. Den lokala {$tag} finns kvar."
 msg_deleted_local_still = "Tog bort {name} här. Den finns kvar på {remotes}: nästa {$fetch} tar tillbaka den."
 msg_fetching = "Laddar ned {name} från {remote}..."

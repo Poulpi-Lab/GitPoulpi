@@ -736,17 +736,8 @@ pub(super) fn run(cx: &mut CommandCtx<'_>, cmd: PaletteCommand, sel_ref: &Option
         }
         PaletteCommand::AutoStashDrop => {
             if let Some(pending) = cx.pending_auto_stash.as_ref() {
-                // After a conflicted pop the changes are in the working tree
-                // already: the stash is a copy, and the prompt must not say
-                // they would be lost.
-                let prompt = if pending.state == PendingAutoStashState::Conflicted {
-                    msg::input::DROP_AUTOSTASH_CONFLICTED.get().to_string()
-                } else if pending.state == PendingAutoStashState::PopFailed {
-                    // Nothing was restored: the stash holds the only copy.
-                    msg::input::DROP_AUTOSTASH_POP_FAILED.get().to_string()
-                } else {
-                    msg::input::drop_autostash(pending.stash_id.0)
-                };
+                let prompt =
+                    crate::undo_ui::drop_autostash_prompt(pending.state, pending.stash_id.0);
                 *cx.input_mode = InputMode::Confirm {
                     prompt,
                     action: ConfirmAction::Destructive(PendingDestructive::AutoStashDrop(

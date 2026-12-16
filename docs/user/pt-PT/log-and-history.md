@@ -183,10 +183,10 @@ a linha realçada explica-se por baixo:
    (o git segue as tags do remoto), a menos que a elimine também no remoto.
 2. **Eliminar em `<remote>`**: remove-a aí para todos (`git push <remote>
    --delete`). Pede uma confirmação que nomeia o remoto. A sua tag local
-   fica. Não se pode desfazer.
+   fica. Desfazer volta a enviar a mesma tag (recusado se o remoto a mudou entretanto).
 3. **Eliminar localmente e em `<remote>`**: as duas, depois da mesma confirmação, para que um
-   fetch não a possa trazer de volta. **Desfazer repõe só a tag local** (o mesmo objeto
-   de tag); fica então outra vez só local e *Push* volta a pô-la no remoto.
+   fetch não a possa trazer de volta. **Desfazer repõe-na nos dois sítios** (o mesmo objeto
+   de tag), num só passo.
 
 ![A caixa Eliminar tag com as suas três linhas, Eliminar localmente, Eliminar em origin e Eliminar localmente e em origin, por cima da secção Tags do painel de refs, onde cada tag tem uma marca que indica se está só local ou também em origin](../images/tag-delete.png)
 

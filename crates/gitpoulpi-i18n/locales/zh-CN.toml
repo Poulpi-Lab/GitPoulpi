@@ -4881,6 +4881,7 @@ popping_stash = { git = "正在 pop stash@{{{id}}}…", local = "正在弹出 st
 no_stash_to_pop = { git = "没有可 pop 的 {$stash}", local = "没有可弹出的{$stash}" }
 drop_stash = "丢弃 stash@{{{id}}}？"
 drop_stash_final = "丢弃 stash@{{{id}}}？此操作无法撤销。"
+undo_key = "（{key}）"
 drop_stash_undo = "丢弃 stash@{{{id}}}？可以用“撤销”{key}恢复。"
 popping_autostash = { git = "正在 pop 自动 {$stash}（stash@{{{id}}}）…", local = "正在弹出自动贮藏（stash@{{{id}}}）…" }
 no_autostash = { git = "没有待处理的自动 {$stash}", local = "没有待处理的自动{$stash}" }

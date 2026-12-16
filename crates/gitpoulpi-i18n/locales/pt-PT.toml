@@ -4878,6 +4878,7 @@ popping_stash = { git = "pop de stash@{{{id}}}...", local = "a aplicar e a remov
 no_stash_to_pop = "nenhum {$stash} para o pop"
 drop_stash = "Descartar stash@{{{id}}}?"
 drop_stash_final = "Descartar stash@{{{id}}}? Isto não pode ser desfeito."
+undo_key = " ({key})"
 drop_stash_undo = "Descartar stash@{{{id}}}? Pode desfazer isto com Desfazer{key}."
 popping_autostash = { git = "pop do auto-stash (stash@{{{id}}})...", local = "a aplicar e a remover o auto-stash (stash@{{{id}}})..." }
 no_autostash = "nenhum auto-{$stash} pendente"

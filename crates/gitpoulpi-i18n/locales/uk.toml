@@ -4880,6 +4880,7 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "pop stash@{{{id}}}..."
 no_stash_to_pop = { git = "немає stash'у для pop", local = "немає схованки для pop" }
 drop_stash = "Видалити stash@{{{id}}}?"
 drop_stash_final = "Видалити stash@{{{id}}}? Це не можна скасувати."
+undo_key = " ({key})"
 drop_stash_undo = "Видалити stash@{{{id}}}? Це можна скасувати командою «Скасувати»{key}."
 popping_autostash = { git = "pop автосхованки (stash@{{{id}}})...", local = "pop автосхованки (stash@{{{id}}})..." }
 no_autostash = "немає відкладеної автосхованки ({$stash})"

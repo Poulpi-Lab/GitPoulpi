@@ -4879,6 +4879,7 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "obnovování odložen�
 no_stash_to_pop = { git = "není žádný stash k pop", local = "nejsou žádné odložené změny k obnovení" }
 drop_stash = "Zahodit stash@{{{id}}}?"
 drop_stash_final = "Zahodit stash@{{{id}}}? Nelze vrátit zpět."
+undo_key = " ({key})"
 drop_stash_undo = "Zahodit stash@{{{id}}}? Lze to vrátit příkazem Zpět{key}."
 popping_autostash = { git = "pop auto-stash (stash@{{{id}}})...", local = "obnovování automaticky odložených změn (stash@{{{id}}})..." }
 no_autostash = { git = "nečeká žádný auto-stash", local = "nečeká žádné automatické odložení" }

@@ -4881,6 +4881,7 @@ popping_stash = { git = "stash@{{{id}}} pop ediliyor...", local = "stash@{{{id}}
 no_stash_to_pop = "pop edilecek {$stash} yok"
 drop_stash = "stash@{{{id}}} atılsın mı?"
 drop_stash_final = "stash@{{{id}}} atılsın mı? Bu geri alınamaz."
+undo_key = " ({key})"
 drop_stash_undo = "stash@{{{id}}} atılsın mı? Bunu Geri al{key} ile geri alabilirsiniz."
 popping_autostash = { git = "otomatik stash pop ediliyor (stash@{{{id}}})...", local = "otomatik saklama geri alınıyor (stash@{{{id}}})..." }
 no_autostash = "bekleyen otomatik {$stash} yok"

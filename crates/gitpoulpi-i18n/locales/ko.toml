@@ -4878,6 +4878,7 @@ popping_stash = { git = "stash@{{{id}}} pop 중...", local = "stash@{{{id}}} 꺼
 no_stash_to_pop = "pop할 {$stash}가 없습니다"
 drop_stash = { git = "stash@{{{id}}}을(를) drop하시겠습니까?", local = "stash@{{{id}}}을(를) 삭제하시겠습니까?" }
 drop_stash_final = { git = "stash@{{{id}}}을(를) drop하시겠습니까? 되돌릴 수 없습니다.", local = "stash@{{{id}}}을(를) 삭제하시겠습니까? 되돌릴 수 없습니다." }
+undo_key = "({key})"
 drop_stash_undo = { git = "stash@{{{id}}}을(를) drop하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다.", local = "stash@{{{id}}}을(를) 삭제하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다." }
 popping_autostash = { git = "자동 {$stash} pop 중 (stash@{{{id}}})...", local = "자동 {$stash} 꺼내는 중 (stash@{{{id}}})..." }
 no_autostash = "대기 중인 자동 {$stash}가 없습니다"

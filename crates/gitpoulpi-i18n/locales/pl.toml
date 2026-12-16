@@ -4879,6 +4879,7 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "pop stash@{{{id}}}..."
 no_stash_to_pop = { git = "brak stasha do pop", local = "brak schowka do przywrócenia" }
 drop_stash = "Usunąć stash@{{{id}}}?"
 drop_stash_final = "Usunąć stash@{{{id}}}? Tego nie można cofnąć."
+undo_key = " ({key})"
 drop_stash_undo = "Usunąć stash@{{{id}}}? Możesz to cofnąć poleceniem Cofnij{key}."
 popping_autostash = { git = "pop auto-stasha (stash@{{{id}}})...", local = "przywracanie automatycznego schowka (stash@{{{id}}})..." }
 no_autostash = { git = "brak oczekującego auto-stasha", local = "brak oczekującego automatycznego schowka" }

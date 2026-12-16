@@ -4882,6 +4882,7 @@ popping_stash = { git = "stash@{{{id}}} wird gepoppt...", local = "Zwischenspeic
 no_stash_to_pop = "kein {$Stash} zum Poppen"
 drop_stash = { git = "stash@{{{id}}} verwerfen?", local = "Zwischenspeicher {id} verwerfen?" }
 drop_stash_final = { git = "stash@{{{id}}} verwerfen? Das lässt sich nicht rückgängig machen.", local = "Zwischenspeicher {id} verwerfen? Das lässt sich nicht rückgängig machen." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "stash@{{{id}}} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen.", local = "Zwischenspeicher {id} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 popping_autostash = { git = "Auto-Stash wird gepoppt (stash@{{{id}}})...", local = "Auto-Zwischenspeicher wird wiederhergestellt (Nr. {id})..." }
 no_autostash = "kein Auto-{$Stash} steht aus"

@@ -37,10 +37,17 @@ pub fn with_test_enabled<R>(on: bool, f: impl FnOnce() -> R) -> R {
     out
 }
 
-/// The `{key}` of those messages: ` (Ctrl+Z)`, the key bound to Undo now,
-/// or `""` when none is, so the text never shows an empty `()`.
+/// The `{key}` of those messages: the key bound to Undo now, wrapped the
+/// way the language writes a key name after a word (`input.undo_key`:
+/// ` (Ctrl+Z)` in English, `（Ctrl+Z）` in Chinese and Japanese), or `""`
+/// when none is bound, so the text never shows empty brackets.
 pub fn key() -> String {
-    keymap::paren(&keymap::current(), Action::GlobalUndo)
+    let label = keymap::current().shown(Action::GlobalUndo);
+    if label.is_empty() {
+        String::new()
+    } else {
+        gitpoulpi_i18n::msg::input::undo_key(label)
+    }
 }
 
 #[cfg(test)]
@@ -60,6 +67,41 @@ mod tests {
                 msg::input::drop_stash_undo(0, key()),
                 "Drop stash@{0}? You can undo this with Undo."
             );
+        });
+    }
+
+    #[test]
+    fn each_language_places_its_own_brackets_around_the_key() {
+        use gitpoulpi_i18n::{with_lang, Lang};
+        let drop = |lang| with_lang(lang, || msg::input::drop_stash_undo(0, key()));
+        assert_eq!(
+            drop(Lang::ZhCn),
+            "丢弃 stash@{0}？可以用“撤销”（Ctrl+Z）恢复。"
+        );
+        assert_eq!(
+            drop(Lang::Ja),
+            "stash@{0} を破棄しますか？ 「元に戻す」（Ctrl+Z）で取り消せます。"
+        );
+        assert!(
+            drop(Lang::Ko).contains("실행 취소(Ctrl+Z)로 되돌릴 수 있습니다."),
+            "{}",
+            drop(Lang::Ko)
+        );
+        assert!(
+            drop(Lang::Fr).ends_with("avec Annuler (Ctrl+Z)."),
+            "{}",
+            drop(Lang::Fr)
+        );
+        let unbound = keymap::current().with_chords(Action::GlobalUndo, vec![]);
+        keymap::with_test_keymap(unbound, || {
+            for lang in [Lang::ZhCn, Lang::Ja, Lang::Ko, Lang::Fr] {
+                let text = drop(lang);
+                for bracket in ["(", ")", "（", "）"] {
+                    let stash = text.replace("stash@{0}", "");
+                    let rest = stash.replace("(를)", "");
+                    assert!(!rest.contains(bracket), "{lang:?}: {text}");
+                }
+            }
         });
     }
 

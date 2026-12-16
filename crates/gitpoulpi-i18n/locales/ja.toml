@@ -4880,6 +4880,7 @@ popping_stash = { git = "stash@{{{id}}} を pop 中...", local = "stash@{{{id}}}
 no_stash_to_pop = { git = "pop する{$stash}がありません", local = "復元する{$stash}がありません" }
 drop_stash = "stash@{{{id}}} を破棄しますか？"
 drop_stash_final = "stash@{{{id}}} を破棄しますか？ 元に戻せません。"
+undo_key = "（{key}）"
 drop_stash_undo = "stash@{{{id}}} を破棄しますか？ 「元に戻す」{key}で取り消せます。"
 popping_autostash = { git = "自動 stash（stash@{{{id}}}）を pop 中...", local = "自動スタッシュ（stash@{{{id}}}）を復元中..." }
 no_autostash = { git = "保留中の自動{$stash}はありません", local = "保留中の自動{$stash}はありません" }

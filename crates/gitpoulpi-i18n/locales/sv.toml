@@ -4882,6 +4882,7 @@ popping_stash = { git = "poppar stash@{{{id}}}...", local = "poppar stash@{{{id}
 no_stash_to_pop = "ingen {$stash} att pop:a"
 drop_stash = "Droppa stash@{{{id}}}?"
 drop_stash_final = "Droppa stash@{{{id}}}? Detta kan inte ångras."
+undo_key = " ({key})"
 drop_stash_undo = "Droppa stash@{{{id}}}? Du kan ångra detta med Ångra{key}."
 popping_autostash = { git = "poppar auto-stashen (stash@{{{id}}})...", local = "poppar auto-stashen (stash@{{{id}}})..." }
 no_autostash = "ingen auto-{$stash} väntar"

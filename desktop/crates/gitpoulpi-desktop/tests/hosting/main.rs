@@ -31,6 +31,7 @@ mod activity_panes_window;
 mod activity_parity_window;
 mod activity_window;
 mod activity_window_panels;
+mod activity_wrap_window;
 mod avatars_window;
 mod board_window;
 mod flow_issue_window;

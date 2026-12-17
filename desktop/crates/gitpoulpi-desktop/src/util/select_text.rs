@@ -223,6 +223,25 @@ impl Painted {
             p.y + self.layout.line_height() / 2.0,
         ))
     }
+
+    /// The text as laid out: a run cut to its width ends with the ellipsis.
+    pub fn shown(&self) -> String {
+        self.layout.text()
+    }
+
+    /// How many lines the run was laid out on (a run wrapped at its width takes several).
+    pub fn visual_lines(&self) -> usize {
+        self.layout
+            .line_layouts()
+            .iter()
+            .map(|l| l.wrap_boundaries().len() + 1)
+            .sum()
+    }
+
+    /// Where the run was laid out, in window coordinates.
+    pub fn bounds(&self) -> Bounds<Pixels> {
+        self.layout.bounds()
+    }
 }
 
 thread_local! {

@@ -13,7 +13,7 @@ use gpui_kit::component::input::Input;
 use gpui_kit::component::{h_flex, v_flex, WindowExt as _};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, px, uniform_list, AnyElement, App, AppContext as _, Context, Entity, Focusable,
+    div, list, px, AnyElement, App, AppContext as _, Context, Entity, Focusable,
     InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Render, SharedString,
     StatefulInteractiveElement as _, Styled as _, Window,
 };
@@ -28,8 +28,11 @@ use crate::util::select_text;
 /// How far one Left / Right press scrolls the lines sideways (the terminal UI scrolls 8 columns).
 const HSTEP: f32 = 64.0;
 
-/// The height of every row: the list is uniform, and the Copy and remedy buttons need their 26 pixels.
+/// The height of a one-line row (a header, an Application line, the buttons: the Copy and remedy buttons
+/// need their 26 pixels), and the least height of a detail line (a long one wraps onto more).
 const ROW_H: f32 = 26.0;
+/// The left padding of an open entry's detail lines and buttons, under the header's words.
+const DETAIL_INDENT: f32 = 40.0;
 /// The width of a header's fold arrow and the blank after it (`\u{25B8} `), where the pointing hand shows.
 const FOLD_ARROW_W: f32 = 12.0;
 
@@ -37,8 +40,9 @@ const FOLD_ARROW_W: f32 = 12.0;
 enum Row {
     /// A Git operations entry's header (its index).
     Header(usize),
-    /// A detail line of an open entry, muted when `true`.
-    Detail(String, bool),
+    /// A detail line of an open entry (the entry's id, the text, muted when `true`): wrapped at the list's
+    /// width, never scrolled sideways.
+    Detail(u64, String, bool),
     /// An open entry's Copy button and its remedies.
     Buttons(usize),
     /// A line of the Application tab: its text, level and the record it belongs to.
@@ -73,7 +77,7 @@ impl ActivityView {
                         continue;
                     }
                     for (text, muted) in entry_details(e) {
-                        rows.push(Row::Detail(text, muted));
+                        rows.push(Row::Detail(e.id, text, muted));
                     }
                     rows.push(Row::Buttons(i));
                 }
@@ -88,6 +92,58 @@ impl ActivityView {
             }
         }
         rows
+    }
+
+    /// What identifies row `row` for the list: the same key means the same row with the same height.
+    fn row_key(&self, row: &Row) -> u64 {
+        use std::hash::{Hash as _, Hasher as _};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        match row {
+            Row::Header(i) => (0u8, self.git[*i].id).hash(&mut h),
+            Row::Detail(id, text, muted) => (1u8, id, text, muted).hash(&mut h),
+            Row::Buttons(i) => (2u8, self.git[*i].id).hash(&mut h),
+            Row::Line(text, level, _) => (3u8, text, *level as u8).hash(&mut h),
+        }
+        h.finish()
+    }
+
+    /// Tells the list which rows changed since it last heard, keeping the measured heights (and so the
+    /// scroll) of the rows before and after the change. Another zoom measures every row again.
+    pub(super) fn sync_rows(&mut self) {
+        let rows = self.rows();
+        self.sync_keys(&rows);
+    }
+
+    fn sync_keys(&mut self, rows: &[Row]) {
+        let keys: Vec<u64> = rows.iter().map(|r| self.row_key(r)).collect();
+        let zoom = crate::zoom::live_factor();
+        if (zoom - self.measured_zoom).abs() > f32::EPSILON {
+            self.measured_zoom = zoom;
+            self.widest.set(0.0);
+            self.scroll.reset(keys.len());
+            self.row_keys = keys;
+            return;
+        }
+        if keys == self.row_keys {
+            return;
+        }
+        let old = &self.row_keys;
+        let head = old.iter().zip(&keys).take_while(|(a, b)| a == b).count();
+        let tail = old[head..]
+            .iter()
+            .rev()
+            .zip(keys[head..].iter().rev())
+            .take_while(|(a, b)| a == b)
+            .count();
+        // A list scrolled to its top stays there: the newest rows land on top and are what to see.
+        let top = self.scroll.logical_scroll_top();
+        let at_top = top.item_ix == 0 && top.offset_in_item <= gpui_kit::px(0.0);
+        self.scroll
+            .splice(head..old.len() - tail, keys.len() - head - tail);
+        if at_top {
+            self.scroll.scroll_to(gpui_kit::ListOffset::default());
+        }
+        self.row_keys = keys;
     }
 
     /// Escape: closes the open list; leaves the filter box; else closes the window.
@@ -257,6 +313,96 @@ impl ActivityView {
         }
     }
 
+    /// Notes how wide one-line row `text` is laid out (its padding included): how far the rows may scroll
+    /// sideways. `bold` is the byte range drawn in bold (a header's operation).
+    fn note_width(
+        &self,
+        text: &str,
+        bold: std::ops::Range<usize>,
+        mono: bool,
+        window: &mut Window,
+    ) -> f32 {
+        let mut font = window.text_style().font();
+        if mono {
+            font.family = crate::fonts::MONO_FAMILY.into();
+        }
+        let run = |len: usize, weight: gpui_kit::FontWeight| gpui_kit::TextRun {
+            len,
+            font: gpui_kit::Font {
+                weight,
+                ..font.clone()
+            },
+            color: gpui_kit::Hsla::default(),
+            background_color: None,
+            underline: None,
+            strikethrough: None,
+        };
+        let normal = gpui_kit::FontWeight::NORMAL;
+        let runs: Vec<_> = [
+            run(bold.start, normal),
+            run(bold.end - bold.start, gpui_kit::FontWeight::BOLD),
+            run(text.len() - bold.end, normal),
+        ]
+        .into_iter()
+        .filter(|r| r.len > 0)
+        .collect();
+        // `text_sm` at the window's rem (the zoom follows it).
+        let rem = window.rem_size();
+        let size = gpui_kit::rems(0.875).to_pixels(rem);
+        let w = window
+            .text_system()
+            .shape_line(text.to_string().into(), size, &runs, None)
+            .width
+            .as_f32();
+        // `px_3` on both sides, and a little room so the ellipsis goes once the end shows.
+        let wide = w + 2.0 * gpui_kit::rems(0.75).to_pixels(rem).as_f32() + 2.0;
+        if wide > self.widest.get() {
+            self.widest.set(wide);
+        }
+        wide
+    }
+
+    /// The ellipsis at the right edge of a one-line row whose text runs past it (`wide`: the row's laid out
+    /// width with its padding), on the row's own background, so the text under it stays one whole
+    /// selectable run. `None` while the row fits, or before the list was laid out once.
+    fn ellipsis(
+        &self,
+        ix: usize,
+        wide: f32,
+        selected: bool,
+        color: gpui_kit::Hsla,
+        skin: &Skin,
+        cx: &App,
+    ) -> Option<AnyElement> {
+        use gpui_kit::component::ActiveTheme as _;
+        let room = self.room;
+        if room <= 0.0 || wide - self.hscroll <= room + 0.5 {
+            return None;
+        }
+        let ground = if selected {
+            skin.selection
+        } else {
+            *cx.theme().tokens.background
+        };
+        Some(
+            div()
+                .debug_selector(move || format!("activity-ellipsis-{ix}"))
+                .absolute()
+                .top_0()
+                .right_0()
+                .h_full()
+                .flex()
+                .items_center()
+                .pl(zpx(4.0))
+                .pr_3()
+                .bg(ground)
+                .group_hover(row_group(ix), |d| d.bg(skin.hover))
+                .text_color(color)
+                .child("\u{2026}")
+                .into_any_element(),
+        )
+    }
+
     /// `badged`: the row wears the list's one `Ctrl+N` badge (the first entry shown, as in the terminal).
     fn render_row(
         &self,
@@ -264,6 +410,7 @@ impl ActivityView {
         row: &Row,
         skin: &Skin,
         badged: bool,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let sc = self.scoping();
@@ -282,9 +429,16 @@ impl ActivityView {
                     Level::Warn => skin.warning,
                     _ => skin.success,
                 };
+                let (line, text, bold) =
+                    header_text(ix, open, &clock, dot, &title, &args, &rest, skin);
+                let wide = self.note_width(&text, bold, false, window);
+                let selected = self.selected == i;
+                let ellipsis = self.ellipsis(ix, wide, selected, skin.muted, skin, cx);
                 h_flex()
                     .id(("activity-line", ix))
                     .debug_selector(move || format!("activity-header-{i}"))
+                    .group(row_group(ix))
+                    .relative()
                     .w_full()
                     .min_w_0()
                     .h(zpx(ROW_H))
@@ -295,14 +449,14 @@ impl ActivityView {
                     .when(self.selected == i, |d| d.bg(skin.selection))
                     .hover(|d| d.bg(skin.hover))
                     .child(
+                        // One line, clipped at the row's edge (where the ellipsis goes) and scrolled
+                        // sideways.
                         div()
                             .relative()
                             .flex_none()
                             .whitespace_nowrap()
                             .ml(px(-self.hscroll))
-                            .child(header_text(
-                                ix, open, &clock, dot, &title, &args, &rest, skin,
-                            ))
+                            .child(line)
                             // The fold arrow is a control: the pointing hand over it, drawn over the
                             // text's I-beam (the newest painted shape wins). The rest of the line keeps
                             // the I-beam, and a drag from the arrow still selects.
@@ -317,6 +471,7 @@ impl ActivityView {
                                     .point_hover(),
                             ),
                     )
+                    .children(ellipsis)
                     .when(badged, |d| d.nav_spot())
                     // A drag over the words selects them: it is not a click (the terminal UI's rule).
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -329,18 +484,23 @@ impl ActivityView {
                     }))
                     .into_any_element()
             }
-            Row::Detail(text, muted) => div()
-                .h(zpx(ROW_H))
-                .pl(zpx(40.0))
+            // The whole line, wrapped at the list's width over as many lines as it needs (a word longer than
+            // the width breaks where it reaches the edge), as the terminal UI wraps an entry's reason.
+            Row::Detail(_, text, muted) => h_flex()
+                .debug_selector(move || format!("activity-detail-{ix}"))
+                .w_full()
+                .min_h(zpx(ROW_H))
+                .py(zpx(2.0))
+                .pl(zpx(DETAIL_INDENT))
                 .pr_3()
-                .overflow_hidden()
+                .items_center()
                 .text_sm()
                 .text_color(if *muted { skin.muted } else { skin.text })
                 .child(
                     div()
-                        .flex_none()
-                        .whitespace_nowrap()
-                        .ml(px(-self.hscroll))
+                        .flex_1()
+                        .min_w_0()
+                        .whitespace_normal()
                         .child(select_text::line(text_id(ix), text.clone()).order(ix as u64)),
                 )
                 .into_any_element(),
@@ -350,7 +510,7 @@ impl ActivityView {
                 let remedies = self.git[i].remedies();
                 h_flex()
                     .h(zpx(ROW_H))
-                    .pl(zpx(40.0))
+                    .pl(zpx(DETAIL_INDENT))
                     .gap_2()
                     .items_center()
                     .child(
@@ -390,8 +550,15 @@ impl ActivityView {
                     Level::Info => skin.text,
                     Level::Debug | Level::Trace => skin.muted,
                 };
+                let wide = self.note_width(text, 0..0, true, window);
+                let ellipsis = self.ellipsis(ix, wide, self.selected == record, color, skin, cx);
                 h_flex()
                     .id(("activity-line", ix))
+                    .debug_selector(move || format!("activity-app-line-{ix}"))
+                    .group(row_group(ix))
+                    .relative()
+                    .w_full()
+                    .min_w_0()
                     .h(zpx(ROW_H))
                     .px_3()
                     .items_center()
@@ -408,6 +575,7 @@ impl ActivityView {
                             .ml(px(-self.hscroll))
                             .child(select_text::line(text_id(ix), text.clone()).order(ix as u64)),
                     )
+                    .children(ellipsis)
                     .when(badged, |d| d.nav_spot())
                     .on_click(cx.listener(move |this, _, window, cx| {
                         if !select_text::dragged(window, cx) {
@@ -454,7 +622,7 @@ impl ActivityView {
 }
 
 impl Render for ActivityView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let skin = cx.global::<Skin>().clone();
         let tabs = h_flex()
             .gap_1()
@@ -652,6 +820,24 @@ impl Render for ActivityView {
             }
         };
         let rows = self.rows();
+        self.sync_keys(&rows);
+        // The list's width as last laid out (its state is not to be read while it lays its rows out).
+        self.room = self.scroll.viewport_bounds().size.width.as_f32();
+        // A reveal asks again until its row shows whole (the rows on the way had no height yet).
+        if let Some((row, left)) = self.revealing.take() {
+            let view = self.scroll.viewport_bounds();
+            let shown = self.scroll.bounds_for_item(row).is_some_and(|b| {
+                // A row never laid out has no height yet: not shown.
+                b.size.height > gpui_kit::px(0.0)
+                    && b.top() >= view.top()
+                    && b.bottom() <= view.bottom()
+            });
+            if !shown && left > 0 && row < self.row_keys.len() {
+                self.scroll.scroll_to_reveal_item(row);
+                self.revealing = Some((row, left - 1));
+                window.request_animation_frame();
+            }
+        }
         let count = rows.len();
         let list: AnyElement = if count == 0 {
             div()
@@ -667,20 +853,17 @@ impl Render for ActivityView {
                 .into_any_element()
         } else {
             let rows = std::rc::Rc::new(rows);
-            let list = uniform_list(
-                "activity-list",
-                count,
-                cx.processor(move |this, range: std::ops::Range<usize>, _window, cx| {
+            // The `Ctrl+N` badge goes on the first entry shown: from the list's top row as it was last laid
+            // out.
+            let top = self.scroll.logical_scroll_top().item_ix;
+            let first = (top..count).find(|ix| matches!(rows[*ix], Row::Header(_) | Row::Line(..)));
+            let list = list(
+                self.scroll.clone(),
+                cx.processor(move |this, ix: usize, window, cx| {
                     let skin = cx.global::<Skin>().clone();
-                    let first = range
-                        .clone()
-                        .find(|ix| matches!(rows[*ix], Row::Header(_) | Row::Line(..)));
-                    range
-                        .map(|ix| this.render_row(ix, &rows[ix], &skin, first == Some(ix), cx))
-                        .collect::<Vec<_>>()
+                    this.render_row(ix, &rows[ix], &skin, first == Some(ix), window, cx)
                 }),
             )
-            .track_scroll(&self.scroll)
             .size_full();
             // A sideways wheel or Shift + the wheel scrolls the lines sideways, as Left / Right do (the
             // terminal UI's `ScrollLeft` / `ScrollRight` over the panel).
@@ -895,13 +1078,19 @@ pub(super) fn remember(cx: &mut App, home: bool, scope: Scope) {
     cx.global_mut::<Remembered>().0[usize::from(home)] = Some(scope);
 }
 
+/// The hover group of list row `ix` (its ellipsis lights with it).
+fn row_group(ix: usize) -> SharedString {
+    format!("activity-row-{ix}").into()
+}
+
 /// The id of the selectable text of list row `ix` (tests drag over it).
 pub fn text_id(ix: usize) -> String {
     format!("activity-text-{ix}")
 }
 
 /// A Git operations header as one selectable run, in the terminal UI's colours: the fold arrow and the
-/// clock muted, the level dot, the operation in bold, its arguments and the rest muted.
+/// clock muted, the level dot, the operation in bold, its arguments and the rest muted. With the run come its
+/// text and the byte range drawn in bold (for measuring it).
 #[allow(clippy::too_many_arguments)]
 fn header_text(
     ix: usize,
@@ -912,7 +1101,7 @@ fn header_text(
     args: &str,
     rest: &str,
     skin: &Skin,
-) -> select_text::SelectLine {
+) -> (select_text::SelectLine, String, std::ops::Range<usize>) {
     let lead = format!("{} {clock}  ", if open { "\u{25BE}" } else { "\u{25B8}" });
     let bullet = "\u{25CF} ";
     let text = format!("{lead}{bullet}{title}{args}{rest}");
@@ -936,7 +1125,8 @@ fn header_text(
     if text.len() > c {
         runs.push((c..text.len(), colour(skin.muted)));
     }
-    select_text::line(text_id(ix), text)
+    let line = select_text::line(text_id(ix), text.clone())
         .order(ix as u64)
-        .highlights(runs)
+        .highlights(runs);
+    (line, text, b..c)
 }

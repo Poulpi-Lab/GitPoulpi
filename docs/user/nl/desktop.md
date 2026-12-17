@@ -86,14 +86,24 @@ elke opdracht, `Ctrl+,` opent de Instellingen.
 
 ## GitPoulpi Desktop verkrijgen
 
-Er is nog geen desktoppakket, installatieprogramma of release-archief: de
-release-archieven, de installatieprogramma's en de pakketbeheerders uit
-[Installatie](installation.md) installeren alleen de terminal-UI, de CLI en de
-MCP-server. Het desktopvenster wordt uit de broncode gebouwd.
+Elke release levert GitPoulpi Desktop naast het terminalproduct, met dezelfde
+versie: een releasearchief per systeem (Windows x86_64, Linux x86_64, macOS op
+Apple silicon en Intel), een Windows-installatieprogramma en een MSI,
+`install.sh --product desktop` voor Linux en macOS, en het pakket
+`gitpoulpi-desktop` voor Chocolatey, Scoop, apt en Homebrew (een cask),
+`GitPoulpi.GitPoulpiDesktop` voor winget en `gitpoulpi-desktop-bin` in de AUR.
+De tabel en de stappen staan in [Installatie](installation.md#gitpoulpi-desktop).
+Elk daarvan installeert het venster met een eigen kopie van het programma
+`gitpoulpi`, naast (nooit over) een terminalinstallatie, en werkt via zijn eigen
+kanaal bij, net als het terminalproduct (zie [Updates](updates.md)).
 
 Je hebt nodig wat de terminal-UI nodig heeft (een systeem-`git` 2.34 of nieuwer,
 zie [Wat je nodig hebt](installation.md#wat-je-nodig-hebt)), behalve de terminal
-en de Nerd Font, plus een recente stabiele Rust-toolchain. Daarna, vanuit een
+en de Nerd Font.
+
+### Zelf bouwen vanuit de broncode
+
+Je hebt ook een recente stabiele Rust-toolchain nodig. Daarna, vanuit een
 kloon van de repository:
 
 ```
@@ -141,6 +151,13 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` en `--lang` overschrijven het thema, het
   kleurenpalet van de grafiek en de taal alleen voor deze keer. `-h` toont de
   opties, `-V` de versie; een onbekende optie wordt met de lijst geweigerd.
+- `--shortcut install|remove [launcher|desktop|startmenu]` maakt of verwijdert
+  de snelkoppeling van het venster, precies zoals **Instellingen > Starter**, en
+  stopt zonder een venster te openen. De installatieprogramma's gebruiken het;
+  `launcher` (de standaard) is het programmamenu, het Startmenu of
+  Programma's.
+- Op macOS telt het openen van de bundel `GitPoulpi Desktop.app` vanuit de
+  Finder of het Dock als een start vanaf een snelkoppeling (`--launcher`).
 
 Op Windows komt het venster naar voren. Op Linux vraagt het de
 desktopomgeving om het naar voren te halen; afhankelijk van de desktop komt het

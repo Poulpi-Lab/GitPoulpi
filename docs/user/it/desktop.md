@@ -89,15 +89,26 @@ Resta lo stesso approccio incentrato sulla tastiera: `?` elenca ogni tasto,
 
 ## Come ottenerla
 
-Non esistono ancora un pacchetto, un installer o un archivio di release per il
-desktop: gli archivi di release, gli installer e i gestori di pacchetti elencati
-in [Installazione](installation.md) installano solo l'interfaccia del terminale,
-la CLI e il server MCP. La finestra desktop si compila dai sorgenti.
+Ogni release distribuisce GitPoulpi Desktop accanto al prodotto terminale, con
+la stessa versione: un archivio di release per sistema (Windows x86_64, Linux
+x86_64, macOS su Apple silicon e Intel), un installer Windows e un MSI,
+`install.sh --product desktop` per Linux e macOS, e il pacchetto
+`gitpoulpi-desktop` per Chocolatey, Scoop, apt e Homebrew (un cask),
+`GitPoulpi.GitPoulpiDesktop` per winget e `gitpoulpi-desktop-bin` su AUR. La
+tabella e i passaggi sono in [Installazione](installation.md#gitpoulpi-desktop).
+Ognuno di questi installa la finestra con la propria copia del programma
+`gitpoulpi`, accanto a un'installazione terminale (mai sopra di essa), e si
+aggiorna attraverso il proprio canale come il prodotto terminale (vedi
+[Aggiornamenti](updates.md)).
 
 Ti serve quello che serve all'interfaccia del terminale (un `git` di sistema
 2.34 o più recente, vedi [Cosa serve](installation.md#cosa-serve)), tranne il
-terminale e il Nerd Font, più una toolchain Rust stabile e recente. Poi, da un
-clone del repository:
+terminale e il Nerd Font.
+
+### Compilarla dai sorgenti
+
+Ti serve anche una toolchain Rust stabile e recente. Poi, da un clone del
+repository:
 
 ```
 cd desktop
@@ -147,6 +158,13 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
   colori del grafo e la lingua solo per questa esecuzione. `-h` mostra le
   opzioni, `-V` la versione; un'opzione sconosciuta viene rifiutata con
   l'elenco.
+- `--shortcut install|remove [launcher|desktop|startmenu]` crea o rimuove il
+  collegamento della finestra, esattamente come **Impostazioni > Launcher**, e
+  termina senza aprire una finestra. Gli installer lo usano; `launcher` (il
+  valore predefinito) è il menu delle applicazioni, il menu Start o
+  Applicazioni.
+- Su macOS, aprire il bundle `GitPoulpi Desktop.app` dal Finder o dal Dock
+  conta come un avvio da un collegamento (`--launcher`).
 
 Su Windows la finestra passa in primo piano. Su Linux chiede all'ambiente
 desktop di portarla in primo piano; a seconda del desktop, passa in primo

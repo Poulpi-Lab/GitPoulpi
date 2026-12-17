@@ -90,14 +90,25 @@ findet jeden Befehl, `Ctrl+,` öffnet die Einstellungen.
 
 ## GitPoulpi Desktop beziehen
 
-Es gibt noch kein Desktop-Paket, keinen Installer und kein Release-Archiv: Die
-Release-Archive, die Installer und die Paketmanager aus
-[Installation](installation.md) installieren nur die Terminal-UI, die CLI und
-den MCP-Server. Das Desktop-Fenster wird aus dem Quellcode gebaut.
+Jedes Release liefert GitPoulpi Desktop neben dem Terminal-Produkt aus, mit
+derselben Version: ein Release-Archiv je System (Windows x86_64, Linux x86_64,
+macOS auf Apple silicon und Intel), ein Windows-Installationsprogramm und ein
+MSI, `install.sh --product desktop` für Linux und macOS sowie das Paket
+`gitpoulpi-desktop` für Chocolatey, Scoop, apt und Homebrew (ein Cask),
+`GitPoulpi.GitPoulpiDesktop` für winget und `gitpoulpi-desktop-bin` im AUR. Die
+Tabelle und die Schritte stehen unter
+[Installation](installation.md#gitpoulpi-desktop). Jeder dieser Wege installiert
+das Fenster mit einer eigenen Kopie des Programms `gitpoulpi`, neben (nie über)
+einer Terminal-Installation, und aktualisiert es wie das Terminal-Produkt über
+seinen eigenen Kanal (siehe [Updates](updates.md)).
 
 Sie brauchen, was die Terminal-UI braucht (ein System-`git` 2.34 oder neuer,
 siehe [Voraussetzungen](installation.md#voraussetzungen)), außer dem Terminal
-und der Nerd Font, sowie eine aktuelle stabile Rust-Toolchain. Dann, in einem
+und der Nerd Font.
+
+### Aus dem Quellcode bauen
+
+Außerdem brauchen Sie eine aktuelle stabile Rust-Toolchain. Dann, in einem
 Klon des Repositorys:
 
 ```
@@ -149,6 +160,13 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
   Farbpalette des Graphen und die Sprache nur für diesen Lauf. `-h` zeigt die
   Optionen, `-V` die Version; eine unbekannte Option wird mit der Liste
   abgelehnt.
+- `--shortcut install|remove [launcher|desktop|startmenu]` erstellt oder
+  entfernt die Verknüpfung des Fensters, genau wie **Einstellungen > Starter**,
+  und endet, ohne ein Fenster zu öffnen. Die Installationsprogramme nutzen es;
+  `launcher` (der Standard) ist das Anwendungsmenü, das Startmenü oder
+  Programme.
+- Unter macOS zählt das Öffnen des Bundles `GitPoulpi Desktop.app` aus dem
+  Finder oder dem Dock als Start über eine Verknüpfung (`--launcher`).
 
 Unter Windows kommt das Fenster nach vorn. Unter Linux bittet es die
 Desktop-Umgebung, es nach vorn zu holen; je nach Desktop kommt es nach vorn

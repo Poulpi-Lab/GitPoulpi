@@ -49,6 +49,15 @@ Un comando che non si applica a questa installazione appare in grigio nella pale
 | Un archivio di rilascio in una cartella in cui non puoi scrivere | Release di GitHub | Il pannello dice che GitPoulpi non può sostituirsi da sé lì e rimanda a **Scarica**. | Non offerto. |
 | Una build di sviluppo (`cargo build`) | nessuna | Non si aggiorna mai. Il chip mostra la versione e nient'altro; il pannello dice che non c'è alcun registro di installazione. | Non offerto. |
 
+**GitPoulpi Desktop** si aggiorna allo stesso modo, tramite il canale con cui è stato installato, sul proprio pacchetto: il suo
+marcatore indica `product=desktop`, quindi un'installazione da archivio o con il programma di installazione di Windows scarica l'archivio
+`gitpoulpi-desktop-<version>-<target>` e sostituisce la finestra insieme al suo `gitpoulpi` (la finestra
+si chiude e si riapre, su Windows senza terminale), e i gestori di pacchetti agiscono su `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew non offre alcun ritorno alla versione precedente per un cask. Un'installazione terminale e
+un'installazione desktop sullo stesso computer si aggiornano separatamente.
+
 Le righe «mostra» non eseguono mai nulla da sole. **Apri nel terminale** apre il tuo terminale con il comando già digitato, e tu premi Invio.
 
 Le release arrivano sempre dal repository GitHub del progetto, a meno che un amministratore indirizzi il controllo altrove (un feed interno, un mirror o un `latest.json`), vedi [Distribuzione aziendale](enterprise-distribution.md). Le note di rilascio provengono dalla release o dal changelog incorporato in GitPoulpi, a seconda di quale è raggiungibile.

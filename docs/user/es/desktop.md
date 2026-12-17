@@ -86,16 +86,26 @@ Se mantiene el mismo diseño centrado en el teclado: `?` lista todas las teclas,
 
 ## Cómo obtenerla
 
-Todavía no hay paquete, instalador ni archivo de release para el escritorio:
-los archivos de release, los instaladores y los gestores de paquetes que
-aparecen en [Instalación](installation.md) solo instalan la interfaz de
-terminal, la CLI y el servidor MCP. La ventana de escritorio se compila desde
-el código fuente.
+Cada versión distribuye GitPoulpi Desktop junto al producto de terminal, con
+el mismo número de versión: un archivo de versión por sistema (Windows x86_64,
+Linux x86_64, macOS en Apple silicon e Intel), un instalador de Windows y un
+MSI, `install.sh --product desktop` para Linux y macOS, y el paquete
+`gitpoulpi-desktop` para Chocolatey, Scoop, apt y Homebrew (un cask),
+`GitPoulpi.GitPoulpiDesktop` para winget y `gitpoulpi-desktop-bin` en el AUR.
+La tabla y los pasos están en [Instalación](installation.md#gitpoulpi-desktop).
+Cada uno de ellos instala la ventana con su propia copia del programa
+`gitpoulpi`, junto a una instalación de terminal (nunca encima de ella), y se
+actualiza por su propio canal como el producto de terminal (consulta
+[Actualizaciones](updates.md)).
 
 Necesitas lo mismo que la interfaz de terminal (un `git` del sistema 2.34 o
 más reciente, consulta [Qué necesitas](installation.md#qué-necesitas)), salvo
-el terminal y la Nerd Font, y una toolchain de Rust estable y reciente. Luego,
-desde un clon del repositorio:
+el terminal y la Nerd Font.
+
+### Compilarla desde el código fuente
+
+También necesitas una toolchain de Rust estable y reciente. Luego, desde un
+clon del repositorio:
 
 ```
 cd desktop
@@ -145,6 +155,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` y `--lang` sustituyen el tema, la paleta de colores
   del grafo y el idioma solo para esa ejecución. `-h` muestra las opciones,
   `-V` la versión; una opción desconocida se rechaza mostrando la lista.
+- `--shortcut install|remove [launcher|desktop|startmenu]` crea o elimina el
+  acceso directo de la ventana, exactamente como **Ajustes > Lanzador**, y
+  termina sin abrir ninguna ventana. Los instaladores lo usan; `launcher` (el
+  valor por defecto) es el menú de aplicaciones, el menú Inicio o Aplicaciones.
+- En macOS, abrir el paquete `GitPoulpi Desktop.app` desde el Finder o el Dock
+  cuenta como un inicio desde un acceso directo (`--launcher`).
 
 En Windows la ventana pasa al frente. En Linux pide al entorno de escritorio
 que la traiga al frente; según el escritorio, pasa al frente o solo se marca

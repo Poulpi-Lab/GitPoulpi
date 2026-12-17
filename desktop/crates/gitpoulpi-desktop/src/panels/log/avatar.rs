@@ -138,6 +138,8 @@ mod tests {
         assert_eq!(placement(&ui), AvatarPlacement::Author);
         ui.avatars = Some(AvatarPlacement::Graph);
         assert_eq!(placement(&ui), AvatarPlacement::Graph);
+        ui.avatars = Some(AvatarPlacement::Both);
+        assert_eq!(placement(&ui), AvatarPlacement::Both);
     }
 
     #[test]

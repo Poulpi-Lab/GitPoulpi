@@ -39,7 +39,7 @@ grafo e uma barra fina na sua margem. *Intensidade do tom da linha* (**Forte**,
 |---|---|
 | ![O grafo do Log no tema de cores Serie com tom da linha](../images/theme-serie.png) | ![O grafo do Log no tema de cores Material com tom da linha](../images/theme-material.png) |
 
-Os *Avatares dos autores* (uma imagem no ponto do grafo ou na coluna Autor)
+Os *Avatares dos autores* (uma imagem no ponto do grafo, na coluna Autor ou nos dois sítios)
 vêm desativados por predefinição. Ao ativá-los, é enviado ao Gravatar um hash do
 e-mail de cada autor, e é consultado o seu fornecedor de alojamento. *Fontes de
 avatar* e *Avatar alternativo*, na mesma página, escolhem de onde vêm as imagens

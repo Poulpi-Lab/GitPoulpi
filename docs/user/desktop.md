@@ -245,16 +245,17 @@ terminal UI's, and the other way round. The classification of every key is
   commit: Ringed dot (a small dot with a ring around it), Filled dot (the
   default, a dot filled with its lane's color, a little larger than the small
   circles) or Avatar (the author's picture, as on the other commits, only when
-  **Author avatars** is graph; otherwise the filled dot). The other commits do
+  **Author avatars** is graph or graph and author; otherwise the filled dot). The other commits do
   not follow it: **Author avatars** alone decides whether they show their
   author's picture. Key:
   [`ui.log_node_style`](desktop-toml.md#log-look).
 - **Commit look** (Settings > Log & graph): how the graph draws a commit without
-  an avatar, that is every commit but the merges while **Author avatars** is not
-  graph: Ring (the default, a small hollow ring), Filled dot (a small dot filled
-  with its lane's color, as wide as the ring) or Ringed dot (a small dot with a
-  ring around it). With **Author avatars** set to graph, the commits show their
-  author's picture instead; merge commits follow **Merge commit look**. Key:
+  an avatar, that is every commit but the merges while **Author avatars** is set
+  to neither graph nor graph and author: Ring (the default, a small hollow
+  ring), Filled dot (a small dot filled with its lane's color, as wide as the
+  ring) or Ringed dot (a small dot with a ring around it). With **Author
+  avatars** set to graph or graph and author, the commits show their author's
+  picture instead; merge commits follow **Merge commit look**. Key:
   [`ui.log_commit_style`](desktop-toml.md#log-look).
 
 ![Settings > Appearance in the desktop window, with the Menu bar and Zoom (%) rows](images/desktop-settings.png)

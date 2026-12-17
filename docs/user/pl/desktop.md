@@ -259,18 +259,19 @@ w `crates/gitpoulpi-config/src/split.rs`.
   merge: Kropka z obwódką (mała kropka otoczona pierścieniem), Pełna kropka
   (domyślnie, kropka wypełniona kolorem jej linii, nieco większa od małych
   kółek) lub Awatar (obraz autora, jak na pozostałych commitach, tylko gdy
-  **Awatary autorów** są ustawione na graph; w przeciwnym razie pełna kropka).
+  **Awatary autorów** są ustawione na graph lub graf i autor; w przeciwnym razie pełna kropka).
   Pozostałe commity nie stosują się do tego ustawienia: o tym, czy pokazują
   obraz autora, decydują wyłącznie **Awatary autorów**. Klucz:
   [`ui.log_node_style`](desktop-toml.md#wygląd-logu).
 - **Wygląd commitów** (Ustawienia > Log i graf): jak graf rysuje commit bez
   awatara, czyli wszystkie commity poza commitami merge, dopóki **Awatary
-  autorów** nie są ustawione na graph: Pierścień (domyślnie, mały pusty
-  pierścień), Pełna kropka (mała kropka wypełniona kolorem jej linii, tak
-  szeroka jak pierścień) lub Kropka z obwódką (mała kropka otoczona
-  pierścieniem). Gdy **Awatary autorów** są ustawione na graph, commity pokazują
-  zamiast tego obraz autora; commity merge stosują się do ustawienia **Wygląd
-  commitów merge**. Klucz: [`ui.log_commit_style`](desktop-toml.md#wygląd-logu).
+  autorów** nie są ustawione na graph ani na graf i autor: Pierścień (domyślnie,
+  mały pusty pierścień), Pełna kropka (mała kropka wypełniona kolorem jej linii,
+  tak szeroka jak pierścień) lub Kropka z obwódką (mała kropka otoczona
+  pierścieniem). Gdy **Awatary autorów** są ustawione na graph lub graf i autor,
+  commity pokazują zamiast tego obraz autora; commity merge stosują się do
+  ustawienia **Wygląd commitów merge**. Klucz:
+  [`ui.log_commit_style`](desktop-toml.md#wygląd-logu).
 
 ![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](../images/desktop-settings.png)
 

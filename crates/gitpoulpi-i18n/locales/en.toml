@@ -789,7 +789,7 @@ ref_connector_help = "A thin line from each ref pill in the Ref column to its co
 log_wip_counts_in_message = "Show WIP change counts in the message when the Changes column is hidden"
 log_wip_counts_in_message_help = "The WIP row shows how many files are modified, added and deleted. With the Changes column visible (right-click the Log header to show it) the counts always go in that column, like every commit's. With it hidden they ride in the WIP message while this is on; off shows no counts at all."
 avatars = "Author avatars"
-avatars_help = "Author pictures. graph draws each commit's author inside its circle in the graph (image graph only; with the text graph a colored initial goes in the Author column instead). author puts a round picture at the start of the Author column. Both also show it in the commit detail pane. Off by default: turning this on sends a SHA-256 hash of each author's email address to gravatar.com over HTTPS - a hash of a known or guessable address is not anonymous - and, in a repository with a github.com remote, asks the GitHub API once per author which account made one of their commits (using your GitHub integration's token when there is one). Until a picture arrives, and when none exists, the initials or the plain circle are shown. off sends nothing over the network."
+avatars_help = "Author pictures. graph draws each commit's author inside its circle in the graph (image graph only; with the text graph a colored initial goes in the Author column instead). author puts a round picture at the start of the Author column. graph and author puts it in both places. Each also shows it in the commit detail pane. Off by default: turning this on sends a SHA-256 hash of each author's email address to gravatar.com over HTTPS - a hash of a known or guessable address is not anonymous - and, in a repository with a github.com remote, asks the GitHub API once per author which account made one of their commits (using your GitHub integration's token when there is one). Until a picture arrives, and when none exists, the initials or the plain circle are shown. off sends nothing over the network."
 avatar_sources = "Avatar sources"
 avatar_sources_help = "Where an author's picture is looked up, in order (a GitHub noreply address always names its account first). hosting_gravatar: the connected GitHub, GitLab or Bitbucket integration whose host matches the repository's remote (GitHub commit author or user search, GitLab avatar-by-email or users API), then Gravatar; with no matching integration connected, Gravatar comes first and a github.com remote is still asked last, unauthenticated. gravatar_hosting: the reverse. gravatar or hosting: just that one. When none has a picture, the avatar fallback below is drawn. Applies to authors not looked up yet."
 avatar_fallback = "Avatar fallback"
@@ -890,10 +890,10 @@ log_node_size = "Graph circle size"
 log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
 # context: label of a desktop-only setting: how the commit graph draws a merge commit
 log_node_style = "Merge commit look"
-log_node_style_help = "How the Log graph draws a merge commit. Ringed dot: a small dot with a ring around it. Filled dot (default): one dot filled with the lane's color, a little larger than the small circles. Avatar: the author's picture, as on the other commits, only when Author avatars is set to graph; otherwise the filled dot. The other commits do not follow this setting: Author avatars alone decides whether they show their author's picture. Applies immediately. Desktop app only."
+log_node_style_help = "How the Log graph draws a merge commit. Ringed dot: a small dot with a ring around it. Filled dot (default): one dot filled with the lane's color, a little larger than the small circles. Avatar: the author's picture, as on the other commits, only when Author avatars is set to graph or graph and author; otherwise the filled dot. The other commits do not follow this setting: Author avatars alone decides whether they show their author's picture. Applies immediately. Desktop app only."
 # context: label of a desktop-only setting: how the commit graph draws a commit that shows no avatar
 log_commit_style = "Commit look"
-log_commit_style_help = "How the Log graph draws a commit without an avatar: every commit but the merges while Author avatars is not set to graph. Ring (default): a small hollow ring. Filled dot: a small dot filled with the lane's color, as wide as the ring. Ringed dot: a small dot with a ring around it. With Author avatars set to graph, the commits show their author's picture instead; merge commits follow Merge commit look. Applies immediately. Desktop app only."
+log_commit_style_help = "How the Log graph draws a commit without an avatar: every commit but the merges while Author avatars is set to neither graph nor graph and author. Ring (default): a small hollow ring. Filled dot: a small dot filled with the lane's color, as wide as the ring. Ringed dot: a small dot with a ring around it. With Author avatars set to graph or graph and author, the commits show their author's picture instead; merge commits follow Merge commit look. Applies immediately. Desktop app only."
 
 
 [settings_git]
@@ -1125,6 +1125,8 @@ merge_node_dot = "Filled dot"
 merge_node_avatar = "Avatar"
 # context: dropdown choice: how a commit without an avatar is drawn in the graph (a hollow ring)
 commit_node_ring = "Ring"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "graph and author"
 
 
 [reltime]

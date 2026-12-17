@@ -264,18 +264,19 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   grafo desenha um commit de merge: Ponto com anel (um ponto pequeno cercado
   por um anel), Ponto preenchido (padrão, um ponto preenchido com a cor da sua
   linha, um pouco maior que os círculos pequenos) ou Avatar (a imagem do autor,
-  como nos outros commits, só quando **Avatares dos autores** está em graph;
+  como nos outros commits, só quando **Avatares dos autores** está em graph ou grafo e autor;
   senão, o ponto preenchido). Os outros commits não seguem esta configuração:
   só **Avatares dos autores** decide se eles mostram a imagem do autor. Chave:
   [`ui.log_node_style`](desktop-toml.md#aparência-do-log).
 - **Aparência dos commits** (Configurações > Log e grafo): como o grafo desenha
   um commit sem avatar, ou seja, todos os commits, menos os de merge, enquanto
-  **Avatares dos autores** não está em graph: Anel (padrão, um anel pequeno e
-  vazado), Ponto preenchido (um ponto pequeno preenchido com a cor da sua linha,
-  da mesma largura do anel) ou Ponto com anel (um ponto pequeno cercado por um
-  anel). Com **Avatares dos autores** em graph, os commits mostram a imagem do
-  autor no lugar; os commits de merge seguem **Aparência dos commits de merge**.
-  Chave: [`ui.log_commit_style`](desktop-toml.md#aparência-do-log).
+  **Avatares dos autores** não está em graph nem em grafo e autor: Anel (padrão,
+  um anel pequeno e vazado), Ponto preenchido (um ponto pequeno preenchido com a
+  cor da sua linha, da mesma largura do anel) ou Ponto com anel (um ponto
+  pequeno cercado por um anel). Com **Avatares dos autores** em graph ou grafo e
+  autor, os commits mostram a imagem do autor no lugar; os commits de merge
+  seguem **Aparência dos commits de merge**. Chave:
+  [`ui.log_commit_style`](desktop-toml.md#aparência-do-log).
 
 ![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
 

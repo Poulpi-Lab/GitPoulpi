@@ -40,7 +40,7 @@ belirler.
 |---|---|
 | ![Serie renk temasında satır tonlu Log grafiği](../images/theme-serie.png) | ![Material renk temasında satır tonlu Log grafiği](../images/theme-material.png) |
 
-*Yazar avatarları* (grafik noktasında veya Yazar sütununda bir resim)
+*Yazar avatarları* (grafik noktasında, Yazar sütununda ya da her ikisinde bir resim)
 varsayılan olarak kapalıdır. Açmak, her yazarın e-posta adresinin bir hash'ini
 Gravatar'a gönderir ve barındırma sağlayıcınıza sorar. Aynı sayfadaki *Avatar
 kaynakları* ve *Avatar yedeği*, resimlerin nereden geleceğini ve hiçbiri

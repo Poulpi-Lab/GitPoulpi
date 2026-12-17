@@ -272,18 +272,18 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   anel), Ponto preenchido (predefinição, um ponto preenchido com a cor da sua
   linha, um pouco maior do que os círculos pequenos) ou Avatar (a imagem do
   autor, como nos outros commits, só quando **Avatares dos autores** está em
-  graph; caso contrário, o ponto preenchido). Os outros commits não seguem esta
+  graph ou grafo e autor; caso contrário, o ponto preenchido). Os outros commits não seguem esta
   definição: só **Avatares dos autores** decide se mostram a imagem do autor.
   Chave:
   [`ui.log_node_style`](desktop-toml.md#aspeto-do-log).
 - **Aspeto dos commits** (Definições > Log e grafo): como o grafo desenha um
   commit sem avatar, ou seja, todos os commits, exceto os de merge, enquanto
-  **Avatares dos autores** não está em graph: Anel (predefinição, um anel
-  pequeno e oco), Ponto preenchido (um ponto pequeno preenchido com a cor da sua
-  linha, com a mesma largura do anel) ou Ponto com anel (um ponto pequeno
-  rodeado por um anel). Com **Avatares dos autores** em graph, os commits
-  mostram antes a imagem do autor; os commits de merge seguem **Aspeto dos
-  commits de merge**. Chave:
+  **Avatares dos autores** não está em graph nem em grafo e autor: Anel
+  (predefinição, um anel pequeno e oco), Ponto preenchido (um ponto pequeno
+  preenchido com a cor da sua linha, com a mesma largura do anel) ou Ponto com
+  anel (um ponto pequeno rodeado por um anel). Com **Avatares dos autores** em
+  graph ou grafo e autor, os commits mostram antes a imagem do autor; os commits
+  de merge seguem **Aspeto dos commits de merge**. Chave:
   [`ui.log_commit_style`](desktop-toml.md#aspeto-do-log).
 
 ![Definições > Aspeto na janela de ambiente de trabalho, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)

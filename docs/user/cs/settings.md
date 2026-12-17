@@ -434,7 +434,7 @@ obsahují; viz [MCP a agenti](mcp-and-agents.md).
 | Volba | Co dělá |
 |---|---|
 | **Motiv** | **Systém (podle terminálu)**, vestavěný motiv nebo některý z vašich vlastních souborů motivů. Zvýrazněný motiv se ukazuje živě: `Enter` ho ponechá, `Esc` obnoví předchozí. Pás **Barvy** pod řádkem ukazuje aktuálně platné barvy. Viz [Motivy](themes.md). |
-| **Avatary autorů** | **vypnuto** (výchozí, bez sítě), **graf** (v tečce commitu) nebo **autor** (ve sloupci Autor). V desktopovém okně je výchozí hodnota **graf** ([`ui.avatars`](desktop-toml.md#ui-v-desktoptoml) v `desktop.toml`). Když je zapnuto, hash e-mailu každého autora se odesílá službě Gravatar a vašemu poskytovateli hostingu. |
+| **Avatary autorů** | **vypnuto** (výchozí, bez sítě), **graf** (v tečce commitu), **autor** (ve sloupci Autor) nebo **graf a autor** (na obou místech). V desktopovém okně je výchozí hodnota **graf** ([`ui.avatars`](desktop-toml.md#ui-v-desktoptoml) v `desktop.toml`). Když je zapnuto, hash e-mailu každého autora se odesílá službě Gravatar a vašemu poskytovateli hostingu. |
 | **Zdroje avatarů**, **Náhradní avatar** | Kde se obrázky hledají a v jakém pořadí. Pro autory bez obrázku: **identicon** (vygenerovaný vzor) nebo **iniciály**. |
 | **Zobrazit avatar v popisku autora** | Ve výchozím stavu vypnuto: najetí na autora v Logu ukáže jméno a e-mail. Zapnuto: i obrázek autora (na terminálu bez obrázků náhradní avatar). Vyžaduje zapnuté **Avatary autorů**. |
 | **Barva vstupů**, **Vlastní barva vstupů** | Pozadí textových polí: **Podle motivu** (výchozí), pevná tmavá barva, nebo vaše vlastní `#rrggbb`. |

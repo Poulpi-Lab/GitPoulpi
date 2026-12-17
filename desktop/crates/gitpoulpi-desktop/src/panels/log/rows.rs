@@ -115,15 +115,15 @@ pub fn dimmed_text(skin: &Skin) -> Hsla {
 }
 
 /// How the graph draws the commits: `ui.avatars` alone decides whether the commits hold their
-/// authors' pictures (`graph`), else they are the small nodes `desktop.ui.log_commit_style` names (ring,
+/// authors' pictures (`graph` or `both`), else they are the small nodes `desktop.ui.log_commit_style` names (ring,
 /// filled dot or ringed dot); `desktop.ui.log_node_style` is the merge commits' look (ringed dot, filled
-/// dot, or the avatar, which needs `ui.avatars = graph` too and is the filled dot otherwise).
+/// dot, or the avatar, which needs `ui.avatars = graph` or `both` too and is the filled dot otherwise).
 pub fn node_look(
     style: gitpoulpi_config::MergeNodeStyle,
     commit: gitpoulpi_config::CommitNodeStyle,
     avatars: gitpoulpi_config::AvatarPlacement,
 ) -> NodeLook {
-    use gitpoulpi_config::{AvatarPlacement, CommitNodeStyle, MergeNodeStyle};
+    use gitpoulpi_config::{CommitNodeStyle, MergeNodeStyle};
     let merge = match style {
         MergeNodeStyle::Ringed => MergeLook::Ringed,
         MergeNodeStyle::Dot => MergeLook::Dot,
@@ -134,7 +134,7 @@ pub fn node_look(
         CommitNodeStyle::Dot => CommitLook::Dot,
         CommitNodeStyle::Ringed => CommitLook::Ringed,
     };
-    NodeLook::new(avatars == AvatarPlacement::Graph, merge).with_commit(commit)
+    NodeLook::new(avatars.includes_graph(), merge).with_commit(commit)
 }
 
 /// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
@@ -438,7 +438,7 @@ impl RowsContext {
                 .zip(g.node_outer_r(look))
         });
         let stretches = highlight_stretches(&self.order, &l, self.changes_w, node.map(|(x, _)| x));
-        let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
+        let in_author = self.avatars.includes_author();
         let graph_cell = {
             // The row's own box, in the clip box below that reaches `OVERLAP` past the row on each side
             // so the lanes can run into the neighbouring rows (`graph::OVERLAP`).

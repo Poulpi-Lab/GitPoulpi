@@ -77,14 +77,15 @@ pub(crate) enum LogAvatarMode {
 /// `ui.avatars = "graph"` puts the picture in the Graph column's commit
 /// circle instead (`graph::raster`), so the Author column shows nothing,
 /// except on a text graph, which has no circle to hold a picture: there the
-/// Author column's glyph stands in, as for `author`.
+/// Author column's glyph stands in, as for `author`. `ui.avatars = "both"`
+/// draws it in both places: the circle and the Author column.
 pub(crate) fn log_avatar_mode(placement: AvatarPlacement, capability: Capability) -> LogAvatarMode {
     match placement {
         AvatarPlacement::Off => LogAvatarMode::Off,
         _ if !capability.draws_images() => LogAvatarMode::Glyph,
-        AvatarPlacement::Author => LogAvatarMode::Picture,
-        AvatarPlacement::Graph if !capability.draws_graph() => LogAvatarMode::Picture,
-        AvatarPlacement::Graph => LogAvatarMode::Off,
+        p if p.includes_author() => LogAvatarMode::Picture,
+        _ if !capability.draws_graph() => LogAvatarMode::Picture,
+        _ => LogAvatarMode::Off,
     }
 }
 

@@ -97,9 +97,10 @@ pub(crate) fn should_fetch_images(placement: AvatarPlacement, capability: Capabi
 }
 
 /// Whether the Graph column draws each commit's avatar inside its circle
-/// (`ui.avatars = "graph"`): only when the graph itself is pixels.
+/// (`ui.avatars = "graph"` or `"both"`): only when the graph itself is
+/// pixels.
 pub(crate) fn in_graph(placement: AvatarPlacement, capability: Capability) -> bool {
-    placement == AvatarPlacement::Graph && capability.draws_graph()
+    placement.includes_graph() && capability.draws_graph()
 }
 
 /// The avatar settings besides `ui.avatars`, re-read when Preferences

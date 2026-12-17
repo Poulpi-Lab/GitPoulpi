@@ -264,17 +264,18 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   commit'i nasıl çizdiği: Halkalı nokta (çevresinde halka olan küçük bir
   nokta), Dolu nokta (varsayılan, hattının rengiyle dolu, küçük dairelerden
   biraz büyük bir nokta) veya Avatar (diğer commit'ler gibi yazarın resmi,
-  yalnızca **Yazar avatarları** graph olarak ayarlıysa; değilse dolu nokta).
+  yalnızca **Yazar avatarları** graph veya grafik ve yazar olarak ayarlıysa; değilse dolu nokta).
   Diğer commit'ler bu ayara uymaz: yazar resmini gösterip göstermeyeceklerine
   yalnızca **Yazar avatarları** karar verir. Anahtar:
   [`ui.log_node_style`](desktop-toml.md#log-görünümü).
 - **Commit görünümü** (Ayarlar > Log ve grafik): grafiğin avatarı olmayan bir
-  commit'i nasıl çizdiği; yani **Yazar avatarları** graph olarak ayarlı değilken
-  merge commit'ler dışındaki tüm commit'ler: Halka (varsayılan, içi boş küçük
-  bir halka), Dolu nokta (hattının rengiyle dolu, halka kadar geniş küçük bir
-  nokta) veya Halkalı nokta (çevresinde halka olan küçük bir nokta). **Yazar
-  avatarları** graph olarak ayarlıysa commit'ler bunun yerine yazarın resmini
-  gösterir; merge commit'ler **Merge Commit görünümü** ayarına uyar. Anahtar:
+  commit'i nasıl çizdiği; yani **Yazar avatarları** ne graph ne de grafik ve
+  yazar olarak ayarlıyken merge commit'ler dışındaki tüm commit'ler: Halka
+  (varsayılan, içi boş küçük bir halka), Dolu nokta (hattının rengiyle dolu,
+  halka kadar geniş küçük bir nokta) veya Halkalı nokta (çevresinde halka olan
+  küçük bir nokta). **Yazar avatarları** graph veya grafik ve yazar olarak
+  ayarlıysa commit'ler bunun yerine yazarın resmini gösterir; merge commit'ler
+  **Merge Commit görünümü** ayarına uyar. Anahtar:
   [`ui.log_commit_style`](desktop-toml.md#log-görünümü).
 
 ![Masaüstü penceresinde Ayarlar > Görünüm, Menü çubuğu ve Yakınlaştırma (%) satırlarıyla](../images/desktop-settings.png)

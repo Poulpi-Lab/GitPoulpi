@@ -661,6 +661,24 @@ mod tests {
         assert!(toml::from_str::<UiConfig>("avatars = \"sideways\"\n").is_err());
     }
 
+    /// `both` counts as the graph and as the Author column; the other three
+    /// keep exactly one place (or none).
+    #[test]
+    fn both_includes_the_graph_and_the_author_column() {
+        use AvatarPlacement::*;
+        let places = |p: AvatarPlacement| (p.includes_graph(), p.includes_author());
+        assert_eq!(places(Graph), (true, false));
+        assert_eq!(places(Author), (false, true));
+        assert_eq!(places(Both), (true, true));
+        assert_eq!(places(Off), (false, false));
+        assert_eq!(
+            toml::from_str::<UiConfig>("avatars = \"both\"\n")
+                .unwrap()
+                .avatar_placement(),
+            Both
+        );
+    }
+
     #[test]
     fn avatar_sources_and_fallback_default_and_parse() {
         let ui = UiConfig::default();
@@ -694,6 +712,12 @@ mod tests {
         config.set("ui.avatars", "graph").unwrap();
         assert_eq!(config.ui.avatar_placement(), AvatarPlacement::Graph);
         assert!(config.set("ui.avatars", "sideways").is_err());
+        config.set("ui.avatars", "both").unwrap();
+        assert_eq!(config.ui.avatar_placement(), AvatarPlacement::Both);
+        let raw = toml::to_string(&config).unwrap();
+        assert!(raw.contains("avatars = \"both\""), "{raw}");
+        let back: crate::Config = toml::from_str(&raw).unwrap();
+        assert_eq!(back.ui.avatar_placement(), AvatarPlacement::Both);
         let raw = toml::to_string(&crate::Config::default()).unwrap();
         assert!(
             !raw.lines().any(|l| l.trim_start().starts_with("avatars")),

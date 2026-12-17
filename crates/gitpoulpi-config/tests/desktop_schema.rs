@@ -606,6 +606,7 @@ fn the_desktop_defaults_avatars_to_the_graph_and_the_terminal_stays_off() {
     for (text, want) in [
         ("off", AvatarPlacement::Off),
         ("author", AvatarPlacement::Author),
+        ("both", AvatarPlacement::Both),
     ] {
         let c: DesktopConfig = toml::from_str(&format!("[ui]\navatars = \"{text}\"\n")).unwrap();
         assert_eq!(c.ui.avatars, Some(want));

@@ -39,7 +39,7 @@ Graph-Spalte und einen dünnen Balken an ihren Rand. *Stärke der Zeilentönung*
 |---|---|
 | ![Der Log-Graph im Farbschema Serie mit Zeilentönung](../images/theme-serie.png) | ![Der Log-Graph im Farbschema Material mit Zeilentönung](../images/theme-material.png) |
 
-*Autoren-Avatare* (ein Bild im Graph-Punkt oder in der Spalte Autor) sind
+*Autoren-Avatare* (ein Bild im Graph-Punkt, in der Spalte Autor oder an beiden Stellen) sind
 standardmäßig aus. Sie einzuschalten sendet einen Hash der E-Mail-Adresse jedes
 Autors an Gravatar und fragt Ihren Hosting-Anbieter. *Avatar-Quellen* und *Avatar-
 Ersatz* auf derselben Seite bestimmen, woher die Bilder kommen und was gezeichnet

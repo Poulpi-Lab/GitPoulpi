@@ -277,18 +277,18 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   anneau), Point plein (par défaut, un point rempli de la couleur de sa branche,
   un peu plus grand que les petits cercles) ou Avatar (l'image de l'auteur,
   comme sur les autres commits, seulement si **Avatars des auteurs** est réglé
-  sur graph ; sinon le point plein). Les autres commits ne suivent pas ce
+  sur graph ou graphe et auteur ; sinon le point plein). Les autres commits ne suivent pas ce
   réglage : seul **Avatars des auteurs** décide s'ils affichent l'image de leur
   auteur. Clé :
   [`ui.log_node_style`](desktop-toml.md#aspect-du-log).
 - **Aspect des commits** (Paramètres > Journal et graphe) : la façon de dessiner
   un commit sans avatar, c'est-à-dire tous les commits sauf les merges tant que
-  **Avatars des auteurs** n'est pas réglé sur graph : Anneau (par défaut, un
-  petit anneau creux), Point plein (un petit point rempli de la couleur de sa
-  branche, aussi large que l'anneau) ou Point cerclé (un petit point entouré
-  d'un anneau). Si **Avatars des auteurs** est réglé sur graph, les commits
-  affichent l'image de leur auteur à la place ; les commits de merge suivent
-  **Aspect des commits de merge**. Clé :
+  **Avatars des auteurs** n'est réglé ni sur graph ni sur graphe et auteur :
+  Anneau (par défaut, un petit anneau creux), Point plein (un petit point rempli
+  de la couleur de sa branche, aussi large que l'anneau) ou Point cerclé (un
+  petit point entouré d'un anneau). Si **Avatars des auteurs** est réglé sur
+  graph ou graphe et auteur, les commits affichent l'image de leur auteur à la
+  place ; les commits de merge suivent **Aspect des commits de merge**. Clé :
   [`ui.log_commit_style`](desktop-toml.md#aspect-du-log).
 
 ![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](../images/desktop-settings.png)

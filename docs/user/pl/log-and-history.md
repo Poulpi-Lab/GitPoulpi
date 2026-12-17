@@ -39,7 +39,7 @@ na jego krawędzi. *Intensywność podbarwienia* (**Mocne**, **Średnie** (domy�
 |---|---|
 | ![Graf Log w motywie kolorów Serie z podbarwieniem wiersza](../images/theme-serie.png) | ![Graf Log w motywie kolorów Material z podbarwieniem wiersza](../images/theme-material.png) |
 
-*Awatary autorów* (obraz w kropce grafu lub w kolumnie Autor) są domyślnie
+*Awatary autorów* (obraz w kropce grafu, w kolumnie Autor lub w obu miejscach) są domyślnie
 wyłączone. Włączenie ich wysyła do Gravatara hash adresu e-mail każdego autora
 i odpytuje twojego dostawcę hostingu. *Źródła awatarów* i *Awatar zapasowy* na
 tej samej stronie wybierają, skąd pochodzą obrazy i co jest rysowane, gdy ich

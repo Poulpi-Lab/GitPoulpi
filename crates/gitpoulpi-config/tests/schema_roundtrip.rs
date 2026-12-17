@@ -136,7 +136,7 @@ fn the_all_lists_have_the_pinned_lengths() {
     assert_eq!(DiffLayout::ALL.len(), 2);
     assert_eq!(PrTerminology::ALL.len(), 3);
     assert_eq!(EditorEol::ALL.len(), 3);
-    assert_eq!(AvatarPlacement::ALL.len(), 3);
+    assert_eq!(AvatarPlacement::ALL.len(), 4);
     assert_eq!(AvatarSources::ALL.len(), 4);
     assert_eq!(AvatarFallback::ALL.len(), 2);
     assert_eq!(ComposerFiles::ALL.len(), 2);

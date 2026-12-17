@@ -51,7 +51,7 @@ van auteurs naar Gravatar gestuurd en wordt je verbonden GitHub/GitLab-account g
 
 | Sleutel | Standaard | Waarden en effect |
 |---|---|---|
-| `ui.avatars` | `"off"` | `graph` (in de commit-cirkel van de afbeeldingsgrafiek), `author` (in de kolom Auteur), `off`. De oude `ui.show_avatars` (`true`) wordt nog als `author` gelezen zolang `ui.avatars` ontbreekt. |
+| `ui.avatars` | `"off"` | `graph` (in de commit-cirkel van de afbeeldingsgrafiek), `author` (in de kolom Auteur), `both` (beide: de commit-cirkel en de kolom Auteur), `off`. De oude `ui.show_avatars` (`true`) wordt nog als `author` gelezen zolang `ui.avatars` ontbreekt. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (lokaal gegenereerd) of `initials`. Op een terminal zonder afbeeldingsprotocol wordt altijd de initialenbadge gebruikt. |
 | `ui.author_tooltip_avatar` | `false` | `true` toont de avatar van de auteur in de tooltip van de Auteur-cel van de Log (en van de afbeelding in de grafiek), naast naam en e-mail; waar de terminal geen afbeeldingen kan tekenen, in plaats daarvan de avatar-terugval. Geen effect zolang `ui.avatars` op `off` staat. |
 

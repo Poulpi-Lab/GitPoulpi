@@ -171,6 +171,28 @@ fn the_log_shows_pictures_only_with_the_setting_on_and_an_image_terminal() {
     assert_eq!(log_avatar_mode(Graph, text), LogAvatarMode::Glyph);
 }
 
+/// `ui.avatars = "both"`: the picture is in the commit circle AND at the
+/// start of the Author column; a text terminal keeps the column's glyph.
+/// Red if `both` falls into the `graph` arm (the column goes bare).
+#[test]
+fn both_keeps_the_author_column_picture_next_to_the_graph_one() {
+    use crate::avatar::in_graph;
+    use gitpoulpi_config::AvatarPlacement::Both;
+    let image = Capability {
+        protocol: Protocol::Kitty,
+        cell: CellSize::FALLBACK,
+    };
+    let text = Capability {
+        protocol: Protocol::None,
+        cell: CellSize::FALLBACK,
+    };
+    assert_eq!(log_avatar_mode(Both, image), LogAvatarMode::Picture);
+    assert!(in_graph(Both, image));
+    assert_eq!(log_avatar_mode(Both, text), LogAvatarMode::Glyph);
+    assert!(!in_graph(Both, text));
+    assert_eq!(card_avatar_mode(Both, image), LogAvatarMode::Picture);
+}
+
 /// Regression: with `ui.avatars = "graph"` (the maintainer's
 /// setting) the comparison cards showed no avatar at all, because they reused
 /// the Log's Author-column verdict (`Off`: the picture lives in the graph).

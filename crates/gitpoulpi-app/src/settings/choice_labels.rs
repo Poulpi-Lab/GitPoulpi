@@ -85,6 +85,7 @@ fn keyed(key: &str, raw: &str) -> Option<M> {
         ("ui.log_commit_style", "ring") => v::COMMIT_NODE_RING,
         ("ui.log_commit_style", "dot") => v::MERGE_NODE_DOT,
         ("ui.log_commit_style", "ringed") => v::MERGE_NODE_RINGED,
+        ("ui.avatars", "both") => v::AVATARS_BOTH,
         (k, w) if k.starts_with("ui.font_") && k.ends_with("_weight") => match w {
             "light" => v::WEIGHT_LIGHT,
             "regular" => v::WEIGHT_REGULAR,

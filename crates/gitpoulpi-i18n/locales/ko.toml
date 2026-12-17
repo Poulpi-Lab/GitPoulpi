@@ -568,7 +568,7 @@ ref_connector_help = "Ref 열의 각 ref 배지에서 그래프에 있는 해당
 log_wip_counts_in_message = "변경 열이 숨겨졌을 때 메시지에 WIP 변경 수 표시"
 log_wip_counts_in_message_help = "WIP 행은 수정, 추가, 삭제된 파일 수를 보여줍니다. 변경 열이 보이면(Log 헤더를 오른쪽 클릭해 표시) 모든 {$commit}처럼 항상 그 열에 개수가 들어갑니다. 숨겨져 있으면 이 옵션이 켜진 동안 WIP 메시지에 개수가 함께 표시되고, 꺼짐이면 개수를 전혀 표시하지 않습니다."
 avatars = "작성자 아바타"
-avatars_help = "작성자 사진입니다. graph는 그래프의 각 {$commit} 원 안에 작성자를 그립니다 (이미지 그래프 전용. 텍스트 그래프에서는 색깔 있는 이니셜이 작성자 열에 들어갑니다). author는 작성자 열 시작 부분에 둥근 사진을 넣습니다. 둘 다 {$commit} 상세 창에도 표시합니다. 기본값은 꺼짐: 켜면 각 작성자 이메일 주소의 SHA-256 해시를 HTTPS로 gravatar.com에 보내며 - 알려졌거나 추측 가능한 주소의 해시는 익명이 아닙니다 - github.com 리모트가 있는 저장소에서는 작성자마다 한 번씩 GitHub API에 그 사람의 {$commit}을 만든 계정을 묻습니다 (GitHub 연동 토큰이 있으면 사용). 사진이 도착하기 전과 없을 때는 이니셜 또는 단순한 원이 표시됩니다. off는 네트워크로 아무것도 보내지 않습니다."
+avatars_help = "작성자 사진입니다. graph는 그래프의 각 {$commit} 원 안에 작성자를 그립니다 (이미지 그래프 전용. 텍스트 그래프에서는 색깔 있는 이니셜이 작성자 열에 들어갑니다). author는 작성자 열 시작 부분에 둥근 사진을 넣습니다. 그래프와 작성자는 두 곳 모두에 넣습니다. 모두 {$commit} 상세 창에도 표시합니다. 기본값은 꺼짐: 켜면 각 작성자 이메일 주소의 SHA-256 해시를 HTTPS로 gravatar.com에 보내며 - 알려졌거나 추측 가능한 주소의 해시는 익명이 아닙니다 - github.com 리모트가 있는 저장소에서는 작성자마다 한 번씩 GitHub API에 그 사람의 {$commit}을 만든 계정을 묻습니다 (GitHub 연동 토큰이 있으면 사용). 사진이 도착하기 전과 없을 때는 이니셜 또는 단순한 원이 표시됩니다. off는 네트워크로 아무것도 보내지 않습니다."
 avatar_sources = "아바타 출처"
 avatar_sources_help = "작성자 사진을 찾는 곳과 순서입니다 (GitHub noreply 주소는 항상 계정을 먼저 알려줍니다). hosting_gravatar: 저장소 리모트의 호스트와 일치하는 연결된 GitHub, GitLab 또는 Bitbucket 연동(GitHub {$commit} 작성자 또는 사용자 검색, GitLab 이메일별 아바타 또는 users API), 그다음 Gravatar. 일치하는 연동이 없으면 Gravatar가 먼저이며 github.com 리모트에는 마지막에 인증 없이 요청합니다. gravatar_hosting: 반대 순서. gravatar 또는 hosting: 그것만. 사진이 없으면 아래의 아바타 대체 이미지가 그려집니다. 아직 조회하지 않은 작성자에게 적용됩니다."
 avatar_fallback = "아바타 대체 이미지"
@@ -661,9 +661,9 @@ log_row_spacing_help = "Log의 두 행 사이 간격입니다. 좁게(기본값)
 log_node_size = "그래프 원 크기"
 log_node_size_help = "Log 그래프의 원과 그 안에 그려지는 아바타의 크기: 작게, 보통(기본값), 크게. 원은 행보다 커지지 않습니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 log_node_style = "{$merge} {$commit} 모양"
-log_node_style_help = "Log 그래프에서 {$merge} {$commit}을 그리는 방식입니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 채운 점(기본값): 레인 색으로 채운 점으로, 작은 원보다 조금 큽니다. 아바타: 다른 {$commit}처럼 작성자 이미지를 표시하며, 작성자 아바타가 graph일 때만 적용됩니다. 그 밖에는 채운 점입니다. 다른 {$commit}은 이 설정을 따르지 않습니다. 작성자 이미지 표시 여부는 작성자 아바타만으로 정해집니다. 즉시 적용됩니다. 데스크톱 앱 전용."
+log_node_style_help = "Log 그래프에서 {$merge} {$commit}을 그리는 방식입니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 채운 점(기본값): 레인 색으로 채운 점으로, 작은 원보다 조금 큽니다. 아바타: 다른 {$commit}처럼 작성자 이미지를 표시하며, 작성자 아바타가 graph 또는 그래프와 작성자일 때만 적용됩니다. 그 밖에는 채운 점입니다. 다른 {$commit}은 이 설정을 따르지 않습니다. 작성자 이미지 표시 여부는 작성자 아바타만으로 정해집니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 log_commit_style = "{$commit} 모양"
-log_commit_style_help = "Log 그래프에서 아바타가 없는 {$commit}을 그리는 방식입니다. 작성자 아바타가 graph가 아닐 때는 {$merge} {$commit}을 뺀 모든 {$commit}에 적용됩니다. 고리(기본값): 속이 빈 작은 고리. 채운 점: 레인 색으로 채운 작은 점으로, 고리와 너비가 같습니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 작성자 아바타가 graph이면 {$commit}에 작성자 이미지가 대신 표시됩니다. {$merge} {$commit}은 {$merge} {$commit} 모양 설정을 따릅니다. 즉시 적용됩니다. 데스크톱 앱 전용."
+log_commit_style_help = "Log 그래프에서 아바타가 없는 {$commit}을 그리는 방식입니다. 작성자 아바타가 graph도 그래프와 작성자도 아닐 때는 {$merge} {$commit}을 뺀 모든 {$commit}에 적용됩니다. 고리(기본값): 속이 빈 작은 고리. 채운 점: 레인 색으로 채운 작은 점으로, 고리와 너비가 같습니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 작성자 아바타가 graph 또는 그래프와 작성자이면 {$commit}에 작성자 이미지가 대신 표시됩니다. {$merge} {$commit}은 {$merge} {$commit} 모양 설정을 따릅니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 
 
 [settings_git]
@@ -859,6 +859,8 @@ merge_node_ringed = "고리가 있는 점"
 merge_node_dot = "채운 점"
 merge_node_avatar = "아바타"
 commit_node_ring = "고리"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "그래프와 작성자"
 
 
 [reltime]

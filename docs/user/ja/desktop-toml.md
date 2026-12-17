@@ -46,7 +46,7 @@
 
 | キー | 既定値 | 値と効果 |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph`（グラフの commit の円の中。`ui.log_node_style = "avatar"` ならマージのコミットにも表示）、`author`（作成者列）、`off`。デスクトップの既定値は `graph`、ターミナル UI の既定値は `off` です。古い `ui.show_avatars`（`true`）は、`ui.avatars` がないあいだ `author` として読み込まれます。 |
+| `ui.avatars` | `"graph"` | `graph`（グラフの commit の円の中。`ui.log_node_style = "avatar"` ならマージのコミットにも表示）、`author`（作成者列）、`both`（両方：commit の円と作成者列）、`off`。デスクトップの既定値は `graph`、ターミナル UI の既定値は `off` です。古い `ui.show_avatars`（`true`）は、`ui.avatars` がないあいだ `author` として読み込まれます。 |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`（ローカルで生成）または `initials`。 |
 
 **diff とエディターの表示**
@@ -127,8 +127,8 @@ diff の中で切り替えた diff の設定は、すぐにここに保存され
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | ログの 2 行の間の余白：`compact`（22 px の行）、`comfortable`（4 px 広い）、`spacious`（8 px 広い）。文字、グラフのレーンと円、ref のコネクターは中央に揃ったままです。設定 > ログとグラフ > **行の間隔**。 |
 | `ui.log_node_size` | `"normal"` | グラフの円とその中のアバターの大きさ：`small`、`normal`、`large`。円が行より大きくなることはありません。大きい円は、より広い間隔で本来の大きさになります。設定 > ログとグラフ > **グラフの円の大きさ**。 |
-| `ui.log_node_style` | `"dot"` | グラフがマージのコミットをどう描くか：`ringed`（小さな点をリングで囲む）、`dot`（レーンの色で塗りつぶした点。小さな円より少し大きい）、`avatar`（ほかのコミットと同じく作者の画像。`ui.avatars` が `graph` のときだけで、それ以外は `dot`）。ほかのコミットはこの設定に従わず、画像を表示するかどうかは `ui.avatars` だけで決まります。以前の値も読み込めます：`dots` と `large_dots` は `dot`、`avatars` は `avatar` になります。設定 > ログとグラフ > **マージ コミットの表示**。 |
-| `ui.log_commit_style` | `"ring"` | グラフでアバターのないコミットをどう描くか。`ui.avatars` が `graph` でないあいだは、マージ以外のすべてのコミットが対象です：`ring`（中が空いた小さなリング）、`dot`（レーンの色で塗りつぶした小さな点で、リングと同じ幅）、`ringed`（小さな点をリングで囲む）。`ui.avatars = "graph"` のときは、コミットに作者の画像が表示されます。マージのコミットは `ui.log_node_style` に従います。設定 > ログとグラフ > **コミットの表示**。 |
+| `ui.log_node_style` | `"dot"` | グラフがマージのコミットをどう描くか：`ringed`（小さな点をリングで囲む）、`dot`（レーンの色で塗りつぶした点。小さな円より少し大きい）、`avatar`（ほかのコミットと同じく作者の画像。`ui.avatars` が `graph` または `both` のときだけで、それ以外は `dot`）。ほかのコミットはこの設定に従わず、画像を表示するかどうかは `ui.avatars` だけで決まります。以前の値も読み込めます：`dots` と `large_dots` は `dot`、`avatars` は `avatar` になります。設定 > ログとグラフ > **マージ コミットの表示**。 |
+| `ui.log_commit_style` | `"ring"` | グラフでアバターのないコミットをどう描くか。`ui.avatars` が `graph` でも `both` でもないあいだは、マージ以外のすべてのコミットが対象です：`ring`（中が空いた小さなリング）、`dot`（レーンの色で塗りつぶした小さな点で、リングと同じ幅）、`ringed`（小さな点をリングで囲む）。`ui.avatars = "graph"` または `"both"` のときは、コミットに作者の画像が表示されます。マージのコミットは `ui.log_node_style` に従います。設定 > ログとグラフ > **コミットの表示**。 |
 | `ui.author_tooltip_avatar` | `false` | ログの行の作成者のツールチップで、名前とアドレスの横に作成者のアバターを表示します。オフでは名前とアドレスだけです。設定 > 外観 > **作成者のツールチップにアバターを表示**。 |
 
 ### ウィンドウとペイン

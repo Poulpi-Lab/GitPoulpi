@@ -1,6 +1,6 @@
 //! Headless tests of the author avatars in the Log: `ui.avatars = graph` puts a picture inside each
 //! commit circle (the nodes grow to hold it), `author` puts a round one at the start of the Author
-//! column, `off` draws none; both fit the row height.
+//! column, `both` does the two at once, `off` draws none; every picture fits the row height.
 
 use crate::commit_ops_common;
 
@@ -166,6 +166,23 @@ fn the_author_placement_puts_a_round_picture_at_the_start_of_the_column(cx: &mut
         bounds(&mut v, "log-avatar-graph-0").is_none(),
         "none in the circles"
     );
+}
+
+/// `both`: a picture inside each commit circle and a round one at the start of the Author column, and
+/// the Author column is measured with room for it.
+///
+/// Falsified: `includes_graph` without `Both` loses the circle's picture, `includes_author` without it
+/// loses the column's (red either way).
+#[gpui_kit::test]
+fn the_both_placement_puts_avatars_in_the_circles_and_the_author_column(cx: &mut TestAppContext) {
+    let (_w, mut v, _repo) = open_with(cx, "both", "initials");
+    let g = bounds(&mut v, "log-avatar-graph-0").expect("an avatar in the first circle");
+    assert!(
+        g.size.width > px(8.0) && g.size.width < px(2.0 * AVATAR_NODE_R),
+        "inside the ring: {g:?}"
+    );
+    let a = bounds(&mut v, "log-avatar-author-0").expect("an avatar in the Author column");
+    assert!(a.size.height <= px(CH) && a.size.width == a.size.height);
 }
 
 #[gpui_kit::test]

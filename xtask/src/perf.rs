@@ -331,8 +331,6 @@ impl Bench {
         resp.result.map_err(|e| format!("{command:?}: {e:?}"))
     }
 
-    /// Times one request `reps` times, reporting the median time and the
-    /// largest spawn count seen.
     /// The median of one cold ask per entry of `args` (each a different
     /// read, so none is served from the daemon's cache).
     async fn cold(
@@ -344,6 +342,8 @@ impl Bench {
     ) -> Result<(), String> {
         let (mut times, mut max_spawns) = (Vec::new(), 0);
         for a in args {
+            // The libgit2 backend keeps the order of a walk for its next pages: a cold read walks.
+            gitpoulpi_git2_backend::forget_kept_log_walks();
             let before = total_spawn_count();
             let t0 = Instant::now();
             self.call(OperationKind::Log, a).await?;
@@ -359,6 +359,8 @@ impl Bench {
         Ok(())
     }
 
+    /// Times one request `reps` times, reporting the median time and the
+    /// largest spawn count seen.
     async fn op(
         &mut self,
         rows: &mut Vec<Row>,
@@ -422,6 +424,9 @@ fn budget(backend: &str, op: &str) -> Option<(u64, f64, f64)> {
         ("log 5000 (cold, mailmap off)", _)
         | ("log 5000 (cold, mailmap on)", _)
         | ("log 5000 (cold, .mailmap of 300 entries)", _) => (1, 10.0, 80.0),
+        // The next page of the walk the first page made (kept by the libgit2
+        // backend; the system backend runs `git log --skip`).
+        ("log next page (4000 after 4000)", _) => (1, 10.0, 80.0),
         ("commit count (cold)", _) => (1, 4.0, 35.0),
         // "commit count (warm)" is reported, not budgeted: it is the daemon
         // cache (0 spawns) only while the refs are older than the cache's 1 s
@@ -593,6 +598,30 @@ async fn run_backend(
             let _ = std::fs::remove_file(&path);
             measured?;
         }
+    }
+    // The Log's next page (scrolled to the end of what is held): the same
+    // walk as the first page, so the libgit2 backend serves it from the order
+    // the first page kept instead of walking the history again. Three pairs
+    // with different limits (none cached by the daemon), the median of the
+    // second asks.
+    {
+        let page = |skip: u32, limit: u32| json!({ "opts": { "limit": limit, "skip": skip, "start_ref": null, "all_refs": true, "paths": [] } });
+        let (mut times, mut max_spawns) = (Vec::new(), 0);
+        for limit in [4000u32, 4001, 4002] {
+            gitpoulpi_git2_backend::forget_kept_log_walks();
+            b.call(OperationKind::Log, page(0, limit)).await?;
+            let before = total_spawn_count();
+            let t0 = Instant::now();
+            b.call(OperationKind::Log, page(limit, limit)).await?;
+            times.push(t0.elapsed().as_secs_f64() * 1000.0);
+            max_spawns = max_spawns.max(total_spawn_count() - before);
+        }
+        rows.push(Row {
+            backend,
+            op: "log next page (4000 after 4000)".to_string(),
+            ms: median(&mut times),
+            spawns: max_spawns,
+        });
     }
     // The status bar's commit total: the first answer counts the walk (one
     // `rev-list --count`), every later one is the daemon's cache while the

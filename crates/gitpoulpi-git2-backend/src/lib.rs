@@ -18,6 +18,7 @@ mod predict;
 mod reads;
 mod reflog_ops;
 mod repo;
+pub use reads::walk_cache::{forget_all as forget_kept_log_walks, full_walks as log_full_walks};
 pub use repo::{kept_open_count, open_count, release_kept};
 mod reword;
 mod snapshot_ops;

@@ -241,6 +241,24 @@ Time from the click to the first frame with the History's rows, `history_reopen_
 
 What is left after the fix is the debug build's click and paint (the frame that draws the rows); before, every reopen waited for `git log --follow` again.
 
+## Big repository: 50,000 commits (`gitpoulpi_testkit::BigHistory`, `xtask perf --fixture ... --commits 50000`)
+
+The budgets above are for the 5,000-commit fixture. To see what a big repository costs, `xtask perf --no-budget --fixture target/perf/fixture-50k --commits 50000` (and the same with `--tui`) builds and measures a 50,000-commit fixture; `gitpoulpi_testkit::BigHistory` builds a similar one for tests (50,000 commits by default, a feature branch merged every 100 commits, an unmerged `open/bNNN` branch every 500, a tag every 1,000 main commits; one `git fast-import`, about 2 s, kept between runs by a marker in `.git`).
+
+Linux, release, 2026-12-17, load average 11-45 (other builds running), ms:
+
+| row | git2 | system |
+|---|---|---|
+| log 5000 (cold), mailmap off / on / 300 entries | 698-971 / 662-1112 / 863-1171 | 182-274 / 418 / 346 |
+| log next page (4000 after 4000), before | a full cold walk (as above) | 266 (`git log --skip`) |
+| log next page (4000 after 4000), after | 25 in the backend, 176 through the daemon at load 35 | 266 |
+| commit count (cold) | 40-48 | 45 |
+| TUI start -> repository shown, clean / leftover | 0.42-0.99 s / 0.50-1.62 s | |
+
+**The libgit2 walk is slow on a big repository because libgit2 1.9 cannot read today's commit-graph file.** Its parser refuses a chunk it does not know (`git_commit_graph_file_parse`: "unrecognized chunk ID"), and recent git (2.56 here) writes a generation-data chunk (`GDA2`), so libgit2 parses every commit object instead. The date + topological sort makes it parse the whole history before the first commit (`limit_list`), even for a page of 200: 0.5-1 s on 50,000 commits, against 75-90 ms for `git log --date-order` with the commit-graph. Left as it is (a proposal): walking the commit-graph ourselves (with the system walk as an oracle for the order, ties included), a libgit2 that reads `GDA2`, or the system backend for repositories past some size.
+
+**Fixed: the next page walked the whole history again.** libgit2 has no `--skip`, so page `n` re-ran the walk and dropped the first `n` pages: on 50,000 commits each scroll to the end of the Log (desktop and terminal UI alike) cost a full cold walk (307-683 ms per page in the desktop bench's daemon log, under load). `reads/walk_cache.rs` now keeps the whole order of the last walks (8, one per repository and walk kind; 20 bytes a commit): a page, or the same walk with another limit, is a slice of it, and only its commits are read. The key is what the order depends on: the walk options, the refs the walk starts from (branches, tags, remote branches, `refs/replace/`; every ref for a walk from one start ref) with their targets in libgit2's listing order, `HEAD`, and the `shallow` / `info/grafts` files. GitPoulpi's own refs (`refs/gitpoulpi/...`: the remote-tag mirror a fetch rewrites, the undo journal) are not in it, or the first fetch after start would throw the kept walk away. Guards: `tests/walk_cache.rs` (every page of three sizes, both walk kinds, equal to a fresh walk after a branch is made, deleted, moved, the refs packed, a commit on a detached HEAD, a tag deleted; dropping the refs from the key turns it red) and `tests/walk_cache_count.rs` (the next pages and another limit walk nothing, a bookkeeping ref walks nothing, a new commit walks once; a kept walk never served turns it red). `xtask perf` clears the kept walks before each cold row (`forget_kept_log_walks`) so the cold rows stay cold, and reports the next page as its own row.
+
 ## Merge conflict editor budgets (`perf --tui`, `xtask/src/perf_merge.rs`, slice SP)
 
 `perf --tui` also opens the merge editor, in the real release TUI at 200x60, on two generated fixtures (`target/perf/merge-10000-50`, `target/perf/merge-100000-3`; built by `merge_fixture::build_big`, the same generator as `xtask merge-fixture --kind big --lines N --conflicts K`): a 10,000-line Rust file with about 50 conflicts and a 100,000-line one with 3. `--merge-only` runs just these, `--no-merge` skips them. Held keys run at 100 Hz (typing at 50 Hz); the figure is UI-thread CPU per key, so it is the frame cost, whatever the machine's key rate.

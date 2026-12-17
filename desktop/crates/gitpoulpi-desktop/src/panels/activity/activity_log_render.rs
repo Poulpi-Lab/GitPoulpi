@@ -824,17 +824,35 @@ impl Render for ActivityView {
         // The list's width as last laid out (its state is not to be read while it lays its rows out).
         self.room = self.scroll.viewport_bounds().size.width.as_f32();
         // A reveal asks again until its row shows whole (the rows on the way had no height yet).
-        if let Some((row, left)) = self.revealing.take() {
+        if let Some(r) = self.revealing.take() {
+            let row = r.row;
             let view = self.scroll.viewport_bounds();
-            let shown = self.scroll.bounds_for_item(row).is_some_and(|b| {
-                // A row never laid out has no height yet: not shown.
-                b.size.height > gpui_kit::px(0.0)
-                    && b.top() >= view.top()
-                    && b.bottom() <= view.bottom()
-            });
-            if !shown && left > 0 && row < self.row_keys.len() {
+            // Every row from the top one down to it must have been laid out: a row on the way never
+            // measured counts as no height, so the row looks in view until that one is laid out and
+            // pushes it down past the bottom.
+            let now = self.scroll.logical_scroll_top();
+            let measured = (now.item_ix..row).all(|ix| self.scroll.bounds_for_item(ix).is_some());
+            let shown = measured
+                && self.scroll.bounds_for_item(row).is_some_and(|b| {
+                    // A row never laid out has no height yet: not shown.
+                    b.size.height > gpui_kit::px(0.0)
+                        && b.top() >= view.top()
+                        && b.bottom() <= view.bottom()
+                });
+            // The last ask moved the list: it is getting there, the count starts again.
+            let left = if now != r.top {
+                super::activity_log::REVEAL_FRAMES
+            } else {
+                r.left.saturating_sub(1)
+            };
+            if !shown && left > 0 && r.total > 0 && row < self.row_keys.len() {
                 self.scroll.scroll_to_reveal_item(row);
-                self.revealing = Some((row, left - 1));
+                self.revealing = Some(super::activity_log::Revealing {
+                    row,
+                    left,
+                    total: r.total - 1,
+                    top: now,
+                });
                 window.request_animation_frame();
             }
         }

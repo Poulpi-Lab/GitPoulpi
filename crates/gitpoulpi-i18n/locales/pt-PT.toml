@@ -662,6 +662,8 @@ log_node_size = "Tamanho dos círculos do grafo"
 log_node_size_help = "O tamanho dos círculos do grafo do Log e dos avatares desenhados neles: Pequeno, Normal (predefinição) ou Grande. Um círculo nunca fica maior do que a linha. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
 log_node_style = "Aspeto dos {$commits} de {$merge}"
 log_node_style_help = "Como o grafo do Log desenha um {$commit} de {$merge}. Ponto com anel: um ponto pequeno rodeado por um anel. Ponto preenchido (predefinição): um ponto preenchido com a cor da sua linha, um pouco maior do que os círculos pequenos. Avatar: a imagem do autor, como nos outros {$commits}, só quando Avatares dos autores está em graph; caso contrário, o ponto preenchido. Os outros {$commits} não seguem esta definição: só Avatares dos autores decide se mostram a imagem do autor. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+log_commit_style = "Aspeto dos {$commits}"
+log_commit_style_help = "Como o grafo do Log desenha um {$commit} sem avatar: todos os {$commits}, exceto os de {$merge}, enquanto Avatares dos autores não está em graph. Anel (predefinição): um anel pequeno e oco. Ponto preenchido: um ponto pequeno preenchido com a cor da sua linha, com a mesma largura do anel. Ponto com anel: um ponto pequeno rodeado por um anel. Com Avatares dos autores em graph, os {$commits} mostram antes a imagem do autor; os {$commits} de {$merge} seguem Aspeto dos {$commits} de {$merge}. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
 
 
 [settings_git]
@@ -856,6 +858,7 @@ node_large = "Grande"
 merge_node_ringed = "Ponto com anel"
 merge_node_dot = "Ponto preenchido"
 merge_node_avatar = "Avatar"
+commit_node_ring = "Anel"
 
 
 [reltime]

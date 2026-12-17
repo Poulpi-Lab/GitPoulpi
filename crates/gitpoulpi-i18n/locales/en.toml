@@ -891,6 +891,9 @@ log_node_size_help = "The size of the Log graph's circles and of the avatars dra
 # context: label of a desktop-only setting: how the commit graph draws a merge commit
 log_node_style = "Merge commit look"
 log_node_style_help = "How the Log graph draws a merge commit. Ringed dot: a small dot with a ring around it. Filled dot (default): one dot filled with the lane's color, a little larger than the small circles. Avatar: the author's picture, as on the other commits, only when Author avatars is set to graph; otherwise the filled dot. The other commits do not follow this setting: Author avatars alone decides whether they show their author's picture. Applies immediately. Desktop app only."
+# context: label of a desktop-only setting: how the commit graph draws a commit that shows no avatar
+log_commit_style = "Commit look"
+log_commit_style_help = "How the Log graph draws a commit without an avatar: every commit but the merges while Author avatars is not set to graph. Ring (default): a small hollow ring. Filled dot: a small dot filled with the lane's color, as wide as the ring. Ringed dot: a small dot with a ring around it. With Author avatars set to graph, the commits show their author's picture instead; merge commits follow Merge commit look. Applies immediately. Desktop app only."
 
 
 [settings_git]
@@ -1120,6 +1123,8 @@ merge_node_ringed = "Ringed dot"
 merge_node_dot = "Filled dot"
 # context: dropdown choice: how a merge commit is drawn in the graph
 merge_node_avatar = "Avatar"
+# context: dropdown choice: how a commit without an avatar is drawn in the graph (a hollow ring)
+commit_node_ring = "Ring"
 
 
 [reltime]

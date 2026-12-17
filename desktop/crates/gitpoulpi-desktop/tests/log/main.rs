@@ -40,6 +40,7 @@ mod log_column_edges_window;
 mod log_column_overflow_window;
 mod log_columns_window;
 mod log_commands_window;
+mod log_commit_style_window;
 mod log_device_pixels_window;
 mod log_dim_columns_window;
 mod log_drop_pick_window;

@@ -280,6 +280,15 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   questa impostazione: solo **Avatar degli autori** decide se mostrano
   l'immagine dell'autore. Chiave:
   [`ui.log_node_style`](desktop-toml.md#aspetto-del-log).
+- **Aspetto dei commit** (Impostazioni > Log e grafo): come il grafo disegna un
+  commit senza avatar, cioè tutti i commit tranne quelli di merge finché
+  **Avatar degli autori** non è impostato su graph: Anello (predefinito, un
+  piccolo anello vuoto), Punto pieno (un piccolo punto riempito con il colore
+  della sua linea, largo quanto l'anello) o Punto cerchiato (un piccolo punto
+  circondato da un anello). Con **Avatar degli autori** su graph, i commit
+  mostrano invece l'immagine dell'autore; i commit di merge seguono **Aspetto
+  dei commit di merge**. Chiave:
+  [`ui.log_commit_style`](desktop-toml.md#aspetto-del-log).
 
 ![Impostazioni > Aspetto nella finestra desktop, con le righe Barra dei menu e Zoom (%)](../images/desktop-settings.png)
 

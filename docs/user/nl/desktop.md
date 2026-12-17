@@ -272,6 +272,15 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   niet: alleen **Avatars van auteurs** bepaalt of ze de afbeelding van hun
   auteur tonen. Sleutel:
   [`ui.log_node_style`](desktop-toml.md#uiterlijk-van-de-log).
+- **Weergave van commits** (Instellingen > Log & grafiek): hoe de grafiek een
+  commit zonder avatar tekent, dus alle commits behalve merge-commits zolang
+  **Avatars van auteurs** niet op graph staat: Ring (standaard, een kleine holle
+  ring), Gevulde stip (een kleine stip gevuld met de kleur van zijn lijn, even
+  breed als de ring) of Stip met ring (een kleine stip met een ring eromheen).
+  Staat **Avatars van auteurs** op graph, dan tonen de commits in plaats daarvan
+  de afbeelding van hun auteur; merge-commits volgen **Weergave van
+  merge-commits**. Sleutel:
+  [`ui.log_commit_style`](desktop-toml.md#uiterlijk-van-de-log).
 
 ![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)
 

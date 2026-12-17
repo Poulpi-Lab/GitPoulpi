@@ -281,6 +281,15 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   gefüllte Punkt). Die anderen Commits folgen dem nicht: Ob sie das Bild ihres
   Autors zeigen, entscheidet allein **Autoren-Avatare**. Schlüssel:
   [`ui.log_node_style`](desktop-toml.md#log-darstellung).
+- **Darstellung der Commits** (Einstellungen > Verlauf & Graph): wie der Graph
+  einen Commit ohne Avatar zeichnet, also alle Commits außer den Merge-Commits,
+  solange **Autoren-Avatare** nicht auf graph steht: Ring (Standard, ein kleiner
+  hohler Ring), Gefüllter Punkt (ein kleiner Punkt in der Farbe seiner Linie, so
+  breit wie der Ring) oder Punkt mit Ring (ein kleiner Punkt mit einem Ring
+  darum). Steht **Autoren-Avatare** auf graph, zeigen die Commits stattdessen
+  das Bild ihres Autors; Merge-Commits richten sich nach **Darstellung der
+  Merge-Commits**. Schlüssel:
+  [`ui.log_commit_style`](desktop-toml.md#log-darstellung).
 
 ![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](../images/desktop-settings.png)
 

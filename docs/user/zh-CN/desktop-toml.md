@@ -128,6 +128,7 @@
 | `ui.log_row_spacing` | `"compact"` | 两行 Log 之间的空间：`compact`（22 px 的行）、`comfortable`（多 4 px）或 `spacious`（多 8 px）。文字、图的泳道和圆圈以及 ref 连接线保持居中。设置 > 日志与图 > **行间距**。 |
 | `ui.log_node_size` | `"normal"` | 图中圆圈及其中头像的大小：`small`、`normal` 或 `large`。圆圈永远不会超出所在的行：大圆圈在更宽松的行间距下才有完整大小。设置 > 日志与图 > **图形圆圈大小**。 |
 | `ui.log_node_style` | `"dot"` | 图形绘制合并提交的方式：`ringed`（外面有一圈环的小圆点）、`dot`（用所在线路颜色填充的圆点，比小圆圈略大）或 `avatar`（与其他提交一样显示作者图片，仅当 `ui.avatars` 为 `graph` 时生效；否则为 `dot`）。其他提交不受此设置影响：是否显示图片只由 `ui.avatars` 决定。旧值仍可读取：`dots` 和 `large_dots` 按 `dot`，`avatars` 按 `avatar`。设置 > 日志与图 > **合并提交的样式**。 |
+| `ui.log_commit_style` | `"ring"` | 图形绘制没有头像的提交的方式，即 `ui.avatars` 不为 `graph` 时，除合并提交以外的所有提交：`ring`（空心的小圆环）、`dot`（用所在线路颜色填充的小圆点，与圆环一样宽）或 `ringed`（外面有一圈环的小圆点）。`ui.avatars = "graph"` 时，提交改为显示作者图片；合并提交遵循 `ui.log_node_style`。设置 > 日志与图 > **提交的样式**。 |
 | `ui.author_tooltip_avatar` | `false` | Log 行作者的悬停提示在姓名和地址旁显示作者头像。关闭时只显示姓名和地址。设置 > 外观 > **在作者悬停提示中显示头像**。 |
 
 ### 窗口与窗格

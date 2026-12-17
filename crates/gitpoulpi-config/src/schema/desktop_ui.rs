@@ -68,6 +68,7 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "log_row_spacing",
     "log_node_size",
     "log_node_style",
+    "log_commit_style",
 ];
 
 /// The room between two Log rows (`desktop.ui.log_row_spacing`): the row is taller, the text, the lanes
@@ -179,6 +180,38 @@ impl MergeNodeStyle {
             "dots" | "large_dots" => Some(MergeNodeStyle::Dot),
             "avatars" => Some(MergeNodeStyle::Avatar),
             w => MergeNodeStyle::ALL.into_iter().find(|v| v.word() == w),
+        }
+    }
+}
+
+/// How the Log graph draws a commit that is not a merge and holds no picture
+/// (`desktop.ui.log_commit_style`): with `ui.avatars = graph` every commit holds its author's picture
+/// (or the avatar fallback), so this is the look of the commits while the avatars are not in the graph.
+/// The merge commits follow [`MergeNodeStyle`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommitNodeStyle {
+    /// The small hollow ring in the lane's colour (default).
+    #[default]
+    Ring,
+    /// A small dot filled with the lane's colour, as wide as the ring.
+    Dot,
+    /// A small dot with a ring around it, as the ringed merge look, at the small size.
+    Ringed,
+}
+
+impl CommitNodeStyle {
+    pub const ALL: [CommitNodeStyle; 3] = [
+        CommitNodeStyle::Ring,
+        CommitNodeStyle::Dot,
+        CommitNodeStyle::Ringed,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            CommitNodeStyle::Ring => "ring",
+            CommitNodeStyle::Dot => "dot",
+            CommitNodeStyle::Ringed => "ringed",
         }
     }
 }
@@ -768,6 +801,10 @@ pub struct DesktopUiConfig {
     /// `dot`, `avatars` as `avatar`); any other value is the default.
     #[serde(deserialize_with = "lenient_node_style")]
     pub log_node_style: MergeNodeStyle,
+    /// How the graph draws the other commits while they hold no picture (the avatars not in the
+    /// graph): `ring` (default), `dot`, `ringed`. Any other value is the default.
+    #[serde(deserialize_with = "lenient_commit_style")]
+    pub log_commit_style: CommitNodeStyle,
 }
 
 impl Default for DesktopUiConfig {
@@ -868,6 +905,7 @@ impl Default for DesktopUiConfig {
             log_row_spacing: LogRowSpacing::Compact,
             log_node_size: LogNodeSize::Normal,
             log_node_style: MergeNodeStyle::Dot,
+            log_commit_style: CommitNodeStyle::Ring,
         }
     }
 }
@@ -1021,6 +1059,19 @@ fn lenient_node_size<'de, D: serde::Deserializer<'de>>(
             .find(|v| v.word() == s.trim())
             .unwrap_or_default(),
         _ => LogNodeSize::default(),
+    })
+}
+
+/// A commit node style word; any other value is the default.
+fn lenient_commit_style<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<CommitNodeStyle, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => CommitNodeStyle::ALL
+            .into_iter()
+            .find(|v| v.word() == s.trim())
+            .unwrap_or_default(),
+        _ => CommitNodeStyle::default(),
     })
 }
 
@@ -1197,6 +1248,7 @@ pub(crate) fn coerce_desktop(
         "log_row_spacing" => Some(LogRowSpacing::ALL.iter().map(|v| v.word()).collect()),
         "log_node_size" => Some(LogNodeSize::ALL.iter().map(|v| v.word()).collect()),
         "log_node_style" => Some(MergeNodeStyle::ALL.iter().map(|v| v.word()).collect()),
+        "log_commit_style" => Some(CommitNodeStyle::ALL.iter().map(|v| v.word()).collect()),
         _ => None,
     };
     if let Some(words) = words {

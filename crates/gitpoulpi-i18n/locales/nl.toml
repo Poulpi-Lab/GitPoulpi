@@ -662,6 +662,8 @@ log_node_size = "Grootte van de grafiekcirkels"
 log_node_size_help = "De grootte van de cirkels in de grafiek van de Log en van de avatars erin: Klein, Normaal (standaard) of Groot. Een cirkel wordt nooit groter dan zijn rij. Wordt direct toegepast. Alleen in de desktop-app."
 log_node_style = "Weergave van {$merge}-{$commits}"
 log_node_style_help = "Hoe de grafiek van de Log een {$merge}-{$commit} tekent. Stip met ring: een kleine stip met een ring eromheen. Gevulde stip (standaard): een stip gevuld met de kleur van zijn lijn, iets groter dan de kleine cirkels. Avatar: de afbeelding van de auteur, zoals bij de andere {$commits}, alleen als Avatars van auteurs op graph staat; anders de gevulde stip. De andere {$commits} volgen deze instelling niet: alleen Avatars van auteurs bepaalt of ze de afbeelding van hun auteur tonen. Wordt direct toegepast. Alleen in de desktop-app."
+log_commit_style = "Weergave van {$commits}"
+log_commit_style_help = "Hoe de grafiek van de Log een {$commit} zonder avatar tekent: alle {$commits} behalve {$merge}-{$commits} zolang Avatars van auteurs niet op graph staat. Ring (standaard): een kleine holle ring. Gevulde stip: een kleine stip gevuld met de kleur van zijn lijn, even breed als de ring. Stip met ring: een kleine stip met een ring eromheen. Staat Avatars van auteurs op graph, dan tonen de {$commits} in plaats daarvan de afbeelding van hun auteur; {$merge}-{$commits} volgen Weergave van {$merge}-{$commits}. Wordt direct toegepast. Alleen in de desktop-app."
 
 
 [settings_git]
@@ -856,6 +858,7 @@ node_large = "Groot"
 merge_node_ringed = "Stip met ring"
 merge_node_dot = "Gevulde stip"
 merge_node_avatar = "Avatar"
+commit_node_ring = "Ring"
 
 
 [reltime]

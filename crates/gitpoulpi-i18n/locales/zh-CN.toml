@@ -662,6 +662,8 @@ log_node_size = "图形圆圈大小"
 log_node_size_help = "Log 图形中圆圈及其中头像的大小：小、正常（默认）或大。圆圈不会超出所在行。立即生效。仅限桌面应用。"
 log_node_style = { git = "{$merge} {$commit} 的样式", local = "{$merge}{$commit}的样式" }
 log_node_style_help = { git = "Log 图形中 {$merge} {$commit} 的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他 {$commit} 一样显示作者图片，仅当作者头像设为 graph 时生效；否则为实心圆点。其他 {$commit} 不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。", local = "Log 图形中{$merge}{$commit}的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他{$commit}一样显示作者图片，仅当作者头像设为 graph 时生效；否则为实心圆点。其他{$commit}不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。" }
+log_commit_style = { git = "{$commit} 的样式", local = "{$commit}的样式" }
+log_commit_style_help = { git = "Log 图形中没有头像的 {$commit} 的画法：作者头像未设为 graph 时，适用于除 {$merge} {$commit} 以外的所有 {$commit}。圆环（默认）：空心的小圆环。实心圆点：用所在线路颜色填充的小圆点，与圆环一样宽。带环圆点：外面有一圈环的小圆点。作者头像设为 graph 时，{$commit} 改为显示作者图片；{$merge} {$commit} 遵循“{$merge} {$commit} 的样式”。立即生效。仅限桌面应用。", local = "Log 图形中没有头像的{$commit}的画法：作者头像未设为 graph 时，适用于除{$merge}{$commit}以外的所有{$commit}。圆环（默认）：空心的小圆环。实心圆点：用所在线路颜色填充的小圆点，与圆环一样宽。带环圆点：外面有一圈环的小圆点。作者头像设为 graph 时，{$commit}改为显示作者图片；{$merge}{$commit}遵循“{$merge}{$commit}的样式”。立即生效。仅限桌面应用。" }
 
 
 [settings_git]
@@ -856,6 +858,7 @@ node_large = "大"
 merge_node_ringed = "带环圆点"
 merge_node_dot = "实心圆点"
 merge_node_avatar = "头像"
+commit_node_ring = "圆环"
 
 
 [reltime]

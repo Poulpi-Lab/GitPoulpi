@@ -90,7 +90,7 @@ pub use schema::{
 };
 pub use schema::{default_clone_root, home_dir, CLONE_START_LAST, CLONE_START_URL};
 pub use schema::{
-    pixel_range, AreaFontPref, CommitColumnMode, CommitColumnPref, DesktopColumn,
+    pixel_range, AreaFontPref, CommitColumnMode, CommitColumnPref, CommitNodeStyle, DesktopColumn,
     DesktopColumnWidths, DesktopConfig, DesktopRepoConfig, DesktopUiConfig, FontArea,
     FontWeightPref, LogNodeSize, LogRowSpacing, MenuBarPref, MergeNodeStyle,
     COMMIT_COLUMN_PART_NAMES, COMMIT_COLUMN_PART_PX, DESKTOP_ONLY_KEYS,

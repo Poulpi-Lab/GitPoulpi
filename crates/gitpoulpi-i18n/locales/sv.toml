@@ -664,6 +664,8 @@ log_node_size = "Storlek på grafens cirklar"
 log_node_size_help = "Storleken på cirklarna i loggens graf och på avatarerna i dem: Liten, Normal (standard) eller Stor. En cirkel blir aldrig större än sin rad. Gäller direkt. Endast skrivbordsappen."
 log_node_style = "Utseende för {$merge}-{$commits}"
 log_node_style_help = "Hur loggens graf ritar en {$merge}-{$commit}. Prick med ring: en liten prick med en ring runt. Fylld prick (standard): en prick fylld med linjens färg, lite större än de små cirklarna. Avatar: författarens bild, som på de andra {$commits}, bara när Författaravatarer är satt till graph; annars den fyllda pricken. De andra {$commits} följer inte den här inställningen: endast Författaravatarer avgör om de visar författarens bild. Gäller direkt. Endast skrivbordsappen."
+log_commit_style = "Utseende för {$commits}"
+log_commit_style_help = "Hur loggens graf ritar en {$commit} utan avatar: alla {$commits} utom {$merge}-{$commits} så länge Författaravatarer inte är satt till graph. Ring (standard): en liten ihålig ring. Fylld prick: en liten prick fylld med linjens färg, lika bred som ringen. Prick med ring: en liten prick med en ring runt. När Författaravatarer är satt till graph visar {$commits} i stället författarens bild; {$merge}-{$commits} följer Utseende för {$merge}-{$commits}. Gäller direkt. Endast skrivbordsappen."
 
 
 [settings_git]
@@ -858,6 +860,7 @@ node_large = "Stor"
 merge_node_ringed = "Prick med ring"
 merge_node_dot = "Fylld prick"
 merge_node_avatar = "Avatar"
+commit_node_ring = "Ring"
 
 
 [reltime]

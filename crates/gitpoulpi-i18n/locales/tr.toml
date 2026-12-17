@@ -663,6 +663,8 @@ log_node_size = "Grafik dairelerinin boyutu"
 log_node_size_help = "Log grafiğindeki dairelerin ve içlerine çizilen avatarların boyutu: Küçük, Normal (varsayılan) veya Büyük. Bir daire satırından asla taşmaz. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 log_node_style = "{$merge} {$commit} görünümü"
 log_node_style_help = "Log grafiğinin bir {$merge} {$commit}'i nasıl çizdiği. Halkalı nokta: çevresinde halka olan küçük bir nokta. Dolu nokta (varsayılan): hattının rengiyle dolu, küçük dairelerden biraz büyük bir nokta. Avatar: diğer {$commits} gibi yazarın resmi, yalnızca Yazar avatarları graph olarak ayarlıysa; aksi halde dolu nokta. Diğer {$commits} bu ayara uymaz: yazar resmini gösterip göstermeyeceklerine yalnızca Yazar avatarları karar verir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
+log_commit_style = "{$commit} görünümü"
+log_commit_style_help = "Log grafiğinin avatarı olmayan bir {$commit}'i nasıl çizdiği: Yazar avatarları graph olarak ayarlı değilken {$merge} {$commits} dışındaki tüm {$commits}. Halka (varsayılan): içi boş küçük bir halka. Dolu nokta: hattının rengiyle dolu, halka kadar geniş küçük bir nokta. Halkalı nokta: çevresinde halka olan küçük bir nokta. Yazar avatarları graph olarak ayarlıysa {$commits} bunun yerine yazarın resmini gösterir; {$merge} {$commits} {$merge} {$commit} görünümü ayarına uyar. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 
 
 [settings_git]
@@ -857,6 +859,7 @@ node_large = "Büyük"
 merge_node_ringed = "Halkalı nokta"
 merge_node_dot = "Dolu nokta"
 merge_node_avatar = "Avatar"
+commit_node_ring = "Halka"
 
 
 [reltime]

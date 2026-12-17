@@ -20,7 +20,9 @@ use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::tips::with_tip;
 use super::LogPanel;
-use crate::graph::{band_h, band_top, ch, Entry, MergeLook, NodeLook, Palette, RowGraphic};
+use crate::graph::{
+    band_h, band_top, ch, CommitLook, Entry, MergeLook, NodeLook, Palette, RowGraphic,
+};
 use crate::prefs::ColumnLayout;
 use crate::strings;
 use crate::theme::Skin;
@@ -63,6 +65,8 @@ pub(super) struct RowsContext {
     pub avatar_fallback: gitpoulpi_config::AvatarFallback,
     /// `desktop.ui.log_node_style`: how the graph draws a merge commit.
     pub node_style: gitpoulpi_config::MergeNodeStyle,
+    /// `desktop.ui.log_commit_style`: how the graph draws the other commits while they hold no picture.
+    pub commit_style: gitpoulpi_config::CommitNodeStyle,
     /// `ui.author_tooltip_avatar`: the author's tooltip shows the avatar beside the name and address.
     pub author_tooltip_avatar: bool,
     /// Where the authors' pictures come from (shared by the window's Log and its commit column).
@@ -111,20 +115,26 @@ pub fn dimmed_text(skin: &Skin) -> Hsla {
 }
 
 /// How the graph draws the commits: `ui.avatars` alone decides whether the commits hold their
-/// authors' pictures (`graph`), else they are the small circles; `desktop.ui.log_node_style` is the
-/// merge commits' look (ringed dot, filled dot, or the avatar, which needs `ui.avatars = graph` too and
-/// is the filled dot otherwise).
+/// authors' pictures (`graph`), else they are the small nodes `desktop.ui.log_commit_style` names (ring,
+/// filled dot or ringed dot); `desktop.ui.log_node_style` is the merge commits' look (ringed dot, filled
+/// dot, or the avatar, which needs `ui.avatars = graph` too and is the filled dot otherwise).
 pub fn node_look(
     style: gitpoulpi_config::MergeNodeStyle,
+    commit: gitpoulpi_config::CommitNodeStyle,
     avatars: gitpoulpi_config::AvatarPlacement,
 ) -> NodeLook {
-    use gitpoulpi_config::{AvatarPlacement, MergeNodeStyle};
+    use gitpoulpi_config::{AvatarPlacement, CommitNodeStyle, MergeNodeStyle};
     let merge = match style {
         MergeNodeStyle::Ringed => MergeLook::Ringed,
         MergeNodeStyle::Dot => MergeLook::Dot,
         MergeNodeStyle::Avatar => MergeLook::Avatar,
     };
-    NodeLook::new(avatars == AvatarPlacement::Graph, merge)
+    let commit = match commit {
+        CommitNodeStyle::Ring => CommitLook::Ring,
+        CommitNodeStyle::Dot => CommitLook::Dot,
+        CommitNodeStyle::Ringed => CommitLook::Ringed,
+    };
+    NodeLook::new(avatars == AvatarPlacement::Graph, merge).with_commit(commit)
 }
 
 /// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
@@ -419,7 +429,7 @@ impl RowsContext {
             &self.palette,
             l.graph_w,
         );
-        let look = node_look(self.node_style, self.avatars);
+        let look = node_look(self.node_style, self.commit_style, self.avatars);
         // The node's centre and outer radius in the Graph cell: the plain disc under the circle; the
         // selection and hover bands start at the centre, as the tint does, and go around the circle.
         let node = cells.graphic.as_ref().and_then(|(g, _)| {

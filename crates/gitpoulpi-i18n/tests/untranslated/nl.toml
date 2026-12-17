@@ -272,6 +272,7 @@ same_as_english = [
   "settings_ui.zoom",
   "settings_value.backend_wsl",
   "settings_value.branch",
+  "settings_value.commit_node_ring",
   "settings_value.direct",
   "settings_value.eol_crlf",
   "settings_value.inline",

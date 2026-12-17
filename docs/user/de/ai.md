@@ -531,6 +531,15 @@ Sie sie, wenn Ihr Modell genug Platz hat, senken Sie sie, um Anfragen klein zu h
 | `hosting_reply_hits_per_term` | 20 | Suchtreffer je Begriff (1 bis 200) |
 | `hosting_reply_terms` | 8 | Nachgeschlagene Suchbegriffe (1 bis 50) |
 
+**Ein Kästchen schaltet ein Limit ab.** Vor jeder Zahl steht ein Kästchen,
+standardmäßig aktiviert. Deaktivieren Sie es (Leertaste oder ein Klick), hat diese
+Eingabe kein Limit mehr: Sie wird vollständig gesendet, ohne Rückfrage und ohne
+Kürzung, in der Terminal-Oberfläche, im Desktop, in der CLI und in MCP gleichermaßen.
+Das Zahlenfeld wird ausgegraut und behält seine Zahl, sodass das erneute Aktivieren
+dasselbe Limit zurückbringt. In `config.toml` ist das Kästchen der Schlüssel
+`<Einstellung>_enabled` neben der Zahl (`diff_bytes_enabled = false`); fehlt er, gilt
+es als aktiviert.
+
 **Nichts wird stillschweigend gekürzt.** Liegt eine Eingabe über ihrem Limit, wartet die
 Anfrage, und *Über dem KI-Limit* listet auf, was darüber liegt: welcher Teil (der Diff,
 eine Datei, die Beschreibung, eine Kontextdatei), seine Größe, das Limit und die

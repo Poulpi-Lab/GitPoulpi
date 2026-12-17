@@ -596,6 +596,14 @@ modèle a la place, baissez-les pour garder des requêtes petites.
 | `hosting_reply_hits_per_term` | 20 | Résultats de recherche gardés par terme (1 à 200) |
 | `hosting_reply_terms` | 8 | Termes de recherche consultés (1 à 50) |
 
+**Une case désactive une limite.** Chaque nombre a une case juste devant lui,
+cochée par défaut. Décochez-la (Espace, ou un clic) et cette entrée n'a plus de
+limite : elle est envoyée en entier, sans question et sans coupe, dans l'interface
+terminal, le bureau, la CLI et MCP. La zone du nombre passe en grisé et garde son
+nombre : recocher la case rétablit la même limite. Dans `config.toml`, la case est
+la clé `<réglage>_enabled` à côté du nombre (`diff_bytes_enabled = false`) ;
+absente, elle vaut cochée.
+
 **Rien n'est coupé en silence.** Quand une entrée dépasse sa limite, la requête attend et
 *Limite de l'IA dépassée* liste ce qui dépasse : quelle partie (le diff, un fichier, la
 description, un fichier de contexte), sa taille, la limite et le réglage. Une revue liste

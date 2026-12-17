@@ -637,6 +637,14 @@ room, lower them to keep requests small.
 | `hosting_reply_hits_per_term` | 20 | Search hits kept per term (1 to 200) |
 | `hosting_reply_terms` | 8 | Search terms looked up (1 to 50) |
 
+**A checkbox turns a limit off.** Each number has a checkbox just before it,
+checked by default. Uncheck it (Space, or a click) and that input has no limit:
+it is sent whole, nobody is asked and nothing is cut, in the terminal UI, the
+desktop, the CLI and MCP alike. The number box greys out and keeps its number,
+so checking the box again brings the same limit back. In `config.toml` the
+checkbox is the key `<setting>_enabled` next to the number
+(`diff_bytes_enabled = false`); absent means checked.
+
 **Nothing is cut silently.** When an input is over its limit the request waits
 and *Over the AI limit* lists what is over: which part (the diff, a file, the
 description, a context file), its size, the limit and the setting. A review lists

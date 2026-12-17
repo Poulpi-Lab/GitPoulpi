@@ -198,6 +198,8 @@ pub fn on_keystroke(event: &KeystrokeEvent, window: &mut Window, cx: &mut App) -
             "pagedown" => v.step(8, cx),
             "home" => v.step(-10_000, cx),
             "end" => v.step(10_000, cx),
+            // Space ticks the checkbox before a number box; Enter types the number.
+            "space" if zone == Zone::Rows && v.toggle_number_switch(window, cx) => {}
             "enter" | "space" => v.activate(window, cx),
             // Esc on the steps face of the Sequences page goes back to the sequences.
             "escape" if !v.auth_results().is_empty() && v.page() == Page::RepoAuth => {

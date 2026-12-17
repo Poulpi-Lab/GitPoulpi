@@ -37,7 +37,7 @@ pub(super) enum PrefFocus {
 pub(super) type Control = gitpoulpi_app::settings::Control<PrefAction>;
 /// One inline button of a [`Control::Buttons`] row.
 pub(super) type Btn = gitpoulpi_app::settings::Btn<PrefAction>;
-pub(super) use gitpoulpi_app::settings::QuantityUnit;
+pub(super) use gitpoulpi_app::settings::{NumberSwitch, QuantityUnit};
 
 /// Where a field's value is persisted, and therefore what committing it
 /// has to do.

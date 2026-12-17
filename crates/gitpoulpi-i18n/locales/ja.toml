@@ -9992,6 +9992,8 @@ sensitive_stage = "機密ファイルは{$staged}されませんでした：{fil
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "上限"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "数値の前のチェックを外すと、その入力は上限なし・確認なしで全体がそのまま送信されます。数値は保持され、再びチェックすると元に戻ります。"
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "送信する競合の最大サイズ（バイト）"
 # context: help under that number

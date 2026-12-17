@@ -548,6 +548,14 @@ kapacitu, nebo je snižte, aby byly požadavky malé.
 | `hosting_reply_hits_per_term` | 20 | Nálezy ponechané na výraz (1 až 200) |
 | `hosting_reply_terms` | 8 | Vyhledávané výrazy (1 až 50) |
 
+**Zaškrtávací políčko limit vypne.** Před každým číslem je políčko, ve výchozím
+stavu zaškrtnuté. Zrušte zaškrtnutí (mezerníkem nebo kliknutím) a tento vstup nemá
+žádný limit: odešle se celý, bez dotazu a bez ořezání, stejně v terminálovém
+rozhraní, v desktopové aplikaci, v CLI i v MCP. Pole s číslem zešedne a číslo si
+ponechá, takže opětovné zaškrtnutí vrátí stejný limit. V `config.toml` je políčko
+klíč `<nastavení>_enabled` vedle čísla (`diff_bytes_enabled = false`); když chybí,
+platí jako zaškrtnuté.
+
 **Nic se neořezává potichu.** Když je vstup nad svým limitem, požadavek počká a
 *Nad limitem AI* vypíše, co je nad limitem: která část (diff, soubor, popis,
 kontextový soubor), její velikost, limit a nastavení. Revize vypíše všechny části

@@ -92,6 +92,7 @@ mod list_page;
 mod mcp_security;
 mod model;
 mod nav;
+mod number_switch;
 mod open_in_page;
 mod pages;
 pub(crate) mod palette_settings;
@@ -139,8 +140,8 @@ use model::PrefSectionExt;
 #[cfg(test)]
 use model::TextSlot;
 use model::{
-    Btn, ChipCell, Control, CtrlCell, Field, PrefAction, PrefFocus, PrefSection, QuantityUnit,
-    RepoField, Target,
+    Btn, ChipCell, Control, CtrlCell, Field, NumberSwitch, PrefAction, PrefFocus, PrefSection,
+    QuantityUnit, RepoField, Target,
 };
 
 /// Seconds since the unix epoch, for the date previews. `0` if the clock

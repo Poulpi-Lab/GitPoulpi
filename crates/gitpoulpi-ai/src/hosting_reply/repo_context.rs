@@ -45,11 +45,11 @@ pub struct ContextLimits {
 impl ContextLimits {
     pub fn from_config(config: &AiLimits) -> Self {
         Self {
-            total: config.hosting_reply_context_bytes_clamped(),
-            file: config.hosting_reply_file_bytes_clamped(),
-            map: config.hosting_reply_map_bytes_clamped(),
-            hits_per_term: config.hosting_reply_hits_per_term_clamped(),
-            terms: config.hosting_reply_terms_clamped(),
+            total: config.hosting_reply_context_bytes_in_force(),
+            file: config.hosting_reply_file_bytes_in_force(),
+            map: config.hosting_reply_map_bytes_in_force(),
+            hits_per_term: config.hosting_reply_hits_per_term_in_force(),
+            terms: config.hosting_reply_terms_in_force(),
         }
     }
 

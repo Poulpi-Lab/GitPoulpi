@@ -512,15 +512,48 @@ impl SettingsView {
                     room
                 };
                 let selector = format!("set-number-{key}");
-                div()
+                let switch = row.control.number_switch();
+                let off = switch.is_some_and(|s| !s.on);
+                let field = div()
                     .when(number, |d| d.debug_selector(move || selector.clone()))
                     .relative()
                     .w(cells(wide))
                     .h(zpx(22.0))
-                    .bg(skin.input_bg)
-                    .child(crate::util::flat_input::flat(Input::new(input)))
-                    .children(self.blank_text(&key, item, skin))
-                    .nav_spot_ranked(badge_rank::CONTROL)
+                    .bg(if off {
+                        skin.tb_disabled_bg
+                    } else {
+                        skin.input_bg
+                    })
+                    .child(crate::util::flat_input::flat(
+                        Input::new(input).disabled(off),
+                    ))
+                    .children(self.blank_text(&key, item, skin));
+                let Some(switch) = switch else {
+                    return field
+                        .nav_spot_ranked(badge_rank::CONTROL)
+                        .into_any_element();
+                };
+                // The checkbox just before the box (the AI limits): unticked, the box is greyed out and
+                // the number is kept.
+                let (me, toggle_key, on) = (me.clone(), key.clone(), switch.on);
+                let check_selector = format!("set-switch-{key}");
+                h_flex()
+                    .gap(cells(1))
+                    .items_center()
+                    .child(
+                        crate::check::mark(on, skin)
+                            .nav_spot_ranked(badge_rank::CONTROL)
+                            .id(SharedString::from(format!("set-switch-{key}")))
+                            .debug_selector(move || check_selector.clone())
+                            .cursor_pointer()
+                            .on_click(move |_, window, cx| {
+                                let key = toggle_key.clone();
+                                let _ = me.update(cx, |v, cx| {
+                                    v.edit(&key, Edit::Toggle(!on), window, cx)
+                                });
+                            }),
+                    )
+                    .child(field.when(!off, |d| d.nav_spot_ranked(badge_rank::CONTROL)))
                     .into_any_element()
             }
             Control::Quantity { unit, units, .. } => {

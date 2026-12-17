@@ -12333,6 +12333,8 @@ sensitive_stage = "sensitive files were not {$staged}: {files}; ask the user, th
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limits"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Uncheck the box before a number to send that input whole: no limit, no question. The number is kept for when you check it again."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Largest conflict to send (bytes)"
 # context: help under that number

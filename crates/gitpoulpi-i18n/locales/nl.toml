@@ -9990,6 +9990,8 @@ sensitive_stage = "gevoelige bestanden zijn niet gestaged: {files}; vraag het de
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limieten"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Vink het vakje voor een getal uit om die invoer volledig te verzenden: geen limiet, geen vraag. Het getal blijft bewaard voor als je het weer aanvinkt."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Grootste conflict om te verzenden (bytes)"
 # context: help under that number

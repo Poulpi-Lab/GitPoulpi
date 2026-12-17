@@ -28,6 +28,7 @@ mod meta_frame_window;
 mod meta_look_window;
 mod meta_window;
 mod settings_ai_limit_boxes_window;
+mod settings_ai_limit_switch_window;
 mod settings_ai_window;
 mod settings_appearance_groups_window;
 mod settings_audit_window;

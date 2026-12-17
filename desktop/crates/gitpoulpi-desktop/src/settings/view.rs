@@ -1068,6 +1068,8 @@ impl SettingsView {
                 }
                 match &item.row.control {
                     Control::Toggle(on) => self.edit(&key, Edit::Toggle(!on), window, cx),
+                    // A greyed number box (its checkbox unticked) is not typed in.
+                    Control::Number { .. } if item.row.control.number_is_off() => {}
                     Control::Choice { .. } | Control::Combo { .. } | Control::Quantity { .. } => {
                         self.open_dropdown(&key, window, cx)
                     }
@@ -1086,6 +1088,22 @@ impl SettingsView {
             Some(Vis::List(_)) => self.enter_detail(cx),
             _ => {}
         }
+    }
+
+    /// Space on a number row with a checkbox before its box: ticks or unticks it, like every checkbox.
+    /// `false` when the selected line has none (Space then does what Enter does).
+    pub fn toggle_number_switch(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let Some(Vis::Item(p, i)) = self.selected() else {
+            return false;
+        };
+        let Some(item) = self.item(p, i).cloned() else {
+            return false;
+        };
+        let (Some(key), Some(switch)) = (item.key.clone(), item.row.control.number_switch()) else {
+            return false;
+        };
+        self.edit(&key, Edit::Toggle(!switch.on), window, cx);
+        true
     }
 
     /// Resets the selected shortcut, or all of them (Keybindings page).

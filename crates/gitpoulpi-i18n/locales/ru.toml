@@ -9997,6 +9997,8 @@ sensitive_stage = "конфиденциальные файлы не {$staged}: {
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Лимиты"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Снимите флажок перед числом, чтобы отправлять эти данные целиком: без лимита и без вопросов. Число сохраняется на случай, если вы снова поставите флажок."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Наибольший конфликт для отправки (байт)"
 # context: help under that number

@@ -361,6 +361,7 @@ review_mode = "ask"       # ask | clone | api
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 起草回复时给出的仓库地图的字节数上限。AI 读取仓库时使用。范围相同。 |
 | `ai.limits.hosting_reply_hits_per_term` | `20` | 起草回复时每个搜索词保留的搜索结果数上限。AI 读取仓库时使用。限制在 1 到 200 之间。 |
 | `ai.limits.hosting_reply_terms` | `8` | 起草回复时查找的搜索词数量上限。AI 读取仓库时使用。限制在 1 到 50 之间。 |
+| `ai.limits.<limit>_enabled` | `true` | 同名限制是否生效，上面每个限制各有一个键（`conflict_bytes_enabled`、`diff_bytes_enabled`、...、`hosting_reply_terms_enabled`）：即 设置 > AI > 限制 中数字前面的复选框。`false` 表示该输入没有限制：不经询问完整发送，也不会报告任何截断（CLI 和 MCP 也一样）。数字仍保留在文件中，因此改回 `true` 即恢复同样的限制。缺省时为 `true`。 |
 | `ai.hosting_reply.base_prompt` | `""` | 两个写作操作（`hosting_reply`、`issue_body`）的基础提示词。留空则使用内置提示词；此处的文本会取代它，各级指令仍会附在其后。在设置 > AI > 托管平台上的回复 中编辑。 |
 | `ai.hosting_reply.read_repository` | `false` | “允许 AI 读取仓库”是否默认处于勾选状态。默认关闭：只有在你为那次使用勾选时才会读取仓库。之后本地代理或 API 配置按 [AI 一章](ai.md#仓库访问) 所述读取。 |
 | `ai.hosting_reply.reuse_agent_session` | `true` | 在其运行框架支持时，于两次回复之间保留本地代理的会话。在 AI 获准读取仓库后生效。 |

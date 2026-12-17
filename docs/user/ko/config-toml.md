@@ -397,6 +397,7 @@ review_mode = "ask"       # ask | clone | api
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 초안 답글에 주는 저장소 맵의 최대 바이트 수. AI가 저장소를 읽을 때 사용됩니다. 같은 범위입니다. |
 | `ai.limits.hosting_reply_hits_per_term` | `20` | 초안 답글의 검색어마다 남기는 최대 검색 결과 수. AI가 저장소를 읽을 때 사용됩니다. 1에서 200 사이로 유지됩니다. |
 | `ai.limits.hosting_reply_terms` | `8` | 초안 답글이 찾아보는 최대 검색어 수. AI가 저장소를 읽을 때 사용됩니다. 1에서 50 사이로 유지됩니다. |
+| `ai.limits.<limit>_enabled` | `true` | 같은 이름의 한도를 적용할지 여부로, 위의 한도마다 키가 하나씩 있습니다(`conflict_bytes_enabled`, `diff_bytes_enabled`, ..., `hosting_reply_terms_enabled`). 설정 > AI > 한도에서 숫자 바로 앞의 체크박스입니다. `false`는 그 입력에 한도가 없다는 뜻으로, 확인 없이 전부 보내며 잘린 것으로 보고되는 것도 없습니다(CLI와 MCP 포함). 숫자는 파일에 남으므로 `true`로 되돌리면 같은 한도가 돌아옵니다. 키가 없으면 `true`입니다. |
 | `ai.hosting_reply.base_prompt` | `""` | 두 가지 작성 동작(`hosting_reply`, `issue_body`)의 기본 프롬프트. 비어 있으면 내장 프롬프트를 쓰고, 여기에 적은 텍스트는 그것을 대체하며 지시문 단계는 그 뒤에 계속 이어집니다. 설정 > AI > 호스트의 답글에서 편집합니다. |
 | `ai.hosting_reply.read_repository` | `false` | "AI가 저장소를 읽도록 허용"이 체크된 상태로 시작할지 여부. 기본값은 꺼짐: 그 사용에서 직접 체크할 때만 저장소를 읽습니다. 그러면 로컬 에이전트나 API 프로필이 [AI 장](ai.md#저장소-접근)에 설명된 대로 읽습니다. |
 | `ai.hosting_reply.reuse_agent_session` | `true` | 하니스가 지원하면 두 답글 사이에 로컬 에이전트의 세션을 유지합니다. AI가 저장소를 읽을 수 있을 때 적용됩니다. |

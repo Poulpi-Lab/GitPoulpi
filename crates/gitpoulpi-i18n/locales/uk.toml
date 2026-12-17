@@ -9994,6 +9994,8 @@ sensitive_stage = "чутливі файли не було {$staged}: {files}; �
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Ліміти"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Зніміть позначку перед числом, щоб надсилати ці дані повністю: без ліміту й без запитань. Число зберігається на випадок, якщо ви знову поставите позначку."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Найбільший конфлікт для надсилання (байт)"
 # context: help under that number

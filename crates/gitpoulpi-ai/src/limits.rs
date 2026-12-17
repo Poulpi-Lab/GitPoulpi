@@ -111,16 +111,18 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// `[ai.limits]` with a hand-edited out-of-range value brought back.
+    /// `[ai.limits]` with a hand-edited out-of-range value brought back, and
+    /// `usize::MAX` (no cap: sent whole, nobody asked) for a limit turned off
+    /// (`<key>_enabled = false`).
     pub fn from_config(config: &AiLimits) -> Self {
         Self {
-            diff: config.diff_bytes_clamped(),
-            review_file: config.review_file_bytes_clamped(),
-            review_text: config.review_text_bytes_clamped(),
-            review_threads: config.review_threads_bytes_clamped(),
-            context_file: config.review_context_file_bytes_clamped(),
-            context_total: config.review_context_bytes_clamped(),
-            reply_context: config.hosting_reply_context_bytes_clamped(),
+            diff: config.diff_bytes_in_force(),
+            review_file: config.review_file_bytes_in_force(),
+            review_text: config.review_text_bytes_in_force(),
+            review_threads: config.review_threads_bytes_in_force(),
+            context_file: config.review_context_file_bytes_in_force(),
+            context_total: config.review_context_bytes_in_force(),
+            reply_context: config.hosting_reply_context_bytes_in_force(),
         }
     }
 
@@ -370,5 +372,32 @@ mod tests {
             (200_000, 200_000, 200_000, 200_000)
         );
         assert_eq!((l.context_file, l.context_total), (200_000, 200_000));
+    }
+
+    /// Every limit turned off is no cap at all, for the prompts and for the
+    /// repository context of a drafted reply; one off leaves the others.
+    #[test]
+    fn a_limit_turned_off_is_no_cap() {
+        let mut config = AiLimits::default();
+        for key in AiLimits::KEYS {
+            config.set_enabled(key, false);
+        }
+        assert_eq!(Limits::from_config(&config), Limits::unlimited());
+        let reply = crate::hosting_reply::repo_context::ContextLimits::from_config(&config);
+        assert_eq!(
+            (
+                reply.total,
+                reply.file,
+                reply.map,
+                reply.hits_per_term,
+                reply.terms
+            ),
+            (usize::MAX, usize::MAX, usize::MAX, usize::MAX, usize::MAX)
+        );
+        let mut one = AiLimits::default();
+        one.set_enabled("ai.limits.review_text_bytes", false);
+        let l = Limits::from_config(&one);
+        assert_eq!(l.review_text, usize::MAX);
+        assert_eq!(l.review_file, 200_000);
     }
 }

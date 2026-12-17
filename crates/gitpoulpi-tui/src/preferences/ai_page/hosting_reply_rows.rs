@@ -49,6 +49,7 @@ impl PreferencesState {
                     value: i64::from(hr.context_ttl_minutes_clamped()),
                     min: 1,
                     max: i64::from(gitpoulpi_config::MAX_CONTEXT_TTL_MINUTES),
+                    switch: None,
                 },
             )
             .with_help(msg::CONTEXT_TTL_HELP.get()),

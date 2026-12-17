@@ -15,6 +15,16 @@
 # shortcut install`), the same code as Settings > General > Launcher, so the
 # installer and Settings never disagree. --uninstall calls `gitpoulpi uninstall`
 # for the same reason. Nothing outside HOME is touched and no root is needed.
+#
+# --product desktop installs GitPoulpi Desktop instead (the window, with its
+# own copy of every program above): its archive
+# gitpoulpi-desktop-<version>-<target>.tar.gz, into ~/.local/opt/gitpoulpi-desktop
+# on Linux (linked as ~/.local/bin/gitpoulpi-desktop, application menu entry by
+# `gitpoulpi-desktop --shortcut install`) or as ~/Applications/GitPoulpi
+# Desktop.app on macOS. Its gitpoulpi is not linked, so it never shadows the
+# terminal product's.
+#
+#   curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh | sh -s -- --product desktop
 
 set -eu
 
@@ -39,9 +49,13 @@ Usage: install.sh [options]
   --no-verify       install an --archive that has no .sha256 file (not advised)
   --repo OWNER/NAME download from this GitHub repository
   --uninstall       remove what this installer and Settings made
+  --product NAME    terminal (default) or desktop: GitPoulpi Desktop, the
+                    native window (Linux x86_64 and macOS; default prefix
+                    ~/.local/opt/gitpoulpi-desktop, ~/Applications on macOS)
   -h, --help        this text
 
-Without --yes the script asks about the alias, the PATH and the shortcuts.
+Without --yes the script asks about the alias, the PATH and the shortcuts
+(GitPoulpi Desktop: only about the application menu entry).
 EOF
 }
 
@@ -65,6 +79,8 @@ DESKTOP_SET=0
 ASSUME_YES=0
 VERIFY=1
 UNINSTALL=0
+PRODUCT=terminal
+PREFIX_SET=0
 
 [ -n "${HOME:-}" ] || die "HOME is not set"
 
@@ -73,6 +89,15 @@ while [ $# -gt 0 ]; do
     --prefix)
         [ $# -ge 2 ] || die "--prefix needs a folder"
         PREFIX="$2"
+        PREFIX_SET=1
+        shift
+        ;;
+    --product)
+        [ $# -ge 2 ] || die "--product needs terminal or desktop"
+        case "$2" in
+        terminal | desktop) PRODUCT="$2" ;;
+        *) die "--product takes terminal or desktop, not $2" ;;
+        esac
         shift
         ;;
     --version)
@@ -123,6 +148,23 @@ while [ $# -gt 0 ]; do
     shift
 done
 
+# GitPoulpi Desktop: its own folder (a .app bundle on macOS, whose programs sit
+# in Contents/MacOS), so the two products install side by side.
+APP_NAME="GitPoulpi Desktop.app"
+if [ "$PRODUCT" = desktop ] && [ "$PREFIX_SET" -eq 0 ]; then
+    if [ "$(uname -s)" = Darwin ]; then
+        PREFIX="$HOME/Applications"
+    else
+        PREFIX="$HOME/.local/opt/gitpoulpi-desktop"
+    fi
+fi
+# The folder that holds the programs and the marker.
+if [ "$PRODUCT" = desktop ] && [ "$(uname -s)" = Darwin ]; then
+    PROGRAMS="$PREFIX/$APP_NAME/Contents/MacOS"
+else
+    PROGRAMS="$PREFIX"
+fi
+
 case "$PREFIX" in
 /*) ;;
 *) die "--prefix must be an absolute path: $PREFIX" ;;
@@ -158,6 +200,40 @@ ask_text() {
 }
 
 # ---------------------------------------------------------------- uninstall
+if [ "$UNINSTALL" -eq 1 ] && [ "$PRODUCT" = desktop ]; then
+    window="$PROGRAMS/gitpoulpi-desktop"
+    cli="$PROGRAMS/gitpoulpi"
+    if [ -x "$cli" ]; then
+        # The window's own shortcuts first (only it knows their names), then
+        # what `gitpoulpi uninstall` removes for any installation.
+        if [ -x "$window" ]; then
+            "$window" --shortcut remove launcher || true
+            "$window" --shortcut remove desktop || true
+        fi
+        "$cli" uninstall || die "gitpoulpi uninstall failed; nothing else was removed"
+    else
+        warn "no gitpoulpi in $PROGRAMS: only the links are removed"
+    fi
+    link="$BIN_DIR/gitpoulpi-desktop"
+    if [ -L "$link" ]; then
+        case "$(readlink "$link")" in
+        "$PREFIX"/*) rm -f "$link" ;;
+        esac
+    fi
+    if [ ! -e "$PROGRAMS/$MARKER" ]; then
+        if [ "$PROGRAMS" != "$PREFIX" ]; then
+            rm -rf "${PREFIX:?}/$APP_NAME"
+        else
+            for doc in $DOCS THIRD-PARTY-LICENSES-DESKTOP.txt THIRD-PARTY-NOTICES-DESKTOP.md gitpoulpi-desktop.ico; do
+                rm -f "$PREFIX/$doc"
+            done
+            rm -rf "$PREFIX/share"
+            rmdir "$PREFIX" 2>/dev/null || true
+        fi
+    fi
+    say "GitPoulpi Desktop was uninstalled. Your settings and repositories were not touched."
+    exit 0
+fi
 if [ "$UNINSTALL" -eq 1 ]; then
     cli="$PREFIX/gitpoulpi"
     if [ -x "$cli" ]; then
@@ -231,7 +307,12 @@ if [ -z "$ARCHIVE" ]; then
         VERSION=$(sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\(releases\/\)\{0,1\}v\{0,1\}\([^"]*\)".*/\2/p' "$WORK/latest.json" | head -n 1)
         [ -n "$VERSION" ] || die "the latest release has no tag_name"
     fi
-    name="gitpoulpi-$VERSION-$target.tar.gz"
+    if [ "$PRODUCT" = desktop ]; then
+        [ "$target" != aarch64-unknown-linux-gnu ] || die "no GitPoulpi Desktop release for Linux on aarch64; the terminal product (without --product) runs there"
+        name="gitpoulpi-desktop-$VERSION-$target.tar.gz"
+    else
+        name="gitpoulpi-$VERSION-$target.tar.gz"
+    fi
     base="https://github.com/$REPO/releases/download/releases/v$VERSION"
     say "Downloading $name ..."
     fetch "$base/$name" "$WORK/$name" || die "cannot download $base/$name"
@@ -257,6 +338,61 @@ for d in "$WORK"/unpacked/*/; do
     [ -d "$d" ] && src="${d%/}" && break
 done
 [ -n "$src" ] || die "the archive holds no folder"
+
+# ---------------------------------------------------------- install (desktop)
+if [ "$PRODUCT" = desktop ]; then
+    # The programs of the archive: at its top on Linux, in the bundle on macOS.
+    if [ -d "$src/$APP_NAME" ]; then
+        payload="$src/$APP_NAME/Contents/MacOS"
+    else
+        payload="$src"
+    fi
+    for f in gitpoulpi-desktop gitpoulpi gitpoulpi-updater "$MARKER"; do
+        [ -f "$payload/$f" ] || die "the archive is missing $f: is it a GitPoulpi Desktop archive?"
+    done
+    grep -q '^product=desktop' "$payload/$MARKER" || die "the archive is not a GitPoulpi Desktop archive"
+    if [ "$DESKTOP_SET" -eq 0 ] && [ "$payload" = "$src" ]; then
+        if ask_yes_no "Add GitPoulpi Desktop to the application menu?" y; then DO_DESKTOP=1; else DO_DESKTOP=0; fi
+    fi
+    mkdir -p "$PREFIX" "$BIN_DIR"
+    if [ "$payload" != "$src" ]; then
+        # macOS: the bundle is replaced as a whole. Unsigned: no quarantine
+        # flag, as a download through a browser would set.
+        rm -rf "$PREFIX/$APP_NAME.installing"
+        cp -R "$src/$APP_NAME" "$PREFIX/$APP_NAME.installing"
+        xattr -dr com.apple.quarantine "$PREFIX/$APP_NAME.installing" 2>/dev/null || true
+        rm -rf "${PREFIX:?}/$APP_NAME"
+        mv "$PREFIX/$APP_NAME.installing" "$PREFIX/$APP_NAME"
+    else
+        for f in "$src"/* "$src/$MARKER"; do
+            [ -f "$f" ] || continue
+            base=$(basename "$f")
+            cp -p "$f" "$PREFIX/$base.installing"
+            mv -f "$PREFIX/$base.installing" "$PREFIX/$base"
+        done
+        # The menu entry and icons a package installs; Settings > Launcher
+        # writes this installation's own entry instead.
+        rm -rf "$PREFIX/share"
+        [ -d "$src/share" ] && cp -R "$src/share" "$PREFIX/share"
+    fi
+    link="$BIN_DIR/gitpoulpi-desktop"
+    if [ -e "$link" ] && [ ! -L "$link" ]; then
+        warn "$link exists and is not a link: left alone"
+    else
+        ln -sf "$PROGRAMS/gitpoulpi-desktop" "$link"
+    fi
+    say "Installed into $PREFIX (link in $BIN_DIR)."
+    if [ "$DO_DESKTOP" -eq 1 ] && [ "$PROGRAMS" = "$PREFIX" ]; then
+        "$PROGRAMS/gitpoulpi-desktop" --shortcut install launcher || warn "could not make the application menu entry"
+    fi
+    if [ "$PROGRAMS" != "$PREFIX" ]; then
+        say "Open it from $PREFIX, or run: gitpoulpi-desktop"
+    else
+        say "Open it from the application menu, or run: gitpoulpi-desktop"
+    fi
+    exit 0
+fi
+
 for f in gitpoulpi gitpoulpi-tui gitpoulpi-mcp gitpoulpi-launch "$MARKER"; do
     [ -f "$src/$f" ] || die "the archive is missing $f"
 done

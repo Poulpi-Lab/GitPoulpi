@@ -1,0 +1,52 @@
+{
+    "##": [
+        "TEMPLATE, NOT PUBLISHED. see the release-and-packaging design (Scoop), and packaging/scoop/gitpoulpi.json for the terminal product.",
+        "Replace @VERSION@ and @SHA256_WINDOWS_DESKTOP_ZIP@ (first field of gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.zip.sha256),",
+        "then commit this file as bucket/gitpoulpi-desktop.json of the same bucket repository. checkver and autoupdate keep it current.",
+        "post_install rewrites the .gitpoulpi-dist marker with channel=scoop and product=desktop: GitPoulpi Desktop then runs `scoop update gitpoulpi-desktop` itself. pre_uninstall (only for a real uninstall) removes this installation's launchers, aliases and folder-menu entries. The zip also carries gitpoulpi.exe (the window's daemon and command line); it gets no shim, so it never shadows the terminal product's."
+    ],
+    "version": "@VERSION@",
+    "description": "GitPoulpi in a native desktop window: commit graph, command palette and hosting integrations, with the same daemon as the terminal UI",
+    "homepage": "https://github.com/Poulpi-Lab/GitPoulpi",
+    "license": "MIT",
+    "notes": "GitPoulpi Desktop needs a system git on the PATH (Git for Windows, or `scoop install git`).",
+    "suggest": {
+        "git": "git"
+    },
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Poulpi-Lab/GitPoulpi/releases/download/releases/v@VERSION@/gitpoulpi-desktop-@VERSION@-x86_64-pc-windows-msvc.zip",
+            "hash": "@SHA256_WINDOWS_DESKTOP_ZIP@",
+            "extract_dir": "gitpoulpi-desktop-@VERSION@-x86_64-pc-windows-msvc"
+        }
+    },
+    "bin": [
+        "gitpoulpi-desktop.exe"
+    ],
+    "shortcuts": [
+        [
+            "gitpoulpi-desktop.exe",
+            "GitPoulpi Desktop",
+            "--launcher",
+            "gitpoulpi-desktop.ico"
+        ]
+    ],
+    "post_install": "Set-Content -Path \"$dir\\.gitpoulpi-dist\" -Value \"version=$version\",\"target=x86_64-pc-windows-msvc\",\"channel=scoop\",\"product=desktop\" -Encoding ascii",
+    "pre_uninstall": "if ($cmd -eq 'uninstall') { & \"$dir\\gitpoulpi.exe\" uninstall --keep-files }",
+    "checkver": {
+        "url": "https://api.github.com/repos/Poulpi-Lab/GitPoulpi/releases/latest",
+        "jsonpath": "$.tag_name",
+        "regex": "releases/v([\\d.]+)"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Poulpi-Lab/GitPoulpi/releases/download/releases/v$version/gitpoulpi-desktop-$version-x86_64-pc-windows-msvc.zip",
+                "hash": {
+                    "url": "$url.sha256"
+                },
+                "extract_dir": "gitpoulpi-desktop-$version-x86_64-pc-windows-msvc"
+            }
+        }
+    }
+}

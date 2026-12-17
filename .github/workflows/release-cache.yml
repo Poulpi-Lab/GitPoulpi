@@ -68,7 +68,17 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-${{ matrix.target }}
+          # As in release.yml: the desktop/ workspace builds into its own folder.
+          workspaces: |
+            . -> target
+            desktop -> target
           save-if: true
+      - name: Desktop build dependencies (Linux)
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libfontconfig-dev
       # The same packages and profile as `xtask dist` (gitpoulpi_config::release::build_packages). The dev-profile xtask build
       # is what release.yml runs to drive it.
       - name: Build the dist profile
@@ -76,3 +86,9 @@ jobs:
         run: |
           cargo build -q -p xtask
           cargo build --profile dist --target ${{ matrix.target }} -p gitpoulpi-cli -p gitpoulpi-updater -p gitpoulpi-shim
+      # GitPoulpi Desktop, on every row that ships it (not aarch64 Linux), as `xtask dist` builds it.
+      - name: Build the desktop with the dist profile
+        if: matrix.target != 'aarch64-unknown-linux-gnu'
+        shell: bash
+        working-directory: desktop
+        run: cargo build --profile dist --locked --target ${{ matrix.target }} -p gitpoulpi-desktop

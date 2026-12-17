@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+case "$1" in
+    remove | purge)
+        [ -L /usr/bin/gitpoulpi-desktop ] && rm -f /usr/bin/gitpoulpi-desktop
+        if command -v update-desktop-database >/dev/null 2>&1; then
+            update-desktop-database -q /usr/share/applications || true
+        fi
+        ;;
+esac
+exit 0

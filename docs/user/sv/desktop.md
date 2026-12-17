@@ -81,14 +81,24 @@ Samma tangentbordsfokuserade design finns kvar: `?` listar alla tangenter,
 
 ## Så får du det
 
-Det finns ännu inget skrivbordspaket, ingen installerare och inget
-releasearkiv: releasearkiven, installerarna och pakethanterarna som anges i
-[Installation](installation.md) installerar bara terminalgränssnittet, CLI:t och
-MCP-servern. Skrivbordsfönstret byggs från källkoden.
+Varje release levererar GitPoulpi Desktop bredvid terminalprodukten, med samma
+version: ett releasearkiv per system (Windows x86_64, Linux x86_64, macOS på
+Apple silicon och Intel), en Windows-installerare och en MSI, `install.sh
+--product desktop` för Linux och macOS, och paketet `gitpoulpi-desktop` för
+Chocolatey, Scoop, apt och Homebrew (en cask), `GitPoulpi.GitPoulpiDesktop` för
+winget och `gitpoulpi-desktop-bin` i AUR. Tabellen och stegen finns i
+[Installation](installation.md#gitpoulpi-desktop). Var och en installerar
+fönstret med en egen kopia av programmet `gitpoulpi`, bredvid (aldrig över) en
+terminalinstallation, och uppdateras genom sin egen kanal precis som
+terminalprodukten (se [Uppdateringar](updates.md)).
 
 Du behöver samma saker som terminalgränssnittet (`git` installerat i systemet, 2.34 eller
 senare, se [Vad du behöver](installation.md#vad-du-behöver)), utom terminalen och
-Nerd Font, samt en aktuell stabil Rust-verktygskedja. Sedan, från en klon av
+Nerd Font.
+
+### Bygga från källkod
+
+Du behöver också en aktuell stabil Rust-verktygskedja. Sedan, från en klon av
 repositoryt:
 
 ```
@@ -135,6 +145,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` och `--lang` åsidosätter temat, grafens färgpalett
   och språket bara för den här körningen. `-h` visar alternativen, `-V`
   versionen; ett okänt alternativ avvisas med listan.
+- `--shortcut install|remove [launcher|desktop|startmenu]` skapar eller tar bort
+  fönstrets genväg, precis som **Inställningar > Startare** gör, och avslutas
+  utan att öppna något fönster. Installerarna använder det; `launcher`
+  (standard) är programmenyn, Startmenyn eller mappen Program.
+- På macOS räknas det som en start från en genväg (`--launcher`) att öppna
+  paketet `GitPoulpi Desktop.app` från Finder eller Dock.
 
 På Windows kommer fönstret fram. På Linux ber det skrivbordsmiljön att ta fram
 det; beroende på skrivbordsmiljön kommer det fram eller markeras bara som att

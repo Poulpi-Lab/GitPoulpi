@@ -6,9 +6,9 @@ GitPoulpi tek bir programdır: `gitpoulpi`. Alt komutsuz çalıştırıldığın
 
 Uyumluluk için arşiv ayrıca yalnızca `gitpoulpi` programını başlatan üç küçük aktarıcı içerir: `gitpoulpi-tui` (arayüzü açar; sonraki bir sürümde kaldırılacaktır), `gitpoulpi-mcp` (MCP sunucusunu başlatır; tüm 1.x serisi boyunca kalır, böylece mevcut ajan yapılandırmaları çalışmaya devam eder) ve `gitpoulpi-launch` (kısayolların zaten açık bir GitPoulpi penceresini göstermek için çalıştırdığı program, `gitpoulpi launch`; Windows'ta konsol penceresi yoktur, bu yüzden tıklama hiç pencere yanıp söndürmez). Hepsi birlikte kurulur, güncellenir ve kaldırılır.
 
-[GitPoulpi Desktop](desktop.md), kendi yerel penceresindeki aynı GitPoulpi'dir.
-Henüz aşağıdaki arşivlerde, yükleyicilerde ve paketlerde yoktur; nasıl
-derleneceğini o sayfa anlatır.
+[GitPoulpi Desktop](desktop.md), masaüstü ortamını tercih edenler için kendi yerel
+penceresindeki aynı GitPoulpi'dir. Aynı sürümlerde, aynı sürüm numarasıyla, aynı
+kanallardan dağıtılır: aşağıdaki [GitPoulpi Desktop](#gitpoulpi-desktop) bölümüne bakın.
 
 ## Nelere ihtiyacınız var
 
@@ -142,6 +142,39 @@ sudo apt update && sudo apt install gitpoulpi
 
 Depo `amd64` ve `arm64` mimarilerini destekler ve projeye ait bir anahtarla imzalıdır. Programlar `/usr/lib/gitpoulpi` içine gider ve `/usr/bin` içinde bağlantılar bulunur. Paket `git` paketine bağlıdır ve `git-lfs` paketini önerir. Depo olmadan, bir sürümün `.deb` dosyasını `sudo apt install ./gitpoulpi_<version>_<arch>.deb` ile kurun: GitPoulpi bu durumda bir sonraki `.deb` dosyasını kendiniz indirmenizi söyler; çünkü `apt` komutlarını yalnızca depoyu `/etc/apt/sources.list.d/gitpoulpi.*` içinde bulduğunda sunar.
 
+## GitPoulpi Desktop
+
+Her sürüm, yerel pencere olan GitPoulpi Desktop'ı da `gitpoulpi-desktop` adlı ayrı bir paket olarak
+getirir. Windows x86_64, Linux x86_64 ve macOS (Apple silicon ve Intel) için derlenir;
+Linux arm64 derlemesi yoktur. Arşivi ve her paketi, pencereyi (`gitpoulpi-desktop`) ve terminal
+ürününün tüm programlarının (`gitpoulpi` ve diğerleri) bir kopyasını içerir; pencere bu kopyayı arka plan
+işlemi, başlatıcıları ve güncellemeleri için kullanır. İki ürün yan yana kurulur: her birinin
+kendi klasörü, kaldırma girdisi ve güncellemeleri vardır ve masaüstü paketleri kendi `gitpoulpi`'lerini asla PATH'e koymaz;
+böylece kabuğunuzun çalıştırdığı, terminal kurulumunun `gitpoulpi`'si olarak kalır. İhtiyacınız olanlar, terminal ve
+Nerd Font dışında [aynıdır](#nelere-ihtiyacınız-var).
+
+| Kanal | Kurulum | Notlar |
+|---|---|---|
+| **Sürüm arşivi** | `gitpoulpi-desktop-<version>-<target>.zip` (Windows) veya `.tar.gz`, `.sha256` ve `.minisig` dosyalarıyla | Linux: programlar en üstte, menü girdisi ve simgeler `share/` altında. macOS: `GitPoulpi Desktop.app` paketi. Adımlar `INSTALL.txt` içindedir. |
+| **Windows yükleyicisi** | `gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe` | Terminal yükleyicisiyle aynı seçimler (yalnızca benim için veya tüm kullanıcılar, `/CURRENTUSER`, `/ALLUSERS`), varsayılan olarak bir Başlat menüsü kısayolu, isteğe bağlı Masaüstü kısayolu ve PATH girdisi, takma ad yok. `%LOCALAPPDATA%\Programs` veya `Program Files` altında `GitPoulpi Desktop` klasörüne kurar. |
+| **MSI** (Windows, yönetilen) | `msiexec /i gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.msi /qn` | Tüm kullanıcılar, tüm kullanıcılar için bir Başlat menüsü girdisi, klasörü PATH'e eklemek için `ADDTOPATH=1` (varsayılan olarak kapalı), terminal MSI'ıyla aynı güncelleme politikası özellikleri. |
+| **`install.sh`** (Linux, macOS) | `curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh \| sh -s -- --product desktop` | Linux: `~/.local/opt/gitpoulpi-desktop`, bir `~/.local/bin/gitpoulpi-desktop` bağlantısı ve, siz hayır demedikçe, uygulama menüsü girdisi. macOS: `~/Applications/GitPoulpi Desktop.app`. `--product desktop --uninstall` onu kaldırır. |
+| **Chocolatey** | `choco install gitpoulpi-desktop` | Masaüstü yükleyicisini tüm kullanıcılar için çalıştırır. |
+| **winget** | `winget install GitPoulpi.GitPoulpiDesktop` | Masaüstü yükleyicisini çalıştırır. |
+| **Scoop** | `scoop install gitpoulpi/gitpoulpi-desktop` (yukarıdaki gibi `scoop bucket add gitpoulpi ...` sonrasında) | Bir Başlat menüsü kısayolu; yalnızca `gitpoulpi-desktop` bir shim alır. |
+| **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Aynı tap içinde bir cask. Uygulama bir Developer ID ile imzalı değildir: cask karantina işaretini sizin yerinize kaldırır. |
+| **apt** (Debian, Ubuntu, amd64) | [apt deposundan](#apt-debian-ve-ubuntu) `sudo apt install gitpoulpi-desktop` | Programlar `/usr/lib/gitpoulpi-desktop` içinde, bir `/usr/bin/gitpoulpi-desktop` bağlantısı, menü girdisi ve simgeler. Her sürüme bir `.deb` de eklenir. |
+| **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Sürüm arşivinden; `.deb` ile aynı yerleşim. |
+
+Masaüstünün Docker imajı yoktur: bir kapsayıcının pencere çizebileceği bir ekranı yoktur ve terminal
+ürününün [imajı](docker.md) orada CLI'ı ve MCP sunucusunu zaten karşılar.
+
+macOS'ta elle açılan bir sürüm arşivi her indirme gibi karantinaya alınır: ilk seferde uygulamaya sağ tıklayıp
+**Aç**'ı seçin ya da `xattr -dr com.apple.quarantine "/Applications/GitPoulpi Desktop.app"` komutunu çalıştırın.
+
+Masaüstünün işareti kanalının yanına `product=desktop` kaydeder; böylece bir güncelleme terminal arşivini değil,
+masaüstü arşivini indirir (ya da paket yöneticisini `gitpoulpi-desktop` üzerinde çalıştırır); bkz. [Güncellemeler](updates.md).
+
 ## Kaynaktan
 
 Güncel bir kararlı Rust araç zincirine ihtiyacınız var (<https://rustup.rs>).
@@ -182,6 +215,11 @@ Bu komut `dist` profilini derler ve
 sistemler) dosyasını yazar. Arşiv çalıştırılabilir dosyaları, `INSTALL.txt`,
 `README.md`, `LICENSE` ve `CHANGELOG.md` dosyalarını içerir. Yanına bir `.sha256`
 dosyası yazılır.
+
+Ardından GitPoulpi Desktop'ı derler (`desktop/` çalışma alanı, aynı profil; ilk derlemesi uzun sürer)
+ve kendi `.sha256` dosyasıyla birlikte `target/dist/gitpoulpi-desktop-<version>-<target>.zip` veya `.tar.gz` yazar.
+`--only terminal` veya `--only desktop` ikisinden yalnızca birini derler. Linux'ta pencere, xcb ve xkbcommon'ın
+geliştirme dosyalarına ihtiyaç duyar (Debian ve Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`).
 
 ## Güncellemeler
 
@@ -226,6 +264,7 @@ bir geliştirme çalışma kopyası dahil her derlemede çalışır. MCP ajanlar
 | MSI | Kaldırma, onu kurulumu yapan kullanıcı olarak çalıştırır. Başka bir hesap kaldırırsa kullanıcının başlatıcıları kalır ve diğer kurulumların Ayarlar sayfasında yetim olarak görünür (**Unut**). |
 | apt, AUR, Homebrew, cargo, bir geliştirme çalışma kopyası | Sizin için hiçbir kanca çalışmaz: paketi kaldırmadan önce `gitpoulpi uninstall --keep-files` komutunu çalıştırın. |
 | Arşiv, `install.sh --uninstall` | `gitpoulpi uninstall` veya `install.sh --uninstall` komutunu çalıştırın, sonra klasörü silin. |
+| GitPoulpi Desktop | Her kanal için terminal ürünüyle aynı. Yükleyicisi ve `install.sh --product desktop --uninstall` pencerenin kendi kısayollarını da kaldırır (`gitpoulpi-desktop --shortcut remove`). |
 
 Yükleyici kullanmadıysanız çalıştırılabilir dosyaları silin. GitPoulpi ayrıca şu dosyaları tutar:
 

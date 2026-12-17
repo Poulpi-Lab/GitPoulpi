@@ -49,6 +49,15 @@ Bu kurulum için geçerli olmayan bir komut, paletin içinde nedeniyle birlikte 
 | Yazamadığınız bir klasördeki sürüm arşivi | GitHub sürümleri | Panel, GitPoulpi'nin orada kendini değiştiremeyeceğini söyler ve **İndir**'e yönlendirir. | Sunulmaz. |
 | Bir geliştirme derlemesi (`cargo build`) | yok | Asla güncellenmez. Çip yalnızca sürümü gösterir; panel kurulum kaydı olmadığını söyler. | Sunulmaz. |
 
+**GitPoulpi Desktop** da aynı şekilde, kurulduğu kanaldan, kendi paketi üzerinde güncellenir: işareti
+`product=desktop` der; böylece bir arşiv veya Windows yükleyicisi kurulumu
+`gitpoulpi-desktop-<version>-<target>` arşivini indirir ve pencereyi kendi `gitpoulpi`'siyle birlikte değiştirir (pencere
+kapanır ve yeniden açılır, Windows'ta terminal olmadan), paket yöneticileri de `gitpoulpi-desktop` üzerinde çalışır
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew bir cask için önceki sürüme dönüş sunmaz. Aynı bilgisayardaki bir terminal
+kurulumu ile bir masaüstü kurulumu ayrı ayrı güncellenir.
+
 "Göster" satırları kendiliğinden hiçbir şey çalıştırmaz. **Terminalde aç**, terminalinizi komut yazılı olarak açar ve Enter'a siz basarsınız.
 
 Bir yönetici denetimi başka yere yöneltmedikçe (iç bir kaynak, bir yansı ya da bir `latest.json`) sürümler her zaman projenin GitHub deposundan gelir, bkz. [Kurumsal dağıtım](enterprise-distribution.md). Sürüm notları, ulaşılabilen hangisiyse sürümden veya GitPoulpi'nin içine gömülü değişiklik günlüğünden gelir.

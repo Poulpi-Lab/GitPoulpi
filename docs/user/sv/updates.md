@@ -49,6 +49,15 @@ Ett kommando som inte gäller för den här installationen är gråat i paletten
 | Ett releasearkiv i en mapp du inte kan skriva i | GitHub-releaser | Panelen säger att GitPoulpi inte kan ersätta sig självt där och pekar till **Ladda ned**. | Erbjuds inte. |
 | Ett utvecklingsbygge (`cargo build`) | ingen | Uppdateras aldrig. Chipet visar versionen och inget mer; panelen säger att det inte finns någon installationspost. | Erbjuds inte. |
 
+**GitPoulpi Desktop** uppdateras på samma sätt, genom kanalen det installerades med, på sitt eget paket: dess
+markör säger `product=desktop`, så en installation från arkiv eller Windows-installationsprogram laddar ned arkivet
+`gitpoulpi-desktop-<version>-<target>` och byter ut fönstret tillsammans med dess `gitpoulpi` (fönstret
+stängs och öppnas igen, på Windows utan terminal), och pakethanterarna körs på `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew erbjuder ingen väg tillbaka för en cask. En terminalinstallation och en
+skrivbordsinstallation på samma dator uppdateras var för sig.
+
 Raderna som bara visar ett kommando kör aldrig något själva. **Öppna i terminal** öppnar din terminal med kommandot inskrivet, och du trycker Enter.
 
 Releaser kommer alltid från projektets GitHub-repository om inte en administratör pekar sökningen någon annanstans (en intern feed, en spegel eller en `latest.json`), se [Företagsdistribution](enterprise-distribution.md). Versionsanteckningarna kommer från releasen eller från den ändringslogg som finns inbyggd i GitPoulpi, vilken som nås.

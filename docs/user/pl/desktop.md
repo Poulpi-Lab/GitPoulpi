@@ -82,15 +82,25 @@ Zostaje to samo podejście „najpierw klawiatura”: `?` pokazuje każdy klawis
 
 ## Jak je zdobyć
 
-Nie ma jeszcze pakietu desktopowego, instalatora ani archiwum wydania: archiwa
-wydań, instalatory i menedżery pakietów wymienione w
-[Instalacji](installation.md) instalują tylko interfejs terminalowy, CLI i serwer MCP.
-Okno desktopowe buduje się ze źródeł.
+Każde wydanie zawiera GitPoulpi Desktop obok produktu terminalowego, z tym
+samym numerem wersji: archiwum wydania dla każdego systemu (Windows x86_64,
+Linux x86_64, macOS na Apple silicon i Intel), instalator Windows i MSI,
+`install.sh --product desktop` dla Linuksa i macOS oraz pakiet
+`gitpoulpi-desktop` dla Chocolatey, Scoop, apt i Homebrew (cask),
+`GitPoulpi.GitPoulpiDesktop` dla winget i `gitpoulpi-desktop-bin` w AUR.
+Tabela i kroki są w [Instalacji](installation.md#gitpoulpi-desktop). Każdy z
+nich instaluje okno z własną kopią programu `gitpoulpi`, obok (nigdy w miejsce)
+instalacji terminalowej, i aktualizuje się własnym kanałem, tak jak produkt
+terminalowy (zobacz [Aktualizacje](updates.md)).
 
 Potrzebujesz tego samego co interfejs terminalowy (systemowego `git` w wersji 2.34 lub
 nowszej, zobacz [Czego potrzeba](installation.md#czego-potrzeba)), z wyjątkiem
-terminala i czcionki Nerd Font, oraz aktualnego stabilnego toolchainu Rusta.
-Następnie, w klonie repozytorium:
+terminala i czcionki Nerd Font.
+
+### Budowanie ze źródeł
+
+Potrzebujesz też aktualnego stabilnego toolchainu Rusta. Następnie, w klonie
+repozytorium:
 
 ```
 cd desktop
@@ -137,6 +147,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` i `--lang` zastępują motyw, paletę kolorów grafu
   i język tylko na to jedno uruchomienie. `-h` wypisuje opcje, `-V` wersję;
   nieznana opcja jest odrzucana razem z listą opcji.
+- `--shortcut install|remove [launcher|desktop|startmenu]` tworzy lub usuwa
+  skrót okna, dokładnie tak jak **Ustawienia > Uruchamianie z systemu**, i
+  kończy działanie bez otwierania okna. Korzystają z tego instalatory;
+  `launcher` (domyślnie) to menu aplikacji, menu Start albo Aplikacje.
+- W macOS otwarcie pakietu `GitPoulpi Desktop.app` z Findera lub z Docka
+  liczy się jako uruchomienie ze skrótu (`--launcher`).
 
 W Windows okno wysuwa się na wierzch. W Linuksie prosi środowisko graficzne o
 wysunięcie go na wierzch; zależnie od środowiska okno wysuwa się na wierzch

@@ -49,6 +49,15 @@ Příkaz, který pro tuto instalaci neplatí, je v paletě zašedlý s uvedením
 | Archiv vydání ve složce, do které nemůžete zapisovat | Vydání na GitHubu | Panel řekne, že se tam GitPoulpi nemůže nahradit, a odkáže na **Stáhnout**. | Nenabízí se. |
 | Vývojové sestavení (`cargo build`) | žádná | Nikdy se neaktualizuje. Čip ukazuje verzi a nic dalšího; panel řekne, že neexistuje záznam o instalaci. | Nenabízí se. |
 
+**GitPoulpi Desktop** se aktualizuje stejně, kanálem, kterým byl nainstalován, ve vlastním balíčku: jeho
+značka říká `product=desktop`, takže instalace z archivu nebo instalátorem pro Windows stáhne archiv
+`gitpoulpi-desktop-<version>-<target>` a vymění okno spolu s jeho `gitpoulpi` (okno
+se zavře a znovu otevře, na Windows bez terminálu) a správci balíčků pracují s `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew u casku návrat k předchozí verzi nenabízí. Terminálová instalace a
+desktopová instalace na stejném počítači se aktualizují odděleně.
+
 Řádky, které jen ukazují příkaz, sami nikdy nic nespustí. **Otevřít v terminálu** otevře váš terminál s napsaným příkazem a vy stisknete Enter.
 
 Vydání vždy pocházejí z repozitáře projektu na GitHubu, pokud správce nasměruje kontrolu jinam (interní zdroj, zrcadlo nebo `latest.json`), viz [Podniková distribuce](enterprise-distribution.md). Poznámky k vydání pocházejí z vydání nebo z changelogu zabudovaného v GitPoulpi, podle toho, co je dosažitelné.

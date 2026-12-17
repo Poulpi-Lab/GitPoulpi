@@ -275,6 +275,15 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   no, el punto relleno). El resto de commits no sigue este ajuste: solo
   **Avatares de autor** decide si muestran la imagen de su autor. Clave:
   [`ui.log_node_style`](desktop-toml.md#aspecto-del-log).
+- **Aspecto de cada commit** (Ajustes > Log y grafo): cómo dibuja el grafo un
+  commit sin avatar, es decir, todos los commits salvo los de merge mientras
+  **Avatares de autor** no esté en graph: Anillo (predeterminado, un anillo
+  pequeño y hueco), Punto relleno (un punto pequeño relleno del color de su
+  línea, tan ancho como el anillo) o Punto con anillo (un punto pequeño rodeado
+  por un anillo). Con **Avatares de autor** en graph, los commits muestran en su
+  lugar la imagen de su autor; los commits de merge siguen **Aspecto de cada
+  commit de merge**. Clave:
+  [`ui.log_commit_style`](desktop-toml.md#aspecto-del-log).
 
 ![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)
 

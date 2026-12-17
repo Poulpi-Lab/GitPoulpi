@@ -603,6 +603,44 @@ mod tests {
         assert_eq!(words, ["ringed", "dot", "avatar"]);
     }
 
+    /// `log_commit_style` is the look of the commits without a picture: `ring` by default, so nothing
+    /// changes for an existing file; each word round-trips through the TOML text, and a word that cannot
+    /// be read is the default.
+    #[test]
+    fn the_commit_node_style_defaults_to_the_ring_and_round_trips() {
+        use desktop_ui::{CommitNodeStyle, DesktopUiConfig};
+        assert_eq!(
+            DesktopUiConfig::default().log_commit_style,
+            CommitNodeStyle::Ring
+        );
+        let read = |t: &str| {
+            toml::from_str::<DesktopUiConfig>(t)
+                .unwrap()
+                .log_commit_style
+        };
+        assert_eq!(read(""), CommitNodeStyle::Ring);
+        assert_eq!(
+            read("log_commit_style = \"squares\"\n"),
+            CommitNodeStyle::Ring
+        );
+        assert_eq!(read("log_commit_style = 3\n"), CommitNodeStyle::Ring);
+        let words: Vec<_> = CommitNodeStyle::ALL.iter().map(|v| v.word()).collect();
+        assert_eq!(words, ["ring", "dot", "ringed"]);
+        for style in CommitNodeStyle::ALL {
+            let ui = DesktopUiConfig {
+                log_commit_style: style,
+                ..DesktopUiConfig::default()
+            };
+            let text = toml::to_string(&ui).unwrap();
+            assert!(
+                text.contains(&format!("log_commit_style = \"{}\"", style.word())),
+                "{text}"
+            );
+            assert_eq!(read(&text), style);
+            assert_eq!(toml::from_str::<DesktopUiConfig>(&text).unwrap(), ui);
+        }
+    }
+
     /// The migration: the legacy bool is honoured while `avatars` is
     /// absent, and an explicit `avatars` wins over it either way.
     #[test]

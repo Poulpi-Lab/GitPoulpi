@@ -260,6 +260,14 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   andra commits följer inte inställningen: endast **Författaravatarer** avgör
   om de visar författarens bild. Nyckel:
   [`ui.log_node_style`](desktop-toml.md#loggens-utseende).
+- **Utseende för commits** (Inställningar > Log & graf): hur grafen ritar en
+  commit utan avatar, alltså alla commits utom merge-commits så länge
+  **Författaravatarer** inte är satt till graph: Ring (standard, en liten ihålig
+  ring), Fylld prick (en liten prick fylld med linjens färg, lika bred som
+  ringen) eller Prick med ring (en liten prick med en ring runt). När
+  **Författaravatarer** är satt till graph visar commits i stället författarens
+  bild; merge-commits följer **Utseende för merge-commits**. Nyckel:
+  [`ui.log_commit_style`](desktop-toml.md#loggens-utseende).
 
 ![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)
 

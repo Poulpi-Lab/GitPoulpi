@@ -662,6 +662,8 @@ log_node_size = "Dimensione dei cerchi del grafo"
 log_node_size_help = "La dimensione dei cerchi del grafo del Log e degli avatar disegnati al loro interno: Piccola, Normale (predefinita) o Grande. Un cerchio non supera mai la sua riga. Si applica subito. Solo app desktop."
 log_node_style = "Aspetto dei {$commits} di {$merge_noun}"
 log_node_style_help = "Come il grafo del Log disegna un {$commit} di {$merge_noun}. Punto cerchiato: un piccolo punto circondato da un anello. Punto pieno (predefinito): un punto riempito con il colore della sua linea, un po' più grande dei cerchi piccoli. Avatar: l'immagine dell'autore, come sugli altri {$commits}, solo se Avatar degli autori è impostato su graph; altrimenti il punto pieno. Gli altri {$commits} non seguono questa impostazione: solo Avatar degli autori decide se mostrano l'immagine dell'autore. Si applica subito. Solo app desktop."
+log_commit_style = "Aspetto dei {$commits}"
+log_commit_style_help = "Come il grafo del Log disegna un {$commit} senza avatar: tutti i {$commits} tranne quelli di {$merge_noun} finché Avatar degli autori non è impostato su graph. Anello (predefinito): un piccolo anello vuoto. Punto pieno: un piccolo punto riempito con il colore della sua linea, largo quanto l'anello. Punto cerchiato: un piccolo punto circondato da un anello. Con Avatar degli autori su graph, i {$commits} mostrano invece l'immagine dell'autore; i {$commits} di {$merge_noun} seguono Aspetto dei {$commits} di {$merge_noun}. Si applica subito. Solo app desktop."
 
 
 [settings_git]
@@ -856,6 +858,7 @@ node_large = "Grande"
 merge_node_ringed = "Punto cerchiato"
 merge_node_dot = "Punto pieno"
 merge_node_avatar = "Avatar"
+commit_node_ring = "Anello"
 
 
 [reltime]

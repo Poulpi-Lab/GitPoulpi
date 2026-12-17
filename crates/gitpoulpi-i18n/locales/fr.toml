@@ -662,6 +662,8 @@ log_node_size = "Taille des cercles du graphe"
 log_node_size_help = "La taille des cercles du graphe du Log et des avatars dessinés dedans : Petite, Normale (par défaut) ou Grande. Un cercle ne dépasse jamais sa ligne. S'applique immédiatement. Fenêtre de bureau uniquement."
 log_node_style = { git = "Aspect des commits de merge", local = "Aspect des validations de fusion" }
 log_node_style_help = { git = "La façon de dessiner un commit de merge dans le graphe du Log. Point cerclé : un petit point entouré d'un anneau. Point plein (par défaut) : un point rempli de la couleur de sa branche, un peu plus grand que les petits cercles. Avatar : l'image de l'auteur, comme sur les autres commits, seulement si Avatars des auteurs est réglé sur graph ; sinon le point plein. Les autres commits ne suivent pas ce réglage : seul Avatars des auteurs décide s'ils affichent l'image de leur auteur. S'applique immédiatement. Fenêtre de bureau uniquement.", local = "La façon de dessiner une validation de fusion dans le graphe du Log. Point cerclé : un petit point entouré d'un anneau. Point plein (par défaut) : un point rempli de la couleur de sa branche, un peu plus grand que les petits cercles. Avatar : l'image de l'auteur, comme sur les autres validations, seulement si Avatars des auteurs est réglé sur graph ; sinon le point plein. Les autres validations ne suivent pas ce réglage : seul Avatars des auteurs décide si elles affichent l'image de leur auteur. S'applique immédiatement. Fenêtre de bureau uniquement." }
+log_commit_style = { git = "Aspect des commits", local = "Aspect des validations" }
+log_commit_style_help = { git = "La façon de dessiner un commit sans avatar dans le graphe du Log : tous les commits sauf les merges tant qu'Avatars des auteurs n'est pas réglé sur graph. Anneau (par défaut) : un petit anneau creux. Point plein : un petit point rempli de la couleur de sa branche, aussi large que l'anneau. Point cerclé : un petit point entouré d'un anneau. Si Avatars des auteurs est réglé sur graph, les commits affichent l'image de leur auteur à la place ; les commits de merge suivent Aspect des commits de merge. S'applique immédiatement. Fenêtre de bureau uniquement.", local = "La façon de dessiner une validation sans avatar dans le graphe du Log : toutes les validations sauf les fusions tant qu'Avatars des auteurs n'est pas réglé sur graph. Anneau (par défaut) : un petit anneau creux. Point plein : un petit point rempli de la couleur de sa branche, aussi large que l'anneau. Point cerclé : un petit point entouré d'un anneau. Si Avatars des auteurs est réglé sur graph, les validations affichent l'image de leur auteur à la place ; les validations de fusion suivent Aspect des validations de fusion. S'applique immédiatement. Fenêtre de bureau uniquement." }
 
 
 [settings_git]
@@ -861,6 +863,7 @@ node_large = "Grande"
 merge_node_ringed = "Point cerclé"
 merge_node_dot = "Point plein"
 merge_node_avatar = "Avatar"
+commit_node_ring = "Anneau"
 
 
 [reltime]

@@ -142,9 +142,10 @@ pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<Deskto
 }
 
 /// The Log's look rows of Settings > Log & Graph, holding `ui`'s values: the row spacing, the size of
-/// the graph's circles and how the graph draws a merge commit, each with the `desktop.toml` key it writes.
+/// the graph's circles, how the graph draws a merge commit and, right after it, a commit without an
+/// avatar, each with the `desktop.toml` key it writes.
 pub fn log_look_rows(ui: &DesktopUiConfig) -> Vec<(Row, &'static str)> {
-    use gitpoulpi_config::{LogNodeSize, LogRowSpacing, MergeNodeStyle};
+    use gitpoulpi_config::{CommitNodeStyle, LogNodeSize, LogRowSpacing, MergeNodeStyle};
     let mut spacing = Row::global(
         m::LOG_ROW_SPACING.get(),
         "ui.log_row_spacing",
@@ -193,10 +194,27 @@ pub fn log_look_rows(ui: &DesktopUiConfig) -> Vec<(Row, &'static str)> {
     )
     .with_help(m::LOG_NODE_STYLE_HELP.get());
     style.live = true;
+    let mut commit = Row::global(
+        m::LOG_COMMIT_STYLE.get(),
+        "ui.log_commit_style",
+        Control::Choice {
+            options: CommitNodeStyle::ALL
+                .iter()
+                .map(|v| v.word().to_string())
+                .collect(),
+            index: CommitNodeStyle::ALL
+                .iter()
+                .position(|v| *v == ui.log_commit_style)
+                .unwrap_or(0),
+        },
+    )
+    .with_help(m::LOG_COMMIT_STYLE_HELP.get());
+    commit.live = true;
     vec![
         (spacing, "desktop.ui.log_row_spacing"),
         (node, "desktop.ui.log_node_size"),
         (style, "desktop.ui.log_node_style"),
+        (commit, "desktop.ui.log_commit_style"),
     ]
 }
 

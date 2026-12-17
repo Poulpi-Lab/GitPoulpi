@@ -662,6 +662,8 @@ log_node_size = "그래프 원 크기"
 log_node_size_help = "Log 그래프의 원과 그 안에 그려지는 아바타의 크기: 작게, 보통(기본값), 크게. 원은 행보다 커지지 않습니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 log_node_style = "{$merge} {$commit} 모양"
 log_node_style_help = "Log 그래프에서 {$merge} {$commit}을 그리는 방식입니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 채운 점(기본값): 레인 색으로 채운 점으로, 작은 원보다 조금 큽니다. 아바타: 다른 {$commit}처럼 작성자 이미지를 표시하며, 작성자 아바타가 graph일 때만 적용됩니다. 그 밖에는 채운 점입니다. 다른 {$commit}은 이 설정을 따르지 않습니다. 작성자 이미지 표시 여부는 작성자 아바타만으로 정해집니다. 즉시 적용됩니다. 데스크톱 앱 전용."
+log_commit_style = "{$commit} 모양"
+log_commit_style_help = "Log 그래프에서 아바타가 없는 {$commit}을 그리는 방식입니다. 작성자 아바타가 graph가 아닐 때는 {$merge} {$commit}을 뺀 모든 {$commit}에 적용됩니다. 고리(기본값): 속이 빈 작은 고리. 채운 점: 레인 색으로 채운 작은 점으로, 고리와 너비가 같습니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 작성자 아바타가 graph이면 {$commit}에 작성자 이미지가 대신 표시됩니다. {$merge} {$commit}은 {$merge} {$commit} 모양 설정을 따릅니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 
 
 [settings_git]
@@ -856,6 +858,7 @@ node_large = "크게"
 merge_node_ringed = "고리가 있는 점"
 merge_node_dot = "채운 점"
 merge_node_avatar = "아바타"
+commit_node_ring = "고리"
 
 
 [reltime]

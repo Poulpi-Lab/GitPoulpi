@@ -662,6 +662,8 @@ log_node_size = "Rozmiar kółek grafu"
 log_node_size_help = "Rozmiar kółek w grafie Logu i rysowanych w nich awatarów: Mały, Normalny (domyślny) lub Duży. Kółko nigdy nie wychodzi poza swój wiersz. Działa od razu. Tylko w aplikacji desktopowej."
 log_node_style = { git = "Wygląd commitów merge", local = "Wygląd zatwierdzeń scalających" }
 log_node_style_help = { git = "Jak graf Logu rysuje commit merge. Kropka z obwódką: mała kropka otoczona pierścieniem. Pełna kropka (domyślnie): kropka wypełniona kolorem jej linii, nieco większa od małych kółek. Awatar: obraz autora, jak na pozostałych commitach, tylko gdy Awatary autorów są ustawione na graph; w przeciwnym razie pełna kropka. Pozostałe commity nie stosują się do tego ustawienia: o tym, czy pokazują obraz autora, decydują wyłącznie Awatary autorów. Działa od razu. Tylko w aplikacji desktopowej.", local = "Jak graf Logu rysuje zatwierdzenie scalające. Kropka z obwódką: mała kropka otoczona pierścieniem. Pełna kropka (domyślnie): kropka wypełniona kolorem jej linii, nieco większa od małych kółek. Awatar: obraz autora, jak na pozostałych zatwierdzeniach, tylko gdy Awatary autorów są ustawione na graph; w przeciwnym razie pełna kropka. Pozostałe zatwierdzenia nie stosują się do tego ustawienia: o tym, czy pokazują obraz autora, decydują wyłącznie Awatary autorów. Działa od razu. Tylko w aplikacji desktopowej." }
+log_commit_style = { git = "Wygląd commitów", local = "Wygląd zatwierdzeń" }
+log_commit_style_help = { git = "Jak graf Logu rysuje commit bez awatara: wszystkie commity poza commitami merge, dopóki Awatary autorów nie są ustawione na graph. Pierścień (domyślnie): mały pusty pierścień. Pełna kropka: mała kropka wypełniona kolorem jej linii, tak szeroka jak pierścień. Kropka z obwódką: mała kropka otoczona pierścieniem. Gdy Awatary autorów są ustawione na graph, commity pokazują zamiast tego obraz autora; commity merge stosują się do ustawienia Wygląd commitów merge. Działa od razu. Tylko w aplikacji desktopowej.", local = "Jak graf Logu rysuje zatwierdzenie bez awatara: wszystkie zatwierdzenia poza zatwierdzeniami scalającymi, dopóki Awatary autorów nie są ustawione na graph. Pierścień (domyślnie): mały pusty pierścień. Pełna kropka: mała kropka wypełniona kolorem jej linii, tak szeroka jak pierścień. Kropka z obwódką: mała kropka otoczona pierścieniem. Gdy Awatary autorów są ustawione na graph, zatwierdzenia pokazują zamiast tego obraz autora; zatwierdzenia scalające stosują się do ustawienia Wygląd zatwierdzeń scalających. Działa od razu. Tylko w aplikacji desktopowej." }
 
 
 [settings_git]
@@ -856,6 +858,7 @@ node_large = "Duży"
 merge_node_ringed = "Kropka z obwódką"
 merge_node_dot = "Pełna kropka"
 merge_node_avatar = "Awatar"
+commit_node_ring = "Pierścień"
 
 
 [reltime]

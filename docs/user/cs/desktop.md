@@ -253,6 +253,14 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   **Avatary autorů** nastavené na graph; jinak plná tečka). Ostatní commity se
   tím neřídí: zda ukazují obrázek autora, určují jen **Avatary autorů**. Klíč:
   [`ui.log_node_style`](desktop-toml.md#vzhled-logu).
+- **Vzhled commitů** (Nastavení > Log a graf): jak graf kreslí commit bez
+  avataru, tedy všechny commity kromě commitů typu merge, dokud nejsou **Avatary
+  autorů** nastavené na graph: Kroužek (výchozí, malý dutý kroužek), Plná tečka
+  (malá tečka vyplněná barvou své linie, stejně široká jako kroužek) nebo Tečka
+  s kroužkem (malá tečka obklopená kroužkem). Když jsou **Avatary autorů**
+  nastavené na graph, ukazují commity místo toho obrázek autora; commity typu
+  merge se řídí nastavením **Vzhled commitů typu merge**. Klíč:
+  [`ui.log_commit_style`](desktop-toml.md#vzhled-logu).
 
 ![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](../images/desktop-settings.png)
 

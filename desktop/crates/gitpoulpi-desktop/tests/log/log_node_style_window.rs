@@ -12,10 +12,10 @@ use gitpoulpi_desktop::graph::Mark;
 use gpui_kit::{AppContext as _, Hsla, TestAppContext};
 
 /// The merge commit's row in [`merged_repo`]: merge, main more, side two, side one, add a, initial.
-const MERGE_ROW: usize = 0;
-const ROWS: usize = 6;
+pub(crate) const MERGE_ROW: usize = 0;
+pub(crate) const ROWS: usize = 6;
 
-fn set(cx: &mut TestAppContext, win: &mut Win, key: &str, value: &str) {
+pub(crate) fn set(cx: &mut TestAppContext, win: &mut Win, key: &str, value: &str) {
     cx.update(|cx| gitpoulpi_desktop::prefs::PrefsStore::set_setting(cx, key, value))
         .unwrap();
     redraw(cx, win);
@@ -40,7 +40,7 @@ fn run_palette(cx: &mut TestAppContext, win: &mut Win, label: &str) {
 }
 
 /// The commit nodes the next frame draws: per row, its circles and their colour.
-fn nodes(cx: &mut TestAppContext, win: &mut Win) -> Vec<(usize, Vec<Mark>, Hsla)> {
+pub(crate) fn nodes(cx: &mut TestAppContext, win: &mut Win) -> Vec<(usize, Vec<Mark>, Hsla)> {
     gitpoulpi_desktop::graph::take_drawn_nodes();
     redraw(cx, win);
     let mut out = gitpoulpi_desktop::graph::take_drawn_nodes();
@@ -51,13 +51,13 @@ fn nodes(cx: &mut TestAppContext, win: &mut Win) -> Vec<(usize, Vec<Mark>, Hsla)
 }
 
 /// The rows whose graph circle holds an avatar (the picture or its fallback).
-fn avatar_rows(win: &mut Win) -> Vec<usize> {
+pub(crate) fn avatar_rows(win: &mut Win) -> Vec<usize> {
     (0..ROWS)
         .filter(|ix| on_screen(win, &format!("log-avatar-graph-{ix}")))
         .collect()
 }
 
-fn outer(marks: &[Mark]) -> f32 {
+pub(crate) fn outer(marks: &[Mark]) -> f32 {
     marks
         .iter()
         .map(|m| match *m {
@@ -77,7 +77,7 @@ fn merge_marks(drawn: &[(usize, Vec<Mark>, Hsla)]) -> Vec<Mark> {
 }
 
 /// Every commit but the merge holds its avatar in a large ring.
-fn assert_avatars_on_commits(cx: &mut TestAppContext, win: &mut Win, why: &str) {
+pub(crate) fn assert_avatars_on_commits(cx: &mut TestAppContext, win: &mut Win, why: &str) {
     let commits: Vec<usize> = (0..ROWS).filter(|r| *r != MERGE_ROW).collect();
     let shown = avatar_rows(win);
     for row in &commits {
@@ -124,7 +124,7 @@ fn assert_filled_merge(cx: &mut TestAppContext, win: &mut Win, why: &str) {
     );
 }
 
-fn open_with(cx: &mut TestAppContext, desktop_toml: &str) -> Win {
+pub(crate) fn open_with(cx: &mut TestAppContext, desktop_toml: &str) -> Win {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     std::fs::write(prefs.path().join("desktop.toml"), desktop_toml).unwrap();
     let path = prefs.path().to_path_buf();

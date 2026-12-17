@@ -117,13 +117,28 @@ pub enum MergeLook {
     Avatar,
 }
 
+/// How a commit that is not a merge is drawn while it holds no picture (`desktop.ui.log_commit_style`),
+/// at the plain node size.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum CommitLook {
+    /// The small hollow ring (default).
+    #[default]
+    Ring,
+    /// A small disc filled with the lane's colour, as wide as the ring.
+    Dot,
+    /// A small dot with a ring around it, as [`MergeLook::Ringed`].
+    Ringed,
+}
+
 /// How the commit nodes are drawn: `ui.avatars = graph` puts the authors' pictures in the commit and
 /// ref circles (`avatars`), else they are the small circles; `merge` is the merge commits' look
-/// (`desktop.ui.log_node_style`, `panels::log::rows::node_look`).
+/// (`desktop.ui.log_node_style`, `panels::log::rows::node_look`), `commit` the other commits' look while
+/// they hold no picture (`desktop.ui.log_commit_style`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct NodeLook {
     pub avatars: bool,
     pub merge: MergeLook,
+    pub commit: CommitLook,
 }
 
 impl NodeLook {
@@ -131,6 +146,7 @@ impl NodeLook {
     pub const DOTS: NodeLook = NodeLook {
         avatars: false,
         merge: MergeLook::Dot,
+        commit: CommitLook::Ring,
     };
 
     /// `merge` as asked, except a merge avatar without the avatars in the graph: the filled dot.
@@ -139,7 +155,16 @@ impl NodeLook {
             MergeLook::Avatar if !avatars => MergeLook::Dot,
             m => m,
         };
-        NodeLook { avatars, merge }
+        NodeLook {
+            avatars,
+            merge,
+            commit: CommitLook::Ring,
+        }
+    }
+
+    /// The same look with the commits that hold no picture drawn as `commit`.
+    pub fn with_commit(self, commit: CommitLook) -> Self {
+        NodeLook { commit, ..self }
     }
 
     /// Whether a node of `kind` holds its author's picture: a commit and a ref with the avatars in the
@@ -197,9 +222,9 @@ pub(super) fn node_radius(kind: NodeKind, look: impl Into<NodeLook>) -> f32 {
 }
 
 /// The circles of a commit, ref or merge node (the work-in-progress and stash markers are drawn apart):
-/// a commit is a ring, a ref a disc, and either a ring around its picture when it holds one. A merge is
-/// the filled dot of [`merge_r`], the ringed dot (a ring and a centre dot that leaves air inside it), or
-/// a ring around its picture, as `look.merge` says.
+/// a commit is a ring, a disc or a ringed dot as `look.commit` says, a ref a disc, and either a ring
+/// around its picture when it holds one. A merge is the filled dot of [`merge_r`], the ringed dot (a
+/// ring and a centre dot that leaves air inside it), or a ring around its picture, as `look.merge` says.
 pub(super) fn node_marks(kind: NodeKind, look: impl Into<NodeLook>) -> Vec<Mark> {
     let look = look.into();
     let (r, rhw) = (node_radius(kind, look), ring_hw());
@@ -207,16 +232,23 @@ pub(super) fn node_marks(kind: NodeKind, look: impl Into<NodeLook>) -> Vec<Mark>
         r: r - rhw,
         half_w: rhw,
     };
-    match kind {
-        _ if look.holds_picture(kind) => vec![ring],
-        NodeKind::Commit => vec![ring],
-        NodeKind::Ref => vec![Mark::Disc { r }],
-        NodeKind::Merge if look.merge == MergeLook::Ringed => vec![
+    let ringed = || {
+        vec![
             ring,
             Mark::Disc {
                 r: ((r - rhw * 2.0) * 0.55).max(0.6),
             },
-        ],
+        ]
+    };
+    match kind {
+        _ if look.holds_picture(kind) => vec![ring],
+        NodeKind::Commit => match look.commit {
+            CommitLook::Ring => vec![ring],
+            CommitLook::Dot => vec![Mark::Disc { r }],
+            CommitLook::Ringed => ringed(),
+        },
+        NodeKind::Ref => vec![Mark::Disc { r }],
+        NodeKind::Merge if look.merge == MergeLook::Ringed => ringed(),
         NodeKind::Merge => vec![Mark::Disc { r }],
         NodeKind::Wip | NodeKind::Stash => Vec::new(),
     }
@@ -1990,6 +2022,56 @@ mod tests {
                     node_marks(NodeKind::Commit, avatars)
                 );
             }
+        }
+    }
+
+    /// The commit looks without a picture, all at the plain node size: the hollow ring (default), the
+    /// filled disc as wide as the ring, the ringed dot as the merge's. With the avatars in the graph the
+    /// commit holds its picture whatever the look; refs and merges do not follow it.
+    #[test]
+    fn the_commit_look_changes_the_commits_without_a_picture_only() {
+        let (plain, big, rhw) = (node_r(), avatar_r(), ring_hw());
+        let ring = Mark::Ring {
+            r: plain - rhw,
+            half_w: rhw,
+        };
+        assert_eq!(NodeLook::DOTS.commit, CommitLook::Ring);
+        assert_eq!(
+            NodeLook::new(false, MergeLook::Dot).commit,
+            CommitLook::Ring
+        );
+        let of = |c| NodeLook::new(false, MergeLook::Dot).with_commit(c);
+        assert_eq!(
+            node_marks(NodeKind::Commit, of(CommitLook::Ring)),
+            vec![ring]
+        );
+        assert_eq!(
+            node_marks(NodeKind::Commit, of(CommitLook::Dot)),
+            vec![Mark::Disc { r: plain }]
+        );
+        assert_eq!(
+            node_marks(NodeKind::Commit, of(CommitLook::Ringed)),
+            node_marks(NodeKind::Merge, NodeLook::new(false, MergeLook::Ringed))
+        );
+        for c in [CommitLook::Ring, CommitLook::Dot, CommitLook::Ringed] {
+            assert_eq!(node_radius(NodeKind::Commit, of(c)), plain);
+            assert_eq!(
+                node_marks(NodeKind::Ref, of(c)),
+                node_marks(NodeKind::Ref, NodeLook::DOTS)
+            );
+            assert_eq!(
+                node_marks(NodeKind::Merge, of(c)),
+                node_marks(NodeKind::Merge, NodeLook::DOTS)
+            );
+            let pictured = NodeLook::new(true, MergeLook::Dot).with_commit(c);
+            assert!(pictured.holds_picture(NodeKind::Commit));
+            assert_eq!(
+                node_marks(NodeKind::Commit, pictured),
+                vec![Mark::Ring {
+                    r: big - rhw,
+                    half_w: rhw
+                }]
+            );
         }
     }
 

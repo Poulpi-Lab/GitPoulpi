@@ -83,15 +83,26 @@ komutu bulur, `Ctrl+,` Ayarlar'ı açar.
 
 ## Nasıl edinilir
 
-Henüz bir masaüstü paketi, yükleyicisi veya sürüm arşivi yoktur:
-[Kurulum](installation.md) sayfasında listelenen sürüm arşivleri, yükleyiciler
-ve paket yöneticileri yalnızca terminal arayüzünü, CLI'ı ve MCP sunucusunu
-kurar. Masaüstü penceresi kaynak koddan derlenir.
+Her sürüm, terminal ürününün yanında aynı sürüm numarasıyla GitPoulpi
+Desktop'ı da getirir: her sistem için bir sürüm arşivi (Windows x86_64, Linux
+x86_64, Apple silicon ve Intel üzerinde macOS), bir Windows yükleyicisi ve bir
+MSI, Linux ve macOS için `install.sh --product desktop`, ayrıca Chocolatey,
+Scoop, apt ve Homebrew (bir cask) için `gitpoulpi-desktop` paketi, winget için
+`GitPoulpi.GitPoulpiDesktop` ve AUR'da `gitpoulpi-desktop-bin`. Tablo ve
+adımlar [Kurulum](installation.md#gitpoulpi-desktop) sayfasındadır. Bunların
+her biri pencereyi kendi `gitpoulpi` programı kopyasıyla, bir terminal
+kurulumunun yanına (asla üzerine değil) kurar ve terminal ürünü gibi kendi
+kanalından güncellenir (bkz. [Güncellemeler](updates.md)).
 
 Terminal ve Nerd Font dışında terminal arayüzünün ihtiyaç duyduğu her şeye
 (2.34 veya daha yeni bir sistem `git`'i, bkz.
-[Nelere ihtiyacınız var](installation.md#nelere-ihtiyacınız-var)) ve ayrıca
-güncel, kararlı bir Rust araç zincirine ihtiyacınız vardır. Ardından deponun bir klonunda:
+[Nelere ihtiyacınız var](installation.md#nelere-ihtiyacınız-var)) ihtiyacınız
+vardır.
+
+### Kaynaktan derleme
+
+Ayrıca güncel, kararlı bir Rust araç zincirine ihtiyacınız vardır. Ardından
+deponun bir klonunda:
 
 ```
 cd desktop
@@ -138,6 +149,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` ve `--lang`, temayı, grafiğin renk paletini ve dili
   yalnızca bu çalıştırma için geçersiz kılar. `-h` seçenekleri, `-V` sürümü
   yazdırır; bilinmeyen bir seçenek listeyle birlikte reddedilir.
+- `--shortcut install|remove [launcher|desktop|startmenu]`, pencerenin
+  kısayolunu tam olarak **Ayarlar > Başlatıcı** gibi oluşturur veya kaldırır ve
+  pencere açmadan sona erer. Yükleyiciler bunu kullanır; `launcher` (varsayılan)
+  uygulama menüsü, Başlat menüsü veya Uygulamalar'dır.
+- macOS'ta `GitPoulpi Desktop.app` paketini Finder'dan veya Dock'tan açmak bir
+  kısayoldan başlatma sayılır (`--launcher`).
 
 Windows'ta pencere öne gelir. Linux'ta pencere, masaüstü ortamından kendisini
 öne getirmesini ister; ortama bağlı olarak öne gelir ya da yalnızca dikkat

@@ -72,3 +72,29 @@ cargo test -p gitpoulpi-desktop --test log -- --exact <module>::<test_name> --te
 
 The UI and monospace fonts are compiled into the binary. Their licences are in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+## Packaging and releases
+
+GitPoulpi Desktop ships in every release, with the root workspace's version, as the product `gitpoulpi-desktop`
+(the user side: [Installation](../docs/user/installation.md#gitpoulpi-desktop); the release jobs:
+[Releasing](../docs/developer/releasing.md)).
+
+- **Version**: keep `[workspace.package] version` here equal to the root `Cargo.toml`; `cargo run -p xtask --
+  dist` (from the root) refuses to pack when they differ.
+- **Archive**: `xtask dist` builds `-p gitpoulpi-desktop --profile dist --locked` here (into
+  `$CARGO_TARGET_DIR/desktop`, else `desktop/target`) and packs `gitpoulpi-desktop-<version>-<target>` with the
+  window, every terminal program (`gitpoulpi_config::release::DESKTOP_BINARIES`), a marker that says
+  `product=desktop`, and per system: on Linux `share/applications/gitpoulpi-desktop.desktop`
+  (`packaging/linux/`) and the hicolor icons; on Windows `gitpoulpi-desktop.ico`; on macOS the unsigned
+  `GitPoulpi Desktop.app` bundle (Info.plist, an icns, the programs in `Contents/MacOS`). Not built for Linux
+  arm64.
+- **Licences**: `cargo run -p xtask -- licenses` writes [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)
+  from this workspace's lock file (`--check` fails when it is stale); the archive carries it as
+  `THIRD-PARTY-LICENSES-DESKTOP.txt`, with the terminal programs' file and the fonts' notices
+  (`THIRD-PARTY-NOTICES-DESKTOP.md`). The cargo-deny policy is [deny.toml](deny.toml).
+- **Installers**: `gitpoulpi-desktop --shortcut install|remove [launcher|desktop|startmenu]` makes the window's
+  shortcut with no window (`src/shortcut_cmd.rs`); the Windows installer and `install.sh --product desktop` call
+  it, so their shortcut is the one Settings > Launcher manages.
+- **Updates**: the shared update code reads `product=desktop` from the marker and takes the desktop archive or
+  package (`gitpoulpi_update::plan`, `gitpoulpi-updater`), and the updater starts the window again directly
+  (never through the terminal launcher).

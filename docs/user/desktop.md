@@ -77,14 +77,24 @@ command, `Ctrl+,` opens the Settings.
 
 ## Getting it
 
-There is no desktop package, installer or release archive yet: the release
-archives, the installers and the package managers listed in
-[Installation](installation.md) install the terminal UI, the CLI and the MCP
-server only. The desktop window is built from source.
+Every release ships GitPoulpi Desktop next to the terminal product, with the
+same version: a release archive per system (Windows x86_64, Linux x86_64, macOS
+on Apple silicon and Intel), a Windows installer and an MSI, `install.sh
+--product desktop` for Linux and macOS, and the package `gitpoulpi-desktop` for
+Chocolatey, Scoop, apt and Homebrew (a cask), `GitPoulpi.GitPoulpiDesktop` for
+winget and `gitpoulpi-desktop-bin` on the AUR. The table and the steps are in
+[Installation](installation.md#gitpoulpi-desktop). Each of them installs the
+window with its own copy of the `gitpoulpi` program, beside (never over) a
+terminal install, and updates through its own channel like the terminal product
+(see [Updates](updates.md)).
 
 You need what the terminal UI needs (a system `git` 2.34 or newer, see
 [What you need](installation.md#what-you-need)), except the terminal and the
-Nerd Font, and a recent stable Rust toolchain. Then, from a clone of the
+Nerd Font.
+
+### Building it from source
+
+You also need a recent stable Rust toolchain. Then, from a clone of the
 repository:
 
 ```
@@ -130,6 +140,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` and `--lang` override the theme, the graph color
   palette and the language for this run only. `-h` prints the options, `-V`
   the version; an unknown option is refused with the list.
+- `--shortcut install|remove [launcher|desktop|startmenu]` creates or removes
+  the window's shortcut, exactly as **Settings > Launcher** does, and ends
+  without opening a window. The installers use it; `launcher` (the default) is
+  the application menu, the Start menu or Applications.
+- On macOS, opening the `GitPoulpi Desktop.app` bundle from the Finder or the
+  Dock counts as a start from a shortcut (`--launcher`).
 
 The window comes forward on Windows. On Linux it asks the desktop environment
 to bring it forward; depending on the desktop it comes forward or is only

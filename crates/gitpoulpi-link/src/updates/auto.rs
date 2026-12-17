@@ -46,7 +46,7 @@ use gitpoulpi_update::fsops::{FileOps, RealFs};
 use gitpoulpi_update::install;
 use gitpoulpi_update::job::{Action, Staged};
 use gitpoulpi_update::plan::{self, Elevation, Procedure};
-use gitpoulpi_update::{archive, fetch, managed_names, Updatable, UpdateError};
+use gitpoulpi_update::{archive, fetch, managed_names_for, Updatable, UpdateError};
 
 use super::{handoff, plans, shared};
 
@@ -198,7 +198,7 @@ fn refresh(s: &mut super::Shared, fs: &dyn FileOps) {
     let Some(updatable) = s.install.updatable.clone() else {
         return;
     };
-    let names = managed_names(&updatable.marker.target);
+    let names = managed_names_for(updatable.product(), &updatable.marker.target);
     s.install.revert_to = install::previous_version(fs, &updatable.dir);
     if let Phase::Idle | Phase::Failed(_) = s.install.phase {
         let staged = install::staged_version(fs, &updatable.dir);
@@ -256,7 +256,7 @@ pub fn swap_files(
     revert: bool,
 ) -> Result<(), UpdateError> {
     use gitpoulpi_update::install::Replace;
-    let names = managed_names(&updatable.marker.target);
+    let names = managed_names_for(updatable.product(), &updatable.marker.target);
     let replace = Replace::for_target(&updatable.marker.target);
     if revert {
         install::revert(fs, &updatable.dir, &names, replace, &updatable.exe_name)
@@ -281,7 +281,7 @@ pub fn cleanup_now(fs: &dyn FileOps) {
     let Some(updatable) = shared().install.updatable.clone() else {
         return;
     };
-    let names = managed_names(&updatable.marker.target);
+    let names = managed_names_for(updatable.product(), &updatable.marker.target);
     let mut done = install::cleanup(fs, &updatable.dir, &names);
     // Programs this release retired: no longer started by anything.
     let retired = release::retired_names(&updatable.marker.target);
@@ -587,7 +587,9 @@ pub fn fetch_and_stage(
     keys: &[gitpoulpi_update::signing::PublicKey],
 ) -> Result<(), UpdateError> {
     let target = &updatable.marker.target;
-    let bytes = runtime()?.block_on(fetch::download_verified_with(
+    let product = updatable.product();
+    let bytes = runtime()?.block_on(fetch::download_verified_for(
+        product,
         transport,
         release,
         target,
@@ -596,14 +598,14 @@ pub fn fetch_and_stage(
         extra_hosts,
         keys,
     ))?;
-    let files = archive::extract(&bytes, &release.version, target)?;
+    let files = archive::extract_for(product, &bytes, &release.version, target)?;
     if !files.iter().any(|f| f.name == updatable.exe_name) {
         return Err(UpdateError::Archive(format!(
             "the archive has no {}", // i18n-english
             updatable.exe_name
         )));
     }
-    let names = managed_names(target);
+    let names = managed_names_for(product, target);
     // A download of an older attempt must not mix with this one.
     install::discard(fs, &updatable.dir, &names);
     install::stage(fs, &updatable.dir, &files)?;
@@ -626,7 +628,9 @@ pub fn fetch_to_cache(
     keys: &[gitpoulpi_update::signing::PublicKey],
 ) -> Result<PathBuf, UpdateError> {
     let target = &updatable.marker.target;
-    let bytes = runtime()?.block_on(fetch::download_verified_with(
+    let product = updatable.product();
+    let bytes = runtime()?.block_on(fetch::download_verified_for(
+        product,
         transport,
         release,
         target,
@@ -635,7 +639,7 @@ pub fn fetch_to_cache(
         extra_hosts,
         keys,
     ))?;
-    let files = archive::extract(&bytes, &release.version, target)?;
+    let files = archive::extract_for(product, &bytes, &release.version, target)?;
     if !files.iter().any(|f| f.name == updatable.exe_name) {
         return Err(UpdateError::Archive(format!(
             "the archive has no {}", // i18n-english
@@ -649,7 +653,7 @@ pub fn fetch_to_cache(
     let creating = "creating the download folder"; // i18n-english
     let saving = "saving the download"; // i18n-english
     std::fs::create_dir_all(dir).map_err(|e| io(creating, e))?;
-    let path = dir.join(release::archive_name(&release.version, target));
+    let path = dir.join(release::archive_name_for(product, &release.version, target));
     std::fs::write(&path, &bytes).map_err(|e| io(saving, e))?;
     Ok(path)
 }

@@ -1,0 +1,39 @@
+# TEMPLATE, NOT PUBLISHED. see the release-and-packaging design ("winget") and GitPoulpi.GitPoulpi.installer.yaml.
+# @SHA256_WINDOWS_DESKTOP_SETUP@ is the first field of gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe.sha256.
+#
+# winget runs the GitPoulpi Desktop Inno Setup installer of the release (packaging/windows/gitpoulpi-desktop.iss).
+# Custom adds:
+#   /CURRENTUSER or /ALLUSERS  picks the scope;
+#   /TASKS="startmenu"         the Start menu shortcut, no Desktop shortcut, no PATH change;
+#   /CHANNEL=winget            the installer writes channel=winget into the marker, so GitPoulpi Desktop runs
+#                              `winget upgrade` for updates.
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
+
+PackageIdentifier: GitPoulpi.GitPoulpiDesktop
+PackageVersion: "@VERSION@"
+InstallerType: inno
+UpgradeBehavior: install
+ProductCode: "{5E2B7C41-9D3A-4F68-B1E5-2A7C90D4F613}_is1"
+AppsAndFeaturesEntries:
+  - DisplayName: GitPoulpi Desktop
+    Publisher: GitPoulpi
+    ProductCode: "{5E2B7C41-9D3A-4F68-B1E5-2A7C90D4F613}_is1"
+Dependencies:
+  PackageDependencies:
+    - PackageIdentifier: Git.Git
+Installers:
+  - Architecture: x64
+    Scope: user
+    InstallerUrl: https://github.com/Poulpi-Lab/GitPoulpi/releases/download/releases/v@VERSION@/gitpoulpi-desktop-@VERSION@-x86_64-pc-windows-msvc-setup.exe
+    InstallerSha256: "@SHA256_WINDOWS_DESKTOP_SETUP@"
+    InstallerSwitches:
+      Custom: /CURRENTUSER /TASKS="startmenu" /CHANNEL=winget
+  - Architecture: x64
+    Scope: machine
+    InstallerUrl: https://github.com/Poulpi-Lab/GitPoulpi/releases/download/releases/v@VERSION@/gitpoulpi-desktop-@VERSION@-x86_64-pc-windows-msvc-setup.exe
+    InstallerSha256: "@SHA256_WINDOWS_DESKTOP_SETUP@"
+    ElevationRequirement: elevatesSelf
+    InstallerSwitches:
+      Custom: /ALLUSERS /TASKS="startmenu" /CHANNEL=winget
+ManifestType: installer
+ManifestVersion: 1.6.0

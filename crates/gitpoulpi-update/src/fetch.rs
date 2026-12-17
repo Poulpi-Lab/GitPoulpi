@@ -111,7 +111,33 @@ pub async fn download_verified_with(
     extra_hosts: &[String],
     keys: &[PublicKey],
 ) -> Result<Vec<u8>> {
-    let archive_name = release::archive_name(&release.version, target);
+    download_verified_for(
+        release::Product::Terminal,
+        transport,
+        release,
+        target,
+        cancel,
+        on_progress,
+        extra_hosts,
+        keys,
+    )
+    .await
+}
+
+/// [`download_verified_with`] for an install of `product`: the asset must be
+/// that product's archive (a desktop install never takes the terminal one).
+#[allow(clippy::too_many_arguments)]
+pub async fn download_verified_for(
+    product: release::Product,
+    transport: &dyn HttpTransport,
+    release: &Release,
+    target: &str,
+    cancel: &AtomicBool,
+    on_progress: OnProgress<'_>,
+    extra_hosts: &[String],
+    keys: &[PublicKey],
+) -> Result<Vec<u8>> {
+    let archive_name = release::archive_name_for(product, &release.version, target);
     let asset = release.asset.as_ref().ok_or_else(|| {
         UpdateError::Download(format!("this release has no {archive_name} to download"))
     })?;

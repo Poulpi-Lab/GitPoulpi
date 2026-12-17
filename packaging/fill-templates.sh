@@ -6,7 +6,9 @@
 #
 # VERSION   the release version without the tag prefix, for example 0.2.0
 # DIST_DIR  the folder holding the release's *.sha256 files (the downloaded `dist-*` artifacts)
-# OUT_DIR   receives chocolatey/, winget/, scoop/, homebrew/, aur/gitpoulpi-bin/ and aur/gitpoulpi/
+# OUT_DIR   receives chocolatey/, winget/, scoop/, homebrew/, aur/gitpoulpi-bin/ and aur/gitpoulpi/, and the
+#           GitPoulpi Desktop packages: chocolatey-desktop/, winget/GitPoulpi.GitPoulpiDesktop.*,
+#           scoop/gitpoulpi-desktop.json, homebrew/gitpoulpi-desktop.rb (a cask) and aur/gitpoulpi-desktop-bin/
 #
 # Environment (all optional):
 #   SOURCE_SHA256     sha256 of the tag's source tarball, for aur/gitpoulpi (the folder is skipped without it)
@@ -81,6 +83,30 @@ if [ -n "${SOURCE_SHA256:-}" ]; then
 else
     echo "fill-templates.sh: SOURCE_SHA256 is not set, aur/gitpoulpi is skipped" >&2
 fi
+
+# GitPoulpi Desktop: the same release, its own assets (gitpoulpi-desktop-<version>-<target>.*).
+win_desktop="gitpoulpi-desktop-$version-x86_64-pc-windows-msvc"
+desktop_setup_sha=$(sha "$win_desktop-setup.exe")
+desktop_zip_sha=$(sha "$win_desktop.zip")
+
+fill "$here/chocolatey/gitpoulpi-desktop/gitpoulpi-desktop.nuspec" "$out/chocolatey-desktop/gitpoulpi-desktop.nuspec" "CHOCOLATEY_USER=$choco_user" "COMMIT=$commit"
+fill "$here/chocolatey/gitpoulpi-desktop/tools/chocolateyinstall.ps1" "$out/chocolatey-desktop/tools/chocolateyinstall.ps1" "SHA256_WINDOWS_DESKTOP_SETUP=$desktop_setup_sha"
+sed -i '1,/^#$/{/^#$/!d}' "$out/chocolatey-desktop/tools/chocolateyinstall.ps1"
+sed -i '1{/^#$/d}' "$out/chocolatey-desktop/tools/chocolateyinstall.ps1"
+
+for f in GitPoulpi.GitPoulpiDesktop.yaml GitPoulpi.GitPoulpiDesktop.locale.en-US.yaml GitPoulpi.GitPoulpiDesktop.installer.yaml; do
+    fill "$here/winget/$f" "$out/winget/$f" "SHA256_WINDOWS_DESKTOP_SETUP=$desktop_setup_sha"
+done
+
+fill "$here/scoop/gitpoulpi-desktop.json" "$out/scoop/gitpoulpi-desktop.json" "SHA256_WINDOWS_DESKTOP_ZIP=$desktop_zip_sha"
+
+fill "$here/homebrew/gitpoulpi-desktop.rb" "$out/homebrew/gitpoulpi-desktop.rb" \
+    "SHA256_MACOS_ARM64_DESKTOP=$(sha "gitpoulpi-desktop-$version-aarch64-apple-darwin.tar.gz")" \
+    "SHA256_MACOS_X86_64_DESKTOP=$(sha "gitpoulpi-desktop-$version-x86_64-apple-darwin.tar.gz")"
+
+fill "$here/aur/gitpoulpi-desktop-bin/PKGBUILD" "$out/aur/gitpoulpi-desktop-bin/PKGBUILD" \
+    "MAINTAINER=$maintainer" \
+    "SHA256_LINUX_X86_64_DESKTOP=$(sha "gitpoulpi-desktop-$version-x86_64-unknown-linux-gnu.tar.gz")"
 
 # Nothing may stay a placeholder.
 if grep -rn '@[A-Z0-9_]*@' "$out" >&2; then

@@ -21,7 +21,7 @@ use gitpoulpi_update::fetch;
 use gitpoulpi_update::install::{self, Replace};
 use gitpoulpi_update::job::{Action, Phase, Staged, UpdateJob};
 use gitpoulpi_update::signing;
-use gitpoulpi_update::{managed_names, UpdateError};
+use gitpoulpi_update::{managed_names_for, product_in, UpdateError};
 
 use crate::env::Env;
 use crate::ops::RunError;
@@ -93,7 +93,8 @@ fn stage_archive(
     if actual != expected {
         return Err(UpdateError::ChecksumMismatch { expected, actual }.to_string());
     }
-    install::stage_from_archive_into(
+    install::stage_from_archive_for(
+        product_in(env.fs, &job.install_dir),
         env.fs,
         &job.install_dir,
         &bytes,
@@ -104,10 +105,10 @@ fn stage_archive(
     .map_err(|e| e.to_string())
 }
 
-fn set_display_version(env: &Env, hive: Option<Hive>, version: &str) -> Option<String> {
+fn set_display_version(env: &Env, dir: &Path, hive: Option<Hive>, version: &str) -> Option<String> {
     let hive = hive?;
     env.registry
-        .set_display_version(hive, version)
+        .set_display_version(product_in(env.fs, dir), hive, version)
         .err()
         .map(|e| format!("the installed-programs entry was not updated: {e}"))
 }
@@ -128,7 +129,7 @@ pub fn swap(
     status: &Status,
 ) -> Outcome {
     let dir = &job.install_dir;
-    let names = managed_names(&env.host_target);
+    let names = managed_names_for(product_in(env.fs, dir), &env.host_target);
     let replace = Replace::for_target(&env.host_target);
     let own = env.own_name_in(dir);
     status.set(Phase::Working, "Replacing GitPoulpi's files");
@@ -165,7 +166,7 @@ pub fn swap(
     }
 
     let new_version = installed_version(env, dir).unwrap_or_else(|| job.to_version.clone());
-    let registry_note = set_display_version(env, registry, &new_version);
+    let registry_note = set_display_version(env, dir, registry, &new_version);
 
     status.set(Phase::Verifying, "Checking the new version");
     if let Err(why) = installed_reports(env, dir, &job.to_version) {
@@ -175,7 +176,7 @@ pub fn swap(
         );
         // The swap is symmetric: reverting brings the old files back.
         let back = install::revert(env.fs, dir, &names, replace, &own);
-        let _ = set_display_version(env, registry, &job.from_version);
+        let _ = set_display_version(env, dir, registry, &job.from_version);
         return match back {
             Ok(()) => Outcome::Failed(format!("{why}; the previous version was put back")),
             Err(e) => Outcome::Failed(format!(

@@ -49,6 +49,15 @@ A command that does not apply to this installation is grayed out in the palette 
 | A release archive in a folder you cannot write | GitHub releases | The panel says GitPoulpi cannot replace itself there and points to **Download**. | Not offered. |
 | A development build (`cargo build`) | none | Never updates. The chip shows the version and nothing else; the panel says there is no install record. | Not offered. |
 
+**GitPoulpi Desktop** updates the same way, by the channel it was installed with, on its own package: its
+marker says `product=desktop`, so an archive or Windows installer install downloads the
+`gitpoulpi-desktop-<version>-<target>` archive and swaps the window together with its `gitpoulpi` (the window
+closes and opens again, on Windows without a terminal), and the package managers run on `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew offers no going back for a cask. A terminal install and a desktop
+install on the same computer update separately.
+
 "Show" rows never run anything by themselves. **Open in terminal** opens your terminal with the command typed in, and you press Enter.
 
 Releases always come from the project's GitHub repository unless an administrator points the check elsewhere (an internal feed, a mirror or a `latest.json`), see [Enterprise distribution](enterprise-distribution.md). Release notes come from the release or from the changelog built into GitPoulpi, whichever is reachable.

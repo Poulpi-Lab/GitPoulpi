@@ -5,6 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use gitpoulpi_config::release::Product;
 use gitpoulpi_update::channel::{Hive, RegistryOps};
 
 /// A running process, as far as stopping goes.
@@ -86,7 +87,13 @@ pub trait DaemonOps {
 /// shown in "Apps & features".
 pub trait Registry {
     fn reader(&self) -> &dyn RegistryOps;
-    fn set_display_version(&self, hive: Hive, version: &str) -> Result<(), String>;
+    /// Writes `DisplayVersion` of `product`'s Inno uninstall entry.
+    fn set_display_version(
+        &self,
+        product: Product,
+        hive: Hive,
+        version: &str,
+    ) -> Result<(), String>;
 }
 
 pub trait Clock {

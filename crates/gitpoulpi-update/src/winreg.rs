@@ -16,10 +16,24 @@ use windows_sys::Win32::System::Registry::{
     KEY_WOW64_64KEY, REG_DWORD, REG_EXPAND_SZ, REG_SZ,
 };
 
+use gitpoulpi_config::release::Product;
+
 use crate::channel::{Hive, RegistryOps};
 
 /// The uninstall key of the Inno installer (`AppId` in `gitpoulpi.iss`).
 pub const INNO_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{8C1D3E5A-6B7F-4A29-9E0C-47A1B2C3D4E5}_is1";
+
+/// The uninstall key of the GitPoulpi Desktop Inno installer (`AppId` in
+/// `gitpoulpi-desktop.iss`).
+pub const DESKTOP_INNO_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{5E2B7C41-9D3A-4F68-B1E5-2A7C90D4F613}_is1";
+
+/// The uninstall key of `product`'s Inno installer.
+pub fn inno_key(product: Product) -> &'static str {
+    match product {
+        Product::Terminal => INNO_KEY,
+        Product::Desktop => DESKTOP_INNO_KEY,
+    }
+}
 
 /// Where administrators put the update policy, with the policy file's names.
 pub const POLICY_KEY: &str = r"SOFTWARE\Policies\GitPoulpi\Updates";
@@ -110,9 +124,14 @@ impl RegistryOps for WindowsRegistry {
 }
 
 impl WindowsRegistry {
-    /// Writes `DisplayVersion` of the Inno uninstall key in `hive`.
-    pub fn set_display_version(&self, hive: Hive, version: &str) -> Result<(), String> {
-        let key = open(root(hive), INNO_KEY, KEY_SET_VALUE)
+    /// Writes `DisplayVersion` of the Inno uninstall key in `hive` (`product`'s own entry).
+    pub fn set_display_version(
+        &self,
+        product: Product,
+        hive: Hive,
+        version: &str,
+    ) -> Result<(), String> {
+        let key = open(root(hive), inno_key(product), KEY_SET_VALUE)
             .ok_or_else(|| "the uninstall entry could not be opened".to_string())?;
         let name = wide("DisplayVersion");
         let data = wide(version);

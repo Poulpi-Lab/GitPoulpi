@@ -19,6 +19,25 @@ fn the_notices_match_the_lock_file() {
 }
 
 #[test]
+fn the_desktop_notices_match_the_desktop_lock_file() {
+    use xtask::licenses::{is_desktop_fresh, DESKTOP_OUTPUT};
+    assert!(
+        is_desktop_fresh(&root()).unwrap(),
+        "{DESKTOP_OUTPUT} is stale: run `cargo run -p xtask -- licenses` and commit it"
+    );
+    let text = std::fs::read_to_string(root().join(DESKTOP_OUTPUT)).unwrap();
+    assert!(text.starts_with("GitPoulpi Desktop - third-party licenses"));
+    // The desktop reaches GitPoulpi's own crates by path: not third-party ones.
+    assert!(
+        !text.contains("\ngitpoulpi-core "),
+        "a path crate is listed"
+    );
+    for needle in ["libgit2", "\ngpui-base "] {
+        assert!(text.contains(needle), "missing: {needle}");
+    }
+}
+
+#[test]
 fn a_changed_lock_file_is_detected() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("Cargo.lock"), "version = 4\n").unwrap();

@@ -20,15 +20,23 @@ use sha2::{Digest, Sha256};
 const BINARIES: [&str; 5] = gitpoulpi_config::release::BINARIES;
 
 const USAGE: &str = "\
-Usage: cargo run -p xtask -- dist [--target <triple>] [--no-build]
+Usage: cargo run -p xtask -- dist [--target <triple>] [--no-build] [--only terminal|desktop]
 
 Builds gitpoulpi-cli, gitpoulpi-updater and gitpoulpi-shim with `--profile dist` (gitpoulpi-tui
 and gitpoulpi-mcp are copies of the shim) and
 writes target/dist/gitpoulpi-<version>-<target>.<zip|tar.gz> plus a .sha256
 file. Windows targets get a .zip, everything else a .tar.gz.
 
+Then builds GitPoulpi Desktop (gitpoulpi-desktop, the desktop/ workspace, same
+profile) and writes target/dist/gitpoulpi-desktop-<version>-<target>.<zip|tar.gz>
+plus its .sha256: the window and every terminal program. Its build directory is
+$CARGO_TARGET_DIR/desktop when CARGO_TARGET_DIR is set, else desktop/target.
+desktop/Cargo.toml must carry the same version as Cargo.toml. The desktop is not
+built for aarch64 Linux.
+
   --target <triple>  cross-build for this target (default: the host).
-  --no-build         pack what is already in the dist profile directory.";
+  --no-build         pack what is already in the dist profile directories.
+  --only <product>   build and pack one product: terminal or desktop.";
 
 /// One file inside the archive.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,7 +48,8 @@ pub struct Entry {
 }
 
 pub use gitpoulpi_config::release::{
-    archive_name, exe_name, installer_name, is_windows, package_stem,
+    archive_name, archive_name_for, exe_name, installer_name, installer_name_for, is_windows,
+    package_stem, package_stem_for, Product,
 };
 
 /// The `.gitpoulpi-dist` file: it tells a running build it came from a
@@ -49,10 +58,16 @@ pub use gitpoulpi_config::release::{
 /// `channel=archive`; a package (Inno, Chocolatey, apt, ...) replaces it with
 /// its own through `xtask package-marker`, one code path for all of them.
 pub fn marker_entry(version: &str, target: &str) -> Entry {
+    marker_entry_for(Product::Terminal, version, target)
+}
+
+/// [`marker_entry`] of `product`: the desktop's says `product=desktop` too.
+pub fn marker_entry_for(product: Product, version: &str, target: &str) -> Entry {
     Entry {
         name: gitpoulpi_config::release::MARKER_FILE.into(),
         data: gitpoulpi_config::release::Marker {
             channel: Some(gitpoulpi_config::release::InstallChannel::Archive),
+            product,
             ..gitpoulpi_config::release::Marker::new(version, target)
         }
         .render()
@@ -61,17 +76,288 @@ pub fn marker_entry(version: &str, target: &str) -> Entry {
     }
 }
 
+/// The `[workspace.package] version` of a workspace manifest's text.
+pub fn workspace_version(manifest: &str) -> Option<String> {
+    let table: toml::Table = toml::from_str(manifest).ok()?;
+    table
+        .get("workspace")?
+        .get("package")?
+        .get("version")?
+        .as_str()
+        .map(str::to_string)
+}
+
+/// The desktop workspace must carry the release's version: both products of
+/// a release are published under one version, and the desktop's archive is
+/// named after it.
+pub fn check_desktop_version(release: &str, desktop_manifest: &str) -> Result<(), String> {
+    match workspace_version(desktop_manifest) {
+        Some(v) if v == release => Ok(()),
+        Some(v) => Err(format!(
+            "desktop/Cargo.toml says version {v} but Cargo.toml says {release}: give both workspaces the release version"
+        )),
+        None => Err("desktop/Cargo.toml has no [workspace.package] version".into()),
+    }
+}
+
+/// The files of the desktop archive that are not programs or documents: the
+/// icons and the Linux launcher entry, read from `assets/logo` and
+/// `packaging/linux` by [`DesktopAssets::read`].
+#[derive(Debug, Clone, Default)]
+pub struct DesktopAssets {
+    pub png_256: Vec<u8>,
+    pub png_512: Vec<u8>,
+    pub svg: Vec<u8>,
+    pub ico: Vec<u8>,
+    /// `packaging/linux/gitpoulpi-desktop.desktop`.
+    pub desktop_entry: Vec<u8>,
+}
+
+/// The Linux launcher entry the desktop archive and its packages carry.
+pub const DESKTOP_ENTRY_FILE: &str = "packaging/linux/gitpoulpi-desktop.desktop";
+
+impl DesktopAssets {
+    pub fn read(root: &Path) -> Result<Self, String> {
+        let read =
+            |rel: &str| fs::read(root.join(rel)).map_err(|e| format!("cannot read {rel}: {e}"));
+        Ok(Self {
+            png_256: read("assets/logo/gitpoulpi.png")?,
+            png_512: read("assets/logo/gitpoulpi-512.png")?,
+            svg: read("assets/logo/gitpoulpi.svg")?,
+            ico: read("assets/logo/gitpoulpi.ico")?,
+            desktop_entry: read(DESKTOP_ENTRY_FILE)?,
+        })
+    }
+}
+
+/// An Apple icon file holding `pngs` as `(type, PNG bytes)` entries (`ic08`
+/// 256, `ic09` 512, `ic13` 256 for 128@2x, `ic14` 512 for 256@2x): macOS
+/// reads PNG data in these slots, so no image work is needed.
+pub fn icns(pngs: &[([u8; 4], &[u8])]) -> Vec<u8> {
+    let body: usize = pngs.iter().map(|(_, d)| 8 + d.len()).sum();
+    let mut out = Vec::with_capacity(8 + body);
+    out.extend_from_slice(b"icns");
+    out.extend_from_slice(&((8 + body) as u32).to_be_bytes());
+    for (kind, data) in pngs {
+        out.extend_from_slice(kind);
+        out.extend_from_slice(&((8 + data.len()) as u32).to_be_bytes());
+        out.extend_from_slice(data);
+    }
+    out
+}
+
+/// The bundle's `Info.plist`: unsigned, the window program as the executable.
+pub fn info_plist(version: &str) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>GitPoulpi Desktop</string>
+  <key>CFBundleDisplayName</key>
+  <string>GitPoulpi Desktop</string>
+  <key>CFBundleIdentifier</key>
+  <string>io.github.poulpi-lab.gitpoulpi-desktop</string>
+  <key>CFBundleExecutable</key>
+  <string>{exe}</string>
+  <key>CFBundleIconFile</key>
+  <string>{exe}</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleShortVersionString</key>
+  <string>{version}</string>
+  <key>CFBundleVersion</key>
+  <string>{version}</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>LSMinimumSystemVersion</key>
+  <string>10.15.7</string>
+  <key>LSApplicationCategoryType</key>
+  <string>public.app-category.developer-tools</string>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSHumanReadableCopyright</key>
+  <string>Copyright (c) 2026 Poulpi-Lab, MIT License</string>
+</dict>
+</plist>
+"#,
+        exe = gitpoulpi_config::release::DESKTOP_BINARY
+    )
+}
+
+/// The files of the GitPoulpi Desktop archive for `target`, in order:
+/// `programs` (named by file name, the window and every terminal program) and
+/// the marker in [`Product::payload_dir`], then the platform's extras (the
+/// launcher entry and icons under `share/` on Linux, the icon on Windows, the
+/// bundle's `Info.plist`, icon and notices on macOS), then `docs` at the top.
+pub fn desktop_entries(
+    version: &str,
+    target: &str,
+    programs: Vec<Entry>,
+    docs: Vec<Entry>,
+    assets: &DesktopAssets,
+) -> Vec<Entry> {
+    let payload = Product::Desktop.payload_dir(target);
+    let at = |name: &str| {
+        if payload.is_empty() {
+            name.to_string()
+        } else {
+            format!("{payload}/{name}")
+        }
+    };
+    let file = |name: String, data: Vec<u8>| Entry {
+        name,
+        data,
+        executable: false,
+    };
+    let mut out: Vec<Entry> = programs
+        .into_iter()
+        .map(|p| Entry {
+            name: at(&p.name),
+            ..p
+        })
+        .collect();
+    let marker = marker_entry_for(Product::Desktop, version, target);
+    out.push(Entry {
+        name: at(&marker.name),
+        ..marker
+    });
+    let exe = gitpoulpi_config::release::DESKTOP_BINARY;
+    if target.contains("linux") {
+        out.push(file(
+            format!("share/applications/{exe}.desktop"),
+            assets.desktop_entry.clone(),
+        ));
+        for (size, data) in [("256x256", &assets.png_256), ("512x512", &assets.png_512)] {
+            out.push(file(
+                format!("share/icons/hicolor/{size}/apps/{exe}.png"),
+                data.clone(),
+            ));
+        }
+        out.push(file(
+            format!("share/icons/hicolor/scalable/apps/{exe}.svg"),
+            assets.svg.clone(),
+        ));
+    } else if is_windows(target) {
+        out.push(file(format!("{exe}.ico"), assets.ico.clone()));
+    } else if target.contains("apple-darwin") {
+        let app = gitpoulpi_config::release::MACOS_APP;
+        out.push(file(
+            format!("{app}/Contents/Info.plist"),
+            info_plist(version).into_bytes(),
+        ));
+        out.push(file(
+            format!("{app}/Contents/PkgInfo"),
+            b"APPL????".to_vec(),
+        ));
+        let icon = icns(&[
+            (*b"ic08", &assets.png_256),
+            (*b"ic09", &assets.png_512),
+            (*b"ic13", &assets.png_256),
+            (*b"ic14", &assets.png_512),
+        ]);
+        out.push(file(format!("{app}/Contents/Resources/{exe}.icns"), icon));
+        // A bundle copied on its own (Homebrew's cask, a drag to
+        // Applications) keeps its notices.
+        for d in docs.iter().filter(|d| is_notice(&d.name)) {
+            out.push(file(
+                format!("{app}/Contents/Resources/{}", d.name),
+                d.data.clone(),
+            ));
+        }
+    }
+    out.extend(docs);
+    out
+}
+
+/// A licence file a package must carry with the programs.
+fn is_notice(name: &str) -> bool {
+    name == "LICENSE" || name.starts_with("THIRD-PARTY-")
+}
+
+/// The desktop's own notices in its archive: its crates (generated like the
+/// terminal file, from desktop/Cargo.lock) and its bundled fonts.
+pub const DESKTOP_LICENSES_IN_ARCHIVE: &str = "THIRD-PARTY-LICENSES-DESKTOP.txt";
+pub const DESKTOP_NOTICES_IN_ARCHIVE: &str = "THIRD-PARTY-NOTICES-DESKTOP.md";
+
+/// The desktop archive's `INSTALL.txt`.
+pub fn desktop_install_text(version: &str, target: &str) -> String {
+    let exe = |b| exe_name(b, target);
+    let place = if is_windows(target) {
+        "Copy the folder to a place of your choice, for example\n\
+         %LOCALAPPDATA%\\Programs\\GitPoulpi Desktop, and start gitpoulpi-desktop.exe.\n\
+         Settings > Launcher makes the Start menu and Desktop shortcuts. The\n\
+         installer (gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe)\n\
+         does all of this for you."
+            .to_string()
+    } else if target.contains("apple-darwin") {
+        format!(
+            "Move \"{}\" to /Applications (or ~/Applications) and open it. The app is\n\
+             not signed: the first time, right-click it and choose Open, or run\n\
+             `xattr -dr com.apple.quarantine \"/Applications/{}\"`.",
+            gitpoulpi_config::release::MACOS_APP,
+            gitpoulpi_config::release::MACOS_APP
+        )
+    } else {
+        "Run `sh install.sh --product desktop` (from the release), or copy the folder\n\
+         to ~/.local/opt/gitpoulpi-desktop and start gitpoulpi-desktop. The share/\n\
+         folder holds the application menu entry and the icons a package installs;\n\
+         Settings > Launcher makes the menu entry of a copied folder."
+            .to_string()
+    };
+    format!(
+        "GitPoulpi Desktop {version} ({target})\n\
+         \n\
+         GitPoulpi in a native window, for those who prefer a desktop environment. It\n\
+         uses the same per-session daemon, settings and repositories as the terminal UI.\n\
+         \n\
+         Contents\n\
+         \x20 {desktop}  the window\n\
+         \x20 {cli}      the CLI and terminal UI (the window starts it for its daemon,\n\
+         \x20            its launchers and updates)\n\
+         \x20 {tui}, {mcp}, {launch}  the terminal product's stubs\n\
+         \x20 {updater}  replaces GitPoulpi Desktop during an update\n\
+         \n\
+         Install\n\
+         {place}\n\
+         \n\
+         Requirements\n\
+         \x20 A system `git` on PATH (2.30 or newer is recommended).\n",
+        desktop = exe(gitpoulpi_config::release::DESKTOP_BINARY),
+        cli = exe("gitpoulpi"),
+        tui = exe("gitpoulpi-tui"),
+        mcp = exe("gitpoulpi-mcp"),
+        launch = exe("gitpoulpi-launch"),
+        updater = exe("gitpoulpi-updater"),
+    )
+}
+
 const PACKAGE_MARKER_USAGE: &str = "\
 Usage: cargo run -p xtask -- package-marker --channel <c> --version <v> --target <triple>
-                                           [--feed <url>] --out <file>
+                                           [--feed <url>] [--product terminal|desktop]
+                                           --out <file>
 
-Writes the .gitpoulpi-dist marker a package installs next to the binaries.
+Writes the .gitpoulpi-dist marker a package installs next to the binaries
+(--product desktop for a GitPoulpi Desktop package).
 <c> is one of the install channels (archive, inno-user, inno-machine, choco,
 choco-internal, winget, scoop, homebrew, apt, msi, aur, docker).";
 
 /// The marker text for a package: `channel` must be a real install channel
 /// (`cargo` is never a marker value).
 pub fn package_marker_text(
+    channel: &str,
+    version: &str,
+    target: &str,
+    feed: Option<&str>,
+) -> Result<String, String> {
+    package_marker_text_for(Product::Terminal, channel, version, target, feed)
+}
+
+/// [`package_marker_text`] for a package of `product` (the desktop's marker
+/// says `product=desktop`).
+pub fn package_marker_text_for(
+    product: Product,
     channel: &str,
     version: &str,
     target: &str,
@@ -88,6 +374,7 @@ pub fn package_marker_text(
     Ok(Marker {
         channel: Some(channel),
         feed: feed.filter(|f| !f.is_empty()).map(str::to_string),
+        product,
         ..Marker::new(version, target)
     }
     .render())
@@ -96,6 +383,7 @@ pub fn package_marker_text(
 /// `xtask package-marker`.
 pub fn package_marker(args: &[String]) -> Result<i32, String> {
     let (mut channel, mut version, mut target, mut feed, mut out) = (None, None, None, None, None);
+    let mut product = Product::Terminal;
     let mut it = args.iter();
     while let Some(arg) = it.next() {
         let mut value = |name: &str| it.next().cloned().ok_or(format!("{name} needs a value"));
@@ -105,6 +393,11 @@ pub fn package_marker(args: &[String]) -> Result<i32, String> {
             "--target" => target = Some(value("--target")?),
             "--feed" => feed = Some(value("--feed")?),
             "--out" => out = Some(value("--out")?),
+            "--product" => {
+                let v = value("--product")?;
+                product = Product::parse(&v)
+                    .ok_or(format!("unknown product {v:?} (terminal or desktop)"))?;
+            }
             "-h" | "--help" => {
                 println!("{PACKAGE_MARKER_USAGE}");
                 return Ok(0);
@@ -119,7 +412,8 @@ pub fn package_marker(args: &[String]) -> Result<i32, String> {
     let need = |v: Option<String>, name: &str| {
         v.ok_or(format!("{name} is required\n\n{PACKAGE_MARKER_USAGE}"))
     };
-    let text = package_marker_text(
+    let text = package_marker_text_for(
+        product,
         &need(channel, "--channel")?,
         &need(version, "--version")?,
         &need(target, "--target")?,
@@ -307,9 +601,46 @@ pub fn write_zip(stem: &str, entries: &[Entry]) -> std::io::Result<Vec<u8>> {
     Ok(writer.finish().map_err(to_io)?.into_inner())
 }
 
+/// Which products a `dist` run builds and packs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Products {
+    pub terminal: bool,
+    pub desktop: bool,
+}
+
+/// The products of `--only <value>` (none given: both).
+pub fn parse_only(value: Option<&str>) -> Result<Products, String> {
+    match value {
+        None => Ok(Products {
+            terminal: true,
+            desktop: true,
+        }),
+        Some("terminal") => Ok(Products {
+            terminal: true,
+            desktop: false,
+        }),
+        Some("desktop") => Ok(Products {
+            terminal: false,
+            desktop: true,
+        }),
+        Some(other) => Err(format!("--only takes terminal or desktop, not {other:?}")),
+    }
+}
+
+/// The desktop workspace's build directory: `$CARGO_TARGET_DIR/desktop` when
+/// the variable is set (the two workspaces never share one directory), else
+/// `desktop/target`, what `scripts/build-desktop-opti.sh` uses.
+pub fn desktop_target_dir(root: &Path, cargo_target_dir: Option<&Path>) -> PathBuf {
+    match cargo_target_dir {
+        Some(dir) => dir.join("desktop"),
+        None => root.join("desktop").join("target"),
+    }
+}
+
 pub fn run(args: &[String]) -> Result<i32, String> {
     let mut target: Option<String> = None;
     let mut build = true;
+    let mut only: Option<String> = None;
     let mut it = args.iter();
     while let Some(arg) = it.next() {
         match arg.as_str() {
@@ -317,6 +648,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
                 target = Some(it.next().ok_or("--target needs a triple")?.clone());
             }
             "--no-build" => build = false,
+            "--only" => only = Some(it.next().ok_or("--only needs a product")?.clone()),
             "-h" | "--help" => {
                 println!("{USAGE}");
                 return Ok(0);
@@ -324,21 +656,31 @@ pub fn run(args: &[String]) -> Result<i32, String> {
             other => return Err(format!("unknown option {other:?}\n\n{USAGE}")),
         }
     }
+    let mut products = parse_only(only.as_deref())?;
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .ok_or("cannot locate the workspace root")?
         .to_path_buf();
     let version = env!("CARGO_PKG_VERSION");
+    let desktop_manifest = fs::read_to_string(root.join("desktop/Cargo.toml"))
+        .map_err(|e| format!("cannot read desktop/Cargo.toml: {e}"))?;
+    check_desktop_version(version, &desktop_manifest)?;
     let host = host_triple()?;
     let triple = target.clone().unwrap_or_else(|| host.clone());
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
-        .map(PathBuf::from)
+    if products.desktop && !Product::Desktop.ships_for(&triple) {
+        eprintln!("xtask dist: GitPoulpi Desktop is not built for {triple}");
+        products.desktop = false;
+    }
+    let cargo_target_dir = std::env::var_os("CARGO_TARGET_DIR").map(PathBuf::from);
+    let target_dir = cargo_target_dir
+        .clone()
         .unwrap_or_else(|| root.join("target"));
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
 
     if build {
-        let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-        let mut cmd = Command::new(cargo);
+        // The desktop archive carries the terminal programs too.
+        let mut cmd = Command::new(&cargo);
         // A release archive shows no commit hash next to the version.
         cmd.env("GITPOULPI_DIST", "1");
         cmd.current_dir(&root).args(["build", "--profile", "dist"]);
@@ -354,44 +696,139 @@ pub fn run(args: &[String]) -> Result<i32, String> {
             return Err("cargo build --profile dist failed".into());
         }
     }
+    let desktop_dir = desktop_target_dir(&root, cargo_target_dir.as_deref());
+    if build && products.desktop {
+        let mut cmd = Command::new(&cargo);
+        cmd.env("GITPOULPI_DIST", "1")
+            .env("CARGO_TARGET_DIR", &desktop_dir)
+            .current_dir(root.join("desktop"))
+            .args(["build", "--profile", "dist", "--locked", "-p"])
+            .arg(gitpoulpi_config::release::DESKTOP_PACKAGE);
+        if let Some(t) = &target {
+            cmd.args(["--target", t]);
+        }
+        eprintln!(
+            "xtask dist: building GitPoulpi Desktop in {} (its first build takes a long while)",
+            desktop_dir.display()
+        );
+        let status = cmd.status().map_err(|e| format!("cannot run cargo: {e}"))?;
+        if !status.success() {
+            return Err("cargo build --profile dist of the desktop failed".into());
+        }
+    }
 
-    let bin_dir = match &target {
-        Some(t) => target_dir.join(t).join("dist"),
-        None => target_dir.join("dist"),
+    let profile_dir = |base: &Path| match &target {
+        Some(t) => base.join(t).join("dist"),
+        None => base.join("dist"),
     };
+    let bin_dir = profile_dir(&target_dir);
+    let out_dir = target_dir.join("dist");
+    fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
 
-    let mut entries = Vec::new();
     let mut sizes = Vec::new();
-    for b in BINARIES {
+    let mut read_program = |product: Product, b: &str, dir: &Path| -> Result<Entry, String> {
         let file = exe_name(b, &triple);
         let built = exe_name(
-            gitpoulpi_config::release::built_binary(b)
+            gitpoulpi_config::release::built_binary_for(product, b)
                 .ok_or_else(|| format!("{b} has no built-from entry"))?,
             &triple,
         );
-        let data = fs::read(bin_dir.join(&built))
-            .map_err(|e| format!("cannot read {}: {e}", bin_dir.join(&built).display()))?;
+        let data = fs::read(dir.join(&built))
+            .map_err(|e| format!("cannot read {}: {e}", dir.join(&built).display()))?;
         sizes.push((file.clone(), data.len()));
-        entries.push(Entry {
+        Ok(Entry {
             name: file,
             data,
             executable: true,
-        });
+        })
+    };
+    let mut terminal_programs = Vec::new();
+    for b in BINARIES {
+        terminal_programs.push(read_program(Product::Terminal, b, &bin_dir)?);
     }
-    entries.push(marker_entry(version, &triple));
-    entries.push(Entry {
-        name: "INSTALL.txt".into(),
-        data: install_text(version, &triple).into_bytes(),
-        executable: false,
-    });
-    for doc in [
+    let mut written = Vec::new();
+
+    if products.terminal {
+        let mut entries = terminal_programs.clone();
+        entries.push(marker_entry(version, &triple));
+        entries.push(Entry {
+            name: "INSTALL.txt".into(),
+            data: install_text(version, &triple).into_bytes(),
+            executable: false,
+        });
+        entries.extend(read_docs(&root, &[])?);
+        written.push(write_archive(
+            &out_dir,
+            Product::Terminal,
+            version,
+            &triple,
+            &entries,
+        )?);
+    }
+
+    if products.desktop {
+        let mut programs = terminal_programs;
+        programs.push(read_program(
+            Product::Desktop,
+            gitpoulpi_config::release::DESKTOP_BINARY,
+            &profile_dir(&desktop_dir),
+        )?);
+        let mut docs = vec![Entry {
+            name: "INSTALL.txt".into(),
+            data: desktop_install_text(version, &triple).into_bytes(),
+            executable: false,
+        }];
+        docs.extend(read_docs(
+            &root,
+            &[
+                (crate::licenses::DESKTOP_OUTPUT, DESKTOP_LICENSES_IN_ARCHIVE),
+                ("desktop/THIRD-PARTY-NOTICES.md", DESKTOP_NOTICES_IN_ARCHIVE),
+            ],
+        )?);
+        let entries = desktop_entries(
+            version,
+            &triple,
+            programs,
+            docs,
+            &DesktopAssets::read(&root)?,
+        );
+        written.push(write_archive(
+            &out_dir,
+            Product::Desktop,
+            version,
+            &triple,
+            &entries,
+        )?);
+    }
+
+    for (file, size) in sizes {
+        println!("  {file}: {:.1} MiB", size as f64 / 1048576.0);
+    }
+    for (archive_path, size, checksum_path) in written {
+        println!(
+            "{} ({:.1} MiB)\n{}",
+            archive_path.display(),
+            size as f64 / 1048576.0,
+            checksum_path.display()
+        );
+    }
+    Ok(0)
+}
+
+/// The documents every archive carries (README, LICENSE, the terminal
+/// programs' notices, CHANGELOG), then `extra` as `(repository path, name in
+/// the archive)`. Every notice is a licence obligation: no archive without it.
+fn read_docs(root: &Path, extra: &[(&str, &str)]) -> Result<Vec<Entry>, String> {
+    let mut out = Vec::new();
+    let base = [
         "README.md",
         "LICENSE",
         crate::licenses::OUTPUT,
         "CHANGELOG.md",
-    ] {
+    ];
+    for doc in base {
         match fs::read(root.join(doc)) {
-            Ok(data) => entries.push(Entry {
+            Ok(data) => out.push(Entry {
                 name: doc.into(),
                 data: if doc == "README.md" {
                     absolute_image_links(&String::from_utf8_lossy(&data)).into_bytes()
@@ -411,34 +848,42 @@ pub fn run(args: &[String]) -> Result<i32, String> {
             Err(_) => eprintln!("xtask dist: warning: {doc} is missing, not included"),
         }
     }
+    for (path, name) in extra {
+        let data = fs::read(root.join(path)).map_err(|e| {
+            format!("{path} is missing ({e}): run `cargo run -p xtask -- licenses`")
+        })?;
+        out.push(Entry {
+            name: (*name).into(),
+            data,
+            executable: false,
+        });
+    }
+    Ok(out)
+}
 
-    let stem = package_stem(version, &triple);
-    let bytes = if is_windows(&triple) {
-        write_zip(&stem, &entries)
+/// Packs `entries` as the archive of `product` into `out_dir`, with its
+/// `.sha256`: `(archive path, size, checksum path)`.
+fn write_archive(
+    out_dir: &Path,
+    product: Product,
+    version: &str,
+    triple: &str,
+    entries: &[Entry],
+) -> Result<(PathBuf, usize, PathBuf), String> {
+    let stem = package_stem_for(product, version, triple);
+    let bytes = if is_windows(triple) {
+        write_zip(&stem, entries)
     } else {
-        write_tar_gz(&stem, &entries)
+        write_tar_gz(&stem, entries)
     }
     .map_err(|e| format!("cannot write the archive: {e}"))?;
-
-    let out_dir = target_dir.join("dist");
-    fs::create_dir_all(&out_dir).map_err(|e| e.to_string())?;
-    let name = archive_name(version, &triple);
+    let name = archive_name_for(product, version, triple);
     let archive_path = out_dir.join(&name);
     fs::write(&archive_path, &bytes).map_err(|e| e.to_string())?;
     let checksum_path = out_dir.join(format!("{name}.sha256"));
     fs::write(&checksum_path, checksum_line(&sha256_hex(&bytes), &name))
         .map_err(|e| e.to_string())?;
-
-    for (file, size) in sizes {
-        println!("  {file}: {:.1} MiB", size as f64 / 1048576.0);
-    }
-    println!(
-        "{} ({:.1} MiB)\n{}",
-        archive_path.display(),
-        bytes.len() as f64 / 1048576.0,
-        checksum_path.display()
-    );
-    Ok(0)
+    Ok((archive_path, bytes.len(), checksum_path))
 }
 
 /// The README's screenshots are repo-relative (`docs/user/images/x.png`),
@@ -540,6 +985,39 @@ mod tests {
     }
 
     #[test]
+    fn a_desktop_package_marker_names_the_product_and_a_terminal_one_does_not() {
+        use gitpoulpi_config::release::Marker;
+        let text = package_marker_text_for(Product::Desktop, "msi", "1.2.3", "t", None).unwrap();
+        assert!(text.contains("product=desktop\n"), "{text}");
+        assert_eq!(Marker::parse(&text).unwrap().product, Product::Desktop);
+        let terminal = package_marker_text("msi", "1.2.3", "t", None).unwrap();
+        assert!(!terminal.contains("product="), "{terminal}");
+        let tmp = tempfile::tempdir().unwrap();
+        let out = tmp.path().join("marker");
+        let args: Vec<String> = [
+            "--channel",
+            "apt",
+            "--version",
+            "0.3.0",
+            "--target",
+            "x86_64-unknown-linux-gnu",
+            "--product",
+            "desktop",
+            "--out",
+        ]
+        .into_iter()
+        .map(String::from)
+        .chain([out.to_string_lossy().into_owned()])
+        .collect();
+        assert_eq!(package_marker(&args), Ok(0));
+        let m = Marker::parse(&std::fs::read_to_string(&out).unwrap()).unwrap();
+        assert_eq!(m.product, Product::Desktop);
+        let mut bad = args.clone();
+        bad[7] = "tablet".into();
+        assert!(package_marker(&bad).is_err());
+    }
+
+    #[test]
     fn package_marker_writes_the_file() {
         let tmp = tempfile::tempdir().unwrap();
         let out = tmp.path().join("marker");
@@ -634,6 +1112,231 @@ mod tests {
         let p = build_packages();
         assert!(!p.contains(&"gitpoulpi-tui") && !p.contains(&"gitpoulpi-mcp"));
         assert!(p.contains(&"gitpoulpi-shim"));
+    }
+
+    fn desktop_programs(target: &str) -> Vec<Entry> {
+        Product::Desktop
+            .binaries()
+            .iter()
+            .map(|b| Entry {
+                name: exe_name(b, target),
+                data: format!("bin {b}").into_bytes(),
+                executable: true,
+            })
+            .collect()
+    }
+
+    fn desktop_docs() -> Vec<Entry> {
+        [
+            "INSTALL.txt",
+            "README.md",
+            "LICENSE",
+            crate::licenses::OUTPUT,
+            DESKTOP_LICENSES_IN_ARCHIVE,
+            DESKTOP_NOTICES_IN_ARCHIVE,
+        ]
+        .iter()
+        .map(|n| Entry {
+            name: (*n).into(),
+            data: n.as_bytes().to_vec(),
+            executable: false,
+        })
+        .collect()
+    }
+
+    fn assets() -> DesktopAssets {
+        DesktopAssets {
+            png_256: b"png256".to_vec(),
+            png_512: b"png512".to_vec(),
+            svg: b"<svg/>".to_vec(),
+            ico: b"ico".to_vec(),
+            desktop_entry: b"[Desktop Entry]\n".to_vec(),
+        }
+    }
+
+    /// The paths of a packed archive, read back from its bytes, with modes.
+    fn tar_paths(bytes: &[u8]) -> Vec<(String, u32)> {
+        let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(bytes));
+        archive
+            .entries()
+            .unwrap()
+            .map(|e| {
+                let e = e.unwrap();
+                (
+                    e.path().unwrap().to_string_lossy().into_owned(),
+                    e.header().mode().unwrap(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_linux_desktop_archive_has_every_program_the_marker_and_the_menu_entry() {
+        let t = "x86_64-unknown-linux-gnu";
+        let entries = desktop_entries("1.8.0", t, desktop_programs(t), desktop_docs(), &assets());
+        let stem = package_stem_for(Product::Desktop, "1.8.0", t);
+        assert_eq!(stem, "gitpoulpi-desktop-1.8.0-x86_64-unknown-linux-gnu");
+        let paths = tar_paths(&write_tar_gz(&stem, &entries).unwrap());
+        let has = |p: &str, mode: u32| {
+            assert!(
+                paths.contains(&(format!("{stem}/{p}"), mode)),
+                "{p} {mode:o} missing from {paths:?}"
+            )
+        };
+        for b in Product::Desktop.binaries() {
+            has(b, 0o755);
+        }
+        has(".gitpoulpi-dist", 0o644);
+        has("share/applications/gitpoulpi-desktop.desktop", 0o644);
+        has(
+            "share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png",
+            0o644,
+        );
+        has(
+            "share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png",
+            0o644,
+        );
+        has(
+            "share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg",
+            0o644,
+        );
+        for d in desktop_docs() {
+            has(&d.name, 0o644);
+        }
+        // The marker names the desktop product with the archive channel.
+        let marker = entries
+            .iter()
+            .find(|e| e.name == ".gitpoulpi-dist")
+            .unwrap();
+        let m = gitpoulpi_config::release::Marker::parse(&String::from_utf8_lossy(&marker.data))
+            .unwrap();
+        assert_eq!(m.product, Product::Desktop);
+        assert_eq!(
+            m.channel,
+            Some(gitpoulpi_config::release::InstallChannel::Archive)
+        );
+        assert_eq!((m.version.as_str(), m.target.as_str()), ("1.8.0", t));
+        // Nothing Windows or macOS.
+        assert!(paths
+            .iter()
+            .all(|(p, _)| !p.contains(".app/") && !p.ends_with(".ico")));
+    }
+
+    #[test]
+    fn the_windows_desktop_archive_is_a_zip_of_exes_with_the_icon() {
+        let t = "x86_64-pc-windows-msvc";
+        let entries = desktop_entries("1.8.0", t, desktop_programs(t), desktop_docs(), &assets());
+        let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
+        for b in Product::Desktop.binaries() {
+            assert!(names.contains(&exe_name(b, t).as_str()), "{b}");
+        }
+        assert!(names.contains(&"gitpoulpi-desktop.exe"));
+        assert!(names.contains(&"gitpoulpi-desktop.ico"));
+        assert!(names.contains(&".gitpoulpi-dist"));
+        assert!(!names.iter().any(|n| n.starts_with("share/")));
+        let stem = package_stem_for(Product::Desktop, "1.8.0", t);
+        let bytes = write_zip(&stem, &entries).unwrap();
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        assert!(zip
+            .by_name(&format!("{stem}/gitpoulpi-desktop.exe"))
+            .is_ok());
+    }
+
+    #[test]
+    fn the_macos_desktop_archive_is_an_app_bundle() {
+        let t = "aarch64-apple-darwin";
+        let entries = desktop_entries("1.8.0", t, desktop_programs(t), desktop_docs(), &assets());
+        let app = "GitPoulpi Desktop.app/Contents";
+        let find = |n: &str| entries.iter().find(|e| e.name == n);
+        for b in Product::Desktop.binaries() {
+            let e = find(&format!("{app}/MacOS/{b}")).unwrap_or_else(|| panic!("{b}"));
+            assert!(e.executable);
+        }
+        assert!(find(&format!("{app}/MacOS/.gitpoulpi-dist")).is_some());
+        let plist =
+            String::from_utf8(find(&format!("{app}/Info.plist")).unwrap().data.clone()).unwrap();
+        assert!(
+            plist.contains("<key>CFBundleExecutable</key>\n  <string>gitpoulpi-desktop</string>")
+        );
+        assert!(plist.contains("<string>1.8.0</string>"));
+        assert!(plist.contains("GitPoulpi Desktop"));
+        let icon = &find(&format!("{app}/Resources/gitpoulpi-desktop.icns"))
+            .unwrap()
+            .data;
+        assert_eq!(&icon[..4], b"icns");
+        assert_eq!(
+            u32::from_be_bytes(icon[4..8].try_into().unwrap()) as usize,
+            icon.len()
+        );
+        // The bundle carries the notices; the docs also sit at the top.
+        assert!(find(&format!("{app}/Resources/LICENSE")).is_some());
+        assert!(find(&format!("{app}/Resources/{DESKTOP_LICENSES_IN_ARCHIVE}")).is_some());
+        assert!(find("LICENSE").is_some() && find("INSTALL.txt").is_some());
+        assert!(!entries.iter().any(|e| e.name == "gitpoulpi-desktop"));
+    }
+
+    #[test]
+    fn icns_entries_are_length_prefixed() {
+        let bytes = icns(&[(*b"ic08", b"ab"), (*b"ic09", b"cde")]);
+        assert_eq!(bytes.len(), 8 + 10 + 11);
+        assert_eq!(&bytes[8..12], b"ic08");
+        assert_eq!(u32::from_be_bytes(bytes[12..16].try_into().unwrap()), 10);
+        assert_eq!(&bytes[18..22], b"ic09");
+    }
+
+    #[test]
+    fn the_desktop_version_must_be_the_release_version() {
+        let manifest = |v: &str| {
+            format!("[workspace]\nmembers = []\n\n[workspace.package]\nversion = \"{v}\"\n")
+        };
+        assert_eq!(
+            workspace_version(&manifest("1.7.0")).as_deref(),
+            Some("1.7.0")
+        );
+        assert!(check_desktop_version("1.7.0", &manifest("1.7.0")).is_ok());
+        let err = check_desktop_version("1.8.0", &manifest("1.7.0")).unwrap_err();
+        assert!(err.contains("1.7.0") && err.contains("1.8.0"), "{err}");
+        assert!(check_desktop_version("1.7.0", "[workspace]\n").is_err());
+        // The real files agree.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let desktop = fs::read_to_string(root.join("desktop/Cargo.toml")).unwrap();
+        assert!(check_desktop_version(env!("CARGO_PKG_VERSION"), &desktop).is_ok());
+    }
+
+    #[test]
+    fn only_picks_one_product_and_the_desktop_builds_apart() {
+        assert_eq!(
+            parse_only(None),
+            Ok(Products {
+                terminal: true,
+                desktop: true
+            })
+        );
+        assert!(parse_only(Some("terminal")).is_ok_and(|p| p.terminal && !p.desktop));
+        assert!(parse_only(Some("desktop")).is_ok_and(|p| !p.terminal && p.desktop));
+        assert!(parse_only(Some("both")).is_err());
+        let root = Path::new("/repo");
+        assert_eq!(
+            desktop_target_dir(root, None),
+            Path::new("/repo/desktop/target")
+        );
+        assert_eq!(
+            desktop_target_dir(root, Some(Path::new("/t"))),
+            Path::new("/t/desktop")
+        );
+    }
+
+    #[test]
+    fn the_desktop_install_text_names_the_window_for_each_platform() {
+        let w = desktop_install_text("1.8.0", "x86_64-pc-windows-msvc");
+        assert!(w.contains("gitpoulpi-desktop.exe") && w.contains("setup.exe"));
+        let m = desktop_install_text("1.8.0", "aarch64-apple-darwin");
+        assert!(m.contains("GitPoulpi Desktop.app") && m.contains("quarantine"));
+        let l = desktop_install_text("1.8.0", "x86_64-unknown-linux-gnu");
+        assert!(l.contains("install.sh --product desktop") && !l.contains(".exe"));
+        for text in [w, m, l] {
+            assert!(!text.contains('\u{2014}'));
+        }
     }
 
     #[test]

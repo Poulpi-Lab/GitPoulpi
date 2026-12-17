@@ -1,0 +1,28 @@
+# TEMPLATE, NOT PUBLISHED. see the release-and-packaging design ("winget").
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: GitPoulpi.GitPoulpiDesktop
+PackageVersion: "@VERSION@"
+PackageLocale: en-US
+Publisher: GitPoulpi
+PublisherUrl: https://github.com/Poulpi-Lab/GitPoulpi
+PublisherSupportUrl: https://github.com/Poulpi-Lab/GitPoulpi/issues
+PackageName: GitPoulpi Desktop
+PackageUrl: https://github.com/Poulpi-Lab/GitPoulpi
+License: MIT
+LicenseUrl: https://github.com/Poulpi-Lab/GitPoulpi/blob/main/LICENSE
+ShortDescription: GitPoulpi in a native desktop window, with the same daemon as the terminal UI.
+Description: |-
+  GitPoulpi Desktop is GitPoulpi in a native window, for those who prefer a desktop environment: the
+  clickable commit graph, the command palette, pull and merge requests and issues from GitHub, GitLab,
+  Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit, Jira, Trello, Linear, YouTrack and Redmine. It shares
+  its sessions, settings and repositories with the GitPoulpi terminal UI. It needs a system git.
+Moniker: gitpoulpi-desktop
+Tags:
+  - git
+  - gui
+  - desktop
+  - version-control
+ReleaseNotesUrl: https://github.com/Poulpi-Lab/GitPoulpi/releases/tag/releases/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

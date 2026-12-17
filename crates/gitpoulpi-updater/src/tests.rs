@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use gitpoulpi_config::release::{self, InstallChannel, Marker, MARKER_FILE};
+use gitpoulpi_config::release::{self, InstallChannel, Marker, Product, MARKER_FILE};
 use gitpoulpi_testkit::signing::TestSigner;
 use gitpoulpi_update::fsops::RealFs;
 use gitpoulpi_update::job::{
@@ -51,6 +51,11 @@ impl Fx {
 /// An install of version 1.0.0 with `channel` in its marker, and the
 /// version 2.0.0 files staged beside it as `.new`.
 fn fx(channel: Option<InstallChannel>) -> Fx {
+    fx_for(channel, Product::Terminal)
+}
+
+/// [`fx`] for an install of `product` (its marker says so).
+fn fx_for(channel: Option<InstallChannel>, product: Product) -> Fx {
     let tmp = tempfile::tempdir().unwrap();
     let install = tmp.path().join("install");
     let updates = tmp.path().join("data").join("updates");
@@ -61,9 +66,10 @@ fn fx(channel: Option<InstallChannel>) -> Fx {
     let target = release::host_target();
     let marker = |version: &str, channel| Marker {
         channel,
+        product,
         ..Marker::new(version, &target)
     };
-    for name in managed_names(&target) {
+    for name in gitpoulpi_update::managed_names_for(product, &target) {
         if name == MARKER_FILE {
             std::fs::write(install.join(&name), marker(FROM, channel).render()).unwrap();
             std::fs::write(
@@ -1035,5 +1041,208 @@ fn status_and_lock_live_under_the_installation() {
     assert!(
         !fx.updates.join("status.json").exists() && !fx.updates.join("updating.lock").exists(),
         "nothing in the shared folder"
+    );
+}
+
+// --- GitPoulpi Desktop installs -------------------------------------------
+
+/// A desktop job: the window asked for the update and starts again.
+fn desktop_job(fx: &Fx, action: Action, elevation: JobElevation) -> UpdateJob {
+    let mut j = job(fx, action, elevation);
+    j.relaunch.exe = fx.install.join(fx.exe(release::DESKTOP_BINARY));
+    j.relaunch.args = vec!["--launcher".into()];
+    j
+}
+
+#[test]
+fn a_desktop_install_stops_the_window_swaps_it_with_the_cli_and_starts_it_again() {
+    let fx = fx_for(Some(InstallChannel::Archive), Product::Desktop);
+    let w = World::new(&fx);
+    // The window runs from the install folder.
+    w.proc.running.borrow_mut().push(Proc {
+        pid: 300,
+        exe: fx.install.join(fx.exe(release::DESKTOP_BINARY)),
+    });
+    let out = run(
+        &fx,
+        &w,
+        &desktop_job(&fx, Action::Apply, JobElevation::None),
+    );
+    assert_eq!(
+        out,
+        Outcome::Done(format!("Updated to {TO}")),
+        "{:?}",
+        w.lines()
+    );
+    assert!(
+        w.position("terminate:300:soft").is_some(),
+        "{:?}",
+        w.lines()
+    );
+    for b in Product::Desktop.binaries() {
+        assert_eq!(fx.read(&fx.exe(b)), format!("v:{TO}\n"), "{b}");
+        assert_eq!(
+            fx.read(&format!("{}.old", fx.exe(b))),
+            format!("v:{FROM}\n"),
+            "{b}"
+        );
+    }
+    let marker = Marker::parse(&fx.read(MARKER_FILE)).unwrap();
+    assert_eq!(marker.product, Product::Desktop);
+    let relaunch = w
+        .lines()
+        .into_iter()
+        .find(|l| l.starts_with("relaunch"))
+        .unwrap();
+    assert!(
+        relaunch.contains(&fx.exe(release::DESKTOP_BINARY)),
+        "the window starts again: {relaunch}"
+    );
+}
+
+#[test]
+fn a_desktop_window_restarts_itself_on_windows_never_through_the_terminal_launcher() {
+    let fx = fx_for(Some(InstallChannel::Archive), Product::Desktop);
+    let w = World::new(&fx);
+    let j = desktop_job(&fx, Action::Apply, JobElevation::None);
+    let mut env = w.env();
+    env.host_target = "x86_64-pc-windows-msvc".into();
+    let mut j = j;
+    j.relaunch.exe = fx.install.join("gitpoulpi-desktop.exe");
+    std::fs::write(&j.relaunch.exe, b"").unwrap();
+    std::fs::write(fx.install.join("gitpoulpi-launch.exe"), b"").unwrap();
+    let win = flow::relaunch_plan(&env, &j);
+    assert_eq!(win.program, j.relaunch.exe);
+    assert_eq!(win.args, ["--launcher".to_string()]);
+    assert!(!win.replace_process);
+    let mut env = w.env();
+    env.host_target = "x86_64-unknown-linux-gnu".into();
+    let unix = flow::relaunch_plan(&env, &j);
+    assert!(unix.replace_process);
+    assert_eq!(unix.program, j.relaunch.exe);
+}
+
+/// The desktop archive exactly as `xtask dist` packs it for this host.
+fn desktop_archive_bytes(fx: &Fx) -> Vec<u8> {
+    use xtask::dist::{desktop_entries, write_tar_gz, write_zip, DesktopAssets, Entry};
+    let programs = Product::Desktop
+        .binaries()
+        .iter()
+        .map(|b| Entry {
+            name: release::exe_name(b, &fx.target),
+            data: format!("v:{TO}\n").into_bytes(),
+            executable: true,
+        })
+        .collect();
+    let entries = desktop_entries(
+        TO,
+        &fx.target,
+        programs,
+        Vec::new(),
+        &DesktopAssets::default(),
+    );
+    let stem = release::package_stem_for(Product::Desktop, TO, &fx.target);
+    if release::is_windows(&fx.target) {
+        write_zip(&stem, &entries).unwrap()
+    } else {
+        write_tar_gz(&stem, &entries).unwrap()
+    }
+}
+
+#[test]
+fn the_elevated_worker_updates_a_desktop_install_from_the_desktop_archive() {
+    let fx = fx_for(Some(InstallChannel::InnoMachine), Product::Desktop);
+    let mut w = worker_world(&fx);
+    let bytes = desktop_archive_bytes(&fx);
+    for name in gitpoulpi_update::managed_names_for(Product::Desktop, &fx.target) {
+        let _ = std::fs::remove_file(fx.install.join(format!("{name}.new")));
+    }
+    let name = release::archive_name_for(Product::Desktop, TO, &fx.target);
+    let cache = fx.updates.join(&name);
+    std::fs::write(&cache, &bytes).unwrap();
+    let mut j = desktop_job(&fx, Action::Apply, JobElevation::Uac);
+    j.staged = Staged::Archive {
+        archive: cache,
+        sha256_url: SUM_URL.into(),
+        minisig_url: SIG_URL.into(),
+    };
+    put(&fx, &j);
+    w.transfer.urls.insert(
+        SUM_URL.into(),
+        xtask::dist::checksum_line(&xtask::dist::sha256_hex(&bytes), &name).into_bytes(),
+    );
+    let sig = w.signer.sign(&name, TO, &bytes).into_bytes();
+    w.transfer.urls.insert(SIG_URL.into(), sig);
+    let out = flow::elevated(&w.env(), &fx.job_path, 55);
+    assert_eq!(
+        out,
+        Outcome::Done(format!("Updated to {TO}")),
+        "{:?}",
+        w.lines()
+    );
+    assert_eq!(
+        fx.read(&fx.exe(release::DESKTOP_BINARY)),
+        format!("v:{TO}\n"),
+        "the window is swapped too"
+    );
+    assert_eq!(fx.read(&fx.exe("gitpoulpi")), format!("v:{TO}\n"));
+    assert_eq!(
+        Marker::parse(&fx.read(MARKER_FILE)).unwrap().product,
+        Product::Desktop
+    );
+}
+
+#[test]
+fn a_terminal_archive_never_lands_in_a_desktop_install() {
+    let fx = fx_for(Some(InstallChannel::InnoMachine), Product::Desktop);
+    let mut w = worker_world(&fx);
+    // The terminal archive, saved under the desktop name and validly signed.
+    let bytes = archive_bytes(&fx);
+    for name in gitpoulpi_update::managed_names_for(Product::Desktop, &fx.target) {
+        let _ = std::fs::remove_file(fx.install.join(format!("{name}.new")));
+    }
+    let name = release::archive_name_for(Product::Desktop, TO, &fx.target);
+    let cache = fx.updates.join(&name);
+    std::fs::write(&cache, &bytes).unwrap();
+    let mut j = desktop_job(&fx, Action::Apply, JobElevation::Uac);
+    j.staged = Staged::Archive {
+        archive: cache,
+        sha256_url: SUM_URL.into(),
+        minisig_url: SIG_URL.into(),
+    };
+    put(&fx, &j);
+    w.transfer.urls.insert(
+        SUM_URL.into(),
+        xtask::dist::checksum_line(&xtask::dist::sha256_hex(&bytes), &name).into_bytes(),
+    );
+    let sig = w.signer.sign(&name, TO, &bytes).into_bytes();
+    w.transfer.urls.insert(SIG_URL.into(), sig);
+    let out = flow::elevated(&w.env(), &fx.job_path, 55);
+    assert_ne!(out.code(), 0, "{out:?}");
+    assert_eq!(
+        fx.read(&fx.exe(release::DESKTOP_BINARY)),
+        format!("v:{FROM}\n")
+    );
+}
+
+#[test]
+fn a_desktop_inno_swap_writes_the_desktop_uninstall_entry_only() {
+    let fx = fx_for(Some(InstallChannel::InnoUser), Product::Desktop);
+    let w = World::new(&fx);
+    let out = run(
+        &fx,
+        &w,
+        &desktop_job(&fx, Action::Apply, JobElevation::None),
+    );
+    assert_eq!(out.code(), 0, "{out:?}");
+    assert!(
+        w.lines()
+            .contains(&format!("display:desktop:CurrentUser:{TO}")),
+        "{:?}",
+        w.lines()
+    );
+    assert!(
+        !w.lines().contains(&format!("display:CurrentUser:{TO}")),
+        "the terminal entry is not the desktop's"
     );
 }

@@ -76,7 +76,26 @@ pub fn stage_from_archive_into(
     version: &str,
     target: &str,
 ) -> Result<Vec<String>> {
-    let files = crate::archive::extract(archive, version, target)?;
+    stage_from_archive_for(
+        gitpoulpi_config::release::Product::Terminal,
+        fs,
+        dir,
+        archive,
+        version,
+        target,
+    )
+}
+
+/// [`stage_from_archive_into`] for an archive of `product`.
+pub fn stage_from_archive_for(
+    product: gitpoulpi_config::release::Product,
+    fs: &dyn FileOps,
+    dir: &Path,
+    archive: &[u8],
+    version: &str,
+    target: &str,
+) -> Result<Vec<String>> {
+    let files = crate::archive::extract_for(product, archive, version, target)?;
     stage(fs, dir, &files)
 }
 

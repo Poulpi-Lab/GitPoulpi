@@ -1,0 +1,51 @@
+# TEMPLATE, NOT PUBLISHED. see the release-and-packaging design ("AUR") and ../gitpoulpi-bin/PKGBUILD.
+#
+# GitPoulpi Desktop from the official release archive (no compilation). Before publishing:
+#   - replace @VERSION@, @SHA256_LINUX_X86_64_DESKTOP@ (the first field of the release's
+#     gitpoulpi-desktop-<version>-x86_64-unknown-linux-gnu.tar.gz.sha256) and the Maintainer line;
+#   - regenerate .SRCINFO (`makepkg --printsrcinfo > .SRCINFO`) and check the build with `makepkg -si`.
+#
+# Everything goes to /usr/lib/gitpoulpi-desktop, including the gitpoulpi command line the window runs for its
+# daemon; only /usr/bin/gitpoulpi-desktop is linked, so the package installs beside gitpoulpi-bin without a
+# file conflict. The marker says channel=aur and product=desktop: the update chip shows
+# `yay -S gitpoulpi-desktop-bin` and nothing replaces its own files. x86_64 only (the desktop is not built
+# for aarch64 Linux).
+
+# Maintainer: @MAINTAINER@
+pkgname=gitpoulpi-desktop-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="GitPoulpi in a native desktop window: commit graph, command palette and hosting integrations"
+arch=('x86_64')
+url="https://github.com/Poulpi-Lab/GitPoulpi"
+license=('MIT' 'OFL-1.1')
+# The window links libxcb and xkbcommon, and loads Wayland, EGL and Vulkan at run time.
+depends=('git' 'zlib' 'gcc-libs' 'glibc' 'libxcb' 'libxkbcommon' 'libxkbcommon-x11' 'wayland'
+         'vulkan-icd-loader' 'hicolor-icon-theme')
+optdepends=('git-lfs: repositories that use Git LFS (3.0 or newer)')
+provides=('gitpoulpi-desktop')
+conflicts=('gitpoulpi-desktop')
+options=('!strip' '!debug')
+source_x86_64=("https://github.com/Poulpi-Lab/GitPoulpi/releases/download/releases/v${pkgver}/gitpoulpi-desktop-${pkgver}-x86_64-unknown-linux-gnu.tar.gz")
+sha256sums_x86_64=('@SHA256_LINUX_X86_64_DESKTOP@')
+
+package() {
+    local _target="${CARCH}-unknown-linux-gnu"
+    cd "gitpoulpi-desktop-${pkgver}-${_target}"
+    local bin
+    for bin in gitpoulpi-desktop gitpoulpi gitpoulpi-tui gitpoulpi-mcp gitpoulpi-launch gitpoulpi-updater; do
+        install -Dm755 "${bin}" "${pkgdir}/usr/lib/gitpoulpi-desktop/${bin}"
+    done
+    install -d "${pkgdir}/usr/bin"
+    ln -s /usr/lib/gitpoulpi-desktop/gitpoulpi-desktop "${pkgdir}/usr/bin/gitpoulpi-desktop"
+    printf 'version=%s\ntarget=%s\nchannel=aur\nproduct=desktop\n' "${pkgver}" "${_target}" > "${srcdir}/gitpoulpi-desktop-marker"
+    install -Dm644 "${srcdir}/gitpoulpi-desktop-marker" "${pkgdir}/usr/lib/gitpoulpi-desktop/.gitpoulpi-dist"
+    # The application menu entry and its icons, from the archive's share/ folder.
+    install -Dm644 share/applications/gitpoulpi-desktop.desktop -t "${pkgdir}/usr/share/applications/"
+    install -Dm644 share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png -t "${pkgdir}/usr/share/icons/hicolor/256x256/apps/"
+    install -Dm644 share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png -t "${pkgdir}/usr/share/icons/hicolor/512x512/apps/"
+    install -Dm644 share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg -t "${pkgdir}/usr/share/icons/hicolor/scalable/apps/"
+    install -Dm644 LICENSE THIRD-PARTY-LICENSES.txt THIRD-PARTY-LICENSES-DESKTOP.txt THIRD-PARTY-NOTICES-DESKTOP.md \
+        -t "${pkgdir}/usr/share/licenses/${pkgname}/"
+    install -Dm644 README.md CHANGELOG.md INSTALL.txt -t "${pkgdir}/usr/share/doc/${pkgname}/"
+}

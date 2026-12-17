@@ -144,6 +144,37 @@ assets = [
     ["../../README.md", "usr/share/doc/gitpoulpi/README.md", "644"],
 ]
 
+# The GitPoulpi Desktop .deb (`cargo deb -p gitpoulpi-cli --variant desktop`): the desktop archive's programs,
+# staged in target/deb-stage-desktop, all in /usr/lib/gitpoulpi-desktop (its own gitpoulpi included, which the
+# window runs for its daemon), so it installs beside the gitpoulpi package without a shared file. Only
+# /usr/bin/gitpoulpi-desktop is linked (packaging/apt/desktop-scripts). The window loads Wayland, EGL and Vulkan
+# at run time, which `$auto` cannot see.
+[package.metadata.deb.variants.desktop]
+name = "gitpoulpi-desktop"
+section = "vcs"
+extended-description = "GitPoulpi in a native desktop window: the clickable commit graph, the command palette and the hosting integrations, sharing its sessions, settings and repositories with the GitPoulpi terminal UI."
+depends = "$auto, git, libvulkan1, libwayland-client0, libegl1"
+recommends = "git-lfs"
+maintainer-scripts = "../../packaging/apt/desktop-scripts"
+assets = [
+    ["../../target/deb-stage-desktop/gitpoulpi-desktop", "usr/lib/gitpoulpi-desktop/gitpoulpi-desktop", "755"],
+    ["../../target/deb-stage-desktop/gitpoulpi", "usr/lib/gitpoulpi-desktop/gitpoulpi", "755"],
+    ["../../target/deb-stage-desktop/gitpoulpi-tui", "usr/lib/gitpoulpi-desktop/gitpoulpi-tui", "755"],
+    ["../../target/deb-stage-desktop/gitpoulpi-mcp", "usr/lib/gitpoulpi-desktop/gitpoulpi-mcp", "755"],
+    ["../../target/deb-stage-desktop/gitpoulpi-launch", "usr/lib/gitpoulpi-desktop/gitpoulpi-launch", "755"],
+    ["../../target/deb-stage-desktop/gitpoulpi-updater", "usr/lib/gitpoulpi-desktop/gitpoulpi-updater", "755"],
+    ["../../target/deb-stage-desktop/.gitpoulpi-dist", "usr/lib/gitpoulpi-desktop/.gitpoulpi-dist", "644"],
+    ["../../target/deb-stage-desktop/share/applications/gitpoulpi-desktop.desktop", "usr/share/applications/gitpoulpi-desktop.desktop", "644"],
+    ["../../target/deb-stage-desktop/share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png", "usr/share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png", "644"],
+    ["../../target/deb-stage-desktop/share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png", "usr/share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png", "644"],
+    ["../../target/deb-stage-desktop/share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg", "usr/share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg", "644"],
+    ["../../LICENSE", "usr/share/doc/gitpoulpi-desktop/LICENSE", "644"],
+    ["../../target/deb-stage-desktop/THIRD-PARTY-LICENSES.txt", "usr/share/doc/gitpoulpi-desktop/THIRD-PARTY-LICENSES.txt", "644"],
+    ["../../target/deb-stage-desktop/THIRD-PARTY-LICENSES-DESKTOP.txt", "usr/share/doc/gitpoulpi-desktop/THIRD-PARTY-LICENSES-DESKTOP.txt", "644"],
+    ["../../target/deb-stage-desktop/THIRD-PARTY-NOTICES-DESKTOP.md", "usr/share/doc/gitpoulpi-desktop/THIRD-PARTY-NOTICES-DESKTOP.md", "644"],
+    ["../../README.md", "usr/share/doc/gitpoulpi-desktop/README.md", "644"],
+]
+
 # cargo-binstall downloads the release archive instead of compiling: the archive holds a folder
 # `gitpoulpi-<version>-<target>/` with the programs inside.
 [package.metadata.binstall]

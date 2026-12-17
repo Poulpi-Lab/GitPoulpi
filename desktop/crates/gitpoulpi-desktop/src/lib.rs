@@ -87,6 +87,7 @@ pub mod repo_menu;
 pub mod sensitive;
 pub mod sequence_run;
 pub mod settings;
+pub mod shortcut_cmd;
 pub mod strings;
 pub mod terminology;
 pub mod theme;

@@ -248,7 +248,12 @@ impl Registry for RealRegistry {
         &WindowsRegistry
     }
 
-    fn set_display_version(&self, hive: Hive, version: &str) -> Result<(), String> {
-        WindowsRegistry.set_display_version(hive, version)
+    fn set_display_version(
+        &self,
+        product: gitpoulpi_config::release::Product,
+        hive: Hive,
+        version: &str,
+    ) -> Result<(), String> {
+        WindowsRegistry.set_display_version(product, hive, version)
     }
 }

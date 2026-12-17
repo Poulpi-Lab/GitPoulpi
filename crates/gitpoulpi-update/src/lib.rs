@@ -110,12 +110,37 @@ pub fn detect(fs: &dyn FileOps, exe: &Path, host_target: &str) -> Option<Updatab
     })
 }
 
-/// The file names an install consists of for `target`: the binaries with
-/// their platform suffix, then the marker.
+impl Updatable {
+    /// Which product this install is (its marker's `product=`).
+    pub fn product(&self) -> release::Product {
+        self.marker.product
+    }
+}
+
+/// The file names a terminal install consists of for `target`: the binaries
+/// with their platform suffix, then the marker.
 pub fn managed_names(target: &str) -> Vec<String> {
-    release::BINARIES
+    managed_names_for(release::Product::Terminal, target)
+}
+
+/// [`managed_names`] of `product`: a GitPoulpi Desktop install has the
+/// windowed program too.
+pub fn managed_names_for(product: release::Product, target: &str) -> Vec<String> {
+    product
+        .binaries()
         .iter()
         .map(|b| release::exe_name(b, target))
         .chain([MARKER_FILE.to_string()])
         .collect()
+}
+
+/// The product of the install in `dir`, from its marker; the terminal one
+/// when the marker is missing or unreadable (what every install was before
+/// the desktop shipped).
+pub fn product_in(fs: &dyn FileOps, dir: &Path) -> release::Product {
+    fs.read_to_string(&dir.join(MARKER_FILE))
+        .ok()
+        .and_then(|t| Marker::parse(&t))
+        .map(|m| m.product)
+        .unwrap_or_default()
 }

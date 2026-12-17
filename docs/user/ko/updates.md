@@ -49,6 +49,15 @@ GitPoulpi는 새 릴리스가 있는지 확인하고, 설치된 방법에 따라
 | 쓸 수 없는 폴더에 있는 릴리스 아카이브 | GitHub 릴리스 | 그 위치에서는 GitPoulpi가 스스로 교체할 수 없다고 알리고 **다운로드**를 안내합니다. | 제공되지 않습니다. |
 | 개발 빌드(`cargo build`) | 없음 | 업데이트하지 않습니다. 칩은 버전만 표시하고, 패널은 설치 기록이 없다고 알립니다. | 제공되지 않습니다. |
 
+**GitPoulpi Desktop**도 설치한 채널을 따라 같은 방식으로 업데이트되지만, 대상은 자체 패키지입니다. 표시 파일에
+`product=desktop`이 적혀 있으므로, 아카이브나 Windows 설치 프로그램으로 설치한 경우에는
+`gitpoulpi-desktop-<version>-<target>` 아카이브를 내려받아 창을 그 `gitpoulpi`와 함께 교체하고(창이 닫혔다가 다시
+열리며, Windows에서는 터미널 없이 열립니다), 패키지 관리자는 `gitpoulpi-desktop`에 대해 실행됩니다
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`,
+`scoop update gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`,
+`sudo apt install --only-upgrade gitpoulpi-desktop`, `yay -S gitpoulpi-desktop-bin`). Homebrew는 cask에 대해
+되돌리기를 제공하지 않습니다. 같은 컴퓨터의 터미널 설치와 데스크톱 설치는 따로 업데이트됩니다.
+
 "표시" 행은 스스로 아무것도 실행하지 않습니다. **터미널에서 열기**는 명령이 입력된 터미널을 열고, `Enter`는 사용자가 누릅니다.
 
 관리자가 확인 대상을 다른 곳(사내 피드, 미러, `latest.json`)으로 지정하지 않는 한 릴리스는 항상 프로젝트의 GitHub 저장소에서 옵니다. [엔터프라이즈 배포](enterprise-distribution.md)를 참고하세요. 릴리스 노트는 릴리스 또는 GitPoulpi에 내장된 변경 로그 중 접근할 수 있는 쪽에서 가져옵니다.

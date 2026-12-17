@@ -50,6 +50,7 @@ gitpoulpi-link::gitpoulpi_link::client::link_lifetime_tests::the_embedded_daemon
 gitpoulpi-tui::pty_refs_reveal::reveal_in_graph_in_the_menu_works_with_the_click_setting_off
 gitpoulpi-tui::pty_sequence_ai_draft::with_ai_off_nothing_offers_it
 gitpoulpi-tui::pty_sequence_settings::the_backup_preset_is_added_reordered_paused_and_bound_by_keyboard_alone
+gitpoulpi-tui::pty_text_select_activity::a_drag_over_a_line_of_the_application_log_selects_it_and_a_click_selects_nothing
 
 # Measure time or pace a gesture by the clock, so a loaded machine makes them
 # miss: a wall-clock budget, a 1.5 s "repaints by itself" window, a hand-paced

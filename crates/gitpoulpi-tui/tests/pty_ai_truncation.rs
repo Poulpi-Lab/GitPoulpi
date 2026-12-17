@@ -20,11 +20,11 @@ use xtask::pty::{Screen, Terminal};
 const STEP: Duration = Duration::from_secs(30);
 const BODY: &str = "q7Xk2LmZp9RtV4bN8wYcJ3hGfD5sAe6U1oIx";
 
-/// One commit and one staged file of 3000 changed lines (about 90 KB of
-/// diff, over the 60000 default), a token on its first line.
+/// One commit and one staged file of 10000 changed lines (about 320 KB of
+/// diff, over the 200000 default), a token on its first line.
 fn fixture() -> FixtureRepo {
     let big: String = std::iter::once(format!("token = ghp_{BODY}\n"))
-        .chain((0..3_000).map(|i| format!("let value_{i} = compute({i});\n")))
+        .chain((0..10_000).map(|i| format!("let value_{i} = compute({i});\n")))
         .collect();
     FixtureRepoBuilder::new()
         .unwrap()
@@ -109,7 +109,7 @@ fn an_oversized_diff_warns_and_send_all_sends_the_whole_diff_still_cleaned() {
     let screen = wait_dialog(&term);
     let text = screen.text();
     assert!(text.contains("The diff is"), "{text}");
-    assert!(text.contains("limit 60.0 KB (60000"), "{text}");
+    assert!(text.contains("limit 200.0 KB (200000"), "{text}");
     assert!(text.contains("ai.limits.diff_bytes"), "{text}");
     assert!(
         !text.contains("AI request failed"),
@@ -127,7 +127,7 @@ fn an_oversized_diff_warns_and_send_all_sends_the_whole_diff_still_cleaned() {
     wait_filled(&term);
     assert_eq!(agent_calls(&agent), 1);
     let prompt = agent_prompt(&agent);
-    assert!(prompt.contains("value_2999"), "the whole diff");
+    assert!(prompt.contains("value_9999"), "the whole diff");
     assert!(!prompt.contains("diff truncated"), "{prompt}");
     assert!(prompt.contains("[REDACTED:github-token]"), "{prompt}");
     assert!(!prompt.contains(BODY), "the token never leaves");
@@ -151,7 +151,7 @@ fn send_truncated_sends_the_cut_diff() {
     let prompt = agent_prompt(&agent);
     assert!(prompt.contains("[diff truncated: showing"), "{prompt}");
     assert!(prompt.contains("value_0"), "the start is there");
-    assert!(!prompt.contains("value_2999"), "the end is cut");
+    assert!(!prompt.contains("value_9999"), "the end is cut");
     term.stop().unwrap();
 }
 
@@ -168,7 +168,7 @@ fn open_setting_lands_on_the_diff_limit_row() {
     term.send_text("o").unwrap();
     let screen = term
         .wait_for("Settings on the diff limit row", STEP, |s| {
-            s.contains("Largest diff to send (bytes)") && s.contains("60000")
+            s.contains("Largest diff to send (bytes)") && s.contains("200000")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(
@@ -232,7 +232,7 @@ fn a_raised_limit_sends_without_asking() {
     let tools = tempfile::tempdir().unwrap();
     let agent = agent(tools.path());
     let config = format!(
-        "{}\n[ai.limits]\ndiff_bytes = 200000\n",
+        "{}\n[ai.limits]\ndiff_bytes = 1000000\n",
         ai_config_toml(&agent)
     );
     let (mut term, _config) = launch(&repo, "pty-trunc-raised", &config, false);
@@ -240,6 +240,6 @@ fn a_raised_limit_sends_without_asking() {
     wait_filled(&term);
     assert!(!term.text().contains("Over the AI limit"));
     assert_eq!(agent_calls(&agent), 1);
-    assert!(agent_prompt(&agent).contains("value_2999"));
+    assert!(agent_prompt(&agent).contains("value_9999"));
     term.stop().unwrap();
 }

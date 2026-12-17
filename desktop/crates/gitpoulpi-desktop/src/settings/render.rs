@@ -20,7 +20,7 @@ use gpui_kit::{
 const NARROW_CELLS: usize = 72;
 
 use super::layout::{
-    cells, cells_in, pick_only_cells, width_of, Geo, CELL, HELP_CAP, NUMBER_BAND, QUANTITY_NUMBER,
+    cells, cells_in, number_band, pick_only_cells, width_of, Geo, CELL, HELP_CAP, QUANTITY_NUMBER,
     SIDEBAR_CELLS,
 };
 
@@ -505,12 +505,15 @@ impl SettingsView {
                 let Some(input) = self.inputs.get(&key) else {
                     return muted(row.value_text(|t| t.to_string()), skin);
                 };
-                let wide = if matches!(row.control, Control::Number { .. }) {
-                    NUMBER_BAND.min(room)
+                let number = matches!(row.control, Control::Number { .. });
+                let wide = if number {
+                    number_band(&key).min(room)
                 } else {
                     room
                 };
+                let selector = format!("set-number-{key}");
                 div()
+                    .when(number, |d| d.debug_selector(move || selector.clone()))
                     .relative()
                     .w(cells(wide))
                     .h(zpx(22.0))

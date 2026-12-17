@@ -4932,6 +4932,7 @@ popping_stash = { git = "stash@{{{id}}} を pop 中...", local = "stash@{{{id}}}
 no_stash_to_pop = { git = "pop する{$stash}がありません", local = "復元する{$stash}がありません" }
 drop_stash = "stash@{{{id}}} を破棄しますか？"
 drop_stash_final = "stash@{{{id}}} を破棄しますか？ 元に戻せません。"
+undo_key = "（{key}）"
 drop_stash_undo = "stash@{{{id}}} を破棄しますか？ 「元に戻す」{key}で取り消せます。"
 popping_autostash = { git = "自動 stash（stash@{{{id}}}）を pop 中...", local = "自動スタッシュ（stash@{{{id}}}）を復元中..." }
 no_autostash = { git = "保留中の自動{$stash}はありません", local = "保留中の自動{$stash}はありません" }
@@ -10014,27 +10015,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "送信する{$diff}の最大サイズ（バイト）"
 # context: help under that number
-diff_help = "このサイズを超えても、黙って切り詰めることはありません。{$diff}をすべて送信するか、切り詰めて送信するか、この設定を開くか、キャンセルするかを確認します。{$commit}メッセージ、説明、{$stash}の名前、リクエストの説明、{$commits}の分割計画と分割、およびコードレビュー全体の{$diff}に適用されます。既定は 60000 です。"
+diff_help = "このサイズを超えても、黙って切り詰めることはありません。{$diff}をすべて送信するか、切り詰めて送信するか、この設定を開くか、キャンセルするかを確認します。{$commit}メッセージ、説明、{$stash}の名前、リクエストの説明、{$commits}の分割計画と分割、およびコードレビュー全体の{$diff}に適用されます。既定は 200000 です。"
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "レビューでの 1 ファイルあたりの{$diff}の最大サイズ（バイト）"
 # context: help under that number
-review_file_help = "このサイズを超えると、確認のうえ、コードレビューでのそのファイルの{$diff}が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 12000 です。"
+review_file_help = "このサイズを超えると、確認のうえ、コードレビューでのそのファイルの{$diff}が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 200000 です。"
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "レビュー説明の最大サイズ（バイト）"
 # context: help under that number
-review_text_help = "このサイズを超えると、確認のうえ、レビュー対象リクエストの説明が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 4000 です。"
+review_text_help = "このサイズを超えると、確認のうえ、レビュー対象リクエストの説明が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 200000 です。"
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "レビューでの既存コメント一覧の最大サイズ（バイト）"
 # context: help under that number
-review_threads_help = "既存のコメントは、モデルが同じ指摘を繰り返さないよう一覧にして送ります。このサイズを超えると、確認のうえ一覧が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 6000 です。"
+review_threads_help = "既存のコメントは、モデルが同じ指摘を繰り返さないよう一覧にして送ります。このサイズを超えると、確認のうえ一覧が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 200000 です。"
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "レビューでの 1 コンテキストファイルの最大サイズ（バイト）"
 # context: help under that number
-review_context_file_help = "このサイズを超えると、確認のうえ、コンテキストファイル（CLAUDE.md、AGENTS.md、追加ファイル）が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 8192 です。"
+review_context_file_help = "このサイズを超えると、確認のうえ、コンテキストファイル（CLAUDE.md、AGENTS.md、追加ファイル）が切り詰められます。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 200000 です。"
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "レビューでのコンテキスト全体（全ファイル）の最大サイズ（バイト）"
 # context: help under that number
-review_context_help = "このサイズを超えると、確認のうえ、コンテキストファイル全体が切り詰められます（最後のファイルは短くされるか除外されます）。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 16384 です。"
+review_context_help = "このサイズを超えると、確認のうえ、コンテキストファイル全体が切り詰められます（最後のファイルは短くされるか除外されます）。すべて送信、切り詰めて送信、この設定を開く、キャンセルから選べます。既定は 200000 です。"
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "AI の上限を超えています"
 # context: first paragraph of that dialog, before the list of what is over its limit

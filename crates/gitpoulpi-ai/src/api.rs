@@ -217,7 +217,8 @@ async fn send(transport: &dyn HttpTransport, request: HttpRequest) -> Result<Htt
 }
 
 /// Both dialects put the human message at `error.message` (or `error` as
-/// a string); anything else is the truncated raw body.
+/// a string); anything else is the raw body, whole up to
+/// [`crate::ERROR_DETAIL_MAX_CHARS`].
 fn error_detail(body: &str) -> String {
     if let Ok(value) = serde_json::from_str::<Value>(body) {
         if let Some(text) = value["error"]["message"]
@@ -228,12 +229,7 @@ fn error_detail(body: &str) -> String {
             return text.to_string();
         }
     }
-    let body = body.trim();
-    if body.chars().count() > 300 {
-        format!("{}...", body.chars().take(300).collect::<String>())
-    } else {
-        body.to_string()
-    }
+    crate::error_detail_text(body.trim())
 }
 
 fn non_empty(text: &str) -> Result<String> {
@@ -320,6 +316,34 @@ mod tests {
         let body: Value = serde_json::from_str(seen[0].body.as_ref().unwrap()).unwrap();
         assert_eq!(body["system"], "sys");
         assert_eq!(body["messages"][0]["content"], "usr");
+    }
+
+    #[test]
+    fn a_long_plain_error_body_is_kept_whole() {
+        let body: String = (0..2000)
+            .map(|i| char::from(b'a' + (i % 26) as u8))
+            .collect();
+        let transport = Arc::new(RecordedTransport::new().on("/chat/completions", 500, &body));
+        let client = OpenAiClient::new(transport, "http://x/v1", "m", Some("k".into()));
+        assert_eq!(
+            run(client.complete("s", "u")),
+            Err(Error::Api {
+                status: 500,
+                detail: body
+            })
+        );
+    }
+
+    #[test]
+    fn an_error_body_over_the_cap_says_how_much_was_left_out() {
+        let body = "x".repeat(crate::ERROR_DETAIL_MAX_CHARS + 123);
+        let detail = error_detail(&body);
+        assert!(detail.starts_with(&"x".repeat(crate::ERROR_DETAIL_MAX_CHARS)));
+        assert!(
+            detail.ends_with("[... 123 more characters left out]"),
+            "{}",
+            &detail[detail.len() - 60..]
+        );
     }
 
     #[test]

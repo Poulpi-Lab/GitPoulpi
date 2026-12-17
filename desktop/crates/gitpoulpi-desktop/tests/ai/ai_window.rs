@@ -253,6 +253,8 @@ fn a_failed_request_is_reported_as_in_the_terminal_ui(cx: &mut TestAppContext) {
         agent: Some(Agent { dir, script }),
     });
     use_client(&fake);
+    // The jobs are process-wide: an earlier test's failed request may be listed already.
+    let failed_before = failed_ai_jobs();
     let repo = dirty();
     let (window, ws) = open_log(cx, &repo, 3);
     run(cx, window, "palette.ai_generate_commit_message");
@@ -269,9 +271,9 @@ fn a_failed_request_is_reported_as_in_the_terminal_ui(cx: &mut TestAppContext) {
         .read_with(cx, |ws, _| ws.backend().host().last_error())
         .expect("an Activity Log entry");
     assert_eq!(entry.title, f::TITLE_AI.get());
-    let failed: Vec<_> = gitpoulpi_desktop::daemon::local_jobs::all()
+    let failed: Vec<_> = failed_ai_jobs()
         .into_iter()
-        .filter(|j| j.state == gitpoulpi_ipc::JobState::Failed && j.label.starts_with('\u{2726}'))
+        .filter(|id| !failed_before.contains(id))
         .collect();
     assert_eq!(failed.len(), 1, "the request is a failed job");
     // And the status line shows it for a moment, `✕ ✦ Commit message via ... (Failed)`, as the
@@ -283,6 +285,52 @@ fn a_failed_request_is_reported_as_in_the_terminal_ui(cx: &mut TestAppContext) {
     assert_eq!(ended.state, gitpoulpi_ipc::JobState::Failed);
     assert!(ended.label.starts_with('\u{2726}'), "{}", ended.label);
     assert!(crate::gesture_common::drawn(cx, window, "status-job-ended"));
+}
+
+/// The ids of the failed AI requests listed as local jobs.
+fn failed_ai_jobs() -> Vec<u64> {
+    gitpoulpi_desktop::daemon::local_jobs::all()
+        .into_iter()
+        .filter(|j| j.state == gitpoulpi_ipc::JobState::Failed && j.label.starts_with('\u{2726}'))
+        .map(|j| j.id)
+        .collect()
+}
+
+/// A client that fails every request with a local agent's long error text.
+struct Failing(String);
+
+#[async_trait::async_trait]
+impl gitpoulpi_ai::AiClient for Failing {
+    async fn complete(&self, _: &str, _: &str) -> gitpoulpi_ai::Result<String> {
+        Err(gitpoulpi_ai::Error::Agent(self.0.clone()))
+    }
+}
+
+/// A long failure reason reaches the Activity Log entry and its Copy whole: 2000 characters, each run of
+/// ten ending in its own position, so a cut anywhere shows.
+#[gpui_kit::test]
+fn a_long_failure_reason_is_kept_whole_in_the_activity_log(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
+    let _g = serial();
+    config_on(&["commit_message"]);
+    use_client(&Fake::new(""));
+    let reason: String = (0..200).map(|i| format!("e{i:08}x")).collect();
+    let client: Arc<dyn gitpoulpi_ai::AiClient> = Arc::new(Failing(reason.clone()));
+    ai::set_test_client(Some(client));
+    let repo = dirty();
+    let (window, ws) = open_log(cx, &repo, 3);
+    run(cx, window, "palette.ai_generate_commit_message");
+    wait_idle(cx);
+    wait_until(cx, "the failure entry", |cx| {
+        ws.read_with(cx, |ws, _| ws.backend().host().last_error())
+            .is_some()
+    });
+    let entry = ws
+        .read_with(cx, |ws, _| ws.backend().host().last_error())
+        .expect("an Activity Log entry");
+    let details = entry.details.join("\n");
+    assert!(details.ends_with(&reason), "{details}");
+    assert!(entry.to_text().contains(&reason), "the Copy text");
 }
 
 fn sent_view(cx: &mut TestAppContext) -> Entity<ai::sent_view::SentView> {

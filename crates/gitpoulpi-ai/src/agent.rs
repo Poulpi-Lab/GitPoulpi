@@ -226,7 +226,7 @@ impl AiClient for LocalAgentClient {
             let detail = if stderr.is_empty() {
                 format!("exit status {}", output.status)
             } else {
-                stderr.chars().take(400).collect()
+                crate::error_detail_text(stderr)
             };
             return Err(Error::Agent(detail));
         }
@@ -442,6 +442,47 @@ mod tests {
             run(client.complete("s", "u")),
             Err(Error::Agent(_))
         ));
+    }
+
+    /// Writes a fake agent that prints `stderr` (one line, no quotes) to
+    /// its stderr and exits with 1.
+    fn stderr_agent(dir: &Path, stderr: &str) -> PathBuf {
+        if cfg!(windows) {
+            let path = dir.join("err-agent.cmd");
+            std::fs::write(
+                &path,
+                format!("@echo off\r\nmore >nul\r\necho {stderr} 1>&2\r\nexit /b 1\r\n"),
+            )
+            .unwrap();
+            path
+        } else {
+            let path = dir.join("err-agent.sh");
+            std::fs::write(
+                &path,
+                format!("#!/bin/sh\ncat >/dev/null\necho '{stderr}' >&2\nexit 1\n"),
+            )
+            .unwrap();
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+            }
+            path
+        }
+    }
+
+    #[test]
+    fn a_failing_agents_long_stderr_reaches_the_error_whole() {
+        let dir = tempfile::tempdir().unwrap();
+        // 2000 characters, each run of ten ending in its own position so a
+        // cut anywhere shows.
+        let stderr: String = (0..200).map(|i| format!("e{i:08}x")).collect();
+        assert_eq!(stderr.chars().count(), 2000);
+        let agent = stderr_agent(dir.path(), &stderr);
+        let client = LocalAgentClient::new(agent.to_string_lossy(), vec![]);
+        let err = run(client.complete("s", "u")).unwrap_err();
+        assert_eq!(err, Error::Agent(stderr.clone()));
+        assert!(err.to_string().ends_with(&stderr), "{err}");
     }
 
     #[test]

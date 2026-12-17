@@ -370,6 +370,7 @@ mod tests {
         let built = code_review(&ReviewPrompt {
             title: "t",
             files: &files,
+            file_budget: 12_000,
             ..ReviewPrompt::default()
         });
         assert_eq!(built.cut, ["big.rs"]);
@@ -511,6 +512,9 @@ mod cut_tests {
             files: &files,
             threads: &threads,
             budget: 14_000,
+            file_budget: 12_000,
+            text_budget: 4_000,
+            threads_budget: 6_000,
             ..ReviewPrompt::default()
         });
         let parts: Vec<Part> = built.cuts.iter().map(|c| c.part).collect();
@@ -525,9 +529,9 @@ mod cut_tests {
             ]
         );
         assert_eq!(built.cuts[0].bytes, 4_500);
-        assert_eq!(built.cuts[0].limit, TEXT_BUDGET);
+        assert_eq!(built.cuts[0].limit, 4_000);
         assert_eq!(built.cuts[2].detail, "big.rs");
-        assert_eq!(built.cuts[2].limit, MAX_FILE_BYTES);
+        assert_eq!(built.cuts[2].limit, 12_000);
         assert_eq!(built.cuts[4].detail, "later.rs");
         assert_eq!(built.cuts[4].limit, 14_000);
     }

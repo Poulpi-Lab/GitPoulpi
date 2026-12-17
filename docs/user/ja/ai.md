@@ -336,7 +336,7 @@ API キー（OpenAI、Anthropic、OpenRouter、OpenAI 互換サーバー）は�
   スラッシュを含むブランチ名はリンクから読み取れません：パスを使うか、スラッシュのないブランチのリンクを使ってください。
 - `CLAUDE.md` や `AGENTS.md` がなくても何も表示せずスキップされますが、追加ファイルがない場合は報告されます
   （CLI の JSON の `context.problems`）。
-- 各ファイルは **8 KB**、全ファイルの合計は **16 KB** で切り詰められ、モデルが読む内容に
+- 各ファイルは **200 KB**、全ファイルの合計は **200 KB** で切り詰められ、モデルが読む内容に
   `[CLAUDE.md cut: showing ... of ... bytes]` という目に見える注記が付きます。
 
 ローカルエージェントがリポジトリ内で実行される場合、チェックアウトされているファイルはリクエストの head と一致しないことがあり、
@@ -373,12 +373,12 @@ GitPoulpi がリクエストに入れるすべての入力には、`[ai.limits]`
 | 設定（`ai.limits.`） | 既定値 | 上限の対象 |
 |---|---|---|
 | `conflict_bytes` | 40000 | 1 つの merge 競合のベース、現在、受け入れ側のブロック |
-| `diff_bytes` | 60000 | commit メッセージ、説明、stash の名前、pull request の説明、commit プラン、commit の分割の diff、およびコードレビュー全体の diff |
-| `review_file_bytes` | 12000 | コードレビューでの 1 ファイルの diff |
-| `review_text_bytes` | 4000 | レビュー対象の pull request の説明 |
-| `review_threads_bytes` | 6000 | すでにあるレビューコメント |
-| `review_context_file_bytes` | 8192 | レビューの 1 つのプロジェクトコンテキストファイル（`CLAUDE.md`、`AGENTS.md`、追加ファイル） |
-| `review_context_bytes` | 16384 | レビューのすべてのコンテキストファイルの合計 |
+| `diff_bytes` | 200000 | commit メッセージ、説明、stash の名前、pull request の説明、commit プラン、commit の分割の diff、およびコードレビュー全体の diff |
+| `review_file_bytes` | 200000 | コードレビューでの 1 ファイルの diff |
+| `review_text_bytes` | 200000 | レビュー対象の pull request の説明 |
+| `review_threads_bytes` | 200000 | すでにあるレビューコメント |
+| `review_context_file_bytes` | 200000 | レビューの 1 つのプロジェクトコンテキストファイル（`CLAUDE.md`、`AGENTS.md`、追加ファイル） |
+| `review_context_bytes` | 200000 | レビューのすべてのコンテキストファイルの合計 |
 | `hosting_reply_context_bytes` | 49152 | 下書きの返信に渡す項目と会話 |
 | `hosting_reply_file_bytes` | 8192 | 下書きの返信に渡すリポジトリの 1 ファイル（AI がリポジトリを読む場合） |
 | `hosting_reply_map_bytes` | 6144 | 下書きの返信に渡すリポジトリマップ |
@@ -414,7 +414,7 @@ MCP のツールにも同じ `send_all` 引数と同じ `truncated` フィール
 ## プライバシー
 
 - ボタンを押すかコマンドを実行するまで、何も送信されません。バックグラウンドでの AI、利用統計、GitPoulpi のアカウントはありません。
-- 送信されるもの：プロンプト（組み込みのもの、続いて自分で書いた指示）と、依頼した diff。pull request の場合は、ブランチの commit の件名も送信されます。60 KB（`ai.limits.diff_bytes`）を超える diff が黙って切り詰められることはありません。[入力の上限](#入力の上限)を参照してください。
+- 送信されるもの：プロンプト（組み込みのもの、続いて自分で書いた指示）と、依頼した diff。pull request の場合は、ブランチの commit の件名も送信されます。200 KB（`ai.limits.diff_bytes`）を超える diff が黙って切り詰められることはありません。[入力の上限](#入力の上限)を参照してください。
 - 履歴書き換えスクリプトの依頼では、あなたの指示と、固定のスクリプト仕様（スクリプトサンドボックスの API）が送信されます。最大 20 件の commit の作成者、日付、件名が送られるのは、ダイアログで*サンプルを送る*にチェックを入れた場合**だけ**です（既定はオフで、CLI では `--sample N` が必要です）。ファイルの内容とシークレットの値は送信されません。
 - 送信先は、その操作に選んだプロファイルのみです。その API ホスト、またはローカルエージェントのコマンドの標準入力（以降はそのエージェントの動作に従います）です。
 - API キーは `gitpoulpi` プロセス自身が使用し、デーモン、ウィンドウの他のクライアント、MCP クライアントには渡りません。

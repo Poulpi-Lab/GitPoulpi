@@ -609,7 +609,7 @@ Da dove vengono i file:
   branch con una barra non può essere letto da un link: usa un percorso, oppure un link su un branch senza barra.
 - Un `CLAUDE.md` o `AGENTS.md` mancante viene saltato in silenzio; un file in più mancante viene segnalato
   (`context.problems` nel JSON della CLI).
-- Ogni file viene tagliato a **8 KB** e i file insieme a **16 KB**, con una nota visibile
+- Ogni file viene tagliato a **200 KB** e i file insieme a **200 KB**, con una nota visibile
   `[CLAUDE.md cut: showing ... of ... bytes]` in ciò che legge il modello.
 
 Quando un agente locale viene eseguito nel repository, il prompt gli dice che i file di cui è stato fatto il
@@ -649,12 +649,12 @@ spazio, abbassali per tenere piccole le richieste.
 | Impostazione (`ai.limits.`) | Predefinito | Cosa limita |
 |---|---|---|
 | `conflict_bytes` | 40000 | I blocchi base, corrente e in entrata di un conflitto di merge |
-| `diff_bytes` | 60000 | Il diff di un messaggio di commit, di una spiegazione, del nome di uno stash, della descrizione di una pull request, di un piano di commit o di una divisione; l'intero diff di una revisione del codice |
-| `review_file_bytes` | 12000 | Il diff di un file in una revisione del codice |
-| `review_text_bytes` | 4000 | La descrizione della pull request in revisione |
-| `review_threads_bytes` | 6000 | I commenti di revisione già esistenti |
-| `review_context_file_bytes` | 8192 | Un file di contesto del progetto in una revisione (`CLAUDE.md`, `AGENTS.md`, il file aggiuntivo) |
-| `review_context_bytes` | 16384 | Tutti i file di contesto di una revisione insieme |
+| `diff_bytes` | 200000 | Il diff di un messaggio di commit, di una spiegazione, del nome di uno stash, della descrizione di una pull request, di un piano di commit o di una divisione; l'intero diff di una revisione del codice |
+| `review_file_bytes` | 200000 | Il diff di un file in una revisione del codice |
+| `review_text_bytes` | 200000 | La descrizione della pull request in revisione |
+| `review_threads_bytes` | 200000 | I commenti di revisione già esistenti |
+| `review_context_file_bytes` | 200000 | Un file di contesto del progetto in una revisione (`CLAUDE.md`, `AGENTS.md`, il file aggiuntivo) |
+| `review_context_bytes` | 200000 | Tutti i file di contesto di una revisione insieme |
 | `hosting_reply_context_bytes` | 49152 | L'elemento e la conversazione dati a una risposta abbozzata |
 | `hosting_reply_file_bytes` | 8192 | Un file del repository dato a una risposta abbozzata (quando l'IA legge il repository) |
 | `hosting_reply_map_bytes` | 6144 | La mappa del repository data a una risposta abbozzata |
@@ -700,7 +700,7 @@ stesso argomento `send_all` e lo stesso campo `truncated`.
   Nessuna IA in background, nessuna telemetria, nessun account GitPoulpi.
 - Cosa viene inviato: il prompt (quello integrato, poi le tue istruzioni) e il
   diff di cui hai chiesto; per una pull request, anche gli oggetti dei commit del
-  branch. Un diff oltre 60 KB (`ai.limits.diff_bytes`) non viene mai tagliato in
+  branch. Un diff oltre 200 KB (`ai.limits.diff_bytes`) non viene mai tagliato in
   silenzio: vedi [Limiti di input](#limiti-di-input).
 - Una richiesta di script di riscrittura della cronologia invia la tua istruzione e il
   contratto fisso dello script (l'API della sandbox degli script). Autore, data e

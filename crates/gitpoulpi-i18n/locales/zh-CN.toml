@@ -4933,6 +4933,7 @@ popping_stash = { git = "正在 pop stash@{{{id}}}…", local = "正在弹出 st
 no_stash_to_pop = { git = "没有可 pop 的 {$stash}", local = "没有可弹出的{$stash}" }
 drop_stash = "丢弃 stash@{{{id}}}？"
 drop_stash_final = "丢弃 stash@{{{id}}}？此操作无法撤销。"
+undo_key = "（{key}）"
 drop_stash_undo = "丢弃 stash@{{{id}}}？可以用“撤销”{key}恢复。"
 popping_autostash = { git = "正在 pop 自动 {$stash}（stash@{{{id}}}）…", local = "正在弹出自动贮藏（stash@{{{id}}}）…" }
 no_autostash = { git = "没有待处理的自动 {$stash}", local = "没有待处理的自动{$stash}" }
@@ -10014,27 +10015,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = { git = "发送的 {$diff} 大小上限（字节）", local = "发送的{$diff}大小上限（字节）" }
 # context: help under that number
-diff_help = { git = "超过此大小时，不会悄悄截断：会询问你是发送完整的 {$diff}、发送截断版本、打开此设置还是取消。适用于 {$commit} 消息、说明、{$stash} 名称、请求描述、{$commits} 计划与拆分，以及代码审查的完整 {$diff}。默认 60000。", local = "超过此大小时，不会悄悄截断：会询问你是发送完整的{$diff}、发送截断版本、打开此设置还是取消。适用于{$commit}消息、说明、{$stash}名称、请求描述、{$commits}计划与拆分，以及代码审查的完整{$diff}。默认 60000。" }
+diff_help = { git = "超过此大小时，不会悄悄截断：会询问你是发送完整的 {$diff}、发送截断版本、打开此设置还是取消。适用于 {$commit} 消息、说明、{$stash} 名称、请求描述、{$commits} 计划与拆分，以及代码审查的完整 {$diff}。默认 200000。", local = "超过此大小时，不会悄悄截断：会询问你是发送完整的{$diff}、发送截断版本、打开此设置还是取消。适用于{$commit}消息、说明、{$stash}名称、请求描述、{$commits}计划与拆分，以及代码审查的完整{$diff}。默认 200000。" }
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = { git = "审查中单个文件 {$diff} 的大小上限（字节）", local = "审查中单个文件{$diff}的大小上限（字节）" }
 # context: help under that number
-review_file_help = { git = "超过此大小时，代码审查中单个文件的 {$diff} 会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 12000。", local = "超过此大小时，代码审查中单个文件的{$diff}会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 12000。" }
+review_file_help = { git = "超过此大小时，代码审查中单个文件的 {$diff} 会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 200000。", local = "超过此大小时，代码审查中单个文件的{$diff}会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 200000。" }
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "审查描述的大小上限（字节）"
 # context: help under that number
-review_text_help = "超过此大小时，被审查请求的描述会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 4000。"
+review_text_help = "超过此大小时，被审查请求的描述会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 200000。"
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "审查中已有评论列表的大小上限（字节）"
 # context: help under that number
-review_threads_help = "已有的评论会被列出，以免模型重复提出。超过此大小时，该列表会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 6000。"
+review_threads_help = "已有的评论会被列出，以免模型重复提出。超过此大小时，该列表会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 200000。"
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "审查中单个上下文文件的大小上限（字节）"
 # context: help under that number
-review_context_file_help = "超过此大小时，上下文文件（CLAUDE.md、AGENTS.md 或额外文件）会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 8192。"
+review_context_file_help = "超过此大小时，上下文文件（CLAUDE.md、AGENTS.md 或额外文件）会被截断，在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 200000。"
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "审查中全部上下文的大小上限，所有文件合计（字节）"
 # context: help under that number
-review_context_help = "超过此大小时，所有上下文文件合计会被截断（最后一个会被缩短或省略），在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 16384。"
+review_context_help = "超过此大小时，所有上下文文件合计会被截断（最后一个会被缩短或省略），在询问你之后：全部发送、发送截断版本、打开此设置或取消。默认 200000。"
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "超出 AI 限制"
 # context: first paragraph of that dialog, before the list of what is over its limit

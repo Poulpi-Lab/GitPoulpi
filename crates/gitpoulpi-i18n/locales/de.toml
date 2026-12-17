@@ -4934,6 +4934,7 @@ popping_stash = { git = "stash@{{{id}}} wird gepoppt...", local = "Zwischenspeic
 no_stash_to_pop = "kein {$Stash} zum Poppen"
 drop_stash = { git = "stash@{{{id}}} verwerfen?", local = "Zwischenspeicher {id} verwerfen?" }
 drop_stash_final = { git = "stash@{{{id}}} verwerfen? Das lässt sich nicht rückgängig machen.", local = "Zwischenspeicher {id} verwerfen? Das lässt sich nicht rückgängig machen." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "stash@{{{id}}} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen.", local = "Zwischenspeicher {id} verwerfen? Mit Rückgängig{key} lässt sich das zurücknehmen." }
 popping_autostash = { git = "Auto-Stash wird gepoppt (stash@{{{id}}})...", local = "Auto-Zwischenspeicher wird wiederhergestellt (Nr. {id})..." }
 no_autostash = "kein Auto-{$Stash} steht aus"
@@ -10015,27 +10016,27 @@ key_cancel = "b"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Größenlimit für {$diff} beim Senden (Bytes)"
 # context: help under that number
-diff_help = "Darüber wird nichts stillschweigend gekürzt: Sie werden gefragt, ob Sie alles ({$diff}) senden, gekürzt senden, diese Einstellung öffnen oder abbrechen möchten. Gilt für eine Nachricht zu einem {$commit}, eine Erklärung, einen Namen für einen {$stash}, eine Beschreibung einer Anfrage, einen Plan für {$commits} und eine Aufteilung sowie für das gesamte {$diff} eines Code-Reviews. Standard: 60000."
+diff_help = "Darüber wird nichts stillschweigend gekürzt: Sie werden gefragt, ob Sie alles ({$diff}) senden, gekürzt senden, diese Einstellung öffnen oder abbrechen möchten. Gilt für eine Nachricht zu einem {$commit}, eine Erklärung, einen Namen für einen {$stash}, eine Beschreibung einer Anfrage, einen Plan für {$commits} und eine Aufteilung sowie für das gesamte {$diff} eines Code-Reviews. Standard: 200000."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Größenlimit für {$diff} einer Datei im Review (Bytes)"
 # context: help under that number
-review_file_help = "Darüber wird {$diff} einer Datei in einem Code-Review gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 12000."
+review_file_help = "Darüber wird {$diff} einer Datei in einem Code-Review gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 200000."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Größte Review-Beschreibung (Bytes)"
 # context: help under that number
-review_text_help = "Darüber wird die Beschreibung der begutachteten Anfrage gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 4000."
+review_text_help = "Darüber wird die Beschreibung der begutachteten Anfrage gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 200000."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Größte Liste vorhandener Kommentare im Review (Bytes)"
 # context: help under that number
-review_threads_help = "Die bereits vorhandenen Kommentare werden aufgelistet, damit das Modell sie nicht wiederholt. Darüber wird die Liste gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 6000."
+review_threads_help = "Die bereits vorhandenen Kommentare werden aufgelistet, damit das Modell sie nicht wiederholt. Darüber wird die Liste gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 200000."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Größte Kontextdatei im Review (Bytes)"
 # context: help under that number
-review_context_file_help = "Darüber wird eine Kontextdatei (CLAUDE.md, AGENTS.md oder die zusätzliche Datei) gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 8192."
+review_context_file_help = "Darüber wird eine Kontextdatei (CLAUDE.md, AGENTS.md oder die zusätzliche Datei) gekürzt, nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 200000."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Größter Kontext im Review, alle Dateien (Bytes)"
 # context: help under that number
-review_context_help = "Darüber werden die Kontextdateien zusammen gekürzt (die letzte wird verkürzt oder ausgelassen), nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 16384."
+review_context_help = "Darüber werden die Kontextdateien zusammen gekürzt (die letzte wird verkürzt oder ausgelassen), nachdem Sie gefragt wurden: alles senden, gekürzt senden, diese Einstellung öffnen oder abbrechen. Standard: 200000."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Über dem KI-Limit"
 # context: first paragraph of that dialog, before the list of what is over its limit

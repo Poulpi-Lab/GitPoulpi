@@ -285,12 +285,12 @@ exclude_sensitive_files = true
 
 [ai.limits]
 conflict_bytes = 40000
-diff_bytes = 60000
-review_file_bytes = 12000
-review_text_bytes = 4000
-review_threads_bytes = 6000
-review_context_file_bytes = 8192
-review_context_bytes = 16384
+diff_bytes = 200000
+review_file_bytes = 200000
+review_text_bytes = 200000
+review_threads_bytes = 200000
+review_context_file_bytes = 200000
+review_context_bytes = 200000
 hosting_reply_context_bytes = 49152
 hosting_reply_file_bytes = 8192
 hosting_reply_map_bytes = 6144

@@ -497,20 +497,20 @@ pub const MAX_CONFLICT_BYTES: usize = 50_000_000;
 /// Default for `ai.limits.diff_bytes`: the diff part of a commit message,
 /// explain, stash, pull request, composer or split prompt, and the total
 /// diff of a code review.
-pub const DEFAULT_DIFF_BYTES: usize = 60_000;
+pub const DEFAULT_DIFF_BYTES: usize = 200_000;
 /// Default for `ai.limits.review_file_bytes`: one file's diff in a review.
-pub const DEFAULT_REVIEW_FILE_BYTES: usize = 12_000;
+pub const DEFAULT_REVIEW_FILE_BYTES: usize = 200_000;
 /// Default for `ai.limits.review_text_bytes`: a review's description.
-pub const DEFAULT_REVIEW_TEXT_BYTES: usize = 4_000;
+pub const DEFAULT_REVIEW_TEXT_BYTES: usize = 200_000;
 /// Default for `ai.limits.review_threads_bytes`: the review comments that
 /// already exist, listed so the model does not repeat them.
-pub const DEFAULT_REVIEW_THREADS_BYTES: usize = 6_000;
+pub const DEFAULT_REVIEW_THREADS_BYTES: usize = 200_000;
 /// Default for `ai.limits.review_context_file_bytes`: one project context
 /// file (`CLAUDE.md`, `AGENTS.md`, the extra file) of a review.
-pub const DEFAULT_REVIEW_CONTEXT_FILE_BYTES: usize = 8 * 1024;
+pub const DEFAULT_REVIEW_CONTEXT_FILE_BYTES: usize = 200_000;
 /// Default for `ai.limits.review_context_bytes`: all the context files of a
 /// review together.
-pub const DEFAULT_REVIEW_CONTEXT_BYTES: usize = 16 * 1024;
+pub const DEFAULT_REVIEW_CONTEXT_BYTES: usize = 200_000;
 /// Default for `ai.limits.hosting_reply_context_bytes`: everything the
 /// conversation and the repository add to a drafted reply, together.
 pub const DEFAULT_HOSTING_REPLY_CONTEXT_BYTES: usize = 49_152;
@@ -1706,7 +1706,7 @@ explain_changes = "ghost"
                 l.review_context_file_bytes,
                 l.review_context_bytes
             ),
-            (60_000, 12_000, 4_000, 6_000, 8_192, 16_384)
+            (200_000, 200_000, 200_000, 200_000, 200_000, 200_000)
         );
         let ai: AiConfig = toml::from_str(
             "[limits]\ndiff_bytes = 90000\nreview_file_bytes = 20000\nreview_text_bytes = 5000\n\

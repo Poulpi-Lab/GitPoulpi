@@ -598,7 +598,7 @@ Skąd biorą się pliki:
   nie da się odczytać z linku: użyj ścieżki albo linku na gałęzi bez ukośnika.
 - Brakujący `CLAUDE.md` lub `AGENTS.md` jest po cichu pomijany; brakujący plik dodatkowy jest zgłaszany
   (`context.problems` w JSON-ie CLI).
-- Każdy plik jest obcinany przy **8 KB**, a wszystkie razem przy **16 KB**, z widoczną notką
+- Każdy plik jest obcinany przy **200 KB**, a wszystkie razem przy **200 KB**, z widoczną notką
   `[CLAUDE.md cut: showing ... of ... bytes]` w tym, co czyta model.
 
 Gdy lokalny agent działa w repozytorium, prompt mówi mu, że pliki w checkoutcie mogą nie zgadzać się z
@@ -637,12 +637,12 @@ twój model ma zapas, obniż, by żądania były małe.
 | Ustawienie (`ai.limits.`) | Domyślnie | Co ogranicza |
 |---|---|---|
 | `conflict_bytes` | 40000 | Bloki bazowy, bieżący i przychodzący jednego konfliktu merge |
-| `diff_bytes` | 60000 | Diff opisu commita, wyjaśnienia, nazwy stasha, opisu pull requesta, planu commitów lub podziału; cały diff przeglądu kodu |
-| `review_file_bytes` | 12000 | Diff jednego pliku w przeglądzie kodu |
-| `review_text_bytes` | 4000 | Opis przeglądanego pull requesta |
-| `review_threads_bytes` | 6000 | Istniejące komentarze przeglądu |
-| `review_context_file_bytes` | 8192 | Jeden plik kontekstu projektu w przeglądzie (`CLAUDE.md`, `AGENTS.md`, dodatkowy plik) |
-| `review_context_bytes` | 16384 | Wszystkie pliki kontekstu przeglądu razem |
+| `diff_bytes` | 200000 | Diff opisu commita, wyjaśnienia, nazwy stasha, opisu pull requesta, planu commitów lub podziału; cały diff przeglądu kodu |
+| `review_file_bytes` | 200000 | Diff jednego pliku w przeglądzie kodu |
+| `review_text_bytes` | 200000 | Opis przeglądanego pull requesta |
+| `review_threads_bytes` | 200000 | Istniejące komentarze przeglądu |
+| `review_context_file_bytes` | 200000 | Jeden plik kontekstu projektu w przeglądzie (`CLAUDE.md`, `AGENTS.md`, dodatkowy plik) |
+| `review_context_bytes` | 200000 | Wszystkie pliki kontekstu przeglądu razem |
 | `hosting_reply_context_bytes` | 49152 | Element i rozmowa podawane do przygotowywanej odpowiedzi |
 | `hosting_reply_file_bytes` | 8192 | Jeden plik repozytorium podawany do przygotowywanej odpowiedzi (gdy AI czyta repozytorium) |
 | `hosting_reply_map_bytes` | 6144 | Mapa repozytorium podawana do przygotowywanej odpowiedzi |
@@ -686,7 +686,7 @@ Narzędzia MCP mają ten sam argument `send_all` i to samo pole `truncated`.
 - Nic nie jest wysyłane, dopóki nie naciśniesz przycisku lub nie uruchomisz
   polecenia. Żadnego AI w tle, żadnej telemetrii, żadnego konta GitPoulpi.
 - Co jest wysyłane: prompt (wbudowany, potem twoje instrukcje) i diff, o który
-  zapytano; dla pull requesta także tematy commitów gałęzi. Diff powyżej 60 KB
+  zapytano; dla pull requesta także tematy commitów gałęzi. Diff powyżej 200 KB
   (`ai.limits.diff_bytes`) nigdy nie jest obcinany po cichu: zob.
   [Limity wejścia](#limity-wejścia).
 - Zapytanie o skrypt przepisania historii wysyła twoje polecenie i stały kontrakt

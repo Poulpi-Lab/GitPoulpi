@@ -586,7 +586,7 @@ Where the files come from:
   read from a link: use a path, or a link on a branch without one.
 - A missing `CLAUDE.md` or `AGENTS.md` is skipped silently; a missing extra file is reported
   (`context.problems` in the CLI's JSON).
-- Each file is cut at **8 KB** and the files together at **16 KB**, with a visible
+- Each file is cut at **200 KB** and the files together at **200 KB**, with a visible
   `[CLAUDE.md cut: showing ... of ... bytes]` note in what the model reads.
 
 When a local agent runs in the repository, the prompt tells it the checked-out files may not match the
@@ -625,12 +625,12 @@ room, lower them to keep requests small.
 | Setting (`ai.limits.`) | Default | What it caps |
 |---|---|---|
 | `conflict_bytes` | 40000 | The base, current and incoming blocks of one merge conflict |
-| `diff_bytes` | 60000 | The diff of a message for a commit, an explanation, a stash name, a pull request description, a commit plan or a split; the whole diff of a code review |
-| `review_file_bytes` | 12000 | One file's diff in a code review |
-| `review_text_bytes` | 4000 | The description of the reviewed pull request |
-| `review_threads_bytes` | 6000 | The review comments that already exist |
-| `review_context_file_bytes` | 8192 | One project context file of a review (`CLAUDE.md`, `AGENTS.md`, the extra file) |
-| `review_context_bytes` | 16384 | All the context files of a review together |
+| `diff_bytes` | 200000 | The diff of a message for a commit, an explanation, a stash name, a pull request description, a commit plan or a split; the whole diff of a code review |
+| `review_file_bytes` | 200000 | One file's diff in a code review |
+| `review_text_bytes` | 200000 | The description of the reviewed pull request |
+| `review_threads_bytes` | 200000 | The review comments that already exist |
+| `review_context_file_bytes` | 200000 | One project context file of a review (`CLAUDE.md`, `AGENTS.md`, the extra file) |
+| `review_context_bytes` | 200000 | All the context files of a review together |
 | `hosting_reply_context_bytes` | 49152 | The item and conversation given to a drafted reply |
 | `hosting_reply_file_bytes` | 8192 | One repository file given to a drafted reply (when the AI reads the repository) |
 | `hosting_reply_map_bytes` | 6144 | The repository map given to a drafted reply |
@@ -675,7 +675,7 @@ same `truncated` field.
   no telemetry, no GitPoulpi account.
 - What is sent: the prompt (built-in, then your instructions) and the diff you
   asked about; for a pull request, also the branch's commit subjects. A diff
-  over 60 KB (`ai.limits.diff_bytes`) is never cut silently: see
+  over 200 KB (`ai.limits.diff_bytes`) is never cut silently: see
   [Input limits](#input-limits).
 - A history rewrite script request sends your instruction and the fixed script contract
   (the API of the script sandbox). Author, date and subject of up to 20 commits go

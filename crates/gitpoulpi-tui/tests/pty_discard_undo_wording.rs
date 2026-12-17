@@ -13,7 +13,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitpoulpi_testkit::FixtureRepoBuilder;
-use xtask::pty::Terminal;
+use xtask::pty::{Screen, Terminal};
 
 const STEP: Duration = Duration::from_secs(20);
 
@@ -110,6 +110,50 @@ fn with_undo_off_the_discard_dialog_warns_it_cannot_be_undone() {
         "{text}"
     );
     assert!(!text.contains("You can undo"), "{text}");
+    term.send_keys("Esc").unwrap();
+    term.stop().unwrap();
+}
+
+/// The rows as a human reads them (`compact_line`: no blank half after a
+/// wide glyph), joined without borders or blanks, so a wrapped question
+/// still reads in one piece.
+fn joined(screen: &Screen) -> String {
+    (0..screen.rows())
+        .map(|r| screen.compact_line(r))
+        .collect::<String>()
+        .chars()
+        .filter(|c| !c.is_whitespace() && !"\u{2502}\u{2503}\u{2551}|".contains(*c))
+        .collect()
+}
+
+/// Chinese writes the key in full-width brackets right against the words
+/// (`“撤销”（Ctrl+Z）恢复`), not the English ` (Ctrl+Z)`: each catalog
+/// places its own spacing and brackets around the bare key.
+#[test]
+fn in_chinese_the_undo_key_sits_in_full_width_brackets() {
+    let repo = fixture();
+    let (mut term, _config) = common::launch(repo.root())
+        .session("pty-discard-wording-zh")
+        .config("[ui]\nlanguage = \"zh-CN\"\n")
+        .env("GITPOULPI_LANG", "zh-CN")
+        .size(200, 50)
+        .no_exit_pause()
+        .ready_when("the fixture's log", |s| s.contains("add kept"))
+        .start();
+    let screen = term
+        .wait_for("the header trash", STEP, |s| s.contains(" \u{2717}"))
+        .unwrap_or_else(|e| panic!("{e}"));
+    term.wait_for_mouse_capture(STEP).unwrap();
+    let (col, row) = screen.find(" \u{2717}").unwrap();
+    term.click(col + 1, row).unwrap();
+    let screen = term
+        .wait_for("the Chinese discard confirmation", STEP, |s| {
+            joined(s).contains("可以用“撤销”")
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let text = joined(&screen);
+    assert!(text.contains("可以用“撤销”（Ctrl+Z）恢复。"), "{text}");
+    assert!(!text.contains("(Ctrl+Z)"), "{text}");
     term.send_keys("Esc").unwrap();
     term.stop().unwrap();
 }

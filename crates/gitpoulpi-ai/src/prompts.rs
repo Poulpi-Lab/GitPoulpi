@@ -219,10 +219,10 @@ pub fn answer_language_line(action: AiAction, language: Option<&str>) -> Option<
     Some(format!("Answer in {language}."))
 }
 
-/// Default budget for the diff part of a prompt, in bytes. Big enough for
-/// a substantial change, small enough for every provider's context window
-/// and for a local agent's patience.
-pub const DEFAULT_DIFF_BUDGET: usize = 60_000;
+/// Default budget for the diff part of a prompt, in bytes: the default of
+/// `ai.limits.diff_bytes`, so a caller with no limits at hand cuts where the
+/// settings say.
+pub const DEFAULT_DIFF_BUDGET: usize = gitpoulpi_config::DEFAULT_DIFF_BYTES;
 
 /// Cuts `diff` to at most `budget` bytes on a char boundary, preferring a
 /// line boundary, and says so at the end so the model knows it is not

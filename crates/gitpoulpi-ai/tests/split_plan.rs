@@ -224,7 +224,7 @@ fn two_bad_answers_give_the_second_error() {
 fn hunks_over_the_diff_cap_are_cut_and_reported_or_sent_whole() {
     let big = {
         let mut s = source();
-        s.files[0].hunks[0].lines = (0..4_000)
+        s.files[0].hunks[0].lines = (0..16_000)
             .map(|i| DiffLine {
                 origin: LineOrigin::Add,
                 content: format!("    call_{i}();\n"),
@@ -251,11 +251,11 @@ fn hunks_over_the_diff_cap_are_cut_and_reported_or_sent_whole() {
     assert_eq!(cuts.len(), 1);
     assert_eq!(cuts[0].part, gitpoulpi_ai::Part::SplitHunks);
     assert_eq!(cuts[0].setting, "ai.limits.diff_bytes");
-    assert_eq!(cuts[0].limit, 60_000);
-    assert!(cuts[0].bytes > 60_000);
+    assert_eq!(cuts[0].limit, gitpoulpi_config::DEFAULT_DIFF_BYTES);
+    assert!(cuts[0].bytes > gitpoulpi_config::DEFAULT_DIFF_BYTES);
 
     let (_, sent, cuts) = ask(job().with_send_all(true));
     assert!(!sent[0].contains("diff truncated") && !sent[0].contains("diff omitted"));
-    assert!(sent[0].contains("call_3999();"), "the whole hunk");
+    assert!(sent[0].contains("call_15999();"), "the whole hunk");
     assert!(cuts.is_empty());
 }

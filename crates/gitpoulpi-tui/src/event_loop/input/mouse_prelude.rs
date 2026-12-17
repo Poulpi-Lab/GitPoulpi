@@ -253,7 +253,7 @@ fn section_header_drag(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> bool {
                 drag.started = true;
             }
             if drag.started {
-                drag.update(&*cx.sidebar_section_areas, row);
+                drag.update(&*cx.sidebar_section_areas, col, row);
             }
             true
         }
@@ -269,9 +269,14 @@ fn section_header_drag(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> bool {
                 return true;
             }
             // The drop lands where the last painted frame says it is.
-            drag.update(&*cx.sidebar_section_areas, row);
+            drag.update(&*cx.sidebar_section_areas, col, row);
             if let Some(over) = drag.over {
                 commands::drop_section(cx, drag.section, over.slot);
+            } else if drag.outside {
+                // Let go off the sections: nothing moves, as with Esc.
+                *cx.last_message = Some(gitpoulpi_i18n::msg::input::drag_canceled(
+                    drag.section.display_title(),
+                ));
             }
             true
         }

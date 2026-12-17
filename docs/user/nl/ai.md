@@ -574,7 +574,7 @@ Waar de bestanden vandaan komen:
   uit een link worden gelezen: gebruik een pad, of een link op een branch zonder.
 - Een ontbrekende `CLAUDE.md` of `AGENTS.md` wordt stil overgeslagen; een ontbrekend extra bestand wordt gemeld
   (`context.problems` in de JSON van de CLI).
-- Elk bestand wordt op **8 KB** ingekort en alle bestanden samen op **16 KB**, met een zichtbare
+- Elk bestand wordt op **200 KB** ingekort en alle bestanden samen op **200 KB**, met een zichtbare
   melding `[CLAUDE.md cut: showing ... of ... bytes]` in wat het model leest.
 
 Draait een lokale agent in de repository, dan zegt de prompt hem dat de uitgecheckte bestanden misschien niet bij de
@@ -613,12 +613,12 @@ om verzoeken klein te houden.
 | Instelling (`ai.limits.`) | Standaard | Wat het begrenst |
 |---|---|---|
 | `conflict_bytes` | 40000 | De basis-, huidige en inkomende blokken van één merge-conflict |
-| `diff_bytes` | 60000 | De diff van een bericht voor een commit, een uitleg, een stash-naam, een pull request-beschrijving, een commitplan of een splitsing; de hele diff van een codereview |
-| `review_file_bytes` | 12000 | De diff van één bestand in een codereview |
-| `review_text_bytes` | 4000 | De beschrijving van het beoordeelde pull request |
-| `review_threads_bytes` | 6000 | De reviewopmerkingen die al bestaan |
-| `review_context_file_bytes` | 8192 | Eén projectcontextbestand van een review (`CLAUDE.md`, `AGENTS.md`, het extra bestand) |
-| `review_context_bytes` | 16384 | Alle contextbestanden van een review samen |
+| `diff_bytes` | 200000 | De diff van een bericht voor een commit, een uitleg, een stash-naam, een pull request-beschrijving, een commitplan of een splitsing; de hele diff van een codereview |
+| `review_file_bytes` | 200000 | De diff van één bestand in een codereview |
+| `review_text_bytes` | 200000 | De beschrijving van het beoordeelde pull request |
+| `review_threads_bytes` | 200000 | De reviewopmerkingen die al bestaan |
+| `review_context_file_bytes` | 200000 | Eén projectcontextbestand van een review (`CLAUDE.md`, `AGENTS.md`, het extra bestand) |
+| `review_context_bytes` | 200000 | Alle contextbestanden van een review samen |
 | `hosting_reply_context_bytes` | 49152 | Het item en gesprek dat aan een opgesteld antwoord wordt gegeven |
 | `hosting_reply_file_bytes` | 8192 | Eén repositorybestand dat aan een opgesteld antwoord wordt gegeven (als de AI de repository leest) |
 | `hosting_reply_map_bytes` | 6144 | Het repositoryoverzicht dat aan een opgesteld antwoord wordt gegeven |
@@ -664,7 +664,7 @@ veld `truncated`.
   op de achtergrond, geen telemetrie, geen GitPoulpi-account.
 - Wat wordt verstuurd: de prompt (ingebouwd, daarna je instructies) en de diff waar je
   om vroeg; voor een pull request ook de commit-onderwerpen van de branch. Een diff boven
-  60 KB (`ai.limits.diff_bytes`) wordt nooit stilzwijgend afgekapt: zie
+  200 KB (`ai.limits.diff_bytes`) wordt nooit stilzwijgend afgekapt: zie
   [Invoerlimieten](#invoerlimieten).
 - Een verzoek om een herschrijfscript verstuurt je instructie en het vaste scriptcontract (de API van de
   scriptsandbox). Auteur, datum en onderwerp van maximaal 20 commits gaan **alleen** mee als je *Een steekproef

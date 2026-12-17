@@ -4931,6 +4931,7 @@ popping_stash = { git = "pop stash@{{{id}}}...", local = "obnovování odložen�
 no_stash_to_pop = { git = "není žádný stash k pop", local = "nejsou žádné odložené změny k obnovení" }
 drop_stash = "Zahodit stash@{{{id}}}?"
 drop_stash_final = "Zahodit stash@{{{id}}}? Nelze vrátit zpět."
+undo_key = " ({key})"
 drop_stash_undo = "Zahodit stash@{{{id}}}? Lze to vrátit příkazem Zpět{key}."
 popping_autostash = { git = "pop auto-stash (stash@{{{id}}})...", local = "obnovování automaticky odložených změn (stash@{{{id}}})..." }
 no_autostash = { git = "nečeká žádný auto-stash", local = "nečeká žádné automatické odložení" }
@@ -10008,27 +10009,27 @@ key_cancel = "z"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Největší {$diff} k odeslání (bajty)"
 # context: help under that number
-diff_help = { git = "Nad touto velikostí se nic neořezává potichu: dostanete otázku, zda odeslat celý {$diff}, odeslat ho zkráceně, otevřít toto nastavení, nebo zrušit. Platí pro zprávu {$commit}u, vysvětlení, název stashe, popis žádosti, plán {$commits} a rozdělení, a pro celý {$diff} revize kódu. Výchozí je 60000.", local = "Nad touto velikostí se nic neořezává potichu: dostanete otázku, zda odeslat celý {$diff}, odeslat ho zkráceně, otevřít toto nastavení, nebo zrušit. Platí pro zprávu {$commit}u, vysvětlení, název odložených změn, popis žádosti, plán {$commits} a rozdělení, a pro celý {$diff} revize kódu. Výchozí je 60000." }
+diff_help = { git = "Nad touto velikostí se nic neořezává potichu: dostanete otázku, zda odeslat celý {$diff}, odeslat ho zkráceně, otevřít toto nastavení, nebo zrušit. Platí pro zprávu {$commit}u, vysvětlení, název stashe, popis žádosti, plán {$commits} a rozdělení, a pro celý {$diff} revize kódu. Výchozí je 200000.", local = "Nad touto velikostí se nic neořezává potichu: dostanete otázku, zda odeslat celý {$diff}, odeslat ho zkráceně, otevřít toto nastavení, nebo zrušit. Platí pro zprávu {$commit}u, vysvětlení, název odložených změn, popis žádosti, plán {$commits} a rozdělení, a pro celý {$diff} revize kódu. Výchozí je 200000." }
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Největší {$diff} souboru v revizi (bajty)"
 # context: help under that number
-review_file_help = "Nad touto velikostí se {$diff} jednoho souboru v revizi kódu ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 12000."
+review_file_help = "Nad touto velikostí se {$diff} jednoho souboru v revizi kódu ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 200000."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Největší popis v revizi (bajty)"
 # context: help under that number
-review_text_help = "Nad touto velikostí se popis revidované žádosti ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 4000."
+review_text_help = "Nad touto velikostí se popis revidované žádosti ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 200000."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Největší seznam stávajících komentářů v revizi (bajty)"
 # context: help under that number
-review_threads_help = "Stávající komentáře se uvádějí, aby je model neopakoval. Nad touto velikostí se seznam ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 6000."
+review_threads_help = "Stávající komentáře se uvádějí, aby je model neopakoval. Nad touto velikostí se seznam ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 200000."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Největší kontextový soubor v revizi (bajty)"
 # context: help under that number
-review_context_file_help = "Nad touto velikostí se kontextový soubor (CLAUDE.md, AGENTS.md nebo další soubor) ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 8192."
+review_context_file_help = "Nad touto velikostí se kontextový soubor (CLAUDE.md, AGENTS.md nebo další soubor) ořízne, až po otázce: odeslat celý, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 200000."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Největší kontext v revizi, všechny soubory (bajty)"
 # context: help under that number
-review_context_help = "Nad touto velikostí se kontextové soubory dohromady oříznou (poslední se zkrátí nebo vynechá), až po otázce: odeslat všechny, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 16384."
+review_context_help = "Nad touto velikostí se kontextové soubory dohromady oříznou (poslední se zkrátí nebo vynechá), až po otázce: odeslat všechny, odeslat zkráceně, otevřít toto nastavení, nebo zrušit. Výchozí je 200000."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Nad limitem AI"
 # context: first paragraph of that dialog, before the list of what is over its limit

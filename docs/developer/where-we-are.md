@@ -1481,7 +1481,9 @@ touching date patterns).
   true.** Discards (untracked files included), hunk and line discards and
   stash drops are journaled: with Undo on they use the `*_undo` messages
   ("You can undo this with Undo (Ctrl+Z).", the key from the keymap through
-  `gitpoulpi_app::undo_note::key`); with `general.undo_enabled` off nothing is
+  `gitpoulpi_app::undo_note::key`, which wraps the bare key with the
+  catalog's `input.undo_key`: ` (Ctrl+Z)`, `（Ctrl+Z）` in zh-CN/ja, `(Ctrl+Z)`
+  in ko, and nothing at all when Undo has no key); with `general.undo_enabled` off nothing is
   recorded and they keep "This cannot be undone." (`undo_note::enabled`, fed
   by the link's journal cell). Before writing "cannot be undone" for a new
   action, check `journal::capture::is_journaled`; tests pin the setting with

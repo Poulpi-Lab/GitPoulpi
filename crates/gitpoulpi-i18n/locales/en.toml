@@ -6064,7 +6064,9 @@ popping_stash = { git = "popping stash@{{{id}}}...", local = "popping stash@{{{i
 no_stash_to_pop = "no {$stash} to pop"
 drop_stash = "Drop stash@{{{id}}}?"
 drop_stash_final = "Drop stash@{{{id}}}? This cannot be undone."
-# context: the stash drop confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the Undo key in the "You can undo this with Undo" confirmations, written right after the word Undo; {key} is the bare key name, e.g. Ctrl+Z. Put the spacing and brackets your language uses around a key name. When Undo has no key, the whole text is left out, so no empty brackets remain
+undo_key = " ({key})"
+# context: the stash drop confirmation while Undo is on; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 drop_stash_undo = "Drop stash@{{{id}}}? You can undo this with Undo{key}."
 popping_autostash = { git = "popping the auto-stash (stash@{{{id}}})...", local = "popping the auto-stash (stash@{{{id}}})..." }
 no_autostash = "no auto-{$stash} is pending"
@@ -6072,11 +6074,11 @@ autostash_selected = "auto-{$stash}: stash@{{{id}}}"
 autostash_gone = "stash@{{{id}}} is not in the {$stash} list any more"
 autostash_removed = "the auto-{$stash} was dropped or popped outside GitPoulpi - the banner is cleared"
 drop_autostash = "Delete the auto-{$stash} (stash@{{{id}}})? The changes it holds are lost."
-# context: the auto-stash drop confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the auto-stash drop confirmation while Undo is on; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 drop_autostash_undo = "Delete the auto-{$stash} (stash@{{{id}}})? You can undo this with Undo{key}."
 drop_autostash_conflicted = "Delete the auto-{$stash}? Your changes are already back in the working tree (with the conflicts); it only holds a copy."
 drop_autostash_pop_failed = "Delete the auto-{$stash}? Nothing was restored: your changes exist ONLY in it and will be lost for good."
-# context: the same after a failed pop, while Undo is on: the stash is the only copy, and Undo brings it back; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the same after a failed pop, while Undo is on: the stash is the only copy, and Undo brings it back; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 drop_autostash_pop_failed_undo = "Delete the auto-{$stash}? Nothing was restored: your changes exist ONLY in it. You can undo this with Undo{key}."
 start_over_autostash = "Undo and re-apply? The working-tree changes to the files held by the auto-{$stash} are discarded (a copy is kept under refs/gitpoulpi-backup/), the operation that set it aside is undone, then the auto-{$stash} is applied again where it was made."
 starting_over_autostash = "undoing and re-applying..."
@@ -6348,10 +6350,10 @@ fo_create_file = "Create a file in this folder"
 fo_ignore_named = "Ignore all files in '{folder}'"
 empty_create_file = "Create file"
 discard_prompt = { one = "Discard {n} file? This cannot be undone.", other = "Discard {n} files? This cannot be undone." }
-# context: the discard confirmation while Undo is on (the discard is in the undo history); {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the discard confirmation while Undo is on (the discard is in the undo history); {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 discard_prompt_undo = { one = "Discard {n} file? You can undo this with Undo{key}.", other = "Discard {n} files? You can undo this with Undo{key}." }
 discard_prompt_untracked = { one = "Discard {n} file ({untracked} untracked)? This cannot be undone.", other = "Discard {n} files ({untracked} untracked)? This cannot be undone." }
-# context: the same with untracked files: Undo brings those back too; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the same with untracked files: Undo brings those back too; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 discard_prompt_untracked_undo = { one = "Discard {n} file ({untracked} untracked)? You can undo this with Undo{key}.", other = "Discard {n} files ({untracked} untracked)? You can undo this with Undo{key}." }
 
 [status_list]
@@ -6378,7 +6380,7 @@ opened_default = "opened {path} with the default program"
 showing_explorer = "showing {path} in the file explorer"
 resolving = "resolving {path} using {side}..."
 discard_file_prompt = "Discard all uncommitted changes to {path}? This cannot be undone."
-# context: the discard confirmation of one file while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the discard confirmation of one file while Undo is on; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 discard_file_prompt_undo = "Discard all uncommitted changes to {path}? You can undo this with Undo{key}."
 cant_discard = "can't discard: HEAD doesn't resolve to a branch tip"
 copied_clipboard = "copied {path} to the clipboard"
@@ -6394,7 +6396,7 @@ selecting_lines = "selecting lines: j/k to extend, {add_key} to {$stage}, {disca
 unbound = "(unbound)"
 no_hunk = "no hunk under the cursor"
 discard_hunk_prompt = "Discard hunk {hunk} of {path}? Its changes in the working tree are lost. This cannot be undone."
-# context: the hunk discard confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the hunk discard confirmation while Undo is on; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 discard_hunk_prompt_undo = "Discard hunk {hunk} of {path}? You can undo this with Undo{key}."
 staging_hunk = "staging hunk {hunk} of {path}..."
 unstaging_hunk = "unstaging hunk {hunk} of {path}..."
@@ -6403,7 +6405,7 @@ nothing_selected = "nothing selected"
 selection_no_lines = "the selection covers no added or removed lines"
 spill = " (the selection reached into another hunk; only this one is acted on)"
 discard_lines_prompt = { one = "Discard {n} changed line of hunk {hunk} in {path}{spill}? This cannot be undone.", other = "Discard {n} changed lines of hunk {hunk} in {path}{spill}? This cannot be undone." }
-# context: the line discard confirmation while Undo is on; {key} is the Undo key in parentheses with a leading space, e.g. " (Ctrl+Z)", empty when no key is bound
+# context: the line discard confirmation while Undo is on; {key} is the Undo key as undo_key writes it, e.g. " (Ctrl+Z)", empty when no key is bound
 discard_lines_prompt_undo = { one = "Discard {n} changed line of hunk {hunk} in {path}{spill}? You can undo this with Undo{key}.", other = "Discard {n} changed lines of hunk {hunk} in {path}{spill}? You can undo this with Undo{key}." }
 staging_lines = { one = "staging {n} line of hunk {hunk}{spill}...", other = "staging {n} lines of hunk {hunk}{spill}..." }
 unstaging_lines = { one = "unstaging {n} line of hunk {hunk}{spill}...", other = "unstaging {n} lines of hunk {hunk}{spill}..." }
@@ -12354,27 +12356,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Largest {$diff} to send (bytes)"
 # context: help under that number
-diff_help = "Over this size, nothing is cut silently: you are asked whether to send all of the {$diff}, send it truncated, open this setting or cancel. Applies to a message for a {$commit}, an explanation, a name for a {$stash}, a description of a request, a plan of {$commits} and a split, and to the whole {$diff} of a code review. 60000 by default."
+diff_help = "Over this size, nothing is cut silently: you are asked whether to send all of the {$diff}, send it truncated, open this setting or cancel. Applies to a message for a {$commit}, an explanation, a name for a {$stash}, a description of a request, a plan of {$commits} and a split, and to the whole {$diff} of a code review. 200000 by default."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Largest file {$diff} in a review (bytes)"
 # context: help under that number
-review_file_help = "Over this size, one file's {$diff} in a code review is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 12000 by default."
+review_file_help = "Over this size, one file's {$diff} in a code review is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 200000 by default."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Largest review description (bytes)"
 # context: help under that number
-review_text_help = "Over this size, the description of the reviewed request is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 4000 by default."
+review_text_help = "Over this size, the description of the reviewed request is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 200000 by default."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Largest list of existing comments in a review (bytes)"
 # context: help under that number
-review_threads_help = "The comments that already exist are listed so the model does not repeat them. Over this size, the list is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 6000 by default."
+review_threads_help = "The comments that already exist are listed so the model does not repeat them. Over this size, the list is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 200000 by default."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Largest context file in a review (bytes)"
 # context: help under that number
-review_context_file_help = "Over this size, a context file (CLAUDE.md, AGENTS.md or the extra file) is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 8192 by default."
+review_context_file_help = "Over this size, a context file (CLAUDE.md, AGENTS.md or the extra file) is cut, after you were asked: send all of it, send it truncated, open this setting or cancel. 200000 by default."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Largest context in a review, all files (bytes)"
 # context: help under that number
-review_context_help = "Over this size, the context files together are cut (the last one is shortened or left out), after you were asked: send all of them, send them truncated, open this setting or cancel. 16384 by default."
+review_context_help = "Over this size, the context files together are cut (the last one is shortened or left out), after you were asked: send all of them, send them truncated, open this setting or cancel. 200000 by default."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Over the AI limit"
 # context: first paragraph of that dialog, before the list of what is over its limit

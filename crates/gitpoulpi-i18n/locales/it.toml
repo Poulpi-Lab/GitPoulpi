@@ -4931,6 +4931,7 @@ popping_stash = { git = "pop di stash@{{{id}}}...", local = "estrazione di stash
 no_stash_to_pop = { git = "nessuno stash da ripristinare", local = "nessun accantonamento da estrarre" }
 drop_stash = { git = "Drop di stash@{{{id}}}?", local = "Scartare stash@{{{id}}}?" }
 drop_stash_final = { git = "Drop di stash@{{{id}}}? Non si può annullare.", local = "Scartare stash@{{{id}}}? Non si può annullare." }
+undo_key = " ({key})"
 drop_stash_undo = { git = "Drop di stash@{{{id}}}? Puoi annullarlo con Annulla{key}.", local = "Scartare stash@{{{id}}}? Puoi annullarlo con Annulla{key}." }
 popping_autostash = { git = "pop dell'auto-stash (stash@{{{id}}})...", local = "estrazione dell'auto-accantonamento (stash@{{{id}}})..." }
 no_autostash = { git = "nessun auto-{$stash} in sospeso", local = "nessun auto-accantonamento in sospeso" }
@@ -10011,27 +10012,27 @@ key_cancel = "n"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Dimensione massima del {$diff} da inviare (byte)"
 # context: help under that number
-diff_help = "Oltre questa dimensione, nulla viene tagliato in silenzio: ti viene chiesto se inviare tutto il {$diff}, inviarlo troncato, aprire questa impostazione o annullare. Vale per un messaggio di {$commit}, una spiegazione, un nome per uno {$stash}, una descrizione di una richiesta, un piano di {$commits} e una divisione, e per l'intero {$diff} di una revisione del codice. 60000 per impostazione predefinita."
+diff_help = "Oltre questa dimensione, nulla viene tagliato in silenzio: ti viene chiesto se inviare tutto il {$diff}, inviarlo troncato, aprire questa impostazione o annullare. Vale per un messaggio di {$commit}, una spiegazione, un nome per uno {$stash}, una descrizione di una richiesta, un piano di {$commits} e una divisione, e per l'intero {$diff} di una revisione del codice. 200000 per impostazione predefinita."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Dimensione massima del {$diff} di un file in una revisione (byte)"
 # context: help under that number
-review_file_help = "Oltre questa dimensione, il {$diff} di un singolo file in una revisione del codice viene tagliato, dopo che ti è stato chiesto: inviarlo tutto, inviarlo troncato, aprire questa impostazione o annullare. 12000 per impostazione predefinita."
+review_file_help = "Oltre questa dimensione, il {$diff} di un singolo file in una revisione del codice viene tagliato, dopo che ti è stato chiesto: inviarlo tutto, inviarlo troncato, aprire questa impostazione o annullare. 200000 per impostazione predefinita."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Descrizione più grande in una revisione (byte)"
 # context: help under that number
-review_text_help = "Oltre questa dimensione, la descrizione della richiesta in revisione viene tagliata, dopo che ti è stato chiesto: inviarla tutta, inviarla troncata, aprire questa impostazione o annullare. 4000 per impostazione predefinita."
+review_text_help = "Oltre questa dimensione, la descrizione della richiesta in revisione viene tagliata, dopo che ti è stato chiesto: inviarla tutta, inviarla troncata, aprire questa impostazione o annullare. 200000 per impostazione predefinita."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Elenco più grande di commenti esistenti in una revisione (byte)"
 # context: help under that number
-review_threads_help = "I commenti già esistenti vengono elencati perché il modello non li ripeta. Oltre questa dimensione, l'elenco viene tagliato, dopo che ti è stato chiesto: inviarlo tutto, inviarlo troncato, aprire questa impostazione o annullare. 6000 per impostazione predefinita."
+review_threads_help = "I commenti già esistenti vengono elencati perché il modello non li ripeta. Oltre questa dimensione, l'elenco viene tagliato, dopo che ti è stato chiesto: inviarlo tutto, inviarlo troncato, aprire questa impostazione o annullare. 200000 per impostazione predefinita."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "File di contesto più grande in una revisione (byte)"
 # context: help under that number
-review_context_file_help = "Oltre questa dimensione, un file di contesto (CLAUDE.md, AGENTS.md o il file aggiuntivo) viene tagliato, dopo che ti è stato chiesto: inviarlo tutto, inviarlo troncato, aprire questa impostazione o annullare. 8192 per impostazione predefinita."
+review_context_file_help = "Oltre questa dimensione, un file di contesto (CLAUDE.md, AGENTS.md o il file aggiuntivo) viene tagliato, dopo che ti è stato chiesto: inviarlo tutto, inviarlo troncato, aprire questa impostazione o annullare. 200000 per impostazione predefinita."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Contesto più grande in una revisione, tutti i file (byte)"
 # context: help under that number
-review_context_help = "Oltre questa dimensione, i file di contesto insieme vengono tagliati (l'ultimo è accorciato o escluso), dopo che ti è stato chiesto: inviarli tutti, inviarli troncati, aprire questa impostazione o annullare. 16384 per impostazione predefinita."
+review_context_help = "Oltre questa dimensione, i file di contesto insieme vengono tagliati (l'ultimo è accorciato o escluso), dopo che ti è stato chiesto: inviarli tutti, inviarli troncati, aprire questa impostazione o annullare. 200000 per impostazione predefinita."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Oltre il limite IA"
 # context: first paragraph of that dialog, before the list of what is over its limit

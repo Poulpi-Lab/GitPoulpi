@@ -344,18 +344,18 @@ review_mode = "ask"       # ask | clone | api
 | `ai.actions.<action>.profile` | `""` | 某个操作使用的配置；留空 = 默认配置。操作：`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`sequence_draft`。工作空间（`workspaces.toml`，`[workspace.ai_instructions]` 和 `[workspace.ai_overrides.<action>]`）和仓库都可以追加或替换这些指令：见 [AI 辅助](ai.md#指令)。 |
 | `ai.actions.<action>.instructions` | `""` | 仅为该操作添加的文本。 |
 | `ai.review.run_in_repository` | `"profile"` | `profile`、`yes` 或 `no`：代码评审草稿的本地代理本次运行是否在仓库内工作，覆盖 AI 配置的 `workdir`。仓库可以设置自己的值（`gitpoulpi ai review-context --repo`）。见 [AI > 评审上下文](ai.md#评审上下文)。 |
-| `ai.review.include_claude_md` | `true` | 将仓库的 `CLAUDE.md` 提供给代码评审草稿（根目录，在请求所针对的分支上读取；在 8 KB 处截断）。 |
+| `ai.review.include_claude_md` | `true` | 将仓库的 `CLAUDE.md` 提供给代码评审草稿（根目录，在请求所针对的分支上读取；在 200 KB 处截断）。 |
 | `ai.review.include_agents_md` | `true` | `AGENTS.md` 同理。 |
-| `ai.review.extra_file` | `""` | 代码评审草稿的另一个文件：相对于仓库根目录的路径、绝对路径，或指向代码托管平台上某文件的链接（通过匹配的集成配置读取，否则匿名读取）。所有文件合计在 16 KB 处截断。 |
+| `ai.review.extra_file` | `""` | 代码评审草稿的另一个文件：相对于仓库根目录的路径、绝对路径，或指向代码托管平台上某文件的链接（通过匹配的集成配置读取，否则匿名读取）。所有文件合计在 200 KB 处截断。 |
 | `ai.privacy.redact_secrets` | `true` | 在请求离开之前，把扫描器识别出的请求中的每个密钥（令牌、私钥块、URL 中的密码、看起来随机的 `password = ...` 值）替换为 `[REDACTED:<rule>]`。关闭期间，设置 > AI 会显示红色警告。 |
 | `ai.privacy.exclude_sensitive_files` | `true` | 把每个匹配 `privacy.sensitive_patterns` 的文件的 diff 从所发送的内容中排除。在仓库文件夹中工作的本地代理仍然可以自己读取文件：见 [AI > 隐私](ai.md#隐私)。 |
 | `ai.limits.conflict_bytes` | `40000` | “建议解决方案”发送一个 merge 冲突（它的 base、当前和传入代码块合计）时，该冲突最多可有的字节数。超过时 GitPoulpi 不会失败：它会给出警告，并提供 *仍然发送*（仅限这一次请求）、*打开设置* 和 *取消*；冲突绝不会被截断。该限制是 GitPoulpi 自己的保护措施，不是模型的限制：模型容量足够时请调高。取值限制在 1000 到 50000000 之间；可在 设置 > AI > 限制 中设置。下面其他上限的工作方式相同，且都在该分组中。 |
-| `ai.limits.diff_bytes` | `60000` | commit 消息、解释、stash 名称、pull request 描述、commit 计划或 commit 拆分所用的 diff 最多可有的字节数，以及代码评审整个 diff 的字节数。超过时不会悄悄截断：在 TUI 中，*超出 AI 限制* 会提供 *全部发送*（仅限这一次请求，不截断）、*发送截断版本*（末尾被省略，和以前一样）、*打开设置* 和 *取消*；CLI 和 MCP 会截断并在 `truncated` 中报告（`--send-all` 发送全部内容）。取值限制在 1000 到 50000000 之间。 |
-| `ai.limits.review_file_bytes` | `12000` | 代码评审中单个文件的 diff 最多可有的字节数。超过时，同样的询问和同样的两种回答；*发送截断版本* 会缩短该文件，并附上可见的说明。范围相同。 |
-| `ai.limits.review_text_bytes` | `4000` | 被评审的 pull request 的描述最多可有的字节数。超过时，*发送截断版本* 会截断描述，并附上 `[text cut]` 说明。范围相同。 |
-| `ai.limits.review_threads_bytes` | `6000` | 已存在的评审评论列表（提供给模型，免得它重复）最多可有的字节数。超过时，*发送截断版本* 会截断该列表。范围相同。 |
-| `ai.limits.review_context_file_bytes` | `8192` | 提供给代码评审的单个项目上下文文件（`CLAUDE.md`、`AGENTS.md`、额外文件）最多可有的字节数。超过时，*发送截断版本* 会缩短该文件并附上说明。范围相同。 |
-| `ai.limits.review_context_bytes` | `16384` | 所有上下文文件合计最多可有的字节数。超过时，*发送截断版本* 会缩短越过限制的那个文件，并省略其后的文件。范围相同。 |
+| `ai.limits.diff_bytes` | `200000` | commit 消息、解释、stash 名称、pull request 描述、commit 计划或 commit 拆分所用的 diff 最多可有的字节数，以及代码评审整个 diff 的字节数。超过时不会悄悄截断：在 TUI 中，*超出 AI 限制* 会提供 *全部发送*（仅限这一次请求，不截断）、*发送截断版本*（末尾被省略，和以前一样）、*打开设置* 和 *取消*；CLI 和 MCP 会截断并在 `truncated` 中报告（`--send-all` 发送全部内容）。取值限制在 1000 到 50000000 之间。 |
+| `ai.limits.review_file_bytes` | `200000` | 代码评审中单个文件的 diff 最多可有的字节数。超过时，同样的询问和同样的两种回答；*发送截断版本* 会缩短该文件，并附上可见的说明。范围相同。 |
+| `ai.limits.review_text_bytes` | `200000` | 被评审的 pull request 的描述最多可有的字节数。超过时，*发送截断版本* 会截断描述，并附上 `[text cut]` 说明。范围相同。 |
+| `ai.limits.review_threads_bytes` | `200000` | 已存在的评审评论列表（提供给模型，免得它重复）最多可有的字节数。超过时，*发送截断版本* 会截断该列表。范围相同。 |
+| `ai.limits.review_context_file_bytes` | `200000` | 提供给代码评审的单个项目上下文文件（`CLAUDE.md`、`AGENTS.md`、额外文件）最多可有的字节数。超过时，*发送截断版本* 会缩短该文件并附上说明。范围相同。 |
+| `ai.limits.review_context_bytes` | `200000` | 所有上下文文件合计最多可有的字节数。超过时，*发送截断版本* 会缩短越过限制的那个文件，并省略其后的文件。范围相同。 |
 | `ai.limits.hosting_reply_context_bytes` | `49152` | 起草回复（或议题描述）时，除你自己的文本之外所给内容的字节数上限：条目及其对话。超过时先省略最旧的评论，并在 `truncated` 中报告截断。范围与其他字节上限相同。 |
 | `ai.limits.hosting_reply_file_bytes` | `8192` | 起草回复时给出的单个仓库文件的字节数上限。AI 读取仓库时使用。范围相同。 |
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 起草回复时给出的仓库地图的字节数上限。AI 读取仓库时使用。范围相同。 |

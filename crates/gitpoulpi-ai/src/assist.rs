@@ -1279,12 +1279,26 @@ mod tests {
         Job::prepare(&config, AiAction::ConflictResolve, None, &Fixed(None)).unwrap()
     }
 
+    /// A job with the small `[ai.limits]` of [`small_limits`].
     fn job_for(action: AiAction) -> Job {
-        let config = AiConfig {
+        let mut config = AiConfig {
             enabled: true,
             ..AiConfig::default()
         };
+        small_limits(&mut config);
         Job::prepare(&config, action, None, &Fixed(None)).unwrap()
+    }
+
+    /// The `[ai.limits]` these tests were written for (the defaults are
+    /// larger), so their inputs stay small.
+    fn small_limits(config: &mut AiConfig) {
+        let limits = &mut config.limits;
+        limits.diff_bytes = 60_000;
+        limits.review_file_bytes = 12_000;
+        limits.review_text_bytes = 4_000;
+        limits.review_threads_bytes = 6_000;
+        limits.review_context_file_bytes = 8_192;
+        limits.review_context_bytes = 16_384;
     }
 
     #[test]
@@ -1569,16 +1583,18 @@ mod tests {
             enabled: true,
             ..AiConfig::default()
         };
+        let default = Job::prepare(&config, AiAction::CommitMessage, None, &Fixed(None)).unwrap();
+        assert_eq!(
+            default.limit.limits.diff,
+            gitpoulpi_config::DEFAULT_DIFF_BYTES,
+            "the default is the config's"
+        );
+        small_limits(&mut config);
         config.limits.diff_bytes = 90_000;
         config.limits.review_file_bytes = 30_000;
         let job = Job::prepare(&config, AiAction::CodeReview, None, &Fixed(None)).unwrap();
         assert_eq!(job.limit.limits.diff, 90_000);
         assert_eq!(job.limit.limits.review_file, 30_000);
-        assert_eq!(
-            job_for(AiAction::CommitMessage).limit.limits.diff,
-            60_000,
-            "the default is today's value"
-        );
         let files = review_files(800);
         let client = Script(vec![REVIEW_ANSWER].into(), Default::default());
         let out = block_on(job.suggest_review_with_context_with(

@@ -49,6 +49,26 @@ pub use rules_answer::{RuleProblem, RulesAnswer, RulesSettings};
 
 pub type Result<T> = std::result::Result<T, Error>;
 
+/// The most characters of an error text (a failing agent's stderr, an HTTP
+/// error body) an [`Error`] keeps. Big enough for any real message, so the
+/// Activity Log entry, its Copy and the CLI/MCP error carry it whole.
+pub const ERROR_DETAIL_MAX_CHARS: usize = 16 * 1024;
+
+/// `text` whole when it fits in [`ERROR_DETAIL_MAX_CHARS`]; otherwise its
+/// start followed by a marker that says how many characters were left out,
+/// so a cut message never passes for a complete one.
+pub fn error_detail_text(text: &str) -> String {
+    let total = text.chars().count();
+    if total <= ERROR_DETAIL_MAX_CHARS {
+        return text.to_string();
+    }
+    let kept: String = text.chars().take(ERROR_DETAIL_MAX_CHARS).collect();
+    format!(
+        "{kept}\n[... {} more characters left out]",
+        total - ERROR_DETAIL_MAX_CHARS
+    )
+}
+
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum Error {
     #[error("the AI profile has no API key (add one in Settings > AI > Profiles)")]

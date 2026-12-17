@@ -4934,6 +4934,7 @@ popping_stash = { git = "poppar stash@{{{id}}}...", local = "poppar stash@{{{id}
 no_stash_to_pop = "ingen {$stash} att pop:a"
 drop_stash = "Droppa stash@{{{id}}}?"
 drop_stash_final = "Droppa stash@{{{id}}}? Detta kan inte ångras."
+undo_key = " ({key})"
 drop_stash_undo = "Droppa stash@{{{id}}}? Du kan ångra detta med Ångra{key}."
 popping_autostash = { git = "poppar auto-stashen (stash@{{{id}}})...", local = "poppar auto-stashen (stash@{{{id}}})..." }
 no_autostash = "ingen auto-{$stash} väntar"
@@ -10018,27 +10019,27 @@ key_cancel = "b"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Största {$diff} att skicka (byte)"
 # context: help under that number
-diff_help = "Över den här storleken klipps inget av i det tysta: du får frågan om hela {$diff} ska skickas, om den ska skickas avkortad, om inställningen ska öppnas eller om du vill avbryta. Gäller meddelanden för en {$commit}, förklaringar, namn på en {$stash}, beskrivningar av en request, planer för {$commits} och uppdelningar, samt hela {$diff} i en kodgranskning. 60000 som standard."
+diff_help = "Över den här storleken klipps inget av i det tysta: du får frågan om hela {$diff} ska skickas, om den ska skickas avkortad, om inställningen ska öppnas eller om du vill avbryta. Gäller meddelanden för en {$commit}, förklaringar, namn på en {$stash}, beskrivningar av en request, planer för {$commits} och uppdelningar, samt hela {$diff} i en kodgranskning. 200000 som standard."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Största {$diff} per fil i en granskning (byte)"
 # context: help under that number
-review_file_help = "Över den här storleken klipps {$diff} för en enskild fil i en kodgranskning av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 12000 som standard."
+review_file_help = "Över den här storleken klipps {$diff} för en enskild fil i en kodgranskning av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 200000 som standard."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Största beskrivning i en granskning (byte)"
 # context: help under that number
-review_text_help = "Över den här storleken klipps beskrivningen av den granskade requesten av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 4000 som standard."
+review_text_help = "Över den här storleken klipps beskrivningen av den granskade requesten av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 200000 som standard."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Största lista med befintliga kommentarer i en granskning (byte)"
 # context: help under that number
-review_threads_help = "De kommentarer som redan finns listas så att modellen inte upprepar dem. Över den här storleken klipps listan av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 6000 som standard."
+review_threads_help = "De kommentarer som redan finns listas så att modellen inte upprepar dem. Över den här storleken klipps listan av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 200000 som standard."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Största kontextfil i en granskning (byte)"
 # context: help under that number
-review_context_file_help = "Över den här storleken klipps en kontextfil (CLAUDE.md, AGENTS.md eller den extra filen) av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 8192 som standard."
+review_context_file_help = "Över den här storleken klipps en kontextfil (CLAUDE.md, AGENTS.md eller den extra filen) av, efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 200000 som standard."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Största kontext i en granskning, alla filer (byte)"
 # context: help under that number
-review_context_help = "Över den här storleken klipps kontextfilerna tillsammans av (den sista kortas eller utelämnas), efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 16384 som standard."
+review_context_help = "Över den här storleken klipps kontextfilerna tillsammans av (den sista kortas eller utelämnas), efter att du fått frågan: skicka allt, skicka avkortat, öppna inställningen eller avbryt. 200000 som standard."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Över AI-gränsen"
 # context: first paragraph of that dialog, before the list of what is over its limit

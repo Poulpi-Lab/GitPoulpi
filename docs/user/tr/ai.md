@@ -578,7 +578,7 @@ Dosyaların geldiği yer:
   okunamaz: bir yol kullanın veya eğik çizgisiz bir daldaki bağlantıyı.
 - Eksik bir `CLAUDE.md` ya da `AGENTS.md` sessizce atlanır; eksik bir ek dosya bildirilir (CLI'nin
   JSON'unda `context.problems`).
-- Her dosya **8 KB**'ta, dosyalar birlikte **16 KB**'ta kesilir; modelin okuduğu metinde görünür bir
+- Her dosya **200 KB**'ta, dosyalar birlikte **200 KB**'ta kesilir; modelin okuduğu metinde görünür bir
   `[CLAUDE.md cut: showing ... of ... bytes]` notu bulunur.
 
 Yerel bir ajan depoda çalıştığında istem ona, checkout edilmiş dosyaların isteğin head'iyle
@@ -617,12 +617,12 @@ istekleri küçük tutmak için azaltın.
 | Ayar (`ai.limits.`) | Varsayılan | Neyi sınırlar |
 |---|---|---|
 | `conflict_bytes` | 40000 | Bir merge çakışmasının temel, geçerli ve gelen blokları |
-| `diff_bytes` | 60000 | Bir commit mesajı, bir açıklama, bir stash adı, bir pull request açıklaması, bir commit planı veya bir bölme isteğinin diff'i; bir kod incelemesinin tüm diff'i |
-| `review_file_bytes` | 12000 | Bir kod incelemesinde tek bir dosyanın diff'i |
-| `review_text_bytes` | 4000 | İncelenen pull request'in açıklaması |
-| `review_threads_bytes` | 6000 | Zaten var olan inceleme yorumları |
-| `review_context_file_bytes` | 8192 | Bir incelemenin tek bir proje bağlam dosyası (`CLAUDE.md`, `AGENTS.md`, ek dosya) |
-| `review_context_bytes` | 16384 | Bir incelemenin tüm bağlam dosyaları birlikte |
+| `diff_bytes` | 200000 | Bir commit mesajı, bir açıklama, bir stash adı, bir pull request açıklaması, bir commit planı veya bir bölme isteğinin diff'i; bir kod incelemesinin tüm diff'i |
+| `review_file_bytes` | 200000 | Bir kod incelemesinde tek bir dosyanın diff'i |
+| `review_text_bytes` | 200000 | İncelenen pull request'in açıklaması |
+| `review_threads_bytes` | 200000 | Zaten var olan inceleme yorumları |
+| `review_context_file_bytes` | 200000 | Bir incelemenin tek bir proje bağlam dosyası (`CLAUDE.md`, `AGENTS.md`, ek dosya) |
+| `review_context_bytes` | 200000 | Bir incelemenin tüm bağlam dosyaları birlikte |
 | `hosting_reply_context_bytes` | 49152 | Taslağı hazırlanan bir yanıta verilen öğe ve konuşma |
 | `hosting_reply_file_bytes` | 8192 | Taslağı hazırlanan bir yanıta verilen tek bir depo dosyası (YZ depoyu okurken) |
 | `hosting_reply_map_bytes` | 6144 | Taslağı hazırlanan bir yanıta verilen depo haritası |
@@ -666,7 +666,7 @@ araçlarında aynı `send_all` argümanı ve aynı `truncated` alanı vardır.
 - Bir düğmeye basana veya bir komut çalıştırana kadar hiçbir şey gönderilmez.
   Arka planda YZ yok, telemetri yok, GitPoulpi hesabı yok.
 - Gönderilen: istem (önce yerleşik olan, sonra sizin talimatlarınız) ve
-  sorduğunuz diff; bir pull request için ayrıca dalın commit konuları. 60 KB'ı
+  sorduğunuz diff; bir pull request için ayrıca dalın commit konuları. 200 KB'ı
   (`ai.limits.diff_bytes`) aşan bir diff asla sessizce kesilmez: bkz.
   [Girdi sınırları](#girdi-sınırları).
 - Bir geçmiş yeniden yazma betiği isteği, yönergenizi ve sabit betik sözleşmesini (betik

@@ -4952,6 +4952,7 @@ popping_stash = { git = "pop de stash@{{{id}}}...", local = "aplicando e removen
 no_stash_to_pop = "nenhum {$stash} para o pop"
 drop_stash = "Descartar stash@{{{id}}}?"
 drop_stash_final = "Descartar stash@{{{id}}}? Isto não pode ser desfeito."
+undo_key = " ({key})"
 drop_stash_undo = "Descartar stash@{{{id}}}? Você pode desfazer isso com Desfazer{key}."
 popping_autostash = { git = "pop do auto-stash (stash@{{{id}}})...", local = "aplicando e removendo o auto-stash (stash@{{{id}}})..." }
 no_autostash = "nenhum auto-{$stash} pendente"
@@ -10048,27 +10049,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Limite de {$diff} a enviar (bytes)"
 # context: help under that number
-diff_help = "Acima deste tamanho, nada é cortado em silêncio: você é perguntado se quer enviar tudo, enviar truncado, abrir esta configuração ou cancelar. Vale para a mensagem de um {$commit}, uma explicação, um nome de {$stash}, uma descrição de solicitação, um plano de {$commits} e uma divisão, e para o {$diff} inteiro de uma revisão de código. 60000 por padrão."
+diff_help = "Acima deste tamanho, nada é cortado em silêncio: você é perguntado se quer enviar tudo, enviar truncado, abrir esta configuração ou cancelar. Vale para a mensagem de um {$commit}, uma explicação, um nome de {$stash}, uma descrição de solicitação, um plano de {$commits} e uma divisão, e para o {$diff} inteiro de uma revisão de código. 200000 por padrão."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Limite de {$diff} por arquivo em uma revisão (bytes)"
 # context: help under that number
-review_file_help = "Acima deste tamanho, o {$diff} de um arquivo em uma revisão de código é cortado, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 12000 por padrão."
+review_file_help = "Acima deste tamanho, o {$diff} de um arquivo em uma revisão de código é cortado, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 200000 por padrão."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Maior descrição de revisão (bytes)"
 # context: help under that number
-review_text_help = "Acima deste tamanho, a descrição da solicitação revisada é cortada, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 4000 por padrão."
+review_text_help = "Acima deste tamanho, a descrição da solicitação revisada é cortada, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 200000 por padrão."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Maior lista de comentários existentes em uma revisão (bytes)"
 # context: help under that number
-review_threads_help = "Os comentários que já existem são listados para que o modelo não os repita. Acima deste tamanho, a lista é cortada, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 6000 por padrão."
+review_threads_help = "Os comentários que já existem são listados para que o modelo não os repita. Acima deste tamanho, a lista é cortada, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 200000 por padrão."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Maior arquivo de contexto em uma revisão (bytes)"
 # context: help under that number
-review_context_file_help = "Acima deste tamanho, um arquivo de contexto (CLAUDE.md, AGENTS.md ou o arquivo extra) é cortado, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 8192 por padrão."
+review_context_file_help = "Acima deste tamanho, um arquivo de contexto (CLAUDE.md, AGENTS.md ou o arquivo extra) é cortado, depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 200000 por padrão."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Maior contexto em uma revisão, todos os arquivos (bytes)"
 # context: help under that number
-review_context_help = "Acima deste tamanho, os arquivos de contexto juntos são cortados (o último é encurtado ou deixado de fora), depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 16384 por padrão."
+review_context_help = "Acima deste tamanho, os arquivos de contexto juntos são cortados (o último é encurtado ou deixado de fora), depois de você ser perguntado: enviar tudo, enviar truncado, abrir esta configuração ou cancelar. 200000 por padrão."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Acima do limite da IA"
 # context: first paragraph of that dialog, before the list of what is over its limit

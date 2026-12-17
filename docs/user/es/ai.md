@@ -614,7 +614,7 @@ De dónde salen los archivos:
   puede leer desde un enlace: usa una ruta, o un enlace a una rama sin barra.
 - Un `CLAUDE.md` o `AGENTS.md` que falta se omite sin avisar; un archivo adicional que falta se comunica
   (`context.problems` en el JSON de la CLI).
-- Cada archivo se corta a **8 KB** y todos juntos a **16 KB**, con una nota visible
+- Cada archivo se corta a **200 KB** y todos juntos a **200 KB**, con una nota visible
   `[CLAUDE.md cut: showing ... of ... bytes]` en lo que lee el modelo.
 
 Cuando un agente local se ejecuta en el repositorio, el prompt le avisa de que los archivos del checkout pueden no
@@ -654,12 +654,12 @@ súbelos si tu modelo tiene margen, bájalos para mantener las peticiones peque�
 | Ajuste (`ai.limits.`) | Por defecto | Qué limita |
 |---|---|---|
 | `conflict_bytes` | 40000 | Los bloques base, actual y entrante de un conflicto de merge |
-| `diff_bytes` | 60000 | El diff de un mensaje de commit, una explicación, un nombre de stash, una descripción de pull request, un plan de commits o una división; el diff completo de una revisión de código |
-| `review_file_bytes` | 12000 | El diff de un archivo en una revisión de código |
-| `review_text_bytes` | 4000 | La descripción de la pull request revisada |
-| `review_threads_bytes` | 6000 | Los comentarios de revisión que ya existen |
-| `review_context_file_bytes` | 8192 | Un archivo de contexto del proyecto en una revisión (`CLAUDE.md`, `AGENTS.md`, el archivo extra) |
-| `review_context_bytes` | 16384 | Todos los archivos de contexto de una revisión juntos |
+| `diff_bytes` | 200000 | El diff de un mensaje de commit, una explicación, un nombre de stash, una descripción de pull request, un plan de commits o una división; el diff completo de una revisión de código |
+| `review_file_bytes` | 200000 | El diff de un archivo en una revisión de código |
+| `review_text_bytes` | 200000 | La descripción de la pull request revisada |
+| `review_threads_bytes` | 200000 | Los comentarios de revisión que ya existen |
+| `review_context_file_bytes` | 200000 | Un archivo de contexto del proyecto en una revisión (`CLAUDE.md`, `AGENTS.md`, el archivo extra) |
+| `review_context_bytes` | 200000 | Todos los archivos de contexto de una revisión juntos |
 | `hosting_reply_context_bytes` | 49152 | El elemento y la conversación que recibe una respuesta redactada |
 | `hosting_reply_file_bytes` | 8192 | Un archivo del repositorio que recibe una respuesta redactada (cuando la IA lee el repositorio) |
 | `hosting_reply_map_bytes` | 6144 | El mapa del repositorio que recibe una respuesta redactada |
@@ -707,7 +707,7 @@ encima de su límite se rechaza si no), en `commit --ai`, en `stash push --ai` y
   segundo plano, sin telemetría, sin cuenta de GitPoulpi.
 - Qué se envía: el prompt (el integrado y luego tus instrucciones) y el diff
   sobre el que preguntaste; para una pull request, también los asuntos de los
-  commits de la rama. Un diff de más de 60 KB (`ai.limits.diff_bytes`) nunca se
+  commits de la rama. Un diff de más de 200 KB (`ai.limits.diff_bytes`) nunca se
   corta en silencio: véase [Límites de entrada](#límites-de-entrada).
 - Una petición de script de reescritura envía tu instrucción y el contrato fijo del script (la API del entorno aislado). El autor, la fecha y el asunto de hasta 20 commits se envían **solo** si marcas *Enviar una muestra* en el diálogo (desactivado por defecto; la CLI necesita `--sample N`). El contenido de los archivos y los valores secretos nunca se envían.
 - Va solo al perfil elegido para esa acción: ese host de API, o el stdin de tu

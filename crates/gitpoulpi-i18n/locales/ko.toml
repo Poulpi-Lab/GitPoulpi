@@ -4930,6 +4930,7 @@ popping_stash = { git = "stash@{{{id}}} pop 중...", local = "stash@{{{id}}} 꺼
 no_stash_to_pop = "pop할 {$stash}가 없습니다"
 drop_stash = { git = "stash@{{{id}}}을(를) drop하시겠습니까?", local = "stash@{{{id}}}을(를) 삭제하시겠습니까?" }
 drop_stash_final = { git = "stash@{{{id}}}을(를) drop하시겠습니까? 되돌릴 수 없습니다.", local = "stash@{{{id}}}을(를) 삭제하시겠습니까? 되돌릴 수 없습니다." }
+undo_key = "({key})"
 drop_stash_undo = { git = "stash@{{{id}}}을(를) drop하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다.", local = "stash@{{{id}}}을(를) 삭제하시겠습니까? 실행 취소{key}로 되돌릴 수 있습니다." }
 popping_autostash = { git = "자동 {$stash} pop 중 (stash@{{{id}}})...", local = "자동 {$stash} 꺼내는 중 (stash@{{{id}}})..." }
 no_autostash = "대기 중인 자동 {$stash}가 없습니다"
@@ -10008,27 +10009,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "전송할 최대 {$diff} 크기 (바이트)"
 # context: help under that number
-diff_help = "이 크기를 넘어도 조용히 잘리지 않습니다. {$diff} 전체를 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. {$commit} 메시지, 설명, {$stash} 이름, 요청 설명, {$commits} 계획과 분할 요청에 적용되며, 코드 리뷰의 전체 {$diff}에도 적용됩니다. 기본값은 60000입니다."
+diff_help = "이 크기를 넘어도 조용히 잘리지 않습니다. {$diff} 전체를 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. {$commit} 메시지, 설명, {$stash} 이름, 요청 설명, {$commits} 계획과 분할 요청에 적용되며, 코드 리뷰의 전체 {$diff}에도 적용됩니다. 기본값은 200000입니다."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "리뷰에서 파일 하나의 최대 {$diff} 크기 (바이트)"
 # context: help under that number
-review_file_help = "이 크기를 넘으면 코드 리뷰에서 파일 하나의 {$diff}가 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 12000입니다."
+review_file_help = "이 크기를 넘으면 코드 리뷰에서 파일 하나의 {$diff}가 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 200000입니다."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "리뷰 설명의 최대 크기 (바이트)"
 # context: help under that number
-review_text_help = "이 크기를 넘으면 리뷰 대상 요청의 설명이 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 4000입니다."
+review_text_help = "이 크기를 넘으면 리뷰 대상 요청의 설명이 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 200000입니다."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "리뷰에서 기존 댓글 목록의 최대 크기 (바이트)"
 # context: help under that number
-review_threads_help = "이미 있는 댓글은 모델이 반복하지 않도록 목록으로 전달됩니다. 이 크기를 넘으면 목록이 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 6000입니다."
+review_threads_help = "이미 있는 댓글은 모델이 반복하지 않도록 목록으로 전달됩니다. 이 크기를 넘으면 목록이 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 200000입니다."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "리뷰에서 컨텍스트 파일 하나의 최대 크기 (바이트)"
 # context: help under that number
-review_context_file_help = "이 크기를 넘으면 컨텍스트 파일(CLAUDE.md, AGENTS.md 또는 추가 파일)이 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 8192입니다."
+review_context_file_help = "이 크기를 넘으면 컨텍스트 파일(CLAUDE.md, AGENTS.md 또는 추가 파일)이 잘립니다. 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 200000입니다."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "리뷰에서 모든 파일의 컨텍스트 최대 크기 (바이트)"
 # context: help under that number
-review_context_help = "이 크기를 넘으면 컨텍스트 파일 전체가 잘립니다 (마지막 파일은 줄어들거나 제외됩니다). 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 16384입니다."
+review_context_help = "이 크기를 넘으면 컨텍스트 파일 전체가 잘립니다 (마지막 파일은 줄어들거나 제외됩니다). 그 전에 전부 보낼지, 잘라서 보낼지, 이 설정을 열지, 취소할지 묻습니다. 기본값은 200000입니다."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "AI 한도 초과"
 # context: first paragraph of that dialog, before the list of what is over its limit

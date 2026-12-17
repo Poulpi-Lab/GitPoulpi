@@ -497,7 +497,7 @@ Odkud soubory pocházejí:
   z odkazu přečíst: použijte cestu nebo odkaz na větev bez lomítka.
 - Chybějící `CLAUDE.md` nebo `AGENTS.md` se tiše přeskočí; chybějící další soubor se ohlásí
   (`context.problems` v JSON příkazové řádky).
-- Každý soubor se ořízne na **8 KB** a všechny dohromady na **16 KB**, s viditelnou poznámkou
+- Každý soubor se ořízne na **200 KB** a všechny dohromady na **200 KB**, s viditelnou poznámkou
   `[CLAUDE.md cut: showing ... of ... bytes]` v tom, co model čte.
 
 Když místní agent běží v repozitáři, prompt mu říká, že soubory ve checkoutu nemusí odpovídat
@@ -536,12 +536,12 @@ kapacitu, nebo je snižte, aby byly požadavky malé.
 | Nastavení (`ai.limits.`) | Výchozí | Co omezuje |
 |---|---|---|
 | `conflict_bytes` | 40000 | Bloky base, current a incoming jednoho konfliktu merge |
-| `diff_bytes` | 60000 | Diff zprávy commitu, vysvětlení, názvu stashe, popisu pull requestu, plánu commitů nebo rozdělení; celý diff revize kódu |
-| `review_file_bytes` | 12000 | Diff jednoho souboru v revizi kódu |
-| `review_text_bytes` | 4000 | Popis revidovaného pull requestu |
-| `review_threads_bytes` | 6000 | Již existující komentáře revize |
-| `review_context_file_bytes` | 8192 | Jeden kontextový soubor projektu v revizi (`CLAUDE.md`, `AGENTS.md`, další soubor) |
-| `review_context_bytes` | 16384 | Všechny kontextové soubory revize dohromady |
+| `diff_bytes` | 200000 | Diff zprávy commitu, vysvětlení, názvu stashe, popisu pull requestu, plánu commitů nebo rozdělení; celý diff revize kódu |
+| `review_file_bytes` | 200000 | Diff jednoho souboru v revizi kódu |
+| `review_text_bytes` | 200000 | Popis revidovaného pull requestu |
+| `review_threads_bytes` | 200000 | Již existující komentáře revize |
+| `review_context_file_bytes` | 200000 | Jeden kontextový soubor projektu v revizi (`CLAUDE.md`, `AGENTS.md`, další soubor) |
+| `review_context_bytes` | 200000 | Všechny kontextové soubory revize dohromady |
 | `hosting_reply_context_bytes` | 49152 | Položka a konverzace dané navržené odpovědi |
 | `hosting_reply_file_bytes` | 8192 | Jeden soubor repozitáře daný navržené odpovědi (když AI čte repozitář) |
 | `hosting_reply_map_bytes` | 6144 | Mapa repozitáře daná navržené odpovědi |
@@ -584,7 +584,7 @@ Nástroje MCP mají stejný argument `send_all` a stejné pole `truncated`.
 - Nic se neodesílá, dokud nestisknete tlačítko nebo nespustíte příkaz. Žádná AI
   na pozadí, žádná telemetrie, žádný účet GitPoulpi.
 - Co se odesílá: prompt (vestavěný, pak vaše instrukce) a diff, na který jste se
-  ptali; u pull requestu také předměty commitů větve. Diff nad 60 KB
+  ptali; u pull requestu také předměty commitů větve. Diff nad 200 KB
   (`ai.limits.diff_bytes`) se nikdy neořízne potichu: viz
   [Limity vstupu](#limity-vstupu).
 - Požadavek na skript pro přepis historie odešle vaši instrukci a pevný kontrakt skriptu

@@ -259,7 +259,7 @@ w `crates/gitpoulpi-config/src/split.rs`.
   merge: Kropka z obwódką (mała kropka otoczona pierścieniem), Pełna kropka
   (domyślnie, kropka wypełniona kolorem jej linii, nieco większa od małych
   kółek) lub Awatar (obraz autora, jak na pozostałych commitach, tylko gdy
-  **Awatary autorów** są ustawione na graph; w przeciwnym razie pełna kropka).
+  **Awatary autorów** są ustawione na graph lub graf i autor; w przeciwnym razie pełna kropka).
   Pozostałe commity nie stosują się do tego ustawienia: o tym, czy pokazują
   obraz autora, decydują wyłącznie **Awatary autorów**. Klucz:
   [`ui.log_node_style`](desktop-toml.md#wygląd-logu).

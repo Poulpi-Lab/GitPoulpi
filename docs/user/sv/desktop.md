@@ -256,7 +256,7 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   ritar en merge-commit: Prick med ring (en liten prick med en ring runt),
   Fylld prick (standard, en prick fylld med linjens färg, lite större än de små
   cirklarna) eller Avatar (författarens bild, som på de andra commits, bara när
-  **Författaravatarer** är satt till graph; annars den fyllda pricken). De
+  **Författaravatarer** är satt till graph eller graf och författare; annars den fyllda pricken). De
   andra commits följer inte inställningen: endast **Författaravatarer** avgör
   om de visar författarens bild. Nyckel:
   [`ui.log_node_style`](desktop-toml.md#loggens-utseende).

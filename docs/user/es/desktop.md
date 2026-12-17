@@ -271,7 +271,7 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   grafo un commit de merge: Punto con anillo (un punto pequeño rodeado por un
   anillo), Punto relleno (predeterminado, un punto relleno del color de su
   línea, algo mayor que los círculos pequeños) o Avatar (la imagen del autor,
-  como en el resto de commits, solo si **Avatares de autor** está en graph; si
+  como en el resto de commits, solo si **Avatares de autor** está en graph o grafo y autor; si
   no, el punto relleno). El resto de commits no sigue este ajuste: solo
   **Avatares de autor** decide si muestran la imagen de su autor. Clave:
   [`ui.log_node_style`](desktop-toml.md#aspecto-del-log).

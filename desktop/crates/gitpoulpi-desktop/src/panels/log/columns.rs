@@ -608,9 +608,7 @@ impl LogPanel {
                     }
                 }
                 // The round picture (16 px and its gap) when the avatars stand in this column.
-                let picture = if avatar::placement(PrefsStore::get(cx).ui())
-                    == gitpoulpi_config::AvatarPlacement::Author
-                {
+                let picture = if avatar::placement(PrefsStore::get(cx).ui()).includes_author() {
                     16.0 + 6.0
                 } else {
                     0.0

@@ -568,7 +568,7 @@ ref_connector_help = "Tenká čára od každé pilulky ref ve sloupci Ref ke kol
 log_wip_counts_in_message = "Zobrazit počty změn WIP ve zprávě, když je sloupec Změny skrytý"
 log_wip_counts_in_message_help = "Řádek WIP ukazuje, kolik souborů je změněno, přidáno a smazáno. Při viditelném sloupci Změny (pravé tlačítko na záhlaví Logu ho zobrazí) jsou počty vždy v něm, jako u každého commitu. Při skrytém jsou ve zprávě WIP, dokud je toto zapnuto; vypnuto nezobrazí počty vůbec."
 avatars = "Avatary autorů"
-avatars_help = "Obrázky autorů. graf kreslí autora každého commitu do jeho kolečka v grafu (jen obrazový graf; v textovém grafu je ve sloupci Autor místo toho barevná iniciála). autor dá kulatý obrázek na začátek sloupce Autor. Oba ho ukazují i v panelu detailu commitu. Ve výchozím stavu vypnuto: zapnutí posílá hash SHA-256 e-mailové adresy každého autora na gravatar.com přes HTTPS - hash známé nebo uhodnutelné adresy není anonymní - a v repozitáři s remote na github.com se jednou na autora zeptá API GitHubu, který účet vytvořil jeden z jeho commitů (s tokenem vaší integrace GitHub, pokud existuje). Dokud obrázek nedorazí, a když žádný neexistuje, zobrazí se iniciály nebo prosté kolečko. vypnuto neposílá po síti nic."
+avatars_help = "Obrázky autorů. graf kreslí autora každého commitu do jeho kolečka v grafu (jen obrazový graf; v textovém grafu je ve sloupci Autor místo toho barevná iniciála). autor dá kulatý obrázek na začátek sloupce Autor. graf a autor ho dá na obě místa. Každá z těchto voleb ho ukazuje i v panelu detailu commitu. Ve výchozím stavu vypnuto: zapnutí posílá hash SHA-256 e-mailové adresy každého autora na gravatar.com přes HTTPS - hash známé nebo uhodnutelné adresy není anonymní - a v repozitáři s remote na github.com se jednou na autora zeptá API GitHubu, který účet vytvořil jeden z jeho commitů (s tokenem vaší integrace GitHub, pokud existuje). Dokud obrázek nedorazí, a když žádný neexistuje, zobrazí se iniciály nebo prosté kolečko. vypnuto neposílá po síti nic."
 avatar_sources = "Zdroje avatarů"
 avatar_sources_help = "Kde se obrázek autora hledá, v tomto pořadí (noreply adresa GitHubu vždy nejdřív určí svůj účet). hosting_gravatar: připojená integrace GitHub, GitLab nebo Bitbucket, jejíž hostitel odpovídá remote repozitáře (autor commitu či vyhledání uživatele na GitHubu, avatar podle e-mailu či API uživatelů na GitLabu), pak Gravatar; bez odpovídající integrace je první Gravatar a remote na github.com se nakonec ještě zeptá bez přihlášení. gravatar_hosting: obráceně. gravatar nebo hosting: jen ten jeden. Když obrázek nemá žádný, nakreslí se náhradní avatar níže. Platí pro autory, kteří ještě nebyli vyhledáni."
 avatar_fallback = "Náhradní avatar"
@@ -661,7 +661,7 @@ log_row_spacing_help = "Místo mezi dvěma řádky Logu. Kompaktní (výchozí) 
 log_node_size = "Velikost kroužků grafu"
 log_node_size_help = "Velikost kroužků v grafu Logu a avatarů v nich: Malá, Normální (výchozí) nebo Velká. Kroužek nikdy nepřeroste svůj řádek. Projeví se okamžitě. Jen v desktopové aplikaci."
 log_node_style = "Vzhled commitů typu {$merge_noun}"
-log_node_style_help = "Jak graf Logu kreslí commit typu {$merge_noun}. Tečka s kroužkem: malá tečka obklopená kroužkem. Plná tečka (výchozí): tečka vyplněná barvou své linie, o něco větší než malé kroužky. Avatar: obrázek autora, jako u ostatních commitů, jen když jsou Avatary autorů nastavené na graph; jinak plná tečka. Ostatní commity se tímto nastavením neřídí: zda ukazují obrázek autora, určují jen Avatary autorů. Projeví se okamžitě. Jen v desktopové aplikaci."
+log_node_style_help = "Jak graf Logu kreslí commit typu {$merge_noun}. Tečka s kroužkem: malá tečka obklopená kroužkem. Plná tečka (výchozí): tečka vyplněná barvou své linie, o něco větší než malé kroužky. Avatar: obrázek autora, jako u ostatních commitů, jen když jsou Avatary autorů nastavené na graph nebo graf a autor; jinak plná tečka. Ostatní commity se tímto nastavením neřídí: zda ukazují obrázek autora, určují jen Avatary autorů. Projeví se okamžitě. Jen v desktopové aplikaci."
 
 
 [settings_git]
@@ -856,6 +856,8 @@ node_large = "Velká"
 merge_node_ringed = "Tečka s kroužkem"
 merge_node_dot = "Plná tečka"
 merge_node_avatar = "Avatar"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "graf a autor"
 
 
 [reltime]

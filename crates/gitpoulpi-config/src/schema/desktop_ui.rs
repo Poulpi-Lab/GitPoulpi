@@ -152,7 +152,8 @@ pub enum MergeNodeStyle {
     /// One filled dot in the lane's colour, a little larger than the small circles (default).
     #[default]
     Dot,
-    /// The author's picture, as the other commits hold it, only while `ui.avatars` is `graph`;
+    /// The author's picture, as the other commits hold it, only while `ui.avatars` is `graph` or
+    /// `both`;
     /// otherwise the filled dot, as `Dot`.
     Avatar,
 }
@@ -764,8 +765,8 @@ pub struct DesktopUiConfig {
     #[serde(deserialize_with = "lenient_node_size")]
     pub log_node_size: LogNodeSize,
     /// How the graph draws a merge commit: `ringed`, `dot` (default), `avatar` (the author's picture
-    /// only while `ui.avatars` is `graph`). The earlier words still read (`dots` and `large_dots` as
-    /// `dot`, `avatars` as `avatar`); any other value is the default.
+    /// only while `ui.avatars` is `graph` or `both`). The earlier words still read (`dots` and
+    /// `large_dots` as `dot`, `avatars` as `avatar`); any other value is the default.
     #[serde(deserialize_with = "lenient_node_style")]
     pub log_node_style: MergeNodeStyle,
 }

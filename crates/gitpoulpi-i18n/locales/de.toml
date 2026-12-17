@@ -569,7 +569,7 @@ ref_connector_help = "Eine dünne Linie von jeder Ref-Pille in der Ref-Spalte zu
 log_wip_counts_in_message = "WIP-Änderungszähler in der Nachricht zeigen, wenn die Spalte Änderungen ausgeblendet ist"
 log_wip_counts_in_message_help = "Die WIP-Zeile zeigt, wie viele Dateien geändert, hinzugefügt und gelöscht sind. Bei sichtbarer Spalte Änderungen (Rechtsklick auf die Log-Kopfzeile zum Einblenden) stehen die Zähler immer in dieser Spalte, wie bei jedem Commit. Ist sie ausgeblendet, stehen sie bei eingeschalteter Einstellung in der WIP-Nachricht; aus zeigt gar keine Zähler."
 avatars = "Autoren-Avatare"
-avatars_help = "Autorenbilder. graph zeichnet den Autor jedes Commits in dessen Kreis im Graph (nur beim Bild-Graph; beim Text-Graph steht stattdessen ein farbiger Initialbuchstabe in der Spalte Autor). author setzt ein rundes Bild an den Anfang der Spalte Autor. Beide zeigen es auch im Commit-Detailbereich. Standardmäßig aus: Das Einschalten sendet einen SHA-256-Hash der E-Mail-Adresse jedes Autors per HTTPS an gravatar.com - der Hash einer bekannten oder erratbaren Adresse ist nicht anonym - und fragt in einem Repository mit github.com-Remote die GitHub-API einmal je Autor, welches Konto einen seiner Commits erstellt hat (mit dem Token Ihrer GitHub-Integration, falls vorhanden). Bis ein Bild eintrifft und wenn keines existiert, werden die Initialen oder der einfache Kreis gezeigt. off sendet nichts über das Netzwerk."
+avatars_help = "Autorenbilder. graph zeichnet den Autor jedes Commits in dessen Kreis im Graph (nur beim Bild-Graph; beim Text-Graph steht stattdessen ein farbiger Initialbuchstabe in der Spalte Autor). author setzt ein rundes Bild an den Anfang der Spalte Autor. Graph und Autor zeigt es an beiden Stellen. Jede dieser Einstellungen zeigt es auch im Commit-Detailbereich. Standardmäßig aus: Das Einschalten sendet einen SHA-256-Hash der E-Mail-Adresse jedes Autors per HTTPS an gravatar.com - der Hash einer bekannten oder erratbaren Adresse ist nicht anonym - und fragt in einem Repository mit github.com-Remote die GitHub-API einmal je Autor, welches Konto einen seiner Commits erstellt hat (mit dem Token Ihrer GitHub-Integration, falls vorhanden). Bis ein Bild eintrifft und wenn keines existiert, werden die Initialen oder der einfache Kreis gezeigt. off sendet nichts über das Netzwerk."
 avatar_sources = "Avatar-Quellen"
 avatar_sources_help = "Wo das Bild eines Autors der Reihe nach gesucht wird (eine GitHub-noreply-Adresse nennt ihr Konto immer zuerst). hosting_gravatar: die verbundene GitHub-, GitLab- oder Bitbucket-Integration, deren Host zum Remote des Repositorys passt (GitHub-Commit-Autor oder Benutzersuche, GitLab-Avatar per E-Mail oder Users-API), dann Gravatar; ist keine passende Integration verbunden, kommt Gravatar zuerst, und ein github.com-Remote wird zuletzt noch unauthentifiziert gefragt. gravatar_hosting: umgekehrt. gravatar oder hosting: nur diese eine. Hat keine ein Bild, wird der Avatar-Ersatz unten gezeichnet. Gilt für noch nicht nachgeschlagene Autoren."
 avatar_fallback = "Avatar-Ersatz"
@@ -662,7 +662,7 @@ log_row_spacing_help = "Der Abstand zwischen zwei Zeilen des Logs. Kompakt (Stan
 log_node_size = "Größe der Graph-Kreise"
 log_node_size_help = "Die Größe der Kreise im Graph des Logs und der darin gezeichneten Avatare: Klein, Normal (Standard) oder Groß. Ein Kreis wird nie größer als seine Zeile. Wirkt sofort. Nur Desktop-App."
 log_node_style = "Darstellung der {$merge}-{$commits}"
-log_node_style_help = "Wie der Graph des Logs einen {$merge}-{$commit} zeichnet. Punkt mit Ring: ein kleiner Punkt mit einem Ring darum. Gefüllter Punkt (Standard): ein Punkt, gefüllt mit der Farbe seiner Linie, etwas größer als die kleinen Kreise. Avatar: das Bild des Autors, wie bei den anderen {$commits}, nur wenn Autoren-Avatare auf graph steht; sonst der gefüllte Punkt. Die anderen {$commits} folgen dieser Einstellung nicht: Ob sie das Bild ihres Autors zeigen, entscheidet allein Autoren-Avatare. Wirkt sofort. Nur Desktop-App."
+log_node_style_help = "Wie der Graph des Logs einen {$merge}-{$commit} zeichnet. Punkt mit Ring: ein kleiner Punkt mit einem Ring darum. Gefüllter Punkt (Standard): ein Punkt, gefüllt mit der Farbe seiner Linie, etwas größer als die kleinen Kreise. Avatar: das Bild des Autors, wie bei den anderen {$commits}, nur wenn Autoren-Avatare auf graph oder Graph und Autor steht; sonst der gefüllte Punkt. Die anderen {$commits} folgen dieser Einstellung nicht: Ob sie das Bild ihres Autors zeigen, entscheidet allein Autoren-Avatare. Wirkt sofort. Nur Desktop-App."
 
 
 [settings_git]
@@ -857,6 +857,8 @@ node_large = "Groß"
 merge_node_ringed = "Punkt mit Ring"
 merge_node_dot = "Gefüllter Punkt"
 merge_node_avatar = "Avatar"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "Graph und Autor"
 
 
 [reltime]

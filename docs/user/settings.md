@@ -457,7 +457,7 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | Option | What it does |
 |---|---|
 | **Theme** | **System (follows terminal)**, a built-in theme, or one of your own theme files. The highlighted theme previews live: `Enter` keeps it, `Esc` restores the previous one. The **Colors** strip under the row shows the colors in force. See [Themes](themes.md). |
-| **Author avatars** | **off** (default, no network), **graph** (in the commit dot) or **author** (in the Author column). The desktop window's default is **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
+| **Author avatars** | **off** (default, no network), **graph** (in the commit dot), **author** (in the Author column) or **graph and author** (both places). The desktop window's default is **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
 | **Avatar sources**, **Avatar fallback** | Where pictures are looked up, and in what order. For authors with no picture: **identicon** (a generated pattern) or **initials**. |
 | **Show the avatar in the author tooltip** | Off by default: hovering an author in the Log shows the name and email. On: the author's picture too (the avatar fallback on a terminal without pictures). Needs **Author avatars** on. |
 | **Input color**, **Custom input color** | The background of text fields: **Follow theme** (default), a fixed dark color, or your own `#rrggbb`. |

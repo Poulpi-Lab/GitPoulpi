@@ -38,7 +38,7 @@ na jeho okraji. *Síla podbarvení řádku* (**Silné**, **Střední** (výchoz�
 |---|---|
 | ![Graf Logu v barevném motivu Serie s podbarvením řádků](../images/theme-serie.png) | ![Graf Logu v barevném motivu Material s podbarvením řádků](../images/theme-material.png) |
 
-*Avatary autorů* (obrázek v tečce grafu nebo ve sloupci Autor) jsou ve
+*Avatary autorů* (obrázek v tečce grafu, ve sloupci Autor nebo na obou místech) jsou ve
 výchozím stavu vypnuté. Jejich zapnutím se do Gravataru odešle hash e-mailové
 adresy každého autora a dotáže se váš poskytovatel hostingu. *Zdroje avatarů*
 a *Náhradní avatar* na stejné stránce určují, odkud se obrázky berou a co se

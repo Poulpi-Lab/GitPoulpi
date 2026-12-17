@@ -456,7 +456,7 @@ o servidor; veja [MCP e agentes](mcp-and-agents.md).
 | Opção | O que faz |
 |---|---|
 | **Tema** | **Sistema (segue o terminal)**, um tema embutido, ou um dos seus próprios arquivos de tema. O tema destacado é pré-visualizado ao vivo: `Enter` o mantém, `Esc` restaura o anterior. A faixa **Cores** sob a linha mostra as cores em vigor. Veja [Temas](themes.md). |
-| **Avatares dos autores** | **desativado** (padrão, sem rede), **grafo** (no ponto do commit) ou **autor** (na coluna Autor). Na janela desktop, o padrão é **grafo** ([`ui.avatars`](desktop-toml.md#ui-no-desktoptoml) no `desktop.toml`). Quando ativado, um hash do e-mail de cada autor é enviado ao Gravatar e ao seu provedor de hospedagem. |
+| **Avatares dos autores** | **desativado** (padrão, sem rede), **grafo** (no ponto do commit), **autor** (na coluna Autor) ou **grafo e autor** (nos dois lugares). Na janela desktop, o padrão é **grafo** ([`ui.avatars`](desktop-toml.md#ui-no-desktoptoml) no `desktop.toml`). Quando ativado, um hash do e-mail de cada autor é enviado ao Gravatar e ao seu provedor de hospedagem. |
 | **Fontes de avatar**, **Avatar alternativo** | De onde as imagens são procuradas, e em que ordem. Para autores sem imagem: **identicon** (um padrão gerado) ou **iniciais**. |
 | **Mostrar o avatar na dica do autor** | Desativado por padrão: passar o mouse sobre um autor no Log mostra o nome e o e-mail. Ativado: também a imagem do autor (o avatar alternativo em um terminal sem imagens). Requer os **Avatares dos autores**. |
 | **Cor dos campos**, **Cor personalizada dos campos** | O fundo dos campos de texto: **Seguir o tema** (padrão), uma cor escura fixa, ou o seu próprio `#rrggbb`. |

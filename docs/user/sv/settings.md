@@ -445,7 +445,7 @@ servern; se [MCP och agenter](mcp-and-agents.md).
 | Alternativ | Vad det gör |
 |---|---|
 | **Tema** | **System (följer terminalen)**, ett inbyggt tema eller en av dina egna temafiler. Det markerade temat förhandsvisas live: `Enter` behåller det, `Esc` återställer det förra. Remsan **Färger** under raden visar färgerna som gäller. Se [Teman](themes.md). |
-| **Författaravatarer** | **av** (standard, inget nätverk), **graf** (i commit-pricken) eller **författare** (i kolumnen Författare). I skrivbordsfönstret är standardvärdet **graf** ([`ui.avatars`](desktop-toml.md#ui-i-desktoptoml) i `desktop.toml`). När det är på skickas en hash av varje författares e-post till Gravatar och till din hostingleverantör. |
+| **Författaravatarer** | **av** (standard, inget nätverk), **graf** (i commit-pricken), **författare** (i kolumnen Författare) eller **graf och författare** (på båda ställena). I skrivbordsfönstret är standardvärdet **graf** ([`ui.avatars`](desktop-toml.md#ui-i-desktoptoml) i `desktop.toml`). När det är på skickas en hash av varje författares e-post till Gravatar och till din hostingleverantör. |
 | **Avatarkällor**, **Avatarreserv** | Var bilder slås upp, och i vilken ordning. För författare utan bild: **identicon** (ett genererat mönster) eller **initialer**. |
 | **Visa avataren i författarens tooltip** | Av som standard: att hålla pekaren över en författare i Log visar namn och e-post. På: även författarens bild (avatarreserven på en terminal utan bilder). Kräver **Författaravatarer**. |
 | **Inmatningsfärg**, **Egen inmatningsfärg** | Bakgrunden på textfält: **Följ temat** (standard), en fast mörk färg eller din egen `#rrggbb`. |

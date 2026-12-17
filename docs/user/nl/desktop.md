@@ -268,7 +268,7 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   eromheen), Gevulde stip (standaard, een stip gevuld met de kleur van zijn
   lijn, iets groter dan de kleine cirkels) of Avatar (de afbeelding van de
   auteur, zoals bij de andere commits, alleen als **Avatars van auteurs** op
-  graph staat; anders de gevulde stip). De andere commits volgen deze instelling
+  graph of grafiek en auteur staat; anders de gevulde stip). De andere commits volgen deze instelling
   niet: alleen **Avatars van auteurs** bepaalt of ze de afbeelding van hun
   auteur tonen. Sleutel:
   [`ui.log_node_style`](desktop-toml.md#uiterlijk-van-de-log).

@@ -568,7 +568,7 @@ ref_connector_help = { git = "从引用列中每个引用徽章到图中其 {$co
 log_wip_counts_in_message = "隐藏“更改”列时在消息中显示 WIP 更改数"
 log_wip_counts_in_message_help = { git = "WIP 行显示被修改、新增和删除的文件数。当“更改”列可见时（右键 Log 表头可显示），计数总是放在该列中，与每个 {$commit} 一样。隐藏时，开启此项则计数附在 WIP 消息中；关闭则完全不显示计数。", local = "WIP 行显示被修改、新增和删除的文件数。当“更改”列可见时（右键 Log 表头可显示），计数总是放在该列中，与每个提交一样。隐藏时，开启此项则计数附在 WIP 消息中；关闭则完全不显示计数。" }
 avatars = "作者头像"
-avatars_help = { git = "作者图片。graph 在图中每个 {$commit} 的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。两者也会显示在 {$commit} 详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个 {$commit} 是由哪个账户 {$commit} 的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。", local = "作者图片。graph 在图中每个提交的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。两者也会显示在提交详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个提交是由哪个账户提交的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。" }
+avatars_help = { git = "作者图片。graph 在图中每个 {$commit} 的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。图和作者 两处都放置。这些选项都会显示在 {$commit} 详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个 {$commit} 是由哪个账户 {$commit} 的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。", local = "作者图片。graph 在图中每个提交的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。图和作者 两处都放置。这些选项都会显示在提交详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个提交是由哪个账户提交的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。" }
 avatar_sources = "头像来源"
 avatar_sources_help = { git = "按顺序查找作者图片的位置（GitHub noreply 地址总是先指明其账户）。hosting_gravatar：与仓库远程主机匹配的已连接 GitHub、GitLab 或 Bitbucket 集成（GitHub {$commit} 作者或用户搜索，GitLab 按邮箱查头像或用户 API），然后是 Gravatar；若没有匹配的集成连接，则 Gravatar 优先，github.com 远程仍会在最后以未认证方式查询。gravatar_hosting：相反。gravatar 或 hosting：仅用其中一个。都没有图片时，绘制下面的头像回退样式。对尚未查找的作者生效。", local = "按顺序查找作者图片的位置（GitHub noreply 地址总是先指明其账户）。hosting_gravatar：与仓库远程主机匹配的已连接 GitHub、GitLab 或 Bitbucket 集成（GitHub 提交作者或用户搜索，GitLab 按邮箱查头像或用户 API），然后是 Gravatar；若没有匹配的集成连接，则 Gravatar 优先，github.com 远程仍会在最后以未认证方式查询。gravatar_hosting：相反。gravatar 或 hosting：仅用其中一个。都没有图片时，绘制下面的头像回退样式。对尚未查找的作者生效。" }
 avatar_fallback = "头像回退"
@@ -661,7 +661,7 @@ log_row_spacing_help = "Log 中两行之间的间距。紧凑（默认）为密�
 log_node_size = "图形圆圈大小"
 log_node_size_help = "Log 图形中圆圈及其中头像的大小：小、正常（默认）或大。圆圈不会超出所在行。立即生效。仅限桌面应用。"
 log_node_style = { git = "{$merge} {$commit} 的样式", local = "{$merge}{$commit}的样式" }
-log_node_style_help = { git = "Log 图形中 {$merge} {$commit} 的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他 {$commit} 一样显示作者图片，仅当作者头像设为 graph 时生效；否则为实心圆点。其他 {$commit} 不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。", local = "Log 图形中{$merge}{$commit}的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他{$commit}一样显示作者图片，仅当作者头像设为 graph 时生效；否则为实心圆点。其他{$commit}不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。" }
+log_node_style_help = { git = "Log 图形中 {$merge} {$commit} 的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他 {$commit} 一样显示作者图片，仅当作者头像设为 graph 或 图和作者 时生效；否则为实心圆点。其他 {$commit} 不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。", local = "Log 图形中{$merge}{$commit}的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他{$commit}一样显示作者图片，仅当作者头像设为 graph 或 图和作者 时生效；否则为实心圆点。其他{$commit}不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。" }
 
 
 [settings_git]
@@ -856,6 +856,8 @@ node_large = "大"
 merge_node_ringed = "带环圆点"
 merge_node_dot = "实心圆点"
 merge_node_avatar = "头像"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "图和作者"
 
 
 [reltime]

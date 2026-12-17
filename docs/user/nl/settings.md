@@ -439,7 +439,7 @@ de server bevatten; zie [MCP en agents](mcp-and-agents.md).
 | Optie | Wat ze doet |
 |---|---|
 | **Thema** | **Systeem (volgt de terminal)**, een ingebouwd thema of een van je eigen themabestanden. Het gemarkeerde thema toont live een voorbeeld: `Enter` houdt het, `Esc` herstelt het vorige. De strook **Kleuren** onder de rij toont de kleuren die gelden. Zie [Thema's](themes.md). |
-| **Avatars van auteurs** | **uit** (standaard, geen netwerk), **grafiek** (in de commit-stip) of **auteur** (in de kolom Auteur). In het desktopvenster is de standaard **grafiek** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). Aan wordt een hash van elk e-mailadres van een auteur naar Gravatar en naar je hostingprovider gestuurd. |
+| **Avatars van auteurs** | **uit** (standaard, geen netwerk), **grafiek** (in de commit-stip), **auteur** (in de kolom Auteur) of **grafiek en auteur** (op beide plekken). In het desktopvenster is de standaard **grafiek** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). Aan wordt een hash van elk e-mailadres van een auteur naar Gravatar en naar je hostingprovider gestuurd. |
 | **Avatarbronnen**, **Avatar-terugval** | Waar afbeeldingen worden opgezocht en in welke volgorde. Voor auteurs zonder afbeelding: **identicon** (een gegenereerd patroon) of **initialen**. |
 | **Avatar tonen in de tooltip van de auteur** | Standaard uit: over een auteur in de Log bewegen toont naam en e-mail. Aan: ook de afbeelding van de auteur (de avatar-terugval op een terminal zonder afbeeldingen). Vereist **Avatars van auteurs**. |
 | **Invoerkleur**, **Aangepaste invoerkleur** | De achtergrond van tekstvelden: **Thema volgen** (standaard), een vaste donkere kleur of je eigen `#rrggbb`. |

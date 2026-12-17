@@ -461,7 +461,7 @@ servidor; veja [MCP e agentes](mcp-and-agents.md).
 | Opção | O que faz |
 |---|---|
 | **Tema** | **Sistema (segue o terminal)**, um tema incluído, ou um dos seus próprios ficheiros de tema. O tema realçado é pré-visualizado em direto: `Enter` mantém-no, `Esc` restaura o anterior. A faixa **Cores** por baixo da linha mostra as cores em vigor. Veja [Temas](themes.md). |
-| **Avatares dos autores** | **desativado** (predefinição, sem rede), **grafo** (no ponto do commit) ou **autor** (na coluna Autor). Na janela de ambiente de trabalho, a predefinição é **grafo** ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml) em `desktop.toml`). Quando ligado, é enviado ao Gravatar e ao seu fornecedor de alojamento um hash do e-mail de cada autor. |
+| **Avatares dos autores** | **desativado** (predefinição, sem rede), **grafo** (no ponto do commit), **autor** (na coluna Autor) ou **grafo e autor** (nos dois sítios). Na janela de ambiente de trabalho, a predefinição é **grafo** ([`ui.avatars`](desktop-toml.md#ui-em-desktoptoml) em `desktop.toml`). Quando ligado, é enviado ao Gravatar e ao seu fornecedor de alojamento um hash do e-mail de cada autor. |
 | **Fontes de avatar**, **Avatar alternativo** | Onde as imagens são procuradas, e por que ordem. Para autores sem imagem: **identicon** (um padrão gerado) ou **iniciais**. |
 | **Mostrar o avatar na dica do autor** | Desativado por predefinição: passar o rato sobre um autor no Log mostra o nome e o e-mail. Ativado: também a imagem do autor (o avatar alternativo num terminal sem imagens). Requer os **Avatares dos autores**. |
 | **Cor dos campos**, **Cor personalizada dos campos** | O fundo dos campos de texto: **Seguir o tema** (predefinição), uma cor escura fixa, ou o seu próprio `#rrggbb`. |

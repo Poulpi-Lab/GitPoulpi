@@ -52,7 +52,7 @@ Gravatar'a gönderir ve bağlı GitHub/GitLab hesabınıza sorar)
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.avatars` | `"off"` | `graph` (resimli grafiğin commit dairesinde), `author` (Yazar sütununda), `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken hâlâ `author` olarak okunur. |
+| `ui.avatars` | `"off"` | `graph` (resimli grafiğin commit dairesinde), `author` (Yazar sütununda), `both` (ikisi de: commit dairesi ve Yazar sütunu), `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken hâlâ `author` olarak okunur. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (yerelde üretilir) ya da `initials`. Resim protokolü olmayan bir terminalde her zaman baş harf rozeti kullanılır. |
 | `ui.author_tooltip_avatar` | `false` | `true`, yazarın avatarını Log'daki Yazar hücresinin (ve grafikteki resmin) ipucunda, adın ve e-postanın yanında gösterir; terminalin resim çizemediği yerde bunun yerine avatar yedeği gösterilir. `ui.avatars` `off` olduğu sürece etkisi yoktur. |
 

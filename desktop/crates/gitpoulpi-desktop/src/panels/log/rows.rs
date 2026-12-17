@@ -118,13 +118,13 @@ pub fn node_look(
     style: gitpoulpi_config::MergeNodeStyle,
     avatars: gitpoulpi_config::AvatarPlacement,
 ) -> NodeLook {
-    use gitpoulpi_config::{AvatarPlacement, MergeNodeStyle};
+    use gitpoulpi_config::MergeNodeStyle;
     let merge = match style {
         MergeNodeStyle::Ringed => MergeLook::Ringed,
         MergeNodeStyle::Dot => MergeLook::Dot,
         MergeNodeStyle::Avatar => MergeLook::Avatar,
     };
-    NodeLook::new(avatars == AvatarPlacement::Graph, merge)
+    NodeLook::new(avatars.includes_graph(), merge)
 }
 
 /// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
@@ -428,7 +428,7 @@ impl RowsContext {
                 .zip(g.node_outer_r(look))
         });
         let stretches = highlight_stretches(&self.order, &l, self.changes_w, node.map(|(x, _)| x));
-        let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
+        let in_author = self.avatars.includes_author();
         let graph_cell = {
             // The row's own box, in the clip box below that reaches `OVERLAP` past the row on each side
             // so the lanes can run into the neighbouring rows (`graph::OVERLAP`).

@@ -568,7 +568,7 @@ ref_connector_help = "Una linea sottile da ogni pillola di ref nella colonna Ref
 log_wip_counts_in_message = "Mostra i conteggi delle modifiche WIP nel messaggio quando la colonna Modifiche è nascosta"
 log_wip_counts_in_message_help = "La riga WIP mostra quanti file sono modificati, aggiunti ed eliminati. Con la colonna Modifiche visibile (clic destro sull'intestazione del Log per mostrarla) i conteggi vanno sempre in quella colonna, come per ogni commit. Se è nascosta, vanno nel messaggio WIP finché questa opzione è attiva; se disattiva non mostra alcun conteggio."
 avatars = "Avatar degli autori"
-avatars_help = "Immagini degli autori. graph disegna l'autore di ogni commit dentro il suo cerchio nel grafo (solo grafo come immagine; con il grafo a testo un'iniziale colorata va invece nella colonna Autore). author mette un'immagine rotonda all'inizio della colonna Autore. Entrambe la mostrano anche nel pannello di dettaglio del commit. Disattivato per impostazione predefinita: attivarlo invia a gravatar.com via HTTPS un hash SHA-256 dell'e-mail di ogni autore - l'hash di un indirizzo noto o intuibile non è anonimo - e, in un repository con un remoto github.com, chiede una volta per autore all'API di GitHub quale account ha fatto uno dei suoi commit (usando il token dell'integrazione GitHub, se c'è). Finché non arriva un'immagine, e quando non ne esiste, vengono mostrate le iniziali o il semplice cerchio. off non invia nulla in rete."
+avatars_help = "Immagini degli autori. graph disegna l'autore di ogni commit dentro il suo cerchio nel grafo (solo grafo come immagine; con il grafo a testo un'iniziale colorata va invece nella colonna Autore). author mette un'immagine rotonda all'inizio della colonna Autore. grafo e autore la mette in entrambi i punti. Ognuna la mostra anche nel pannello di dettaglio del commit. Disattivato per impostazione predefinita: attivarlo invia a gravatar.com via HTTPS un hash SHA-256 dell'e-mail di ogni autore - l'hash di un indirizzo noto o intuibile non è anonimo - e, in un repository con un remoto github.com, chiede una volta per autore all'API di GitHub quale account ha fatto uno dei suoi commit (usando il token dell'integrazione GitHub, se c'è). Finché non arriva un'immagine, e quando non ne esiste, vengono mostrate le iniziali o il semplice cerchio. off non invia nulla in rete."
 avatar_sources = "Fonti degli avatar"
 avatar_sources_help = "Dove si cerca l'immagine di un autore, in ordine (un indirizzo noreply di GitHub indica sempre per primo il suo account). hosting_gravatar: l'integrazione GitHub, GitLab o Bitbucket connessa il cui host corrisponde al remoto del repository (autore del commit o ricerca utenti di GitHub, avatar-per-e-mail o API utenti di GitLab), poi Gravatar; senza un'integrazione corrispondente connessa, Gravatar viene per primo e un remoto github.com è comunque interrogato per ultimo, senza autenticazione. gravatar_hosting: l'inverso. gravatar o hosting: solo quella. Quando nessuna ha un'immagine, viene disegnato l'avatar di riserva qui sotto. Si applica agli autori non ancora cercati."
 avatar_fallback = "Avatar di riserva"
@@ -661,7 +661,7 @@ log_row_spacing_help = "Lo spazio tra due righe del Log. Compatta (predefinita) 
 log_node_size = "Dimensione dei cerchi del grafo"
 log_node_size_help = "La dimensione dei cerchi del grafo del Log e degli avatar disegnati al loro interno: Piccola, Normale (predefinita) o Grande. Un cerchio non supera mai la sua riga. Si applica subito. Solo app desktop."
 log_node_style = "Aspetto dei {$commits} di {$merge_noun}"
-log_node_style_help = "Come il grafo del Log disegna un {$commit} di {$merge_noun}. Punto cerchiato: un piccolo punto circondato da un anello. Punto pieno (predefinito): un punto riempito con il colore della sua linea, un po' più grande dei cerchi piccoli. Avatar: l'immagine dell'autore, come sugli altri {$commits}, solo se Avatar degli autori è impostato su graph; altrimenti il punto pieno. Gli altri {$commits} non seguono questa impostazione: solo Avatar degli autori decide se mostrano l'immagine dell'autore. Si applica subito. Solo app desktop."
+log_node_style_help = "Come il grafo del Log disegna un {$commit} di {$merge_noun}. Punto cerchiato: un piccolo punto circondato da un anello. Punto pieno (predefinito): un punto riempito con il colore della sua linea, un po' più grande dei cerchi piccoli. Avatar: l'immagine dell'autore, come sugli altri {$commits}, solo se Avatar degli autori è impostato su graph o grafo e autore; altrimenti il punto pieno. Gli altri {$commits} non seguono questa impostazione: solo Avatar degli autori decide se mostrano l'immagine dell'autore. Si applica subito. Solo app desktop."
 
 
 [settings_git]
@@ -856,6 +856,8 @@ node_large = "Grande"
 merge_node_ringed = "Punto cerchiato"
 merge_node_dot = "Punto pieno"
 merge_node_avatar = "Avatar"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "grafo e autore"
 
 
 [reltime]

@@ -264,7 +264,7 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   grafo desenha um commit de merge: Ponto com anel (um ponto pequeno cercado
   por um anel), Ponto preenchido (padrão, um ponto preenchido com a cor da sua
   linha, um pouco maior que os círculos pequenos) ou Avatar (a imagem do autor,
-  como nos outros commits, só quando **Avatares dos autores** está em graph;
+  como nos outros commits, só quando **Avatares dos autores** está em graph ou grafo e autor;
   senão, o ponto preenchido). Os outros commits não seguem esta configuração:
   só **Avatares dos autores** decide se eles mostram a imagem do autor. Chave:
   [`ui.log_node_style`](desktop-toml.md#aparência-do-log).

@@ -49,7 +49,7 @@ consulta sua conta conectada do GitHub/GitLab)
 
 | Chave | Padrão | Valores e efeito |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (no círculo do commit do grafo; também nos commits de merge com `ui.log_node_style = "avatar"`), `author` (na coluna Autor), `off`. O padrão do desktop é `graph`; o da interface de terminal é `off`. O antigo `ui.show_avatars` (`true`) vale como `author` enquanto `ui.avatars` não existir. |
+| `ui.avatars` | `"graph"` | `graph` (no círculo do commit do grafo; também nos commits de merge com `ui.log_node_style = "avatar"`), `author` (na coluna Autor), `both` (os dois: o círculo do commit e a coluna Autor), `off`. O padrão do desktop é `graph`; o da interface de terminal é `off`. O antigo `ui.show_avatars` (`true`) vale como `author` enquanto `ui.avatars` não existir. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (gerado localmente) ou `initials`. |
 
 **Exibição do diff e do editor**
@@ -148,7 +148,7 @@ o padrão.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | O espaço entre duas linhas do Log: `compact` (linhas de 22 px), `comfortable` (4 px a mais) ou `spacious` (8 px a mais). O texto, as faixas e os círculos do grafo e os conectores de ref ficam centralizados. Configurações > Log e grafo > **Espaçamento das linhas**. |
 | `ui.log_node_size` | `"normal"` | O tamanho dos círculos do grafo e dos avatares dentro deles: `small`, `normal` ou `large`. Um círculo nunca fica maior que a linha: um grande recebe o tamanho inteiro com um espaçamento mais folgado. Configurações > Log e grafo > **Tamanho dos círculos do grafo**. |
-| `ui.log_node_style` | `"dot"` | Como o grafo desenha um commit de merge: `ringed` (um ponto pequeno cercado por um anel), `dot` (um ponto preenchido com a cor da sua linha, um pouco maior que os círculos pequenos) ou `avatar` (a imagem do autor, como nos outros commits, só enquanto `ui.avatars` for `graph`; senão, `dot`). Os outros commits não seguem esta configuração: só `ui.avatars` decide se eles mostram uma imagem. Os valores anteriores ainda são lidos: `dots` e `large_dots` como `dot`, `avatars` como `avatar`. Configurações > Log e grafo > **Aparência dos commits de merge**. |
+| `ui.log_node_style` | `"dot"` | Como o grafo desenha um commit de merge: `ringed` (um ponto pequeno cercado por um anel), `dot` (um ponto preenchido com a cor da sua linha, um pouco maior que os círculos pequenos) ou `avatar` (a imagem do autor, como nos outros commits, só enquanto `ui.avatars` for `graph` ou `both`; senão, `dot`). Os outros commits não seguem esta configuração: só `ui.avatars` decide se eles mostram uma imagem. Os valores anteriores ainda são lidos: `dots` e `large_dots` como `dot`, `avatars` como `avatar`. Configurações > Log e grafo > **Aparência dos commits de merge**. |
 | `ui.author_tooltip_avatar` | `false` | A dica do autor de uma linha do Log mostra o avatar do autor ao lado do nome e do endereço. Desativado, só o nome e o endereço. Configurações > Aparência > **Mostrar o avatar na dica do autor**. |
 
 ### Janela e painéis

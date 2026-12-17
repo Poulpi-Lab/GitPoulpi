@@ -37,7 +37,7 @@ rijtint* (**Sterk**, **Gemiddeld** (standaard), **Subtiel**) bepaalt hoe vervaag
 |---|---|
 | ![De Log-grafiek in het kleurthema Serie met rijtint](../images/theme-serie.png) | ![De Log-grafiek in het kleurthema Material met rijtint](../images/theme-material.png) |
 
-*Avatars van auteurs* (een afbeelding in de grafiekstip of in de kolom Auteur) staan
+*Avatars van auteurs* (een afbeelding in de grafiekstip, in de kolom Auteur of op beide plekken) staan
 standaard uit. Ze aanzetten stuurt een hash van het e-mailadres van elke auteur naar
 Gravatar en vraagt je hostingprovider. *Avatarbronnen* en *Avatar-terugval* op dezelfde
 pagina bepalen waar de afbeeldingen vandaan komen en wat er wordt getekend als er geen is.

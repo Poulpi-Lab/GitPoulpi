@@ -448,7 +448,7 @@ den Server enthalten; siehe [MCP und Agenten](mcp-and-agents.md).
 | Option | Was sie tut |
 |---|---|
 | **Design** | **System (folgt dem Terminal)**, ein eingebautes Design oder eine Ihrer eigenen Design-Dateien. Das hervorgehobene Design wird live in der Vorschau gezeigt: `Enter` behält es, `Esc` stellt das vorherige wieder her. Der Streifen **Farben** unter der Zeile zeigt die geltenden Farben. Siehe [Designs](themes.md). |
-| **Autoren-Avatare** | **aus** (Standard, kein Netz), **graph** (im Commit-Punkt) oder **author** (in der Spalte Autor). Im Desktop-Fenster ist der Standard **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). Wenn an, wird ein Hash jeder Autoren-E-Mail an Gravatar und an Ihren Hosting-Anbieter gesendet. |
+| **Autoren-Avatare** | **aus** (Standard, kein Netz), **graph** (im Commit-Punkt), **author** (in der Spalte Autor) oder **Graph und Autor** (an beiden Stellen). Im Desktop-Fenster ist der Standard **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). Wenn an, wird ein Hash jeder Autoren-E-Mail an Gravatar und an Ihren Hosting-Anbieter gesendet. |
 | **Avatar-Quellen**, **Avatar-Ersatz** | Wo Bilder gesucht werden und in welcher Reihenfolge. Für Autoren ohne Bild: **identicon** (ein erzeugtes Muster) oder **Initialen**. |
 | **Avatar im Autoren-Tooltip anzeigen** | Standardmäßig aus: Fährt man im Log über einen Autor, erscheinen Name und E-Mail. Eingeschaltet: auch das Bild des Autors (auf einem Terminal ohne Bilder der Avatar-Ersatz). Erfordert eingeschaltete **Autoren-Avatare**. |
 | **Eingabefarbe**, **Benutzerdefinierte Eingabefarbe** | Der Hintergrund von Textfeldern: **Design folgen** (Standard), eine feste dunkle Farbe oder Ihr eigenes `#rrggbb`. |

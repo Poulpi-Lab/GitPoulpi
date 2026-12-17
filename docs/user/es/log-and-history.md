@@ -40,7 +40,7 @@ banda.
 |---|---|
 | ![El grafo del Log con el tema de color Serie y tinte de fila](../images/theme-serie.png) | ![El grafo del Log con el tema de color Material y tinte de fila](../images/theme-material.png) |
 
-Los *Avatares de autor* (una imagen en el punto del grafo o en la columna Autor)
+Los *Avatares de autor* (una imagen en el punto del grafo, en la columna Autor o en los dos sitios)
 están desactivados por defecto. Al activarlos se envía a Gravatar un hash del
 correo de cada autor, y se consulta a tu proveedor de alojamiento. *Fuentes de
 avatares* y *Avatar de reserva* en la misma página eligen de dónde vienen las

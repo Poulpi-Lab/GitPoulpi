@@ -452,7 +452,7 @@ punkt końcowy HTTP. Wiersze MCP są widoczne tylko w kompilacjach zawierającyc
 | Opcja | Działanie |
 |---|---|
 | **Motyw** | **System (zgodny z terminalem)**, motyw wbudowany albo jeden z własnych plików motywu. Wyróżniony motyw jest podglądany na żywo: `Enter` go zachowuje, `Esc` przywraca poprzedni. Pasek **Kolory** pod wierszem pokazuje obowiązujące kolory. Zob. [Motywy](themes.md). |
-| **Awatary autorów** | **wył.** (domyślnie, bez sieci), **graf** (w kropce commita) lub **autor** (w kolumnie Autor). W oknie desktopowym domyślna wartość to **graf** ([`ui.avatars`](desktop-toml.md#ui-w-desktoptoml) w `desktop.toml`). Po włączeniu hasz e-maila każdego autora jest wysyłany do Gravatar i do dostawcy hostingu. |
+| **Awatary autorów** | **wył.** (domyślnie, bez sieci), **graf** (w kropce commita), **autor** (w kolumnie Autor) lub **graf i autor** (w obu miejscach). W oknie desktopowym domyślna wartość to **graf** ([`ui.avatars`](desktop-toml.md#ui-w-desktoptoml) w `desktop.toml`). Po włączeniu hasz e-maila każdego autora jest wysyłany do Gravatar i do dostawcy hostingu. |
 | **Źródła awatarów**, **Awatar zapasowy** | Gdzie szuka się obrazków i w jakiej kolejności. Dla autorów bez obrazka: **identicon** (generowany wzór) lub **inicjały**. |
 | **Pokazuj awatar w podpowiedzi autora** | Domyślnie wyłączone: najechanie na autora w Logu pokazuje nazwę i e-mail. Włączone: także obraz autora (awatar zapasowy w terminalu bez obrazów). Wymaga włączonych **Awatarów autorów**. |
 | **Kolor pól tekstowych**, **Własny kolor pól tekstowych** | Tło pól tekstowych: **Zgodnie z motywem** (domyślnie), stały ciemny kolor albo własny `#rrggbb`. |

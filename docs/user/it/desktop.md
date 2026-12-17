@@ -276,7 +276,7 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   un anello), Punto pieno (predefinito, un punto riempito con il colore della
   sua linea, un po' più grande dei cerchi piccoli) o Avatar (l'immagine
   dell'autore, come sugli altri commit, solo se **Avatar degli autori** è
-  impostato su graph; altrimenti il punto pieno). Gli altri commit non seguono
+  impostato su graph o grafo e autore; altrimenti il punto pieno). Gli altri commit non seguono
   questa impostazione: solo **Avatar degli autori** decide se mostrano
   l'immagine dell'autore. Chiave:
   [`ui.log_node_style`](desktop-toml.md#aspetto-del-log).

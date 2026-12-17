@@ -42,8 +42,7 @@ une fine barre à son bord. *Force de la teinte* (**Forte**, **Moyenne** (par d�
 |---|---|
 | ![Le graphe du Log dans le thème de couleurs Serie avec teinte de ligne](../images/theme-serie.png) | ![Le graphe du Log dans le thème de couleurs Material avec teinte de ligne](../images/theme-material.png) |
 
-Les *Avatars des auteurs* (une image dans le point du graphe ou dans la colonne
-Auteur) sont désactivés par défaut. Les activer envoie un hash de l'adresse e-mail
+Les *Avatars des auteurs* (une image dans le point du graphe, dans la colonne Auteur, ou aux deux endroits) sont désactivés par défaut. Les activer envoie un hash de l'adresse e-mail
 de chaque auteur à Gravatar, et interroge votre hébergeur. *Sources d'avatars* et
 *Avatar de repli* sur la même page choisissent d'où viennent les images et ce
 qui est dessiné quand il n'y en a pas.

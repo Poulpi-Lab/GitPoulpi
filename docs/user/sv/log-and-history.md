@@ -39,7 +39,7 @@ grafkolumnen och en tunn stapel vid dess kant. *Styrka på radfärgning*
 |---|---|
 | ![Log-grafen i färgtemat Serie med radfärg](../images/theme-serie.png) | ![Log-grafen i färgtemat Material med radfärg](../images/theme-material.png) |
 
-*Författaravatarer* (en bild i grafens punkt eller i kolumnen Författare) är av
+*Författaravatarer* (en bild i grafens punkt, i kolumnen Författare eller på båda ställena) är av
 som standard. Att slå på dem skickar en hash av varje författares e-postadress
 till Gravatar, och frågar din värdtjänst. *Avatarkällor* och *Avatarreserv* på
 samma sida väljer varifrån bilderna kommer och vad som ritas när det saknas en.

@@ -441,7 +441,7 @@ görünür; bkz. [MCP ve ajanlar](mcp-and-agents.md).
 | Seçenek | Ne yapar |
 |---|---|
 | **Tema** | **Sistem (terminali izler)**, yerleşik bir tema ya da kendi tema dosyalarınızdan biri. Vurgulanan tema canlı önizlenir: `Enter` onu korur, `Esc` öncekini geri getirir. Satırın altındaki **Renkler** şeridi geçerli renkleri gösterir. Bkz. [Temalar](themes.md). |
-| **Yazar avatarları** | **kapalı** (varsayılan, ağ yok), **grafik** (commit noktasında) ya da **yazar** (Yazar sütununda). Masaüstü penceresinde varsayılan değer **grafik** olur (`desktop.toml` içinde [`ui.avatars`](desktop-toml.md#desktoptoml-içinde-ui)). Açıkken her yazar e-postasının bir özeti Gravatar'a ve barındırma sağlayıcınıza gönderilir. |
+| **Yazar avatarları** | **kapalı** (varsayılan, ağ yok), **grafik** (commit noktasında), **yazar** (Yazar sütununda) ya da **grafik ve yazar** (iki yerde de). Masaüstü penceresinde varsayılan değer **grafik** olur (`desktop.toml` içinde [`ui.avatars`](desktop-toml.md#desktoptoml-içinde-ui)). Açıkken her yazar e-postasının bir özeti Gravatar'a ve barındırma sağlayıcınıza gönderilir. |
 | **Avatar kaynakları**, **Avatar yedeği** | Resimlerin nerede ve hangi sırayla aranacağı. Resmi olmayan yazarlar için: **identicon** (üretilmiş bir desen) ya da **baş harfler**. |
 | **Yazar ipucunda avatarı göster** | Varsayılan olarak kapalı: Log'da bir yazarın üzerine gelmek adı ve e-postayı gösterir. Açık: yazarın resmini de (resim çizemeyen bir terminalde avatar yedeğini). **Yazar avatarları** açık olmalıdır. |
 | **Girdi rengi**, **Özel girdi rengi** | Metin alanlarının arka planı: **Temayı izle** (varsayılan), sabit bir koyu renk ya da kendi `#rrggbb` değeriniz. |

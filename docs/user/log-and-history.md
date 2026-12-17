@@ -38,7 +38,7 @@ faded the band is.
 |---|---|
 | ![The Log graph in the Serie color theme with row tint](images/theme-serie.png) | ![The Log graph in the Material color theme with row tint](images/theme-material.png) |
 
-*Author avatars* (a picture in the graph dot or in the Author column) are off
+*Author avatars* (a picture in the graph dot, in the Author column, or both) are off
 by default. Turning them on sends a hash of each author's email address to
 Gravatar, and asks your hosting provider. *Avatar sources* and *Avatar
 fallback* on the same page choose where pictures come from and what is drawn

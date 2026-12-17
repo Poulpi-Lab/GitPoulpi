@@ -569,7 +569,7 @@ ref_connector_help = "Ref sütunundaki her ref hapından grafikteki commit'inin 
 log_wip_counts_in_message = "Değişiklikler sütunu gizliyken mesajda WIP değişiklik sayılarını göster"
 log_wip_counts_in_message_help = "WIP satırı kaç dosyanın değiştirildiğini, eklendiğini ve silindiğini gösterir. Değişiklikler sütunu görünürken (göstermek için Log başlığına sağ tıklayın) sayılar her commit'te olduğu gibi hep o sütuna gider. Gizliyken bu açıksa WIP mesajında gelirler; kapalıyken hiç sayı gösterilmez."
 avatars = "Yazar avatarları"
-avatars_help = "Yazar resimleri. graph her commit'in yazarını grafikteki dairesinin içine çizer (yalnızca resimli grafikte; metin grafikte bunun yerine Yazar sütununa renkli bir baş harf konur). author Yazar sütununun başına yuvarlak bir resim koyar. İkisi de commit ayrıntı panelinde de gösterir. Varsayılan kapalı: açmak her yazarın e-posta adresinin SHA-256 özetini HTTPS üzerinden gravatar.com'a gönderir - bilinen veya tahmin edilebilir bir adresin özeti anonim değildir - ve github.com uzak deposu olan bir depoda, her yazar için commit'lerinden birini hangi hesabın yaptığını GitHub API'ye bir kez sorar (varsa GitHub entegrasyonunun token'ını kullanarak). Resim gelene kadar ve hiç olmadığında baş harfler veya düz daire gösterilir. off ağa hiçbir şey göndermez."
+avatars_help = "Yazar resimleri. graph her commit'in yazarını grafikteki dairesinin içine çizer (yalnızca resimli grafikte; metin grafikte bunun yerine Yazar sütununa renkli bir baş harf konur). author Yazar sütununun başına yuvarlak bir resim koyar. grafik ve yazar resmi iki yere de koyar. Bunların hepsi commit ayrıntı panelinde de gösterir. Varsayılan kapalı: açmak her yazarın e-posta adresinin SHA-256 özetini HTTPS üzerinden gravatar.com'a gönderir - bilinen veya tahmin edilebilir bir adresin özeti anonim değildir - ve github.com uzak deposu olan bir depoda, her yazar için commit'lerinden birini hangi hesabın yaptığını GitHub API'ye bir kez sorar (varsa GitHub entegrasyonunun token'ını kullanarak). Resim gelene kadar ve hiç olmadığında baş harfler veya düz daire gösterilir. off ağa hiçbir şey göndermez."
 avatar_sources = "Avatar kaynakları"
 avatar_sources_help = "Bir yazarın resminin hangi sırayla aranacağı (GitHub noreply adresi her zaman önce hesabını belirtir). hosting_gravatar: uzak depoyla barındırıcısı eşleşen bağlı GitHub, GitLab veya Bitbucket entegrasyonu (GitHub commit yazarı veya kullanıcı araması, GitLab e-postayla avatar veya users API), sonra Gravatar; eşleşen bağlı entegrasyon yoksa önce Gravatar gelir ve github.com uzak deposu yine de en son, kimliksiz sorulur. gravatar_hosting: tersi. gravatar veya hosting: yalnızca o. Hiçbirinde resim yoksa aşağıdaki avatar yedeği çizilir. Henüz aranmamış yazarlara uygulanır."
 avatar_fallback = "Avatar yedeği"
@@ -662,7 +662,7 @@ log_row_spacing_help = "Log'daki iki satır arasındaki boşluk. Sıkışık (va
 log_node_size = "Grafik dairelerinin boyutu"
 log_node_size_help = "Log grafiğindeki dairelerin ve içlerine çizilen avatarların boyutu: Küçük, Normal (varsayılan) veya Büyük. Bir daire satırından asla taşmaz. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 log_node_style = "{$merge} {$commit} görünümü"
-log_node_style_help = "Log grafiğinin bir {$merge} {$commit}'i nasıl çizdiği. Halkalı nokta: çevresinde halka olan küçük bir nokta. Dolu nokta (varsayılan): hattının rengiyle dolu, küçük dairelerden biraz büyük bir nokta. Avatar: diğer {$commits} gibi yazarın resmi, yalnızca Yazar avatarları graph olarak ayarlıysa; aksi halde dolu nokta. Diğer {$commits} bu ayara uymaz: yazar resmini gösterip göstermeyeceklerine yalnızca Yazar avatarları karar verir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
+log_node_style_help = "Log grafiğinin bir {$merge} {$commit}'i nasıl çizdiği. Halkalı nokta: çevresinde halka olan küçük bir nokta. Dolu nokta (varsayılan): hattının rengiyle dolu, küçük dairelerden biraz büyük bir nokta. Avatar: diğer {$commits} gibi yazarın resmi, yalnızca Yazar avatarları graph veya grafik ve yazar olarak ayarlıysa; aksi halde dolu nokta. Diğer {$commits} bu ayara uymaz: yazar resmini gösterip göstermeyeceklerine yalnızca Yazar avatarları karar verir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 
 
 [settings_git]
@@ -857,6 +857,8 @@ node_large = "Büyük"
 merge_node_ringed = "Halkalı nokta"
 merge_node_dot = "Dolu nokta"
 merge_node_avatar = "Avatar"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "grafik ve yazar"
 
 
 [reltime]

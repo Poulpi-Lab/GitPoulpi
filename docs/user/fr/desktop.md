@@ -277,7 +277,7 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   anneau), Point plein (par défaut, un point rempli de la couleur de sa branche,
   un peu plus grand que les petits cercles) ou Avatar (l'image de l'auteur,
   comme sur les autres commits, seulement si **Avatars des auteurs** est réglé
-  sur graph ; sinon le point plein). Les autres commits ne suivent pas ce
+  sur graph ou graphe et auteur ; sinon le point plein). Les autres commits ne suivent pas ce
   réglage : seul **Avatars des auteurs** décide s'ils affichent l'image de leur
   auteur. Clé :
   [`ui.log_node_style`](desktop-toml.md#aspect-du-log).

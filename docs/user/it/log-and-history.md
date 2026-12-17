@@ -40,7 +40,7 @@ imposta quanto è sbiadita la fascia.
 |---|---|
 | ![Il grafo del Log nel tema colori Serie con tinta di riga](../images/theme-serie.png) | ![Il grafo del Log nel tema colori Material con tinta di riga](../images/theme-material.png) |
 
-Gli *Avatar degli autori* (un'immagine nel punto del grafo o nella colonna Autore)
+Gli *Avatar degli autori* (un'immagine nel punto del grafo, nella colonna Autore o in entrambi)
 sono disattivati di base. Attivarli invia a Gravatar un hash dell'indirizzo e-mail
 di ogni autore, e interroga il tuo provider di hosting. *Fonti degli avatar* e
 *Avatar di riserva*, nella stessa pagina, scelgono da dove vengono le immagini e

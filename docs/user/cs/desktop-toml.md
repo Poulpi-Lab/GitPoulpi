@@ -48,7 +48,7 @@ se vašeho připojeného účtu GitHub/GitLab)
 
 | Klíč | Výchozí | Hodnoty a účinek |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (v kroužku commitu v grafu; u commitů typu merge také s `ui.log_node_style = "avatar"`), `author` (ve sloupci Autor), `off`. Výchozí hodnota desktopu je `graph`, terminálového UI `off`. Staré `ui.show_avatars` (`true`) se čte jako `author`, dokud `ui.avatars` chybí. |
+| `ui.avatars` | `"graph"` | `graph` (v kroužku commitu v grafu; u commitů typu merge také s `ui.log_node_style = "avatar"`), `author` (ve sloupci Autor), `both` (obojí: kolečko commitu i sloupec Autor), `off`. Výchozí hodnota desktopu je `graph`, terminálového UI `off`. Staré `ui.show_avatars` (`true`) se čte jako `author`, dokud `ui.avatars` chybí. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generovaný lokálně) nebo `initials`. |
 
 **Zobrazení diffu a editoru**
@@ -145,7 +145,7 @@ výchozí.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Mezera mezi dvěma řádky Logu: `compact` (řádky po 22 px), `comfortable` (o 4 px víc) nebo `spacious` (o 8 px víc). Text, dráhy a kroužky grafu a spojnice refů zůstávají uprostřed. Nastavení > Log a graf > **Řádkování**. |
 | `ui.log_node_size` | `"normal"` | Velikost kroužků grafu a avatarů v nich: `small`, `normal` nebo `large`. Kroužek nikdy nepřeroste svůj řádek: velký dostane plnou velikost při volnějším řádkování. Nastavení > Log a graf > **Velikost kroužků grafu**. |
-| `ui.log_node_style` | `"dot"` | Jak graf kreslí commit typu merge: `ringed` (malá tečka obklopená kroužkem), `dot` (tečka vyplněná barvou své linie, o něco větší než malé kroužky) nebo `avatar` (obrázek autora jako u ostatních commitů, jen když je `ui.avatars` `graph`; jinak `dot`). Ostatní commity se tím neřídí: zda ukazují obrázek, určuje jen `ui.avatars`. Dřívější hodnoty se stále načtou: `dots` a `large_dots` jako `dot`, `avatars` jako `avatar`. Nastavení > Log a graf > **Vzhled commitů typu merge**. |
+| `ui.log_node_style` | `"dot"` | Jak graf kreslí commit typu merge: `ringed` (malá tečka obklopená kroužkem), `dot` (tečka vyplněná barvou své linie, o něco větší než malé kroužky) nebo `avatar` (obrázek autora jako u ostatních commitů, jen když je `ui.avatars` `graph` nebo `both`; jinak `dot`). Ostatní commity se tím neřídí: zda ukazují obrázek, určuje jen `ui.avatars`. Dřívější hodnoty se stále načtou: `dots` a `large_dots` jako `dot`, `avatars` jako `avatar`. Nastavení > Log a graf > **Vzhled commitů typu merge**. |
 | `ui.author_tooltip_avatar` | `false` | Popisek autora řádku Logu ukazuje avatar autora vedle jména a adresy. Vypnuto: jen jméno a adresa. Nastavení > Vzhled > **Zobrazit avatar v popisku autora**. |
 
 ### Okno a panely

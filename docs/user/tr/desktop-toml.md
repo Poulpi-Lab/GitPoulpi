@@ -49,7 +49,7 @@ GitHub/GitLab hesabınıza sorar)
 
 | Anahtar | Varsayılan | Değerler ve etki |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (grafikteki commit dairesinde; `ui.log_node_style = "avatar"` ile merge commit'lerde de), `author` (Yazar sütununda), `off`. Masaüstünün varsayılanı `graph`, terminal arayüzününki `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken `author` olarak okunur. |
+| `ui.avatars` | `"graph"` | `graph` (grafikteki commit dairesinde; `ui.log_node_style = "avatar"` ile merge commit'lerde de), `author` (Yazar sütununda), `both` (ikisi de: commit dairesi ve Yazar sütunu), `off`. Masaüstünün varsayılanı `graph`, terminal arayüzününki `off`. Eski `ui.show_avatars` (`true`), `ui.avatars` yokken `author` olarak okunur. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (yerelde üretilir) ya da `initials`. |
 
 **Diff ve düzenleyici görünümü**
@@ -148,7 +148,7 @@ varsayılan değerdir.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | İki Log satırı arasındaki boşluk: `compact` (22 px satırlar), `comfortable` (4 px fazla) veya `spacious` (8 px fazla). Metin, grafiğin şeritleri ve daireleri ve ref bağlayıcıları ortada kalır. Ayarlar > Log ve grafik > **Satır aralığı**. |
 | `ui.log_node_size` | `"normal"` | Grafik dairelerinin ve içlerindeki avatarların boyutu: `small`, `normal` veya `large`. Bir daire satırını asla aşmaz: büyük bir daire tam boyutuna daha geniş bir aralıkla ulaşır. Ayarlar > Log ve grafik > **Grafik dairelerinin boyutu**. |
-| `ui.log_node_style` | `"dot"` | Grafiğin bir merge commit'i nasıl çizdiği: `ringed` (çevresinde halka olan küçük bir nokta), `dot` (hattının rengiyle dolu, küçük dairelerden biraz büyük bir nokta) veya `avatar` (diğer commit'ler gibi yazarın resmi, yalnızca `ui.avatars` `graph` iken; değilse `dot`). Diğer commit'ler bu ayara uymaz: resim gösterip göstermeyeceklerine yalnızca `ui.avatars` karar verir. Önceki değerler hâlâ okunur: `dots` ve `large_dots` `dot` olarak, `avatars` `avatar` olarak. Ayarlar > Log ve grafik > **Merge Commit görünümü**. |
+| `ui.log_node_style` | `"dot"` | Grafiğin bir merge commit'i nasıl çizdiği: `ringed` (çevresinde halka olan küçük bir nokta), `dot` (hattının rengiyle dolu, küçük dairelerden biraz büyük bir nokta) veya `avatar` (diğer commit'ler gibi yazarın resmi, yalnızca `ui.avatars` `graph` veya `both` iken; değilse `dot`). Diğer commit'ler bu ayara uymaz: resim gösterip göstermeyeceklerine yalnızca `ui.avatars` karar verir. Önceki değerler hâlâ okunur: `dots` ve `large_dots` `dot` olarak, `avatars` `avatar` olarak. Ayarlar > Log ve grafik > **Merge Commit görünümü**. |
 | `ui.author_tooltip_avatar` | `false` | Bir Log satırındaki yazarın ipucu, ad ve adresin yanında yazarın avatarını gösterir. Kapalıyken yalnızca ad ve adres. Ayarlar > Görünüm > **Yazar ipucunda avatarı göster**. |
 
 ### Pencere ve paneller

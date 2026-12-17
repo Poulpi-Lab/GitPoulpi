@@ -264,7 +264,7 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   commit'i nasıl çizdiği: Halkalı nokta (çevresinde halka olan küçük bir
   nokta), Dolu nokta (varsayılan, hattının rengiyle dolu, küçük dairelerden
   biraz büyük bir nokta) veya Avatar (diğer commit'ler gibi yazarın resmi,
-  yalnızca **Yazar avatarları** graph olarak ayarlıysa; değilse dolu nokta).
+  yalnızca **Yazar avatarları** graph veya grafik ve yazar olarak ayarlıysa; değilse dolu nokta).
   Diğer commit'ler bu ayara uymaz: yazar resmini gösterip göstermeyeceklerine
   yalnızca **Yazar avatarları** karar verir. Anahtar:
   [`ui.log_node_style`](desktop-toml.md#log-görünümü).

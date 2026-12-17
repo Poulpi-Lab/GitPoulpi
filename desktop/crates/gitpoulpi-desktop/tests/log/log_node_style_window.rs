@@ -197,9 +197,16 @@ fn each_merge_look_changes_the_merge_only_and_applies_at_once(cx: &mut TestAppCo
         assert_filled_merge(cx, &mut win, placement);
     }
 
-    // Back on the graph, every commit and the merge hold their pictures at once.
-    set(cx, &mut win, "desktop.ui.avatars", "graph");
-    assert_eq!(avatar_rows(&mut win), (0..ROWS).collect::<Vec<_>>());
+    // Back on the graph, every commit and the merge hold their pictures at once; `both` (the graph
+    // and the Author column) counts as the graph.
+    for placement in ["both", "graph"] {
+        set(cx, &mut win, "desktop.ui.avatars", placement);
+        assert_eq!(
+            avatar_rows(&mut win),
+            (0..ROWS).collect::<Vec<_>>(),
+            "{placement}"
+        );
+    }
     run_palette(cx, &mut win, "Settings: Merge commit look: Filled dot");
     assert_filled_merge(cx, &mut win, "filled dot again");
     assert_avatars_on_commits(cx, &mut win, "filled dot again");

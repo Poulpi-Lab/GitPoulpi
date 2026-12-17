@@ -35,6 +35,8 @@ yanked = "deny"
 ignore = [
     { id = "RUSTSEC-2025-0141", reason = "bincode 1.3.3 comes in through syntect (syntax highlighting); declared complete by its authors, no vulnerability, no safe upgrade exists" },
     { id = "RUSTSEC-2026-0543", reason = "chrono is marked unmaintained, no vulnerability; used only for local-time formatting and date arithmetic in the shared libraries (clock feature only). Tracked: replace chrono" },
+    # The desktop's own.
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is marked unmaintained, no vulnerability; comes in through the GPUI text stack (fontdb under cosmic-text, pinned by gpui-pre-wgpu), no safe upgrade exists. Revisit when the toolkit moves to a maintained font parser (skrifa)" },
 ]
 
 [bans]

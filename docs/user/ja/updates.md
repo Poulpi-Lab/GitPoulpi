@@ -49,6 +49,8 @@ GitPoulpi は新しいリリースを確認し、インストール方法に応�
 | 書き込めないフォルダー内のリリースアーカイブ | GitHub のリリース | パネルには、GitPoulpi がそこでは自分を置き換えられないことと、**ダウンロード**への案内が表示されます。 | 提供されません。 |
 | 開発ビルド（`cargo build`） | なし | 更新しません。チップにはバージョンだけが表示され、パネルにはインストール記録がないと表示されます。 | 提供されません。 |
 
+**GitPoulpi Desktop** も、インストールに使ったチャンネルで同じように更新されますが、対象は専用のパッケージです。マーカーに `product=desktop` とあるため、アーカイブや Windows インストーラーでのインストールは `gitpoulpi-desktop-<version>-<target>` アーカイブをダウンロードして、ウィンドウをその `gitpoulpi` ごと入れ替えます（ウィンドウは閉じてから開き直し、Windows ではターミナルを使いません）。パッケージマネージャーは `gitpoulpi-desktop` に対して実行されます（`choco upgrade gitpoulpi-desktop -y`、`winget upgrade --id GitPoulpi.GitPoulpiDesktop`、`scoop update gitpoulpi-desktop`、`brew upgrade --cask gitpoulpi-desktop`、`sudo apt install --only-upgrade gitpoulpi-desktop`、`yay -S gitpoulpi-desktop-bin`）。Homebrew の cask には元に戻す手段がありません。同じコンピューター上のターミナル版とデスクトップ版のインストールは、別々に更新されます。
+
 「表示」だけの行は、それ自体では何も実行しません。**ターミナルで開く**は、コマンドを入力済みの状態でターミナルを開くので、Enter を押すのはあなたです。
 
 管理者が確認先を別の場所（社内フィード、ミラー、`latest.json`）に向けていない限り、リリースは常にプロジェクトの GitHub リポジトリから取得されます。[エンタープライズ配布](enterprise-distribution.md)を参照してください。リリースノートは、リリースまたは GitPoulpi に組み込まれた変更履歴のうち、取得できるほうから表示されます。

@@ -49,6 +49,15 @@ Polecenie, które nie dotyczy tej instalacji, jest w palecie wyszarzone z podan�
 | Archiwum wydania w folderze, do którego nie możesz pisać | Wydania GitHub | Panel mówi, że GitPoulpi nie może się tam zastąpić, i wskazuje **Pobierz**. | Niedostępny. |
 | Kompilacja deweloperska (`cargo build`) | brak | Nigdy się nie aktualizuje. Znaczek pokazuje wersję i nic więcej; panel mówi, że nie ma zapisu instalacji. | Niedostępny. |
 
+**GitPoulpi Desktop** aktualizuje się tak samo, kanałem, którym go zainstalowano, we własnym pakiecie: jego
+znacznik zawiera `product=desktop`, więc instalacja z archiwum lub instalatora Windows pobiera archiwum
+`gitpoulpi-desktop-<version>-<target>` i podmienia okno razem z jego `gitpoulpi` (okno
+zamyka się i otwiera ponownie, w Windows bez terminala), a menedżery pakietów działają na `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew nie pozwala wrócić do poprzedniej wersji casku. Instalacja terminalowa i
+instalacja desktopowa na tym samym komputerze aktualizują się osobno.
+
 Wiersze „pokazuje” nigdy same niczego nie uruchamiają. **Otwórz w terminalu** otwiera twój terminal z wpisanym poleceniem, a ty naciskasz Enter.
 
 Wydania zawsze pochodzą z repozytorium projektu na GitHubie, chyba że administrator skieruje sprawdzanie gdzie indziej (wewnętrzny feed, lustro lub `latest.json`), zob. [Dystrybucja w przedsiębiorstwie](enterprise-distribution.md). Informacje o wersji pochodzą z wydania albo z dziennika zmian wbudowanego w GitPoulpi, zależnie od tego, co jest osiągalne.

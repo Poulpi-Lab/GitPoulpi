@@ -7,8 +7,9 @@ GitPoulpi to jeden program, `gitpoulpi`. Uruchomiony bez podpolecenia otwiera in
 Dla zgodności archiwum zawiera też trzy małe przekaźniki, które tylko uruchamiają `gitpoulpi`: `gitpoulpi-tui` (otwiera interfejs; zostanie usunięty w jednym z kolejnych wydań), `gitpoulpi-mcp` (uruchamia serwer MCP; zostaje przez całą linię 1.x, więc istniejące konfiguracje agentów nadal działają) i `gitpoulpi-launch` (to uruchamiają skróty, by pokazać już otwarte okno GitPoulpi, `gitpoulpi launch`; w Windows nie ma okna konsoli, więc kliknięcie nigdy żadnego nie błyska). Wszystko jest instalowane, aktualizowane i usuwane razem.
 
 [GitPoulpi Desktop](desktop.md) to ten sam GitPoulpi we własnym natywnym
-oknie. Nie ma go jeszcze w archiwach, instalatorach i pakietach poniżej; tamta
-strona wyjaśnia, jak go zbudować.
+oknie, dla tych, którzy wolą środowisko graficzne. Jest dostarczany w tych samych
+wydaniach, z tym samym numerem wersji, tymi samymi kanałami: zob.
+[GitPoulpi Desktop](#gitpoulpi-desktop) poniżej.
 
 ## Czego potrzeba
 
@@ -141,6 +142,39 @@ sudo apt update && sudo apt install gitpoulpi
 
 Repozytorium obsługuje `amd64` i `arm64` i jest podpisane kluczem należącym do projektu. Programy trafiają do `/usr/lib/gitpoulpi` z dowiązaniami w `/usr/bin`. Pakiet zależy od `git` i zaleca `git-lfs`. Bez repozytorium zainstaluj `.deb` wydania przez `sudo apt install ./gitpoulpi_<version>_<arch>.deb`: GitPoulpi powie wtedy, byś sam pobrał następny `.deb`, bo oferuje polecenia `apt` tylko wtedy, gdy znajdzie repozytorium w `/etc/apt/sources.list.d/gitpoulpi.*`.
 
+## GitPoulpi Desktop
+
+Każde wydanie zawiera też GitPoulpi Desktop, natywne okno, jako osobny pakiet o nazwie
+`gitpoulpi-desktop`. Jest budowany dla Windows x86_64, Linuksa x86_64 i macOS (Apple silicon i Intel);
+nie ma wersji dla Linuksa arm64. Jego archiwum i każdy pakiet zawierają okno (`gitpoulpi-desktop`) oraz
+kopię każdego programu produktu terminalowego (`gitpoulpi` i pozostałych), z której okno korzysta dla swojego
+procesu w tle, skrótów uruchamiania i aktualizacji. Oba produkty instalują się obok siebie: każdy ma
+własny folder, wpis odinstalowania i aktualizacje, a pakiety desktopowe nigdy nie dodają swojego `gitpoulpi` do PATH,
+więc powłoka nadal uruchamia ten z instalacji terminalowej. Potrzebujesz
+[tego samego](#czego-potrzeba), z wyjątkiem terminala i czcionki Nerd Font.
+
+| Kanał | Instalacja | Uwagi |
+|---|---|---|
+| **Archiwum wydania** | `gitpoulpi-desktop-<version>-<target>.zip` (Windows) lub `.tar.gz`, z plikami `.sha256` i `.minisig` | Linux: programy na najwyższym poziomie, wpis menu i ikony w `share/`. macOS: pakiet `GitPoulpi Desktop.app`. `INSTALL.txt` opisuje kroki. |
+| **Instalator Windows** | `gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe` | Te same wybory co instalator terminalowy (tylko dla mnie lub dla wszystkich użytkowników, `/CURRENTUSER`, `/ALLUSERS`), domyślnie skrót w menu Start, opcjonalnie skrót na pulpicie i wpis w PATH, bez aliasu. Instaluje do `GitPoulpi Desktop` w `%LOCALAPPDATA%\Programs` lub `Program Files`. |
+| **MSI** (Windows, zarządzane) | `msiexec /i gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.msi /qn` | Wszyscy użytkownicy, wpis w menu Start dla wszystkich użytkowników, `ADDTOPATH=1`, by dodać folder do PATH (domyślnie wyłączone), te same właściwości zasad aktualizacji co terminalowe MSI. |
+| **`install.sh`** (Linux, macOS) | `curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh \| sh -s -- --product desktop` | Linux: `~/.local/opt/gitpoulpi-desktop`, dowiązanie `~/.local/bin/gitpoulpi-desktop` i, jeśli nie odmówisz, wpis w menu aplikacji. macOS: `~/Applications/GitPoulpi Desktop.app`. `--product desktop --uninstall` go usuwa. |
+| **Chocolatey** | `choco install gitpoulpi-desktop` | Uruchamia instalator desktopowy dla wszystkich użytkowników. |
+| **winget** | `winget install GitPoulpi.GitPoulpiDesktop` | Uruchamia instalator desktopowy. |
+| **Scoop** | `scoop install gitpoulpi/gitpoulpi-desktop` (po `scoop bucket add gitpoulpi ...` jak wyżej) | Skrót w menu Start; shim dostaje tylko `gitpoulpi-desktop`. |
+| **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Cask w tym samym tapie. Aplikacja nie jest podpisana certyfikatem Developer ID: cask sam zdejmuje z niej flagę kwarantanny. |
+| **apt** (Debian, Ubuntu, amd64) | `sudo apt install gitpoulpi-desktop` z [repozytorium apt](#apt-debian-i-ubuntu) | Programy w `/usr/lib/gitpoulpi-desktop`, dowiązanie `/usr/bin/gitpoulpi-desktop`, wpis menu i ikony. `.deb` jest też dołączany do każdego wydania. |
+| **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Z archiwum wydania; ten sam układ co `.deb`. |
+
+Nie ma obrazu Docker wersji desktopowej: kontener nie ma ekranu, na którym mógłby narysować okno, a
+[obraz](docker.md) produktu terminalowego już obsługuje tam CLI i serwer MCP.
+
+W macOS archiwum wydania rozpakowane ręcznie trafia do kwarantanny jak każdy pobrany plik: za pierwszym razem kliknij aplikację
+prawym przyciskiem i wybierz **Otwórz** albo uruchom `xattr -dr com.apple.quarantine "/Applications/GitPoulpi Desktop.app"`.
+
+Znacznik wersji desktopowej zapisuje `product=desktop` obok kanału, więc aktualizacja pobiera archiwum
+desktopowe (albo uruchamia menedżer pakietów dla `gitpoulpi-desktop`), nigdy terminalowe; zob. [Aktualizacje](updates.md).
+
 ## Ze źródeł
 
 Potrzebny jest aktualny stabilny toolchain Rust (<https://rustup.rs>).
@@ -180,6 +214,11 @@ Buduje profil `dist` i zapisuje
 `target/dist/gitpoulpi-<version>-<target>.zip` (Windows) lub `.tar.gz` (inne
 systemy). Archiwum zawiera pliki wykonywalne, `INSTALL.txt`, `README.md`,
 `LICENSE` i `CHANGELOG.md`. Obok zapisywany jest plik `.sha256`.
+
+Następnie buduje GitPoulpi Desktop (przestrzeń roboczą `desktop/`, ten sam profil; pierwsza kompilacja trwa długo)
+i zapisuje `target/dist/gitpoulpi-desktop-<version>-<target>.zip` lub `.tar.gz` z własnym `.sha256`.
+`--only terminal` albo `--only desktop` buduje tylko jeden z nich. W Linuksie okno wymaga plików
+deweloperskich xcb i xkbcommon (Debian i Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`).
 
 ## Aktualizacje
 
@@ -225,6 +264,7 @@ repozytorium deweloperskim. Nie jest dostępne dla agentów MCP.
 | MSI | Usunięcie uruchamia go jako instalującego użytkownika. Po usunięciu przez inne konto skróty użytkownika zostają i widać je jako osierocone w Ustawieniach pozostałych instalacji (**Zapomnij**). |
 | apt, AUR, Homebrew, cargo, repozytorium deweloperskie | Żaden hak nie działa za ciebie: uruchom `gitpoulpi uninstall --keep-files` przed usunięciem pakietu. |
 | Archiwum, `install.sh --uninstall` | Uruchom `gitpoulpi uninstall` albo `install.sh --uninstall`, a potem usuń folder. |
+| GitPoulpi Desktop | Tak samo jak produkt terminalowy, dla każdego kanału. Jego instalator i `install.sh --product desktop --uninstall` usuwają też własne skróty okna (`gitpoulpi-desktop --shortcut remove`). |
 
 GitPoulpi zostawia też te pliki:
 

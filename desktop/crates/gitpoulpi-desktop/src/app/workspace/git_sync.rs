@@ -74,7 +74,7 @@ impl Workspace {
 
     /// Runs a pull, push or refresh command on the window's repository.
     pub fn run_git_op(&mut self, op: GitOp, window: &mut Window, cx: &mut Context<Self>) {
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let head = head_branch(&refs);
         match op {
             GitOp::RefreshAll => {

@@ -179,3 +179,13 @@ path = "tests/history_loading_window.rs"
 [[test]]
 name = "history_step_os_window"
 path = "tests/history_step_os_window.rs"
+
+# The loading and action timings on a big repository (ignored, report only; run in release).
+[[test]]
+name = "perf_bench_window"
+path = "tests/perf_bench_window.rs"
+
+# A link wake copies no Log (a process-wide counter, so a binary of its own).
+[[test]]
+name = "log_wake_window"
+path = "tests/log_wake_window.rs"

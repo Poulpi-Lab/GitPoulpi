@@ -223,7 +223,7 @@ impl Workspace {
                 self.say(msg::autostash::FINISHING.get(), cx);
             }
             StuckOp::AutoStashShow => {
-                let stashes = self.snapshot(cx).stashes;
+                let stashes = self.refs_snapshot(cx).stashes;
                 let at = stashes.iter().find(|s| match commit {
                     Some(c) => s.commit == Some(c),
                     None => s.id == id,

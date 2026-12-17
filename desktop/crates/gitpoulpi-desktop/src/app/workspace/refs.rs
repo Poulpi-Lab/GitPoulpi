@@ -28,6 +28,14 @@ struct RemoteLanding {
 }
 
 impl Workspace {
+    /// The refs, stashes and remotes of [`Workspace::snapshot`] without the Log's history and the merge
+    /// policy: what a caller that reads only those needs. The full snapshot copies every commit the Log
+    /// holds and reads the repository's settings files, which the link's every wake paid for
+    /// (`tick_group_strip`) while a held key walked the Log.
+    pub(in crate::app) fn refs_snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
+        self.refs.read(cx).snapshot()
+    }
+
     pub(in crate::app) fn snapshot(&self, cx: &gpui_kit::App) -> Snapshot {
         self.refs
             .read(cx)

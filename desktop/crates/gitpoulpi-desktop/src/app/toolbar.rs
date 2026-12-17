@@ -969,7 +969,7 @@ impl Workspace {
         let title = match menu {
             Menu::Pull => msg::remotes::PULL_TITLE.get().to_string(),
             Menu::Push => {
-                let refs = self.snapshot(cx).refs;
+                let refs = self.refs_snapshot(cx).refs;
                 match gitpoulpi_link::ref_drop::head_branch(&refs) {
                     Some(head) => msg::remotes::push_to_title(&head.name),
                     None => msg::toolbar::PUSH.get().to_string(),

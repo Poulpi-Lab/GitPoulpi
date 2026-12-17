@@ -224,7 +224,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let names = self.snapshot(cx).remote_names();
+        let names = self.refs_snapshot(cx).remote_names();
         if names.is_empty() {
             return self.say(msg::remotes::NO_REMOTE.get(), cx);
         }
@@ -402,7 +402,7 @@ impl Workspace {
 
     fn worktree_from_head(&mut self, choose: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.with_head(window, cx, move |this, head, window, cx| {
-            let refs = this.snapshot(cx).refs;
+            let refs = this.refs_snapshot(cx).refs;
             match rules::seed_from_head(&refs, Some(head)) {
                 Some(seed) => this.worktree_form(seed, choose, window, cx),
                 None => this.say(msg::worktree_manage::NO_HEAD.get(), cx),
@@ -654,7 +654,7 @@ impl Workspace {
     }
 
     fn remote_of(&self, target: &Option<RefTarget>, cx: &gpui_kit::App) -> Option<String> {
-        let names = self.snapshot(cx).remote_names();
+        let names = self.refs_snapshot(cx).remote_names();
         match target {
             Some(RefTarget::RemoteNode(n)) => Some(n.clone()),
             Some(RefTarget::Remote(full)) => names
@@ -781,7 +781,7 @@ impl Workspace {
                 // Nothing to edit, but the branches say it was once a remote: the form that gives it an
                 // address again, never an error (the terminal UI's rule).
                 let names: Vec<String> = remotes.iter().map(|r| r.name.clone()).collect();
-                let refs = this.snapshot(cx).refs;
+                let refs = this.refs_snapshot(cx).refs;
                 if rules::leftover_names(&refs, &names, true).contains(&name) {
                     return this.start_remote_add(Some(name), window, cx);
                 }

@@ -76,7 +76,7 @@ impl Workspace {
         {
             return self.confirm_branch_delete(branch.clone(), *commits, window, cx);
         }
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let Some(question) = guided::question(&offer.guidance, offer.action.as_ref(), &refs) else {
             if let Some(ticket) = offer.ticket {
                 gitpoulpi_link::cancel_ticket(ticket);
@@ -177,7 +177,7 @@ impl Workspace {
     /// (`Action::BranchCreateAtHead`, the terminal UI's `RefNameOp::NewBranchSwitch`).
     fn branch_here_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         use msg::menu_inline as m;
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let spec = FormSpec {
             title: m::BOX_NEW_BRANCH.get().to_string(),
             intro: Vec::new(),
@@ -214,7 +214,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         use msg::menu_inline as m;
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let typed = upstream
             .split_once('/')
             .map(|(_, b)| b.to_string())

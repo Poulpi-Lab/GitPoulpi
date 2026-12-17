@@ -90,16 +90,26 @@ touches, `Ctrl+P` trouve toutes les commandes, `Ctrl+,` ouvre les Paramètres.
 
 ## Comment l'obtenir
 
-Il n'existe encore ni paquet, ni installateur, ni archive de release pour le
-bureau : les archives de release, les installateurs et les gestionnaires de
-paquets listés dans [Installation](installation.md) installent uniquement
-l'interface terminal, la CLI et le serveur MCP. La fenêtre de bureau se compile
-depuis les sources.
+Chaque version livre GitPoulpi Desktop à côté du produit terminal, avec le
+même numéro de version : une archive de version par système (Windows x86_64,
+Linux x86_64, macOS sur Apple silicon et Intel), un installeur Windows et un
+MSI, `install.sh --product desktop` pour Linux et macOS, et le paquet
+`gitpoulpi-desktop` pour Chocolatey, Scoop, apt et Homebrew (un cask),
+`GitPoulpi.GitPoulpiDesktop` pour winget et `gitpoulpi-desktop-bin` sur l'AUR.
+Le tableau et les étapes sont dans
+[Installation](installation.md#gitpoulpi-desktop). Chacun d'eux installe la
+fenêtre avec sa propre copie du programme `gitpoulpi`, à côté d'une
+installation terminal (jamais par-dessus), et se met à jour par son propre
+canal comme le produit terminal (voir [Mises à jour](updates.md)).
 
 Il vous faut ce dont l'interface terminal a besoin (un `git` système 2.34 ou
 plus récent, voir [Ce qu'il vous faut](installation.md#ce-quil-vous-faut)),
-sauf le terminal et la Nerd Font, ainsi qu'une chaîne d'outils Rust stable
-récente. Ensuite, depuis un clone du dépôt :
+sauf le terminal et la Nerd Font.
+
+### Le compiler depuis les sources
+
+Il vous faut en plus une chaîne d'outils Rust stable récente. Ensuite, depuis
+un clone du dépôt :
 
 ```
 cd desktop
@@ -148,6 +158,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` et `--lang` remplacent le thème, la palette de
   couleurs du graphe et la langue pour cette exécution seulement. `-h` affiche
   les options, `-V` la version ; une option inconnue est refusée avec la liste.
+- `--shortcut install|remove [launcher|desktop|startmenu]` crée ou supprime
+  le raccourci de la fenêtre, exactement comme **Paramètres > Lanceur**, et
+  s'arrête sans ouvrir de fenêtre. Les installeurs s'en servent ; `launcher`
+  (par défaut) est le menu des applications, le menu Démarrer ou Applications.
+- Sous macOS, ouvrir le bundle `GitPoulpi Desktop.app` depuis le Finder ou le
+  Dock compte comme un démarrage depuis un raccourci (`--launcher`).
 
 La fenêtre passe au premier plan sous Windows. Sous Linux, elle demande à
 l'environnement de bureau de la mettre au premier plan ; selon le bureau, elle

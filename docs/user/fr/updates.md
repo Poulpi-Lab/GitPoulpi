@@ -49,6 +49,15 @@ Une commande qui ne s'applique pas à cette installation est grisée dans la pal
 | Une archive de version dans un dossier où vous ne pouvez pas écrire | Les versions GitHub | Le panneau indique que GitPoulpi ne peut pas se remplacer à cet endroit et renvoie vers **Télécharger**. | Non proposé. |
 | Une version de développement (`cargo build`) | aucune | Ne se met jamais à jour. La pastille affiche la version et rien d'autre ; le panneau indique qu'il n'y a pas de trace d'installation. | Non proposé. |
 
+**GitPoulpi Desktop** se met à jour de la même façon, par le canal avec lequel il a été installé, sur son propre paquet : son
+marqueur indique `product=desktop`, donc une installation par archive ou par l'installeur Windows télécharge l'archive
+`gitpoulpi-desktop-<version>-<target>` et remplace la fenêtre en même temps que son `gitpoulpi` (la fenêtre
+se ferme et se rouvre, sous Windows sans terminal), et les gestionnaires de paquets agissent sur `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew ne propose aucun retour en arrière pour un cask. Une installation terminal et une
+installation bureau sur le même ordinateur se mettent à jour séparément.
+
 Les lignes qui se contentent d'afficher une commande n'exécutent jamais rien d'elles-mêmes. **Ouvrir dans un terminal** ouvre votre terminal avec la commande déjà saisie, et vous appuyez sur Enter.
 
 Les versions viennent toujours du dépôt GitHub du projet, sauf si un administrateur oriente la recherche ailleurs (un flux interne, un miroir ou un `latest.json`), voir [Distribution en entreprise](enterprise-distribution.md). Les notes de version viennent de la version ou du journal des modifications intégré à GitPoulpi, selon ce qui est accessible.

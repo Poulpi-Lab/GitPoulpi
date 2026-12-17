@@ -78,14 +78,24 @@ každý příkaz, `Ctrl+,` otevře Nastavení.
 
 ## Jak ho získat
 
-Zatím neexistuje žádný desktopový balíček, instalátor ani archiv vydání:
-archivy vydání, instalátory a správci balíčků uvedení v
-[Instalaci](installation.md) instalují jen terminálové UI, CLI a server MCP.
-Desktopové okno se sestavuje ze zdrojového kódu.
+Každé vydání obsahuje GitPoulpi Desktop vedle terminálového produktu, se
+stejnou verzí: archiv vydání pro každý systém (Windows x86_64, Linux x86_64,
+macOS na Apple silicon i Intel), instalátor pro Windows a MSI, `install.sh
+--product desktop` pro Linux a macOS a balíček `gitpoulpi-desktop` pro
+Chocolatey, Scoop, apt a Homebrew (cask), `GitPoulpi.GitPoulpiDesktop` pro
+winget a `gitpoulpi-desktop-bin` v AUR. Tabulka a postup jsou v
+[Instalaci](installation.md#gitpoulpi-desktop). Každý z nich instaluje okno s
+vlastní kopií programu `gitpoulpi`, vedle terminálové instalace (nikdy přes
+ni), a aktualizuje se vlastním kanálem stejně jako terminálový produkt (viz
+[Aktualizace](updates.md)).
 
 Potřebujete totéž co terminálové UI (systémový `git` 2.34 nebo novější, viz
 [Co potřebujete](installation.md#co-potřebujete)), kromě terminálu a Nerd
-Fontu, a k tomu aktuální stabilní toolchain Rustu. Pak v klonu repozitáře:
+Fontu.
+
+### Sestavení ze zdrojového kódu
+
+Potřebujete také aktuální stabilní toolchain Rustu. Pak v klonu repozitáře:
 
 ```
 cd desktop
@@ -130,6 +140,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` a `--lang` přepíšou motiv, barevnou paletu grafu a
   jazyk jen pro toto spuštění. `-h` vypíše volby, `-V` verzi; neznámá volba je
   odmítnuta i se seznamem voleb.
+- `--shortcut install|remove [launcher|desktop|startmenu]` vytvoří nebo odebere
+  zástupce okna, přesně jako **Nastavení > Spouštěč**, a skončí bez otevření
+  okna. Používají ho instalátory; `launcher` (výchozí) je nabídka aplikací,
+  nabídka Start nebo Aplikace.
+- Na macOS se otevření balíčku `GitPoulpi Desktop.app` z Finderu nebo z Docku
+  počítá jako spuštění ze zástupce (`--launcher`).
 
 Ve Windows se okno přenese do popředí. V Linuxu požádá desktopové prostředí,
 aby ho přeneslo do popředí; podle prostředí se okno přenese do popředí, nebo

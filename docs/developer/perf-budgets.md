@@ -216,6 +216,83 @@ Measured over a 10 s idle window with the Log open, then a held Down x300 at 100
 
 Computed while the diff rows are built (`DiffContent` caches them), never per frame, on the UI thread, so every step is bounded: a line over 1000 chars gets none; one removed/added pair fills at most a 250,000-cell LCS table (past it the whole differing middle is marked); one hunk fills at most 2,000,000 cells in all; a file with more than 20,000 changed lines gets no emphasis at all. Shared head and tail tokens are trimmed before the table, so the common one-word edit costs a few tokens. Measured by `diff_view::tests::intraline::a_large_hunk_is_emphasised_within_budget` (3,000 removed + 3,000 added lines of about 40 chars, the whole render, debug build): about 190 ms, so about 0.06 ms a pair.
 
+## Desktop File History step (`tests/diff/history_step_perf_window.rs`, `util::step_timer`)
+
+A step through the File History list (Up / Down, a click) reads the selected commit's file once and lays its rows out once, in the Diff mode and in the File mode; a held key (steps inside the 40 ms debounce) reads and lays out only the row it stops on. The guard counts (`DiffPane::builds`, `InsightPanel::reads`) instead of timing, so it holds on a loaded machine; a second layout of a 3,000-line diff per step, a read per row a held key passes, or a second read per File step each turn it red (all three checked by breaking the code).
+
+To time a step on the machine that shows it, set `[log] level = "debug"`: every step writes `File History step - N ms (read R ms, layout L ms, paint P ms)` (or `File History (file) step`) to the application log when the frame that shows it is painted. The read part includes the debounce for a key press. Windows VM, release, 2026-12-10, real key presses, a 4,000-line file with 40 commits (2,667 lines changed per commit) and a 1,569-line file of this repository (4,458 commits), the build before the sideways-scroll and whitespace changes and the build with them, run back to back: Diff mode 100-200 ms a step on the big file and 70-110 ms on the real one, File mode 80-100 ms, the same for both builds, inline, Side by side and whole-file alike; a click 15-40 ms (the diff is cached). Most of a key step is the debounce and the read (50-70 ms).
+
+What a step costs the operating system is guarded too (`tests/history_step_os_window.rs`, a binary of its own because the counters are process-wide): no `git` process (`total_spawn_count`), no repository opened again (`gitpoulpi_git2_backend::kept_open_count`), no file written in the temporary folder or under `.git`, and a File step back to a commit read before reads nothing (`gitpoulpi_link::file_view_reads`). Before, every step opened the repository again (libgit2 reads the config files, `HEAD` and the pack indexes on each open, which a folder with on-access file scanning makes slow): the reads of a commit's diff or file now share one kept repository (`repo::with_kept`; dropped before every mutation and transfer so a repack can delete packs on Windows, and after 10 s without use), and the File view keeps the last 8 commit files it read in the link. The step log line ends with `git spawns N, repository opens N, file reads N` for the step (counted in the process; a background refresh landing in the step counts too). The terminal UI goes through the same link and daemon reads, so it paid the same open per step and gets the same kept repository.
+
+Windows VM, release, 2026-12-10, a clone of this repository in a folder with on-access file scanning, real key presses 2 s apart on a 758-line file, the build before and after run back to back, the process's I/O counters minus an idle window of the same length (the background refresh alone reads about 650 operations / 7.5 MB per 12.6 s): neither build starts a `git` process nor writes a file during the steps (a process-start and file watcher saw none; the File History's opening runs `git log` once). A Diff step to a commit not yet shown read about 54 operations / 620 KB before and 35 / 115 KB after; a File step about 24 operations before and 12-14 after, and none of its own when the file was read before (`file reads 0` in the step log). The step times did not move on that machine (Diff 65-95 ms, File 60-100 ms, most of it the 40 ms debounce and the paint): the counts are what a slower file system pays for.
+
+## Desktop File History opening (`tests/diff/history_switch_window.rs`, `gitpoulpi_link::file_history_cache`)
+
+A click on a commit's file opens its File History beside the file's diff (the commit column's `File` list). The diff shows on the next frame; the rows are read in the background, by a task the History owns, and an answer is taken only by the History of the generation that asked (a History closed or replaced drops its reads). A second click on the file goes back to the Log on the next frame, even while its rows are still read: the History stands for the file and commit it was opened on until the cursor row exists (`HistoryPanel::stands_for`). The Status lists drop a working diff read for an older click the same way (`RightPanel::open_generation`), and a second click on the file still read cancels it. The pages are kept in `gitpoulpi_link::file_history_cache`, keyed by (repository, file, starting commit, page), at most 96 pages and about 8 MB, the commit-files cache's pattern; the link's refresher drops a repository's pages when a refresh sees HEAD, the refs or the Log move (and when a link starts). The daemon keeps no File History answer (its `ReadCache` holds the Log, the refs and the idle reads only). The terminal UI's File History reads go through the same cache (`run_file_insight`).
+
+The guards are window tests with the reads held on purpose (`daemon::file_history::gate`): a second click returns to the Log on the next frame while the read is held; A -> B -> C with A's and B's answers landing while C's is still read ends on C with C's rows; reopening A asks no page and has its rows on the first frame; a commit made elsewhere makes the next opening read again (each checked by breaking the code).
+
+Time from the click to the first frame with the History's rows, `history_reopen_timing` (ignored; run it with `--ignored --nocapture`), a fixture of 3,000 commits (`rare.txt` changed twice, at both ends; `s0.txt` every fifth commit), Linux, debug test build, 2026-12-14, the build before and after run back to back, median of 5 reopens:
+
+| | first open | reopen, before | reopen, after |
+|---|---|---|---|
+| `rare.txt` (2 rows, the walk crosses the whole history) | 170-180 ms, frame 2 | 166 ms, frame 2 | 48 ms, frame 1 |
+| `s0.txt` (25 rows on the first page) | 145-180 ms, frame 2 | 170 ms, frame 2 | 69 ms, frame 1 |
+
+What is left after the fix is the debug build's click and paint (the frame that draws the rows); before, every reopen waited for `git log --follow` again.
+
+## Desktop loading and action latency (`tests/perf_bench_window.rs`, `tests/log_wake_window.rs`)
+
+Bench (ignored, report only): `cargo test -p gitpoulpi-desktop --release --test perf_bench_window -- --ignored --nocapture`, on a `BigHistory` of 50,000 commits (about 600 branches and tags) in an in-process daemon on the libgit2 backend, the test platform's window (real layout and paint walk, no GPU submission). Each key is dispatched, the app run until parked, and a frame drawn; "UI CPU" is the test thread's CPU time (Linux), so a loaded machine shows in the wall time and not in it. `BENCH_SPLIT=1` prints each key's dispatch / parked / frame times; `BENCH_PROFILE=down|idle|palette` repeats one scenario for a profiler.
+
+Linux, release with line tables, 2026-12-17, the build before and after, the quietest of several runs each (load average 11-15; a run at load 30+ doubles most rows), ms:
+
+| scenario | before | after |
+|---|---|---|
+| window open -> first frame | 46-62 | 47-54 |
+| window open -> first Log rows | 536-629 | 515-553 |
+| a Log frame, nothing changed (UI CPU) | 5.4-5.9 | 5.4-5.5 |
+| held Down x200, key + frame, median | 26.7-27.7 | 23.0-23.2 |
+| PageDown x60, key + frame, median | 29.1 | 22.5-23.6 |
+| End: the next page of 5,000 shown | 439-797 | 341-408 (the daemon's page read: 307-683 before, about 30 after) |
+| PageUp x30 deep in the graph, median | 28.8 | 23.3-24.7 |
+| select a commit: its files shown | 30.0 | 24.9-27.5 |
+| open a commit file's diff | 17.1 | 16.2-16.5 |
+| palette: open / type a letter | 27.9 / 17.7 | 28.1-29.0 / 16.5-16.7 |
+| New branch dialog: open + frame | 19.0 | 15.7-16.0 |
+| outside edit -> WIP row (the 2 s poll) | 850-1669 | 385-643 |
+| stage all -> Staged list | 148-154 | 128-134 |
+| commit -> new commit at the top of the Log | 922-934 | 571-845 |
+| checkout -> the Refs show the new HEAD | 129-161 | 122-138 |
+| open a repository in a new tab | 1024-1209 | 846-1092 |
+| switch to a warm tab | 25-31 | 15-16 |
+| switch to a tab outside the warm set (reloads its Log, resumes its link) | 151-175 | 107-116 |
+
+What was fixed:
+
+- **Every link wake copied the whole Log.** `tick_group_strip` (run on each wake of the daemon link) took `Workspace::snapshot` to find the current branch; the snapshot copies every commit the Log holds (`LogPanel::graph`) and reads the repository's settings files for the merge policy. During a held key the link wakes for every answer, so each key paid for a copy of 5,000-10,000 commits and a few file reads (the profile of a held Down: about 80 % of the key in that path). `Workspace::refs_snapshot` is the refs, stashes and remotes alone, and every caller that reads only those uses it (33 of them). Per key, the time spent running the app until parked fell by about a third (16 -> 10 ms, PageDown 43 -> 9 ms in `BENCH_SPLIT` runs). Guard: `tests/log_wake_window.rs` counts `LogPanel::graph_copies` across three outside edits (each a poll, a refresh and its wakes) and a held key: none (32 copies with the old call).
+- **The next page re-walked the whole history** in the daemon (libgit2 backend): see "Big repository" below. The page's own read is now about 30 ms; what is left of the End row is the transfer of 5,000 commits and the graph layout of the 10,000 held (on a background thread).
+
+Left as they are: a frame is 5-6 ms of CPU in the toolkit's layout, prepaint and paint (a profile of a held key shows no app code left on top); the first Log rows and a new tab wait for the libgit2 walk (see "Big repository"); the WIP row waits for the 2 s poll (behaviour).
+
+## Big repository: 50,000 commits (`gitpoulpi_testkit::BigHistory`, `xtask perf --fixture ... --commits 50000`)
+
+The budgets above are for the 5,000-commit fixture. To see what a big repository costs, `xtask perf --no-budget --fixture target/perf/fixture-50k --commits 50000` (and the same with `--tui`) builds and measures a 50,000-commit fixture; `gitpoulpi_testkit::BigHistory` builds a similar one for tests (50,000 commits by default, a feature branch merged every 100 commits, an unmerged `open/bNNN` branch every 500, a tag every 1,000 main commits; one `git fast-import`, about 2 s, kept between runs by a marker in `.git`).
+
+Linux, release, 2026-12-17, load average 11-45 (other builds running), ms:
+
+| row | git2 | system |
+|---|---|---|
+| log 5000 (cold), mailmap off / on / 300 entries | 698-971 / 662-1112 / 863-1171 | 182-274 / 418 / 346 |
+| log next page (4000 after 4000), before | a full cold walk (as above) | 266 (`git log --skip`) |
+| log next page (4000 after 4000), after | 25 in the backend, 176 through the daemon at load 35 | 266 |
+| commit count (cold) | 40-48 | 45 |
+| TUI start -> repository shown, clean / leftover | 0.42-0.99 s / 0.50-1.62 s | |
+
+**The libgit2 walk is slow on a big repository because libgit2 1.9 cannot read today's commit-graph file.** Its parser refuses a chunk it does not know (`git_commit_graph_file_parse`: "unrecognized chunk ID"), and recent git (2.56 here) writes a generation-data chunk (`GDA2`), so libgit2 parses every commit object instead. The date + topological sort makes it parse the whole history before the first commit (`limit_list`), even for a page of 200: 0.5-1 s on 50,000 commits, against 75-90 ms for `git log --date-order` with the commit-graph. Left as it is (a proposal): walking the commit-graph ourselves (with the system walk as an oracle for the order, ties included), a libgit2 that reads `GDA2`, or the system backend for repositories past some size.
+
+**Fixed: the next page walked the whole history again.** libgit2 has no `--skip`, so page `n` re-ran the walk and dropped the first `n` pages: on 50,000 commits each scroll to the end of the Log (desktop and terminal UI alike) cost a full cold walk (307-683 ms per page in the desktop bench's daemon log, under load). `reads/walk_cache.rs` now keeps the whole order of the last walks (8, one per repository and walk kind; 20 bytes a commit): a page, or the same walk with another limit, is a slice of it, and only its commits are read. The key is what the order depends on: the walk options, the refs the walk starts from (branches, tags, remote branches, `refs/replace/`; every ref for a walk from one start ref) with their targets in libgit2's listing order, `HEAD`, and the `shallow` / `info/grafts` files. GitPoulpi's own refs (`refs/gitpoulpi/...`: the remote-tag mirror a fetch rewrites, the undo journal) are not in it, or the first fetch after start would throw the kept walk away. Guards: `tests/walk_cache.rs` (every page of three sizes, both walk kinds, equal to a fresh walk after a branch is made, deleted, moved, the refs packed, a commit on a detached HEAD, a tag deleted; dropping the refs from the key turns it red) and `tests/walk_cache_count.rs` (the next pages and another limit walk nothing, a bookkeeping ref walks nothing, a new commit walks once; a kept walk never served turns it red). `xtask perf` clears the kept walks before each cold row (`forget_kept_log_walks`) so the cold rows stay cold, and reports the next page as its own row.
+
 ## Merge conflict editor budgets (`perf --tui`, `xtask/src/perf_merge.rs`, slice SP)
 
 `perf --tui` also opens the merge editor, in the real release TUI at 200x60, on two generated fixtures (`target/perf/merge-10000-50`, `target/perf/merge-100000-3`; built by `merge_fixture::build_big`, the same generator as `xtask merge-fixture --kind big --lines N --conflicts K`): a 10,000-line Rust file with about 50 conflicts and a 100,000-line one with 3. `--merge-only` runs just these, `--no-merge` skips them. Held keys run at 100 Hz (typing at 50 Hz); the figure is UI-thread CPU per key, so it is the frame cost, whatever the machine's key rate.

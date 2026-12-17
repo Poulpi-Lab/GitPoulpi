@@ -127,7 +127,12 @@ La barra de encima cambia la vista:
   (`m` recorre las disposiciones).
 - **Hunks** (`Shift+H`) muestra solo los hunks modificados con una línea de contexto.
   Desactívalo para ver el archivo entero.
-- **EB** (`s`) oculta los cambios que solo difieren en espacios en blanco.
+- **EB** (`s`) muestra los espacios en blanco: `·` para un espacio, `→` para un
+  tabulador, `¬` al final de la línea (desactivado por defecto; al copiar se
+  obtiene siempre el texto real).
+- **Ignorar espacios en blanco** (`Shift+S`, en el menú `⋯` de la barra) oculta
+  los cambios que solo difieren en espacios en blanco, reindentación incluida
+  (desactivado por defecto).
 - **Ajuste** (`w`) parte las líneas largas en lugar de truncarlas.
 - **Mapa** (`Shift+M`) muestra un minimapa de todo el archivo junto a la barra de
   desplazamiento. Haz clic en él para saltar. Las demás apariciones de una palabra

@@ -67,7 +67,6 @@ pub const DESKTOP_LIVE_KEYS: &[&str] = &[
     "desktop.ui.composer_files",
     "desktop.ui.sidebar_sections_scope",
     "desktop.ui.blame_side",
-    "desktop.ui.column_resize",
     "desktop.ui.log_columns_layout",
     "desktop.ui.diff_layout",
     "desktop.ui.pr_terminology",
@@ -78,6 +77,8 @@ pub const DESKTOP_LIVE_KEYS: &[&str] = &[
     "desktop.ui.diff_word_wrap",
     "desktop.ui.diff_intraline",
     "desktop.ui.minimap",
+    "desktop.ui.input_color",
+    "desktop.ui.input_color_custom",
 ];
 
 /// The prefix every `desktop.toml` key carries in `config get|set`.
@@ -163,13 +164,18 @@ fn table(entries: Vec<(&str, toml::Value)>) -> toml::Value {
 }
 
 fn widths_value(w: DesktopColumnWidths) -> toml::Value {
-    table(vec![
+    let mut pairs = vec![
         ("ref_w", int(w.ref_w)),
         ("graph_w", int(w.graph_w)),
         ("author_w", int(w.author_w)),
         ("date_w", int(w.date_w)),
         ("sha_w", int(w.sha_w)),
-    ])
+    ];
+    // Message's `scroll` width, only once sized (0, automatic, writes nothing).
+    if w.message_w > 0 {
+        pairs.push(("message_w", int(w.message_w)));
+    }
+    table(pairs)
 }
 
 /// Whether the document at `path` says `key` (dotted).

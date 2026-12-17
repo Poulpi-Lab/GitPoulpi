@@ -108,7 +108,7 @@ GitPoulpi, så det ritar tecken; tmux släpper igenom sixel. Se
 - **Textmarkör**: med `ui.text_cursor = "terminal"` (standard) placeras terminalens egen markör
   vid skrivpositionen i det fokuserade textfältet, som ett blinkande streck (`DECSCUSR`), och döljs
   på andra håll; din egen markörstil kommer tillbaka vid avslut. `drawn` ritar GitPoulpis egen markör i stället.
-- **Fokushändelser** är på (verktygstips stängs när fönstret tappar fokus).
+- **Fokushändelser** är på (tooltips stängs när fönstret tappar fokus).
   **Bracketed paste** begärs vid start och släpps vid varje väg ut (Unix), så en
   inklistring med flera rader kommer fram som en enda: dess radbrytningar skickar aldrig in ett fält och dess
   bokstäver utlöser aldrig kortkommandon. På Windows har konsolen inga inklistringsparenteser; se

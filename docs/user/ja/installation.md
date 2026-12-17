@@ -6,6 +6,8 @@ GitPoulpi は 1 つのプログラム `gitpoulpi` です。サブコマンドな
 
 互換性のために、アーカイブには `gitpoulpi` を起動するだけの小さな中継プログラムが 3 つ入っています。`gitpoulpi-tui`（UI を開きます。今後のリリースで削除されます）、`gitpoulpi-mcp`（MCP サーバーを起動します。1.x の間は残るので、既存のエージェント設定はそのまま動きます）、`gitpoulpi-launch`（ショートカットが、すでに開いている GitPoulpi のウィンドウを表示するために実行するもので、`gitpoulpi launch` です。Windows ではコンソールウィンドウを持たないため、クリックしても一瞬表示されることはありません）です。すべてまとめてインストール、更新、削除されます。
 
+[GitPoulpi Desktop](desktop.md) は、専用のネイティブウィンドウで動く同じ GitPoulpi で、デスクトップ環境を好む人に向いています。同じリリースで、同じバージョンとして、同じチャンネルから提供されます。下の [GitPoulpi Desktop](#gitpoulpi-desktop) を参照してください。
+
 ## 必要なもの
 
 - `PATH` 上の**システムの `git`**。GitPoulpi はほとんどの操作に libgit2 を使い、
@@ -130,6 +132,29 @@ sudo apt update && sudo apt install gitpoulpi
 
 リポジトリは `amd64` と `arm64` に対応し、プロジェクト固有の鍵で署名されています。プログラムは `/usr/lib/gitpoulpi` に入り、`/usr/bin` にリンクが作られます。パッケージは `git` に依存し、`git-lfs` を推奨します。リポジトリを使わない場合は、リリースの `.deb` を `sudo apt install ./gitpoulpi_<version>_<arch>.deb` でインストールしてください。その場合、GitPoulpi は次の `.deb` を自分でダウンロードするよう案内します。`apt` コマンドを提示するのは、`/etc/apt/sources.list.d/gitpoulpi.*` にリポジトリがあるときだけだからです。
 
+## GitPoulpi Desktop
+
+どのリリースにも、ネイティブウィンドウ版の GitPoulpi Desktop が `gitpoulpi-desktop` という独立したパッケージとして含まれています。ビルド対象は Windows x86_64、Linux x86_64、macOS（Apple silicon と Intel）で、Linux arm64 向けのビルドはありません。そのアーカイブとどのパッケージにも、ウィンドウ（`gitpoulpi-desktop`）と、ターミナル版のすべてのプログラム（`gitpoulpi` ほか）のコピーが入っており、ウィンドウはこれをバックグラウンドプロセス、ランチャー、更新に使います。2 つの製品は並べてインストールされます。それぞれに専用のフォルダー、アンインストールの項目、更新があり、デスクトップ版のパッケージが自分の `gitpoulpi` を PATH に入れることはないので、シェルが実行するのはターミナル版のインストールの `gitpoulpi` のままです。必要なものは、ターミナルと Nerd Font を除いて[同じ](#必要なもの)です。
+
+| チャンネル | インストール | 備考 |
+|---|---|---|
+| **リリースアーカイブ** | `gitpoulpi-desktop-<version>-<target>.zip`（Windows）または `.tar.gz`、それぞれの `.sha256` と `.minisig` | Linux：プログラムは最上位に、メニュー項目とアイコンは `share/` の下にあります。macOS：`GitPoulpi Desktop.app` バンドル。手順は `INSTALL.txt` にあります。 |
+| **Windows インストーラー** | `gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe` | ターミナル版のインストーラーと同じ選択肢（自分だけかすべてのユーザー、`/CURRENTUSER`、`/ALLUSERS`）、既定でスタートメニューのショートカット、任意でデスクトップのショートカットと PATH の項目、エイリアスなし。`%LOCALAPPDATA%\Programs` または `Program Files` の下の `GitPoulpi Desktop` にインストールします。 |
+| **MSI**（Windows、管理対象） | `msiexec /i gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.msi /qn` | すべてのユーザー向けで、全ユーザーのスタートメニュー項目を作ります。`ADDTOPATH=1` でフォルダーを PATH に追加します（既定はオフ）。更新ポリシーのプロパティはターミナル版の MSI と同じです。 |
+| **`install.sh`**（Linux、macOS） | `curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh \| sh -s -- --product desktop` | Linux：`~/.local/opt/gitpoulpi-desktop`、`~/.local/bin/gitpoulpi-desktop` のリンク、そして断らないかぎりアプリケーションメニューの項目。macOS：`~/Applications/GitPoulpi Desktop.app`。`--product desktop --uninstall` で削除します。 |
+| **Chocolatey** | `choco install gitpoulpi-desktop` | デスクトップ版のインストーラーをすべてのユーザー向けに実行します。 |
+| **winget** | `winget install GitPoulpi.GitPoulpiDesktop` | デスクトップ版のインストーラーを実行します。 |
+| **Scoop** | `scoop install gitpoulpi/gitpoulpi-desktop`（上と同じく `scoop bucket add gitpoulpi ...` の後） | スタートメニューのショートカットを作ります。shim が作られるのは `gitpoulpi-desktop` だけです。 |
+| **Homebrew**（macOS） | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | 同じ tap にある cask です。アプリは Developer ID で署名されていないため、cask が検疫フラグを代わりに外します。 |
+| **apt**（Debian、Ubuntu、amd64） | [apt リポジトリ](#aptdebian-と-ubuntu)から `sudo apt install gitpoulpi-desktop` | プログラムは `/usr/lib/gitpoulpi-desktop` に入り、`/usr/bin/gitpoulpi-desktop` のリンク、メニュー項目、アイコンが作られます。すべてのリリースに `.deb` も添付されています。 |
+| **AUR**（Arch） | `yay -S gitpoulpi-desktop-bin` | リリースアーカイブから作られ、配置は `.deb` と同じです。 |
+
+デスクトップ版の Docker イメージはありません。コンテナーにはウィンドウを描くディスプレイがなく、そこでの CLI と MCP サーバーはターミナル版の[イメージ](docker.md)がすでにカバーしています。
+
+macOS では、手で展開したリリースアーカイブはほかのダウンロードと同じく検疫の対象になります。初回はアプリを右クリックして **開く** を選ぶか、`xattr -dr com.apple.quarantine "/Applications/GitPoulpi Desktop.app"` を実行してください。
+
+デスクトップ版のマーカーはチャンネルと並べて `product=desktop` を記録するので、更新ではデスクトップ版のアーカイブがダウンロードされ（またはパッケージマネージャーが `gitpoulpi-desktop` に対して実行され）、ターミナル版のものが使われることはありません。[更新](updates.md)を参照してください。
+
 ## ソースから
 
 最近の安定版 Rust ツールチェーンが必要です（<https://rustup.rs>）。
@@ -171,6 +196,11 @@ cargo run -p xtask -- dist
 `README.md`、`LICENSE`、`CHANGELOG.md` が入ります。`.sha256` ファイルが
 その隣に書き出されます。
 
+続いて GitPoulpi Desktop（`desktop/` のワークスペース、同じプロファイル。最初のビルドにはかなり時間がかかります）をビルドし、
+`target/dist/gitpoulpi-desktop-<version>-<target>.zip` または `.tar.gz` を、専用の `.sha256` とともに書き出します。
+`--only terminal` または `--only desktop` で、どちらか一方だけをビルドします。Linux では、ウィンドウのビルドに xcb と
+xkbcommon の開発用ファイルが必要です（Debian と Ubuntu：`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`）。
+
 ## 更新
 
 タイトルバーのアプリ名とリポジトリのパスの間に、実行中のバージョン（`v1.0.0`）が表示されます。新しいリリースが分かっているとき（または更新が進行中のとき）にこれをクリックすると、バージョン、GitPoulpi のインストール方法、新しいリリースへの対処を表示する更新パネルが開きます。それ以外のときにクリックすると、**リリースノート**タブが開きます。`Ctrl+N` の後に `u` を押すか、コマンドパレット（`Ctrl+P`）で**更新: 更新パネルを表示**を実行すると、常に更新パネルが開き、**ヘルプ: リリースノート**は常に変更履歴を開きます。
@@ -206,12 +236,13 @@ gitpoulpi
 | MSI | 削除はインストールしたユーザーとして実行されます。別のアカウントで削除すると、そのユーザーのランチャーが残り、他のインストールの設定に孤立したものとして表示されます（**登録を削除**）。 |
 | apt、AUR、Homebrew、cargo、開発用のチェックアウト | 自動で実行されるフックはありません。パッケージを削除する前に `gitpoulpi uninstall --keep-files` を実行してください。 |
 | アーカイブ、`install.sh --uninstall` | `gitpoulpi uninstall` か `install.sh --uninstall` を実行してから、フォルダーを削除します。 |
+| GitPoulpi Desktop | 各チャンネルともターミナル版と同じです。デスクトップ版のインストーラーと `install.sh --product desktop --uninstall` は、ウィンドウ自身のショートカットも削除します（`gitpoulpi-desktop --shortcut remove`）。 |
 
 GitPoulpi は次のファイルも保持しています。
 
 | 内容 | 場所 |
 |---|---|
-| 設定（`config.toml` と `tui.toml`）とセッション | OS の設定フォルダー。`GITPOULPI_CONFIG_DIR` で変更できます。 |
+| 設定（`config.toml`、`tui.toml`、そして [GitPoulpi Desktop](desktop.md) では `desktop.toml`）とセッション | OS の設定フォルダー。`GITPOULPI_CONFIG_DIR` で変更できます。 |
 | リポジトリごとの状態 | 既定では、各リポジトリの `.git` フォルダー内の `gitpoulpi/`（`session.per_repo_state_dir` で、作業ツリーの `.gitpoulpi/` またはユーザーデータフォルダーに移せます）。 |
 | キャッシュ（アバター） | OS のキャッシュフォルダー。 |
 | トークンと API キー | 認証情報ヘルパー。**設定 > SSH と認証情報 > すべてのユーザー名とパスワードを削除**で削除できます。 |

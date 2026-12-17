@@ -25,6 +25,10 @@ läsordning: börja överst och hoppa till referenssidorna när du behöver dem.
 3. **[Rundtur i gränssnittet](interface-tour.md)**: namnet på varje område i
    fönstret, med bilder.
 
+**[GitPoulpi Desktop](desktop.md)** är samma GitPoulpi i ett eget inbyggt fönster:
+vad det lägger till, hur du bygger det, var dess inställningar finns och de få
+terminalfunktioner som det utelämnar.
+
 ## Hitta en funktion
 
 | Jag vill... | Sida | Så når du den i appen |
@@ -142,7 +146,7 @@ förhandsgranskning, Lua-skript och en enda ångra.
 
 ## Referens och hjälp
 
-28. **[Konfigurationsreferens](config-reference.md)**: varje nyckel i [`config.toml`](config-toml.md) och [`tui.toml`](tui-toml.md),
+28. **[Konfigurationsreferens](config-reference.md)**: varje nyckel i [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) och [`desktop.toml`](desktop-toml.md),
     dess standardvärde och effekt, inställningarna per repository,
     miljövariabler.
 29. **[Felsökning och vanliga frågor](troubleshooting.md)**: ikoner, grafritning,

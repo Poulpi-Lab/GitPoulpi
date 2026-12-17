@@ -77,7 +77,7 @@ Há duas formas de usar a IA com o GitPoulpi:
      nunca para o GitPoulpi nem para outros perfis. **Adicionar uma variável de
      ambiente** oferece as variáveis documentadas que importam para esse agente,
      cada uma com o que faz (desligar telemetria e verificações de atualizações,
-     nível de esforço, pasta de configuração, chave de API, URL base ou anfitrião
+     nível de esforço, pasta de configuração, chave de API, URL base ou host
      local, ...); também pode escrever `NAME` ou `NAME=value`. Cada variável tem
      depois a sua própria linha **Env NAME**: o valor aparece como um botão (prima-o
      para escrever outro; guarda ao sair do campo) e um botão **[x]** apaga a
@@ -288,7 +288,7 @@ literal.
 | `${datetime}` | Data e hora locais | `2026-10-03 14:05` |
 | `${user}` / `${email}` | `git config user.name` / `user.email` | `Ada Lovelace` |
 | `${remote}` | O remoto predefinido (`origin`, senão o primeiro) | `origin` |
-| `${host}` | `github`, `gitlab`, `other` (outro anfitrião) ou `none` | `github` |
+| `${host}` | `github`, `gitlab`, `other` (outro host) ou `none` | `github` |
 | `${files}` | Número de ficheiros no diff da ação | `3` |
 | `${action}` | A ação em execução | `commit_message` |
 
@@ -550,9 +550,9 @@ gitpoulpi ai hosting-reply --issue-title "Crash com configuração vazia" --hint
 gitpoulpi ai hosting-reply --item 7 --read-repo --hint "é um bug nosso?"
 ```
 
-`--conversation` aceita um ficheiro, `-` para o standard input, ou o próprio JSON: o JSON que `hosting issue comments`
-(ou `hosting review conversation`) imprime, ou uma página mais antiga com um `header` e `entries`, a forma em que o
-GitPoulpi guarda uma conversa. Em alternativa, `--item <ref>` obtém a conversa do próprio host (`7` ou `#7` uma issue,
+`--conversation` aceita um ficheiro, `-` para o standard input, ou o próprio JSON: o JSON que `hosting issue comments --json`
+ou `hosting review conversation --json` imprime (uma página mais antiga com um `header` e `entries` também é aceite), pelo que
+`gitpoulpi hosting issue comments 7 --json | gitpoulpi ai hosting-reply --conversation -` funciona; `--item <ref>` obtém a conversa do próprio host (`7` ou `#7` uma issue,
 `!7` um pull request). Com `--read-repo`, `--pr-base REV --pr-head REV` põem o diff de um pull request no contexto; o
 `context` da resposta diz que partes foram lidas, se foram reutilizadas, os tokens de cache do fornecedor e a sessão do
 agente. A ferramenta MCP `ai_hosting_reply` é o mesmo comando e é só de leitura.
@@ -655,6 +655,14 @@ modelo tiver margem, reduza-os para manter os pedidos pequenos.
 | `hosting_reply_hits_per_term` | 20 | Resultados de pesquisa mantidos por termo (1 a 200) |
 | `hosting_reply_terms` | 8 | Termos de pesquisa consultados (1 a 50) |
 
+**Uma caixa desliga um limite.** Cada número tem uma caixa imediatamente antes,
+marcada por predefinição. Desmarque-a (Espaço ou um clique) e essa entrada deixa de
+ter limite: é enviada completa, sem perguntas e sem cortes, na interface de
+terminal, no ambiente de trabalho, na CLI e no MCP. A caixa do número fica a
+cinzento e mantém o número, pelo que voltar a marcá-la repõe o mesmo limite. No
+`config.toml`, a caixa é a chave `<definição>_enabled` junto ao número
+(`diff_bytes_enabled = false`); se faltar, conta como marcada.
+
 **Nada é cortado em silêncio.** Quando uma entrada excede o seu limite, o pedido
 fica à espera e *Acima do limite da IA* lista o que excede: que parte (o diff, um
 ficheiro, a descrição, um ficheiro de contexto), o seu tamanho, o limite e a definição.
@@ -699,7 +707,7 @@ têm o mesmo argumento `send_all` e o mesmo campo `truncated`.
   do script (a API da sandbox de scripts). O autor, a data e o assunto de até 20 commits só
   seguem junto **se** marcar *Enviar uma amostra* no diálogo (desativado por predefinição; a
   CLI precisa de `--sample N`). O conteúdo dos ficheiros e os valores secretos nunca são enviados.
-- Vai apenas para o perfil escolhido para essa ação: esse anfitrião de API, ou o
+- Vai apenas para o perfil escolhido para essa ação: esse host de API, ou o
   stdin do comando do seu agente local (que depois faz o que esse agente fizer).
 - As chaves de API são usadas pelo próprio processo `gitpoulpi` e nunca chegam ao
   daemon, aos outros clientes da janela, nem a um cliente MCP.

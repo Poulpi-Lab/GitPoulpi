@@ -1,0 +1,3917 @@
+# Which registry rows the desktop frontend marks done.
+#
+# Ids are the shared registry's: an action's config id (`global.quit`) or `palette.<command id>`.
+# Only `done` is listed; `terminal only` comes from the registry and everything else is `to do`.
+# The tests make this list equal to what the command dispatcher implements, so an id cannot be
+# added or kept by hand: implement it in `src/commands/ops.rs`, then run
+# `UPDATE_PARITY=1 cargo test -p gitpoulpi-desktop parity` (it rewrites this file and the table).
+# See README.md.
+
+[[action]]
+id = "activity_log.scroll_left"
+status = "done"
+
+[[action]]
+id = "activity_log.scroll_right"
+status = "done"
+
+[[action]]
+id = "ai_popup.copy"
+status = "done"
+
+[[action]]
+id = "commit_column.fit"
+status = "done"
+
+[[action]]
+id = "commit_column.fit_all"
+status = "done"
+
+[[action]]
+id = "commit_column.move_left"
+status = "done"
+
+[[action]]
+id = "commit_column.move_right"
+status = "done"
+
+[[action]]
+id = "commit_column.narrower_part"
+status = "done"
+
+[[action]]
+id = "commit_column.next_part"
+status = "done"
+
+[[action]]
+id = "commit_column.reset_widths"
+status = "done"
+
+[[action]]
+id = "commit_column.scroll_left"
+status = "done"
+
+[[action]]
+id = "commit_column.scroll_right"
+status = "done"
+
+[[action]]
+id = "commit_column.wider_part"
+status = "done"
+
+[[action]]
+id = "compose.apply"
+status = "done"
+
+[[action]]
+id = "composer.commit"
+status = "done"
+
+[[action]]
+id = "composer.insert_issue_ref"
+status = "done"
+
+[[action]]
+id = "dialog.browse"
+status = "done"
+
+[[action]]
+id = "dialog.sources"
+status = "done"
+
+[[action]]
+id = "dialog.submit"
+status = "done"
+
+[[action]]
+id = "dialog.web"
+status = "done"
+
+[[action]]
+id = "diff.choose_encoding"
+status = "done"
+
+[[action]]
+id = "diff.close"
+status = "done"
+
+[[action]]
+id = "diff.copy"
+status = "done"
+
+[[action]]
+id = "diff.discard_hunk"
+status = "done"
+
+[[action]]
+id = "diff.discard_lines"
+status = "done"
+
+[[action]]
+id = "diff.edit"
+status = "done"
+
+[[action]]
+id = "diff.lfs_raw"
+status = "done"
+
+[[action]]
+id = "diff.merge_editor"
+status = "done"
+
+[[action]]
+id = "diff.next_hunk"
+status = "done"
+
+[[action]]
+id = "diff.prev_hunk"
+status = "done"
+
+[[action]]
+id = "diff.select_lines"
+status = "done"
+
+[[action]]
+id = "diff.stage_hunk"
+status = "done"
+
+[[action]]
+id = "diff.stage_lines"
+status = "done"
+
+[[action]]
+id = "diff.toggle_hunks_only"
+status = "done"
+
+[[action]]
+id = "diff.toggle_ignore_whitespace"
+status = "done"
+
+[[action]]
+id = "diff.toggle_layout"
+status = "done"
+
+[[action]]
+id = "diff.toggle_minimap"
+status = "done"
+
+[[action]]
+id = "diff.toggle_whitespace"
+status = "done"
+
+[[action]]
+id = "diff.toggle_wrap"
+status = "done"
+
+[[action]]
+id = "editor.find"
+status = "done"
+
+[[action]]
+id = "editor.find_next"
+status = "done"
+
+[[action]]
+id = "editor.paste"
+status = "done"
+
+[[action]]
+id = "editor.redo"
+status = "done"
+
+[[action]]
+id = "editor.save"
+status = "done"
+
+[[action]]
+id = "editor.toggle_minimap"
+status = "done"
+
+[[action]]
+id = "editor.undo"
+status = "done"
+
+[[action]]
+id = "editor_prompt.cancel"
+status = "done"
+
+[[action]]
+id = "editor_prompt.discard"
+status = "done"
+
+[[action]]
+id = "editor_prompt.save"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_card"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_copy_sha"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_diff"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_goto"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_history"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_narrower"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_next"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_next_same"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_parent"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_prev"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_prev_same"
+status = "done"
+
+[[action]]
+id = "file_insight.blame_wider"
+status = "done"
+
+[[action]]
+id = "file_insight.close"
+status = "done"
+
+[[action]]
+id = "file_insight.copy"
+status = "done"
+
+[[action]]
+id = "file_insight.edit"
+status = "done"
+
+[[action]]
+id = "file_insight.last_row"
+status = "done"
+
+[[action]]
+id = "file_insight.open_commit"
+status = "done"
+
+[[action]]
+id = "flow.new_issue.*"
+status = "done"
+
+[[action]]
+id = "flow.start.*"
+status = "done"
+
+[[action]]
+id = "folder_picker.choose"
+status = "done"
+
+[[action]]
+id = "folder_picker.filter"
+status = "done"
+
+[[action]]
+id = "folder_picker.new_folder"
+status = "done"
+
+[[action]]
+id = "folder_picker.toggle_hidden"
+status = "done"
+
+[[action]]
+id = "folder_picker.toggle_siblings"
+status = "done"
+
+[[action]]
+id = "git_prefix.ai_commit_message"
+status = "done"
+
+[[action]]
+id = "git_prefix.ai_compose"
+status = "done"
+
+[[action]]
+id = "git_prefix.ai_explain"
+status = "done"
+
+[[action]]
+id = "git_prefix.amend"
+status = "done"
+
+[[action]]
+id = "git_prefix.cherry_pick"
+status = "done"
+
+[[action]]
+id = "git_prefix.commit_now"
+status = "done"
+
+[[action]]
+id = "git_prefix.compose_commit"
+status = "done"
+
+[[action]]
+id = "git_prefix.delete_ref"
+status = "done"
+
+[[action]]
+id = "git_prefix.discard_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.edit_author"
+status = "done"
+
+[[action]]
+id = "git_prefix.edit_message"
+status = "done"
+
+[[action]]
+id = "git_prefix.fetch_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.flow_menu"
+status = "done"
+
+[[action]]
+id = "git_prefix.lfs_checkout"
+status = "done"
+
+[[action]]
+id = "git_prefix.lfs_fetch_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.lfs_menu"
+status = "done"
+
+[[action]]
+id = "git_prefix.lfs_prune"
+status = "done"
+
+[[action]]
+id = "git_prefix.lfs_pull"
+status = "done"
+
+[[action]]
+id = "git_prefix.lfs_push_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.new_branch"
+status = "done"
+
+[[action]]
+id = "git_prefix.new_tag"
+status = "done"
+
+[[action]]
+id = "git_prefix.open_linked_pr"
+status = "done"
+
+[[action]]
+id = "git_prefix.pull"
+status = "done"
+
+[[action]]
+id = "git_prefix.pull_all_branches"
+status = "done"
+
+[[action]]
+id = "git_prefix.push"
+status = "done"
+
+[[action]]
+id = "git_prefix.push_tags"
+status = "done"
+
+[[action]]
+id = "git_prefix.rebase_onto"
+status = "done"
+
+[[action]]
+id = "git_prefix.reset_mixed"
+status = "done"
+
+[[action]]
+id = "git_prefix.revert"
+status = "done"
+
+[[action]]
+id = "git_prefix.rewrite_workbench"
+status = "done"
+
+[[action]]
+id = "git_prefix.stage_all"
+status = "done"
+
+[[action]]
+id = "git_prefix.stage_file"
+status = "done"
+
+[[action]]
+id = "git_prefix.stash_message"
+status = "done"
+
+[[action]]
+id = "git_prefix.stash_pop"
+status = "done"
+
+[[action]]
+id = "git_prefix.stash_push"
+status = "done"
+
+[[action]]
+id = "git_prefix.unstage_file"
+status = "done"
+
+[[action]]
+id = "global.clone"
+status = "done"
+
+[[action]]
+id = "global.close_tab"
+status = "done"
+
+[[action]]
+id = "global.commit_column"
+status = "done"
+
+[[action]]
+id = "global.context_menu"
+status = "done"
+
+[[action]]
+id = "global.find_in_log"
+status = "done"
+note = "Opens the Log's find bar."
+
+[[action]]
+id = "global.git_prefix"
+status = "done"
+note = "First key of the two-key chord; the next key is looked up in the git_prefix context."
+
+[[action]]
+id = "global.help"
+status = "done"
+note = "Opens the keybindings view."
+
+[[action]]
+id = "global.home"
+status = "done"
+
+[[action]]
+id = "global.nav_prefix"
+status = "done"
+note = "First key of the two-key chord; the next key is looked up in the nav_prefix context."
+
+[[action]]
+id = "global.new_tab"
+status = "done"
+
+[[action]]
+id = "global.next_tab"
+status = "done"
+
+[[action]]
+id = "global.palette"
+status = "done"
+note = "Opens the command palette (shared catalogue, shortcuts, fuzzy matching, reasons)."
+
+[[action]]
+id = "global.prev_tab"
+status = "done"
+
+[[action]]
+id = "global.quit"
+status = "done"
+note = "Quits the app."
+
+[[action]]
+id = "global.radar"
+status = "done"
+
+[[action]]
+id = "global.redo"
+status = "done"
+
+[[action]]
+id = "global.refresh"
+status = "done"
+note = "Reloads the refs and the Log."
+
+[[action]]
+id = "global.refresh_all"
+status = "done"
+
+[[action]]
+id = "global.select_tab"
+status = "done"
+
+[[action]]
+id = "global.settings"
+status = "done"
+
+[[action]]
+id = "global.tab_menu"
+status = "done"
+
+[[action]]
+id = "global.tab_open_in_default"
+status = "done"
+
+[[action]]
+id = "global.tab_open_in_popup"
+status = "done"
+
+[[action]]
+id = "global.undo"
+status = "done"
+
+[[action]]
+id = "global.undo_history"
+status = "done"
+
+[[action]]
+id = "global.undo_offer"
+status = "done"
+
+[[action]]
+id = "global.workspace_search"
+status = "done"
+
+[[action]]
+id = "global.workspace_switch"
+status = "done"
+
+[[action]]
+id = "global.workspaces"
+status = "done"
+
+[[action]]
+id = "history.blame"
+status = "done"
+
+[[action]]
+id = "history.compare_working_tree"
+status = "done"
+
+[[action]]
+id = "history.copy_sha"
+status = "done"
+
+[[action]]
+id = "history.copy_summary"
+status = "done"
+
+[[action]]
+id = "history.narrow_list"
+status = "done"
+
+[[action]]
+id = "history.open_file"
+status = "done"
+
+[[action]]
+id = "history.range_down"
+status = "done"
+
+[[action]]
+id = "history.range_up"
+status = "done"
+
+[[action]]
+id = "history.reset_split"
+status = "done"
+
+[[action]]
+id = "history.restore"
+status = "done"
+
+[[action]]
+id = "history.show_diff"
+status = "done"
+
+[[action]]
+id = "history.show_in_log"
+status = "done"
+
+[[action]]
+id = "history.switch_focus"
+status = "done"
+
+[[action]]
+id = "history.widen_list"
+status = "done"
+
+[[action]]
+id = "home.browse"
+status = "done"
+
+[[action]]
+id = "home.clone"
+status = "done"
+
+[[action]]
+id = "home.close_repo"
+status = "done"
+
+[[action]]
+id = "home.collapse_all"
+status = "done"
+
+[[action]]
+id = "home.copy_path"
+status = "done"
+
+[[action]]
+id = "home.expand_all"
+status = "done"
+
+[[action]]
+id = "home.favorite"
+status = "done"
+
+[[action]]
+id = "home.init"
+status = "done"
+
+[[action]]
+id = "home.open_in"
+status = "done"
+
+[[action]]
+id = "home.search"
+status = "done"
+
+[[action]]
+id = "home.workspace_clone_missing"
+status = "done"
+
+[[action]]
+id = "home.workspace_edit"
+status = "done"
+
+[[action]]
+id = "home.workspace_fetch"
+status = "done"
+
+[[action]]
+id = "home.workspace_from_tabs"
+status = "done"
+
+[[action]]
+id = "home.workspace_locate"
+status = "done"
+
+[[action]]
+id = "home.workspace_new"
+status = "done"
+
+[[action]]
+id = "home.workspace_pull"
+status = "done"
+
+[[action]]
+id = "image.actual_size"
+status = "done"
+
+[[action]]
+id = "image.edit_default"
+status = "done"
+
+[[action]]
+id = "image.edit_in"
+status = "done"
+
+[[action]]
+id = "image.fit"
+status = "done"
+
+[[action]]
+id = "image.flip_side"
+status = "done"
+
+[[action]]
+id = "image.reset_split"
+status = "done"
+
+[[action]]
+id = "image.widen_after"
+status = "done"
+
+[[action]]
+id = "image.widen_before"
+status = "done"
+
+[[action]]
+id = "image.zoom_in"
+status = "done"
+
+[[action]]
+id = "image.zoom_out"
+status = "done"
+
+[[action]]
+id = "integrations.add"
+status = "done"
+
+[[action]]
+id = "integrations.edit"
+status = "done"
+
+[[action]]
+id = "integrations.open_token"
+status = "done"
+
+[[action]]
+id = "integrations.remove"
+status = "done"
+
+[[action]]
+id = "jobs.*"
+status = "done"
+
+[[action]]
+id = "log.compare_next"
+status = "done"
+
+[[action]]
+id = "log.compare_selection"
+status = "done"
+
+[[action]]
+id = "log.compare_swap"
+status = "done"
+
+[[action]]
+id = "log.copy_mermaid"
+status = "done"
+
+[[action]]
+id = "log.filter_author"
+status = "done"
+
+[[action]]
+id = "log.lfs_only"
+status = "done"
+
+[[action]]
+id = "log.pick_column"
+status = "done"
+
+[[action]]
+id = "log.scroll_left"
+status = "done"
+
+[[action]]
+id = "log.scroll_right"
+status = "done"
+
+[[action]]
+id = "log.toggle_file_mode"
+status = "done"
+
+[[action]]
+id = "log.view_all_files"
+status = "done"
+
+[[action]]
+id = "log_columns.fit"
+status = "done"
+
+[[action]]
+id = "log_columns.fit_all"
+status = "done"
+
+[[action]]
+id = "log_columns.layout"
+status = "done"
+
+[[action]]
+id = "log_columns.move_left"
+status = "done"
+
+[[action]]
+id = "log_columns.move_right"
+status = "done"
+
+[[action]]
+id = "log_columns.narrower"
+status = "done"
+
+[[action]]
+id = "log_columns.next"
+status = "done"
+
+[[action]]
+id = "log_columns.prev"
+status = "done"
+
+[[action]]
+id = "log_columns.reset_width"
+status = "done"
+
+[[action]]
+id = "log_columns.wider"
+status = "done"
+
+[[action]]
+id = "log_files.collapse_all"
+status = "done"
+
+[[action]]
+id = "log_files.collapse_all_folders"
+status = "done"
+
+[[action]]
+id = "log_files.collapse_below"
+status = "done"
+
+[[action]]
+id = "log_files.expand_all"
+status = "done"
+
+[[action]]
+id = "log_files.expand_below"
+status = "done"
+
+[[action]]
+id = "log_files.filter"
+status = "done"
+
+[[action]]
+id = "md_editor.ai"
+status = "done"
+
+[[action]]
+id = "md_editor.preview"
+status = "done"
+
+[[action]]
+id = "md_editor.split"
+status = "done"
+
+[[action]]
+id = "md_editor.submit"
+status = "done"
+
+[[action]]
+id = "merge.ai_suggest"
+status = "done"
+
+[[action]]
+id = "merge.focus_a"
+status = "done"
+
+[[action]]
+id = "merge.focus_b"
+status = "done"
+
+[[action]]
+id = "merge.focus_base"
+status = "done"
+
+[[action]]
+id = "merge.focus_output"
+status = "done"
+
+[[action]]
+id = "merge.next_conflict"
+status = "done"
+
+[[action]]
+id = "merge.next_file"
+status = "done"
+
+[[action]]
+id = "merge.next_pane"
+status = "done"
+
+[[action]]
+id = "merge.prev_conflict"
+status = "done"
+
+[[action]]
+id = "merge.prev_file"
+status = "done"
+
+[[action]]
+id = "merge.prev_pane"
+status = "done"
+
+[[action]]
+id = "merge.redo"
+status = "done"
+
+[[action]]
+id = "merge.reset_all"
+status = "done"
+
+[[action]]
+id = "merge.reset_panes"
+status = "done"
+
+[[action]]
+id = "merge.save"
+status = "done"
+
+[[action]]
+id = "merge.save_resolve"
+status = "done"
+
+[[action]]
+id = "merge.toggle_base"
+status = "done"
+
+[[action]]
+id = "merge.toggle_full_file"
+status = "done"
+
+[[action]]
+id = "merge.toggle_panes"
+status = "done"
+
+[[action]]
+id = "merge.undo"
+status = "done"
+
+[[action]]
+id = "merge.unpick"
+status = "done"
+
+[[action]]
+id = "merge.widen_current"
+status = "done"
+
+[[action]]
+id = "merge.widen_incoming"
+status = "done"
+
+[[action]]
+id = "merge_card.delete"
+status = "done"
+
+[[action]]
+id = "merge_card.external_tool"
+status = "done"
+
+[[action]]
+id = "merge_card.keep"
+status = "done"
+
+[[action]]
+id = "merge_card.take_a"
+status = "done"
+
+[[action]]
+id = "merge_card.take_b"
+status = "done"
+
+[[action]]
+id = "merge_card.take_base"
+status = "done"
+
+[[action]]
+id = "merge_sides.clear"
+status = "done"
+
+[[action]]
+id = "merge_sides.cycle_height"
+status = "done"
+
+[[action]]
+id = "merge_sides.next_conflict"
+status = "done"
+
+[[action]]
+id = "merge_sides.prev_conflict"
+status = "done"
+
+[[action]]
+id = "merge_sides.reset_all"
+status = "done"
+
+[[action]]
+id = "merge_sides.scroll_left"
+status = "done"
+
+[[action]]
+id = "merge_sides.scroll_right"
+status = "done"
+
+[[action]]
+id = "merge_sides.swap_order"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_a"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_all_a"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_all_b"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_b"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_both"
+status = "done"
+
+[[action]]
+id = "merge_sides.take_both_reversed"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_base"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_chunk"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_full_file"
+status = "done"
+
+[[action]]
+id = "merge_sides.toggle_line"
+status = "done"
+
+[[action]]
+id = "merge_sides.unpick"
+status = "done"
+
+[[action]]
+id = "nav_prefix.about"
+status = "done"
+
+[[action]]
+id = "nav_prefix.activity_log"
+status = "done"
+
+[[action]]
+id = "nav_prefix.agent_back"
+status = "done"
+
+[[action]]
+id = "nav_prefix.agent_show"
+status = "done"
+
+[[action]]
+id = "nav_prefix.arrange_dialog"
+status = "done"
+
+[[action]]
+id = "nav_prefix.change_graph_color_theme"
+status = "done"
+note = "Opens the graph colour picker."
+
+[[action]]
+id = "nav_prefix.change_language"
+status = "done"
+note = "Opens the language picker."
+
+[[action]]
+id = "nav_prefix.change_theme"
+status = "done"
+note = "Opens the theme picker."
+
+[[action]]
+id = "nav_prefix.collapse_refs"
+status = "done"
+note = "Shows or hides the Refs sidebar."
+
+[[action]]
+id = "nav_prefix.collapse_status"
+status = "done"
+note = "Shows or hides the right-hand details pane."
+
+[[action]]
+id = "nav_prefix.global_log"
+status = "done"
+
+[[action]]
+id = "nav_prefix.grow_message"
+status = "done"
+
+[[action]]
+id = "nav_prefix.grow_section"
+status = "done"
+
+[[action]]
+id = "nav_prefix.help"
+status = "done"
+note = "Opens the keybindings view."
+
+[[action]]
+id = "nav_prefix.jobs"
+status = "done"
+
+[[action]]
+id = "nav_prefix.move_section_down"
+status = "done"
+
+[[action]]
+id = "nav_prefix.move_section_up"
+status = "done"
+
+[[action]]
+id = "nav_prefix.refs_narrower"
+status = "done"
+
+[[action]]
+id = "nav_prefix.refs_wider"
+status = "done"
+
+[[action]]
+id = "nav_prefix.select_tab"
+status = "done"
+
+[[action]]
+id = "nav_prefix.settings"
+status = "done"
+
+[[action]]
+id = "nav_prefix.shrink_message"
+status = "done"
+
+[[action]]
+id = "nav_prefix.shrink_section"
+status = "done"
+
+[[action]]
+id = "nav_prefix.status_narrower"
+status = "done"
+
+[[action]]
+id = "nav_prefix.status_wider"
+status = "done"
+
+[[action]]
+id = "nav_prefix.toggle_graph_row_tints"
+status = "done"
+
+[[action]]
+id = "nav_prefix.updates"
+status = "done"
+
+[[action]]
+id = "palette.abort_grouped_push"
+status = "done"
+
+[[action]]
+id = "palette.abort_operation"
+status = "done"
+
+[[action]]
+id = "palette.about_licenses"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_all"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_app_tab"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_clear"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_clear_log"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_git_tab"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_next_problem"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_prev_problem"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_scope"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_show_operation"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_toggle_debug"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_toggle_error"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_toggle_info"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_toggle_trace"
+status = "done"
+
+[[action]]
+id = "palette.activity_level_toggle_warn"
+status = "done"
+
+[[action]]
+id = "palette.add_remote"
+status = "done"
+
+[[action]]
+id = "palette.agent_dismiss_pending"
+status = "done"
+
+[[action]]
+id = "palette.ai_edit_profile"
+status = "done"
+
+[[action]]
+id = "palette.ai_explain_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.ai_explain_wip"
+status = "done"
+
+[[action]]
+id = "palette.ai_generate_stash_message"
+status = "done"
+
+[[action]]
+id = "palette.ai_insert_prompt_variable"
+status = "done"
+
+[[action]]
+id = "palette.ai_open_agent"
+status = "done"
+
+[[action]]
+id = "palette.ai_split_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.am_abort"
+status = "done"
+
+[[action]]
+id = "palette.am_continue"
+status = "done"
+
+[[action]]
+id = "palette.am_skip"
+status = "done"
+
+[[action]]
+id = "palette.amend_selected_commit_description"
+status = "done"
+
+[[action]]
+id = "palette.amend_selected_commit_summary"
+status = "done"
+
+[[action]]
+id = "palette.annotate_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.apply_patch"
+status = "done"
+
+[[action]]
+id = "palette.arrange"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_ai_resolve"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_drop"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_finish"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_keep"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_pop"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_show"
+status = "done"
+
+[[action]]
+id = "palette.auto_stash_start_over"
+status = "done"
+
+[[action]]
+id = "palette.blame"
+status = "done"
+
+[[action]]
+id = "palette.board_clear_filters"
+status = "done"
+
+[[action]]
+id = "palette.board_close"
+status = "done"
+
+[[action]]
+id = "palette.board_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.board_edit_labels"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_assignee"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_label"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_milestone"
+status = "done"
+
+[[action]]
+id = "palette.board_filter_text"
+status = "done"
+
+[[action]]
+id = "palette.board_move_left"
+status = "done"
+
+[[action]]
+id = "palette.board_move_right"
+status = "done"
+
+[[action]]
+id = "palette.board_move_to"
+status = "done"
+
+[[action]]
+id = "palette.board_new_card"
+status = "done"
+
+[[action]]
+id = "palette.board_open_card"
+status = "done"
+
+[[action]]
+id = "palette.board_refresh"
+status = "done"
+
+[[action]]
+id = "palette.board_set_column_labels"
+status = "done"
+
+[[action]]
+id = "palette.board_set_milestone"
+status = "done"
+
+[[action]]
+id = "palette.browse_repository"
+status = "done"
+note = "Folder chooser of the operating system, then opens that repository (File menu)."
+
+[[action]]
+id = "palette.change_profile"
+status = "done"
+
+[[action]]
+id = "palette.checkout_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.checkout_selected_ref"
+status = "done"
+
+[[action]]
+id = "palette.choose_pull_button_action"
+status = "done"
+
+[[action]]
+id = "palette.clear_author_filter"
+status = "done"
+
+[[action]]
+id = "palette.clear_refs_filter"
+status = "done"
+
+[[action]]
+id = "palette.close_diff"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_columns_menu"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_focus"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_menu"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_narrow"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_set_file"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_set_graph"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_set_off"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_blame"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_diff"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_file"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_show_show_in_log"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_author"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_changes"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_date"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_graph"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_refs"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_toggle_shown_sha"
+status = "done"
+
+[[action]]
+id = "palette.commit_column_widen"
+status = "done"
+
+[[action]]
+id = "palette.composer_move_file"
+status = "done"
+
+[[action]]
+id = "palette.composer_refresh_context"
+status = "done"
+
+[[action]]
+id = "palette.composer_write_with_ai"
+status = "done"
+
+[[action]]
+id = "palette.configure_shortcut"
+status = "done"
+
+[[action]]
+id = "palette.conflict_lists"
+status = "done"
+
+[[action]]
+id = "palette.conflict_repo_page"
+status = "done"
+
+[[action]]
+id = "palette.conflicts_show"
+status = "done"
+
+[[action]]
+id = "palette.continue_grouped_push"
+status = "done"
+
+[[action]]
+id = "palette.copy_commit_field_author_email"
+status = "done"
+
+[[action]]
+id = "palette.copy_commit_field_author_name"
+status = "done"
+
+[[action]]
+id = "palette.copy_commit_field_date"
+status = "done"
+
+[[action]]
+id = "palette.copy_commit_field_long_sha"
+status = "done"
+
+[[action]]
+id = "palette.copy_commit_field_message"
+status = "done"
+
+[[action]]
+id = "palette.copy_commit_field_short_sha"
+status = "done"
+
+[[action]]
+id = "palette.copy_diagnostics"
+status = "done"
+
+[[action]]
+id = "palette.copy_hunk"
+status = "done"
+
+[[action]]
+id = "palette.copy_last_error"
+status = "done"
+
+[[action]]
+id = "palette.copy_line"
+status = "done"
+
+[[action]]
+id = "palette.copy_ref_field_full_ref"
+status = "done"
+
+[[action]]
+id = "palette.copy_ref_field_name"
+status = "done"
+
+[[action]]
+id = "palette.copy_ref_field_target_sha"
+status = "done"
+
+[[action]]
+id = "palette.copy_remote_link"
+status = "done"
+
+[[action]]
+id = "palette.copy_remote_name"
+status = "done"
+
+[[action]]
+id = "palette.copy_selected_branch_link"
+status = "done"
+
+[[action]]
+id = "palette.copy_selected_commit_link"
+status = "done"
+
+[[action]]
+id = "palette.copy_selected_text"
+status = "done"
+
+[[action]]
+id = "palette.create_annotated_tag_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_branch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_file"
+status = "done"
+
+[[action]]
+id = "palette.create_patch_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_patch_from_selected_commit_to_head"
+status = "done"
+
+[[action]]
+id = "palette.create_patch_from_wip"
+status = "done"
+
+[[action]]
+id = "palette.create_repository"
+status = "done"
+
+[[action]]
+id = "palette.create_tag_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_worktree_at_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.create_worktree_choose_branch"
+status = "done"
+
+[[action]]
+id = "palette.create_worktree_from_current_branch"
+status = "done"
+
+[[action]]
+id = "palette.create_worktree_from_selected_ref"
+status = "done"
+
+[[action]]
+id = "palette.create_worktree_menu"
+status = "done"
+
+[[action]]
+id = "palette.cycle_focus"
+status = "done"
+
+[[action]]
+id = "palette.cycle_focus_back"
+status = "done"
+
+[[action]]
+id = "palette.delete_selected_branch_and_remote"
+status = "done"
+
+[[action]]
+id = "palette.delete_selected_remote_branch"
+status = "done"
+
+[[action]]
+id = "palette.delete_selected_tag_from_remote"
+status = "done"
+
+[[action]]
+id = "palette.diff_choose_encoding"
+status = "done"
+
+[[action]]
+id = "palette.diff_mode_inline"
+status = "done"
+
+[[action]]
+id = "palette.diff_mode_split"
+status = "done"
+
+[[action]]
+id = "palette.discard_hunk"
+status = "done"
+
+[[action]]
+id = "palette.discard_lines"
+status = "done"
+
+[[action]]
+id = "palette.drop_selected_ref_on_current"
+status = "done"
+
+[[action]]
+id = "palette.edit_in_working_directory"
+status = "done"
+
+[[action]]
+id = "palette.edit_remote"
+status = "done"
+
+[[action]]
+id = "palette.edit_wip_message"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_convert"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_encoding"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_indentation"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_line_endings"
+status = "done"
+
+[[action]]
+id = "palette.editor_menu_reopen"
+status = "done"
+
+[[action]]
+id = "palette.editor_toggle_follow_selection"
+status = "done"
+
+[[action]]
+id = "palette.fast_forward_current_to_selected"
+status = "done"
+
+[[action]]
+id = "palette.fast_forward_selected_to_current"
+status = "done"
+
+[[action]]
+id = "palette.fetch_remote"
+status = "done"
+
+[[action]]
+id = "palette.fetch_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_copy_path"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_create_patch"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_delete_file"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_discard"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_edit_file"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_external_diff"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_file_blame"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_file_history"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_ignore_extension"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_ignore_file"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_open_in_default"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_open_in_editor"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_show_in_folder"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_stash_file"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_treat_extension_binary"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_treat_extension_text"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_treat_file_binary"
+status = "done"
+
+[[action]]
+id = "palette.file_menu_treat_file_text"
+status = "done"
+
+[[action]]
+id = "palette.file_view"
+status = "done"
+
+[[action]]
+id = "palette.files_clear_selection"
+status = "done"
+
+[[action]]
+id = "palette.files_open_menu"
+status = "done"
+
+[[action]]
+id = "palette.files_select_all"
+status = "done"
+
+[[action]]
+id = "palette.files_toggle_selection"
+status = "done"
+
+[[action]]
+id = "palette.filter_refs"
+status = "done"
+
+[[action]]
+id = "palette.flow_finish"
+status = "done"
+
+[[action]]
+id = "palette.flow_new_issue_any"
+status = "done"
+
+[[action]]
+id = "palette.flow_pick_up"
+status = "done"
+
+[[action]]
+id = "palette.flow_promote"
+status = "done"
+
+[[action]]
+id = "palette.flow_resume"
+status = "done"
+
+[[action]]
+id = "palette.flow_set_parent"
+status = "done"
+
+[[action]]
+id = "palette.flow_settings"
+status = "done"
+
+[[action]]
+id = "palette.flow_start_any"
+status = "done"
+
+[[action]]
+id = "palette.flow_sync"
+status = "done"
+
+[[action]]
+id = "palette.flow_toggle_grouping"
+status = "done"
+
+[[action]]
+id = "palette.focus_log"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_filter"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_local"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_remote"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_stashes"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_submodules"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_tags"
+status = "done"
+
+[[action]]
+id = "palette.focus_refs_section_worktrees"
+status = "done"
+
+[[action]]
+id = "palette.focus_status"
+status = "done"
+
+[[action]]
+id = "palette.focus_status_section_staged"
+status = "done"
+
+[[action]]
+id = "palette.focus_status_section_unstaged"
+status = "done"
+
+[[action]]
+id = "palette.force_push_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.force_push_with_lease"
+status = "done"
+
+[[action]]
+id = "palette.go_to_parent_commit"
+status = "done"
+
+[[action]]
+id = "palette.hide_deleted_tags_notice"
+status = "done"
+
+[[action]]
+id = "palette.hide_remote_in_graph"
+status = "done"
+
+[[action]]
+id = "palette.history"
+status = "done"
+
+[[action]]
+id = "palette.hosting_checkout_pull_request"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_issue_filter"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_issue_provider"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_issue_repository"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_pull_provider"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_pull_repository"
+status = "done"
+
+[[action]]
+id = "palette.hosting_choose_pull_request_filter"
+status = "done"
+
+[[action]]
+id = "palette.hosting_close_issue"
+status = "done"
+
+[[action]]
+id = "palette.hosting_connect_integration"
+status = "done"
+
+[[action]]
+id = "palette.hosting_copy_linked_pr_url"
+status = "done"
+
+[[action]]
+id = "palette.hosting_create_issue"
+status = "done"
+
+[[action]]
+id = "palette.hosting_create_obsidian_base"
+status = "done"
+
+[[action]]
+id = "palette.hosting_create_pull_request"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_issue_query"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_labels"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_linked_pr"
+status = "done"
+
+[[action]]
+id = "palette.hosting_edit_reviewers"
+status = "done"
+
+[[action]]
+id = "palette.hosting_insert_issue_ref"
+status = "done"
+
+[[action]]
+id = "palette.hosting_integrations_preferences"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_board"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_commit_reference"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_in_obsidian"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_issue"
+status = "done"
+
+[[action]]
+id = "palette.hosting_open_issue_conversation"
+status = "done"
+
+[[action]]
+id = "palette.hosting_push_for_review"
+status = "done"
+
+[[action]]
+id = "palette.hosting_radar_options"
+status = "done"
+
+[[action]]
+id = "palette.hosting_refresh_hosting"
+status = "done"
+
+[[action]]
+id = "palette.hosting_reopen_issue"
+status = "done"
+
+[[action]]
+id = "palette.hosting_review_pull_request"
+status = "done"
+
+[[action]]
+id = "palette.hosting_search_issues"
+status = "done"
+
+[[action]]
+id = "palette.hosting_search_pull_requests"
+status = "done"
+
+[[action]]
+id = "palette.hosting_set_milestone"
+status = "done"
+
+[[action]]
+id = "palette.hosting_unlink_issue_source"
+status = "done"
+
+[[action]]
+id = "palette.hosting_unlink_profile"
+status = "done"
+
+[[action]]
+id = "palette.hosting_unlink_pull_source"
+status = "done"
+
+[[action]]
+id = "palette.hosting_use_profile"
+status = "done"
+
+[[action]]
+id = "palette.image_edit_default"
+status = "done"
+
+[[action]]
+id = "palette.image_edit_in"
+status = "done"
+
+[[action]]
+id = "palette.index_lock_remove"
+status = "done"
+
+[[action]]
+id = "palette.interactive_rebase_from_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.item_back"
+status = "done"
+
+[[action]]
+id = "palette.item_close"
+status = "done"
+
+[[action]]
+id = "palette.item_copy_link"
+status = "done"
+
+[[action]]
+id = "palette.item_copy_text"
+status = "done"
+
+[[action]]
+id = "palette.item_delete"
+status = "done"
+
+[[action]]
+id = "palette.item_edit"
+status = "done"
+
+[[action]]
+id = "palette.item_links"
+status = "done"
+
+[[action]]
+id = "palette.item_load_older"
+status = "done"
+
+[[action]]
+id = "palette.item_new_comment"
+status = "done"
+
+[[action]]
+id = "palette.item_next_entry"
+status = "done"
+
+[[action]]
+id = "palette.item_next_task"
+status = "done"
+
+[[action]]
+id = "palette.item_next_unread"
+status = "done"
+
+[[action]]
+id = "palette.item_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.item_open_code"
+status = "done"
+
+[[action]]
+id = "palette.item_open_diagram"
+status = "done"
+
+[[action]]
+id = "palette.item_prev_entry"
+status = "done"
+
+[[action]]
+id = "palette.item_quote"
+status = "done"
+
+[[action]]
+id = "palette.item_refresh"
+status = "done"
+
+[[action]]
+id = "palette.item_reply"
+status = "done"
+
+[[action]]
+id = "palette.item_send"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_events"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_internal"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_preview"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_split"
+status = "done"
+
+[[action]]
+id = "palette.item_toggle_task"
+status = "done"
+
+[[action]]
+id = "palette.jobs_cancel_all"
+status = "done"
+
+[[action]]
+id = "palette.keybindings"
+status = "done"
+note = "Opens the keybindings view."
+
+[[action]]
+id = "palette.keybindings_reset_all"
+status = "done"
+
+[[action]]
+id = "palette.launcher_alias_create"
+status = "done"
+
+[[action]]
+id = "palette.launcher_alias_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_become_primary"
+status = "done"
+
+[[action]]
+id = "palette.launcher_create"
+status = "done"
+
+[[action]]
+id = "palette.launcher_create_desktop"
+status = "done"
+
+[[action]]
+id = "palette.launcher_folder_menu_install"
+status = "done"
+
+[[action]]
+id = "palette.launcher_folder_menu_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_forget_gone"
+status = "done"
+
+[[action]]
+id = "palette.launcher_path_add"
+status = "done"
+
+[[action]]
+id = "palette.launcher_path_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_remove"
+status = "done"
+
+[[action]]
+id = "palette.launcher_remove_legacy"
+status = "done"
+
+[[action]]
+id = "palette.lfs_fetch"
+status = "done"
+
+[[action]]
+id = "palette.lfs_force_unlock_selected_file"
+status = "done"
+
+[[action]]
+id = "palette.lfs_initialize"
+status = "done"
+
+[[action]]
+id = "palette.lfs_lock_selected_file"
+status = "done"
+
+[[action]]
+id = "palette.lfs_open_install_page"
+status = "done"
+
+[[action]]
+id = "palette.lfs_push"
+status = "done"
+
+[[action]]
+id = "palette.lfs_show_locks"
+status = "done"
+
+[[action]]
+id = "palette.lfs_toggle_raw_pointer"
+status = "done"
+
+[[action]]
+id = "palette.lfs_track_pattern"
+status = "done"
+
+[[action]]
+id = "palette.lfs_track_selected_extension"
+status = "done"
+
+[[action]]
+id = "palette.lfs_track_selected_file"
+status = "done"
+
+[[action]]
+id = "palette.lfs_unlock_selected_file"
+status = "done"
+
+[[action]]
+id = "palette.lfs_untrack_pattern"
+status = "done"
+
+[[action]]
+id = "palette.log_column_chooser"
+status = "done"
+
+[[action]]
+id = "palette.lost_commits"
+status = "done"
+
+[[action]]
+id = "palette.management_close_all_tabs"
+status = "done"
+
+[[action]]
+id = "palette.management_open_selected"
+status = "done"
+
+[[action]]
+id = "palette.management_remove_all_recent"
+status = "done"
+
+[[action]]
+id = "palette.management_remove_selected_from_list"
+status = "done"
+
+[[action]]
+id = "palette.management_search"
+status = "done"
+
+[[action]]
+id = "palette.management_selected_menu"
+status = "done"
+
+[[action]]
+id = "palette.mcp_suggest_port"
+status = "done"
+
+[[action]]
+id = "palette.merge_chunk_a"
+status = "done"
+
+[[action]]
+id = "palette.merge_chunk_b"
+status = "done"
+
+[[action]]
+id = "palette.merge_close"
+status = "done"
+
+[[action]]
+id = "palette.merge_continue_from_disk"
+status = "done"
+
+[[action]]
+id = "palette.merge_edit_in_output"
+status = "done"
+
+[[action]]
+id = "palette.merge_pane_left"
+status = "done"
+
+[[action]]
+id = "palette.merge_pane_right"
+status = "done"
+
+[[action]]
+id = "palette.merge_reload"
+status = "done"
+
+[[action]]
+id = "palette.merge_selected_ref"
+status = "done"
+
+[[action]]
+id = "palette.merge_start_over"
+status = "done"
+
+[[action]]
+id = "palette.merge_take_base"
+status = "done"
+
+[[action]]
+id = "palette.merge_unresolve"
+status = "done"
+
+[[action]]
+id = "palette.move_repository_tab_false"
+status = "done"
+
+[[action]]
+id = "palette.move_repository_tab_true"
+status = "done"
+
+[[action]]
+id = "palette.move_selected_tag_to_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.next_hunk"
+status = "done"
+
+[[action]]
+id = "palette.next_ref_section"
+status = "done"
+
+[[action]]
+id = "palette.open_diff"
+status = "done"
+
+[[action]]
+id = "palette.open_folder_menu"
+status = "done"
+
+[[action]]
+id = "palette.open_last_error"
+status = "done"
+
+[[action]]
+id = "palette.open_merge_editor"
+status = "done"
+
+[[action]]
+id = "palette.open_message_link"
+status = "done"
+
+[[action]]
+id = "palette.open_new_menu"
+status = "done"
+
+[[action]]
+id = "palette.open_with"
+status = "done"
+
+[[action]]
+id = "palette.open_with_default"
+status = "done"
+
+[[action]]
+id = "palette.open_worktree_in_tab"
+status = "done"
+
+[[action]]
+id = "palette.prev_hunk"
+status = "done"
+
+[[action]]
+id = "palette.prev_ref_section"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_ff_only"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_merge"
+status = "done"
+
+[[action]]
+id = "palette.pull_all_branches_with_mode_rebase"
+status = "done"
+
+[[action]]
+id = "palette.pull_from_all_sources"
+status = "done"
+
+[[action]]
+id = "palette.pull_from_one_remote"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_ff_only"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_merge"
+status = "done"
+
+[[action]]
+id = "palette.pull_with_mode_rebase"
+status = "done"
+
+[[action]]
+id = "palette.push_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.push_to_all_targets"
+status = "done"
+
+[[action]]
+id = "palette.push_to_remote"
+status = "done"
+
+[[action]]
+id = "palette.push_to_selected_remotes"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_checkout"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_clone_repo"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_clone_review"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_close_item"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_conversation"
+status = "done"
+note = "Opens the page in the browser and says the in-app view is to do."
+
+[[action]]
+id = "palette.radar_act_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_edit_labels"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_edit_reviewers"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_merge"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_open_repo"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_pin"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_ready"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_review"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_review_api"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_set_milestone"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_show"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_snooze"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_start_work"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_turn_on"
+status = "done"
+
+[[action]]
+id = "palette.radar_act_worktree"
+status = "done"
+
+[[action]]
+id = "palette.radar_back"
+status = "done"
+
+[[action]]
+id = "palette.radar_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_fit"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_fit_all"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_narrower"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_pick"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_reset"
+status = "done"
+
+[[action]]
+id = "palette.radar_column_wider"
+status = "done"
+
+[[action]]
+id = "palette.radar_drafts"
+status = "done"
+
+[[action]]
+id = "palette.radar_filter"
+status = "done"
+
+[[action]]
+id = "palette.radar_menu"
+status = "done"
+
+[[action]]
+id = "palette.radar_not_cloned"
+status = "done"
+
+[[action]]
+id = "palette.radar_profile"
+status = "done"
+
+[[action]]
+id = "palette.radar_refresh"
+status = "done"
+
+[[action]]
+id = "palette.radar_scope"
+status = "done"
+
+[[action]]
+id = "palette.radar_search"
+status = "done"
+
+[[action]]
+id = "palette.radar_view"
+status = "done"
+
+[[action]]
+id = "palette.rebase_abort"
+status = "done"
+
+[[action]]
+id = "palette.rebase_continue"
+status = "done"
+
+[[action]]
+id = "palette.rebase_skip"
+status = "done"
+
+[[action]]
+id = "palette.reflog_head"
+status = "done"
+
+[[action]]
+id = "palette.reflog_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.refresh_all"
+status = "done"
+
+[[action]]
+id = "palette.refs_hide_all_in_section"
+status = "done"
+
+[[action]]
+id = "palette.refs_maximize_section"
+status = "done"
+
+[[action]]
+id = "palette.refs_reset_section_order"
+status = "done"
+
+[[action]]
+id = "palette.refs_show_all_in_section"
+status = "done"
+
+[[action]]
+id = "palette.remote_actions"
+status = "done"
+
+[[action]]
+id = "palette.remove_remote"
+status = "done"
+
+[[action]]
+id = "palette.rename_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.repo_auth_defaults"
+status = "done"
+
+[[action]]
+id = "palette.repo_auth_open"
+status = "done"
+
+[[action]]
+id = "palette.repo_auth_test"
+status = "done"
+
+[[action]]
+id = "palette.reset_commit_message_size"
+status = "done"
+
+[[action]]
+id = "palette.reset_layout"
+status = "done"
+
+[[action]]
+id = "palette.reset_refs_section_sizes"
+status = "done"
+
+[[action]]
+id = "palette.reset_sidebar_sections"
+status = "done"
+
+[[action]]
+id = "palette.reset_to_selected_commit_hard"
+status = "done"
+
+[[action]]
+id = "palette.reset_to_selected_commit_soft"
+status = "done"
+
+[[action]]
+id = "palette.resolve_conflict_with_base"
+status = "done"
+
+[[action]]
+id = "palette.resolve_conflict_with_ours"
+status = "done"
+
+[[action]]
+id = "palette.resolve_conflict_with_theirs"
+status = "done"
+
+[[action]]
+id = "palette.retry_failed_pushes"
+status = "done"
+
+[[action]]
+id = "palette.review_abandon_change"
+status = "done"
+
+[[action]]
+id = "palette.review_accept_all_suggestions"
+status = "done"
+
+[[action]]
+id = "palette.review_accept_suggestion"
+status = "done"
+
+[[action]]
+id = "palette.review_add_comment"
+status = "done"
+
+[[action]]
+id = "palette.review_back_to_comment"
+status = "done"
+
+[[action]]
+id = "palette.review_checkout"
+status = "done"
+
+[[action]]
+id = "palette.review_choose_encoding"
+status = "done"
+
+[[action]]
+id = "palette.review_close"
+status = "done"
+
+[[action]]
+id = "palette.review_compare_patch_set"
+status = "done"
+
+[[action]]
+id = "palette.review_conversation_comment"
+status = "done"
+
+[[action]]
+id = "palette.review_copy_text"
+status = "done"
+
+[[action]]
+id = "palette.review_delete_pending"
+status = "done"
+
+[[action]]
+id = "palette.review_discard_draft"
+status = "done"
+
+[[action]]
+id = "palette.review_discard_review"
+status = "done"
+
+[[action]]
+id = "palette.review_dismiss_all_suggestions"
+status = "done"
+
+[[action]]
+id = "palette.review_dismiss_suggestion"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_assignees"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_draft_text"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_labels"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_pending"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_reviewers"
+status = "done"
+
+[[action]]
+id = "palette.review_edit_suggestion"
+status = "done"
+
+[[action]]
+id = "palette.review_finish_review"
+status = "done"
+
+[[action]]
+id = "palette.review_next_file"
+status = "done"
+
+[[action]]
+id = "palette.review_next_hunk"
+status = "done"
+
+[[action]]
+id = "palette.review_open_browser"
+status = "done"
+
+[[action]]
+id = "palette.review_pick_patch_set"
+status = "done"
+
+[[action]]
+id = "palette.review_prev_file"
+status = "done"
+
+[[action]]
+id = "palette.review_prev_hunk"
+status = "done"
+
+[[action]]
+id = "palette.review_refresh"
+status = "done"
+
+[[action]]
+id = "palette.review_reply"
+status = "done"
+
+[[action]]
+id = "palette.review_scroll_left"
+status = "done"
+
+[[action]]
+id = "palette.review_scroll_right"
+status = "done"
+
+[[action]]
+id = "palette.review_set_milestone"
+status = "done"
+
+[[action]]
+id = "palette.review_submit_change"
+status = "done"
+
+[[action]]
+id = "palette.review_suggest_review"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_commits"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_files"
+status = "done"
+
+[[action]]
+id = "palette.review_tab_overview"
+status = "done"
+
+[[action]]
+id = "palette.review_tags_deleted_on_remote"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_hunks_only"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_ignore_whitespace"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_layout"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_minimap"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_resolve"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_thread"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_viewed"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_whitespace"
+status = "done"
+
+[[action]]
+id = "palette.review_toggle_wrap"
+status = "done"
+
+[[action]]
+id = "palette.review_use_draft"
+status = "done"
+
+[[action]]
+id = "palette.review_use_summary"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_from_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_identities"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_purge"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_anonymise"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_committer_from_author"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_content_replace"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_date_shift"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_date_timezone"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_date_window"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_identity"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_lfs_export"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_lfs_import"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_line_endings"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_mailmap"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_message_delete_lines"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_message_encoding"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_message_replace"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_move_paths"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_reencode"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_remove_blobs_over"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_remove_paths"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_remove_signatures"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_script"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_strip_exec"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rule_trailer"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_rules_ai"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_script_ai"
+status = "done"
+
+[[action]]
+id = "palette.rewrite_selected_commits"
+status = "done"
+
+[[action]]
+id = "palette.run_last_error_remedy"
+status = "done"
+
+[[action]]
+id = "palette.safety_close"
+status = "done"
+
+[[action]]
+id = "palette.safety_history_refresh"
+status = "done"
+
+[[action]]
+id = "palette.safety_lost_apply"
+status = "done"
+
+[[action]]
+id = "palette.safety_lost_branch"
+status = "done"
+
+[[action]]
+id = "palette.safety_lost_pick"
+status = "done"
+
+[[action]]
+id = "palette.safety_lost_refresh"
+status = "done"
+
+[[action]]
+id = "palette.safety_lost_stash"
+status = "done"
+
+[[action]]
+id = "palette.safety_lost_tag"
+status = "done"
+
+[[action]]
+id = "palette.safety_next_pane"
+status = "done"
+
+[[action]]
+id = "palette.safety_offer"
+status = "done"
+
+[[action]]
+id = "palette.safety_path_tree"
+status = "done"
+
+[[action]]
+id = "palette.safety_redo_to"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_apply"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_branch"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_more"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_refresh"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_restore"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_show"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_stash"
+status = "done"
+
+[[action]]
+id = "palette.safety_reflog_tag"
+status = "done"
+
+[[action]]
+id = "palette.safety_reset_dialog"
+status = "done"
+
+[[action]]
+id = "palette.safety_reset_panes"
+status = "done"
+
+[[action]]
+id = "palette.safety_restore_only"
+status = "done"
+
+[[action]]
+id = "palette.safety_undo_sequence"
+status = "done"
+
+[[action]]
+id = "palette.safety_undo_to"
+status = "done"
+
+[[action]]
+id = "palette.scroll_commit_message_down"
+status = "done"
+
+[[action]]
+id = "palette.scroll_commit_message_up"
+status = "done"
+
+[[action]]
+id = "palette.search_settings"
+status = "done"
+
+[[action]]
+id = "palette.select_lines"
+status = "done"
+
+[[action]]
+id = "palette.sequence_create_ai"
+status = "done"
+
+[[action]]
+id = "palette.sequence_repo_ignore"
+status = "done"
+
+[[action]]
+id = "palette.sequence_repo_review"
+status = "done"
+
+[[action]]
+id = "palette.sequence_repo_trust"
+status = "done"
+
+[[action]]
+id = "palette.set_default_remote"
+status = "done"
+
+[[action]]
+id = "palette.set_upstream"
+status = "done"
+
+[[action]]
+id = "palette.show_grouped_push"
+status = "done"
+
+[[action]]
+id = "palette.show_remote_in_graph"
+status = "done"
+
+[[action]]
+id = "palette.show_worktrees_section"
+status = "done"
+
+[[action]]
+id = "palette.sidebar_sections_menu"
+status = "done"
+
+[[action]]
+id = "palette.skip_operation"
+status = "done"
+
+[[action]]
+id = "palette.sparse_checkout"
+status = "done"
+
+[[action]]
+id = "palette.split_selected_commit"
+status = "done"
+
+[[action]]
+id = "palette.stage_guard_show_in_file"
+status = "done"
+
+[[action]]
+id = "palette.stage_hunk"
+status = "done"
+
+[[action]]
+id = "palette.stage_lines"
+status = "done"
+
+[[action]]
+id = "palette.start_pull_request_from_selected_branch"
+status = "done"
+
+[[action]]
+id = "palette.stash_apply"
+status = "done"
+
+[[action]]
+id = "palette.stash_drop"
+status = "done"
+
+[[action]]
+id = "palette.submodule_init_selected"
+status = "done"
+
+[[action]]
+id = "palette.submodule_open_selected"
+status = "done"
+
+[[action]]
+id = "palette.submodule_update_all"
+status = "done"
+
+[[action]]
+id = "palette.submodule_update_selected"
+status = "done"
+
+[[action]]
+id = "palette.tab_dir_terminal"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_close_others"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_close_to_the_right"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_copy_path"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_open_in_file_manager"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_open_in_terminal"
+status = "done"
+
+[[action]]
+id = "palette.tab_menu_toggle_favorite"
+status = "done"
+
+[[action]]
+id = "palette.tab_open_agent_here"
+status = "done"
+
+[[action]]
+id = "palette.take_remote_selected_tag"
+status = "done"
+
+[[action]]
+id = "palette.theme"
+status = "done"
+note = "Opens the theme picker."
+
+[[action]]
+id = "palette.toggle_column_author"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_changes"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_date"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_graph"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_message"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_ref"
+status = "done"
+
+[[action]]
+id = "palette.toggle_column_sha"
+status = "done"
+
+[[action]]
+id = "palette.toggle_commit_file_sort"
+status = "done"
+
+[[action]]
+id = "palette.toggle_diff_hunks_only"
+status = "done"
+
+[[action]]
+id = "palette.toggle_diff_intraline"
+status = "done"
+
+[[action]]
+id = "palette.toggle_hide_in_graph"
+status = "done"
+
+[[action]]
+id = "palette.toggle_hide_selected_folder"
+status = "done"
+
+[[action]]
+id = "palette.toggle_minimap"
+status = "done"
+
+[[action]]
+id = "palette.toggle_section_collapse"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_issues"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_local"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_pull_requests"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_remote"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_stashes"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_submodules"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_tags"
+status = "done"
+
+[[action]]
+id = "palette.toggle_sidebar_section_worktrees"
+status = "done"
+
+[[action]]
+id = "palette.toggle_solo"
+status = "done"
+
+[[action]]
+id = "palette.toggle_solo_selected_folder"
+status = "done"
+
+[[action]]
+id = "palette.toggle_word_wrap"
+status = "done"
+
+[[action]]
+id = "palette.trust_review"
+status = "done"
+
+[[action]]
+id = "palette.undo_forget"
+status = "done"
+
+[[action]]
+id = "palette.undo_sequence"
+status = "done"
+
+[[action]]
+id = "palette.unstage_hunk"
+status = "done"
+
+[[action]]
+id = "palette.unstage_lines"
+status = "done"
+
+[[action]]
+id = "palette.updates_check_now"
+status = "done"
+
+[[action]]
+id = "palette.updates_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.updates_copy_command"
+status = "done"
+
+[[action]]
+id = "palette.updates_download"
+status = "done"
+
+[[action]]
+id = "palette.updates_release_notes"
+status = "done"
+
+[[action]]
+id = "palette.updates_restart"
+status = "done"
+
+[[action]]
+id = "palette.updates_revert"
+status = "done"
+
+[[action]]
+id = "palette.updates_run_in_terminal"
+status = "done"
+
+[[action]]
+id = "palette.updates_security_notice"
+status = "done"
+
+[[action]]
+id = "palette.updates_skip"
+status = "done"
+
+[[action]]
+id = "palette.updates_update_now"
+status = "done"
+
+[[action]]
+id = "palette.use_sidebar_sections_for_all"
+status = "done"
+
+[[action]]
+id = "palette.workspace_add_tab"
+status = "done"
+
+[[action]]
+id = "palette.workspace_close"
+status = "done"
+
+[[action]]
+id = "palette.workspace_close_tab"
+status = "done"
+
+[[action]]
+id = "palette.workspace_delete"
+status = "done"
+
+[[action]]
+id = "palette.workspace_remove_tab"
+status = "done"
+
+[[action]]
+id = "palette.worktree_merge_selected"
+status = "done"
+
+[[action]]
+id = "palette.worktree_open_in_selected"
+status = "done"
+
+[[action]]
+id = "palette.worktree_remove_selected"
+status = "done"
+
+[[action]]
+id = "preferences.list_add"
+status = "done"
+
+[[action]]
+id = "preferences.list_duplicate"
+status = "done"
+
+[[action]]
+id = "preferences.list_move_down"
+status = "done"
+
+[[action]]
+id = "preferences.list_move_up"
+status = "done"
+
+[[action]]
+id = "preferences.list_remove"
+status = "done"
+
+[[action]]
+id = "preferences.next_tab"
+status = "done"
+
+[[action]]
+id = "preferences.prev_tab"
+status = "done"
+
+[[action]]
+id = "preferences.search"
+status = "done"
+
+[[action]]
+id = "prompt.ai_stash_message"
+status = "done"
+
+[[action]]
+id = "rebase.autosquash"
+status = "done"
+
+[[action]]
+id = "rebase.drop"
+status = "done"
+
+[[action]]
+id = "rebase.edit"
+status = "done"
+
+[[action]]
+id = "rebase.fixup"
+status = "done"
+
+[[action]]
+id = "rebase.move_down"
+status = "done"
+
+[[action]]
+id = "rebase.move_up"
+status = "done"
+
+[[action]]
+id = "rebase.pick"
+status = "done"
+
+[[action]]
+id = "rebase.reset"
+status = "done"
+
+[[action]]
+id = "rebase.reword"
+status = "done"
+
+[[action]]
+id = "rebase.split"
+status = "done"
+
+[[action]]
+id = "rebase.squash"
+status = "done"
+
+[[action]]
+id = "rebase.start"
+status = "done"
+
+[[action]]
+id = "refs.add_remote"
+status = "done"
+
+[[action]]
+id = "refs.clear_solo"
+status = "done"
+
+[[action]]
+id = "refs.collapse_all"
+status = "done"
+
+[[action]]
+id = "refs.collapse_below"
+status = "done"
+
+[[action]]
+id = "refs.drop_marked"
+status = "done"
+
+[[action]]
+id = "refs.expand_all"
+status = "done"
+
+[[action]]
+id = "refs.expand_below"
+status = "done"
+
+[[action]]
+id = "refs.filter"
+status = "done"
+
+[[action]]
+id = "refs.hosting_edit"
+status = "done"
+
+[[action]]
+id = "refs.hosting_filter"
+status = "done"
+
+[[action]]
+id = "refs.mark_drop"
+status = "done"
+
+[[action]]
+id = "refs.new_pull_request"
+status = "done"
+
+[[action]]
+id = "refs.remotes"
+status = "done"
+
+[[action]]
+id = "refs.reveal"
+status = "done"
+
+[[action]]
+id = "refs.scroll_left"
+status = "done"
+
+[[action]]
+id = "refs.scroll_right"
+status = "done"
+
+[[action]]
+id = "refs.show_all"
+status = "done"
+
+[[action]]
+id = "refs.solo"
+status = "done"
+
+[[action]]
+id = "refs.toggle_hierarchy"
+status = "done"
+
+[[action]]
+id = "reword.apply"
+status = "done"
+
+[[action]]
+id = "reword.deeper"
+status = "done"
+
+[[action]]
+id = "rewrite.add_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.ai_rules"
+status = "done"
+
+[[action]]
+id = "rewrite.analyze"
+status = "done"
+
+[[action]]
+id = "rewrite.apply"
+status = "done"
+
+[[action]]
+id = "rewrite.cancel"
+status = "done"
+
+[[action]]
+id = "rewrite.check_tools"
+status = "done"
+
+[[action]]
+id = "rewrite.delete_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.duplicate_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.host_howto"
+status = "done"
+
+[[action]]
+id = "rewrite.load"
+status = "done"
+
+[[action]]
+id = "rewrite.move_down"
+status = "done"
+
+[[action]]
+id = "rewrite.move_up"
+status = "done"
+
+[[action]]
+id = "rewrite.name"
+status = "done"
+
+[[action]]
+id = "rewrite.next_tab"
+status = "done"
+
+[[action]]
+id = "rewrite.prev_tab"
+status = "done"
+
+[[action]]
+id = "rewrite.preview"
+status = "done"
+
+[[action]]
+id = "rewrite.protected_all"
+status = "done"
+
+[[action]]
+id = "rewrite.protected_none"
+status = "done"
+
+[[action]]
+id = "rewrite.restore_rule"
+status = "done"
+
+[[action]]
+id = "rewrite.save_mine"
+status = "done"
+
+[[action]]
+id = "rewrite.save_shared"
+status = "done"
+
+[[action]]
+id = "rewrite.toggle_rule"
+status = "done"
+
+[[action]]
+id = "sequence.*"
+status = "done"
+
+[[action]]
+id = "sequence.cancel"
+status = "done"
+
+[[action]]
+id = "sequence.continue"
+status = "done"
+
+[[action]]
+id = "settings.*"
+status = "done"
+
+[[action]]
+id = "split.line_mode"
+status = "done"
+
+[[action]]
+id = "split.move_down"
+status = "done"
+
+[[action]]
+id = "split.move_up"
+status = "done"
+
+[[action]]
+id = "split.reset"
+status = "done"
+
+[[action]]
+id = "status.amend"
+status = "done"
+
+[[action]]
+id = "status.collapse_all"
+status = "done"
+
+[[action]]
+id = "status.collapse_all_folders"
+status = "done"
+
+[[action]]
+id = "status.collapse_below"
+status = "done"
+
+[[action]]
+id = "status.compose"
+status = "done"
+
+[[action]]
+id = "status.expand_all"
+status = "done"
+
+[[action]]
+id = "status.expand_below"
+status = "done"
+
+[[action]]
+id = "status.lfs_only"
+status = "done"
+
+[[action]]
+id = "status.open_diff"
+status = "done"
+
+[[action]]
+id = "status.skip_hooks"
+status = "done"
+
+[[action]]
+id = "status.stage_toggle"
+status = "done"
+
+[[action]]
+id = "status.toggle_file_mode"
+status = "done"
+
+[[action]]
+id = "status.view_all_files"
+status = "done"

@@ -25,7 +25,7 @@ build-custom                     # Windows, cmd or PowerShell (scripts/build-cus
 | 头像下载 | 仅显示首字母徽章，不进行网络获取。 |
 | 图像预览 | 图像文件显示普通的二进制提示；**编辑方式**仍可使用。 |
 | Radar | 没有 Radar 标签页、`Alt+R` 或命令面板命令；Radar 永远不会打开。需要一个集成（没有集成时它本来也不起作用）。 |
-| Mermaid | 没有“复制为 Mermaid gitGraph”（Log 菜单、`Shift+Y`、命令面板），CLI/MCP 中也没有 `log --format mermaid`。 另外，[对话](conversations.md)中 `mermaid` 代码块下没有**打开图表**按钮（该块保持为代码），也没有“对话：打开条目的图表”命令面板行。 |
+| Mermaid | 没有“复制为 Mermaid gitGraph”（Log 菜单、`Shift+Y`、命令面板），CLI/MCP 中也没有 `log --format mermaid`。另外，[对话](conversations.md)中 `mermaid` 代码块下没有**打开图表**按钮（该块保持为代码），也没有“对话：打开条目的图表”命令面板行。 |
 | Board | 没有 Kanban 看板视图（议题标题处的按钮、命令面板），也没有 `hosting board` 命令。需要一个集成。 |
 | Conversation | 没有议题或请求的应用内[对话](conversations.md)视图：在议题行、看板卡片或 Radar 行上按 Enter 仍像以前一样打开浏览器，没有“打开对话”行，没有“对话：…”命令面板命令，对话中也没有**AI 写作**（评审、议题表单和 pull request 表单的文本框保留它）。CLI 和 MCP 的对话命令（`hosting issue comments`、`comment`、`comment-edit`、`comment-delete`、`hosting review conversation`、`tasks`、`task-toggle`）和 `ai hosting-reply` 保留。需要一个集成。 |
 | Review | 评审的“概览”页就是对话视图，所以含 Review 的构建也包含对话视图，不论 *Conversation* 如何。没有应用内的代码评审视图（行菜单、在 pull request 行上按 Enter、命令面板、Radar 的 `Review`），也没有 AI 评审辅助。`hosting review` 的 CLI/MCP 命令保留（Gerrit 和代理会用到它们）。需要一个集成。 |
@@ -82,6 +82,30 @@ PowerShell 的名称：`-Langs -Integrations -Themes -LogoColors -LogoDefault -I
 ### Windows 可执行文件图标
 
 当目标是 Windows 时，`gitpoulpi` 可执行文件会以章鱼作为图标，在构建时生成（无需 Python 或 ImageMagick），颜色为所选的图标颜色，尺寸从 16 到 128 px。它通过 `winresource` crate 嵌入，并需要平台的资源编译器（MSVC 上是 Windows SDK 的 `rc.exe`，GNU 上是 `windres`）。如果缺失，构建只会打印警告，可执行文件保留默认图标。在 GNU 工具链上，只有 `gitpoulpi` 带有该图标（否则资源会被链接两次）。面向 Linux 和 macOS 的构建会忽略以上所有内容，只保留颜色表。
+
+## 桌面窗口
+
+[桌面窗口](desktop.md)在 `desktop/` 中有自己的 Cargo 工作区和自己的脚本，与终端二进制文件一样有三种变体：
+
+| 脚本（Linux / macOS，Windows） | 配置 | 输出 |
+|---|---|---|
+| `./build-desktop.sh`、`build-desktop` | `release`（日常构建，不使用 LTO） | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`、`build-desktop-opti` | `dist`（thin LTO） | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`、`build-desktop-custom` | `custom`（`dist` 的设置） | `desktop/target/custom/gitpoulpi-desktop` |
+
+根目录的快捷脚本调用 `scripts/build-desktop*.sh` 和 `scripts/build-desktop*.ps1`；在 Windows 上会加上 `.exe`，设置了 `CARGO_TARGET_DIR` 时，二进制文件会放到该文件夹而不是 `desktop/target/`。每个脚本都会打印二进制文件的大小。
+
+自定义脚本就是本页脚本的桌面模式（`scripts/build-custom.sh --desktop`、`build-custom.ps1 -Desktop`，基于 `cargo run -p xtask -- build-custom --desktop`）。它只提供桌面版可以省去的内容：
+
+- 语言、主题、徽标颜色和默认颜色，与上文相同；
+- AI、历史工坊及其重写脚本（`--[no-]ai`、`--[no-]history-rewrite`、`--[no-]rewrite-scripts`）。
+
+桌面版始终包含所有集成和所有其他视图，并且不嵌入可执行文件图标：`--integrations`、`--icon-color` 和其他 `--no-...` 选项在这里只会打印警告。它上次的选择与终端的分开保存（`target/custom-build/last-choices-desktop.env`，由 `--last` 读取）；保存的选择是共享的。`BUILD-FEATURES.txt` 写在二进制文件旁边。
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
 
 ## 已保存的选择
 

@@ -6,6 +6,11 @@ GitPoulpi는 `gitpoulpi` 하나의 프로그램입니다. 하위 명령 없이 �
 
 호환성을 위해 아카이브에는 `gitpoulpi`를 시작하기만 하는 작은 릴레이 세 개도 들어 있습니다. `gitpoulpi-tui`(UI를 엽니다. 이후 릴리스에서 제거됩니다), `gitpoulpi-mcp`(MCP 서버를 시작합니다. 1.x 전체 기간 동안 유지되므로 기존 에이전트 설정이 계속 작동합니다), `gitpoulpi-launch`(바로 가기가 이미 열려 있는 GitPoulpi 창을 보여 주려고 실행하는 것, `gitpoulpi launch`. Windows에서는 콘솔 창이 없어서 클릭해도 창이 깜박이지 않습니다)입니다. 모두 함께 설치, 업데이트, 제거됩니다.
 
+[GitPoulpi Desktop](desktop.md)은 자체 네이티브 창에서 실행되는 같은
+GitPoulpi로, 데스크톱 환경을 선호하는 사람을 위한 것입니다. 같은 릴리스에서 같은
+버전으로, 같은 채널을 통해 제공됩니다. 아래의
+[GitPoulpi Desktop](#gitpoulpi-desktop)을 참고하세요.
+
 ## 필요한 것
 
 - `PATH`에 있는 **시스템 `git`**. GitPoulpi는 대부분의 작업에 libgit2를, 나머지에는
@@ -135,6 +140,40 @@ sudo apt update && sudo apt install gitpoulpi
 
 저장소는 `amd64`와 `arm64`를 지원하며 프로젝트 소유의 키로 서명됩니다. 프로그램은 `/usr/lib/gitpoulpi`에 설치되고 `/usr/bin`에 링크가 만들어집니다. 패키지는 `git`에 의존하고 `git-lfs`를 권장합니다. 저장소 없이 릴리스의 `.deb`를 설치하려면 `sudo apt install ./gitpoulpi_<version>_<arch>.deb`를 사용하세요. 이 경우 GitPoulpi는 다음 `.deb`를 직접 내려받으라고 안내합니다. `/etc/apt/sources.list.d/gitpoulpi.*`에서 저장소를 찾았을 때만 `apt` 명령을 제안하기 때문입니다.
 
+## GitPoulpi Desktop
+
+모든 릴리스에는 네이티브 창인 GitPoulpi Desktop도 `gitpoulpi-desktop`이라는 별도의 패키지로 들어 있습니다.
+Windows x86_64, Linux x86_64, macOS(Apple silicon과 Intel)용으로 빌드되며, Linux arm64 빌드는 없습니다.
+아카이브와 모든 패키지에는 창(`gitpoulpi-desktop`)과 터미널 제품의 모든 프로그램(`gitpoulpi`와 나머지)의
+사본이 들어 있고, 창은 이 사본을 백그라운드 프로세스, 런처, 업데이트에 사용합니다. 두 제품은 나란히
+설치됩니다. 각각 자체 폴더, 제거 항목, 업데이트를 가지며, 데스크톱 패키지는 자신의 `gitpoulpi`를 PATH에
+절대 넣지 않으므로 셸이 실행하는 것은 계속 터미널 설치의 `gitpoulpi`입니다. 필요한 것은 터미널과
+Nerd Font를 빼면 [같습니다](#필요한-것).
+
+| 채널 | 설치 | 비고 |
+|---|---|---|
+| **릴리스 아카이브** | `gitpoulpi-desktop-<version>-<target>.zip`(Windows) 또는 `.tar.gz`, 그리고 각각의 `.sha256`과 `.minisig` | Linux: 프로그램은 최상위에, 메뉴 항목과 아이콘은 `share/` 아래에 있습니다. macOS: `GitPoulpi Desktop.app` 번들. 단계는 `INSTALL.txt`에 있습니다. |
+| **Windows 설치 프로그램** | `gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe` | 터미널 설치 프로그램과 같은 선택(나만 또는 모든 사용자, `/CURRENTUSER`, `/ALLUSERS`), 기본으로 시작 메뉴 바로 가기, 선택 사항으로 바탕 화면 바로 가기와 PATH 항목, 별칭 없음. `%LOCALAPPDATA%\Programs` 또는 `Program Files` 아래의 `GitPoulpi Desktop`에 설치합니다. |
+| **MSI** (Windows, 관리형) | `msiexec /i gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.msi /qn` | 모든 사용자, 모든 사용자용 시작 메뉴 항목, `ADDTOPATH=1`로 폴더를 PATH에 추가(기본값 꺼짐), 터미널 MSI와 같은 업데이트 정책 속성. |
+| **`install.sh`** (Linux, macOS) | `curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh \| sh -s -- --product desktop` | Linux: `~/.local/opt/gitpoulpi-desktop`, `~/.local/bin/gitpoulpi-desktop` 링크, 그리고 거절하지 않으면 응용 프로그램 메뉴 항목. macOS: `~/Applications/GitPoulpi Desktop.app`. `--product desktop --uninstall`로 제거합니다. |
+| **Chocolatey** | `choco install gitpoulpi-desktop` | 데스크톱 설치 프로그램을 모든 사용자용으로 실행합니다. |
+| **winget** | `winget install GitPoulpi.GitPoulpiDesktop` | 데스크톱 설치 프로그램을 실행합니다. |
+| **Scoop** | `scoop install gitpoulpi/gitpoulpi-desktop`(위와 같이 `scoop bucket add gitpoulpi ...` 다음) | 시작 메뉴 바로 가기. shim은 `gitpoulpi-desktop`에만 만들어집니다. |
+| **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | 같은 tap에 있는 cask입니다. 앱이 Developer ID로 서명되어 있지 않으므로 cask가 격리 플래그를 대신 지워 줍니다. |
+| **apt** (Debian, Ubuntu, amd64) | [apt 저장소](#apt-debian-ubuntu)에서 `sudo apt install gitpoulpi-desktop` | 프로그램은 `/usr/lib/gitpoulpi-desktop`에, `/usr/bin/gitpoulpi-desktop` 링크, 메뉴 항목과 아이콘. 모든 릴리스에 `.deb`도 첨부됩니다. |
+| **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | 릴리스 아카이브에서 만들며, 배치는 `.deb`와 같습니다. |
+
+데스크톱용 Docker 이미지는 없습니다. 컨테이너에는 창을 그릴 디스플레이가 없고, 그곳의 CLI와 MCP 서버는
+터미널 제품의 [이미지](docker.md)가 이미 맡고 있습니다.
+
+macOS에서 직접 압축을 푼 릴리스 아카이브는 다른 다운로드와 마찬가지로 격리됩니다. 처음에는 앱을 오른쪽
+클릭하고 **열기**를 고르거나, `xattr -dr com.apple.quarantine "/Applications/GitPoulpi Desktop.app"`을
+실행하세요.
+
+데스크톱의 표시 파일은 채널 옆에 `product=desktop`을 기록하므로, 업데이트는 터미널용이 아니라 항상
+데스크톱 아카이브를 내려받습니다(또는 패키지 관리자를 `gitpoulpi-desktop`에 대해 실행합니다).
+[업데이트](updates.md)를 참고하세요.
+
 ## 소스에서
 
 최신 안정 Rust 툴체인이 필요합니다(<https://rustup.rs>).
@@ -175,6 +214,11 @@ cargo run -p xtask -- dist
 `INSTALL.txt`, `README.md`, `LICENSE`, `CHANGELOG.md`가 들어 있습니다. 옆에
 `.sha256` 파일도 만들어집니다.
 
+이어서 GitPoulpi Desktop(`desktop/` 워크스페이스, 같은 프로필. 첫 빌드는 꽤 오래 걸립니다)을 빌드하고
+`target/dist/gitpoulpi-desktop-<version>-<target>.zip` 또는 `.tar.gz`를 자체 `.sha256`과 함께 만듭니다.
+`--only terminal` 또는 `--only desktop`은 둘 중 하나만 빌드합니다. Linux에서는 창에 xcb와 xkbcommon의
+개발 파일이 필요합니다(Debian과 Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`).
+
 ## 업데이트
 
 제목 표시줄의 앱 이름과 저장소 경로 사이에 실행 중인 버전(`v1.0.0`)이 표시됩니다. 더 새로운 릴리스가 알려져 있거나(또는 업데이트가 진행 중일 때) 이를 클릭하면 버전, GitPoulpi가 설치된 방법, 새 릴리스에 대해 할 일이 담긴 업데이트 패널이 열리고, 그렇지 않으면 클릭 시 릴리스 노트 탭이 열립니다. `Ctrl+N` 다음 `u`, 또는 명령 팔레트(`Ctrl+P`)의 **업데이트: 업데이트 패널 보기**는 항상 업데이트 패널을 열고, **도움말: 릴리스 노트**는 항상 변경 로그를 엽니다.
@@ -210,12 +254,13 @@ gitpoulpi
 | MSI | 제거 시 설치한 사용자 권한으로 실행합니다. 다른 계정이 제거하면 그 사용자의 런처는 남고, 다른 설치의 설정에 고아로 표시됩니다(**잊기**). |
 | apt, AUR, Homebrew, cargo, 개발 체크아웃 | 대신 실행되는 훅이 없습니다. 패키지를 제거하기 전에 `gitpoulpi uninstall --keep-files`를 실행하세요. |
 | 아카이브, `install.sh --uninstall` | `gitpoulpi uninstall` 또는 `install.sh --uninstall`을 실행한 뒤 폴더를 삭제하세요. |
+| GitPoulpi Desktop | 채널마다 터미널 제품과 같습니다. 데스크톱 설치 프로그램과 `install.sh --product desktop --uninstall`은 창 자체의 바로 가기도 제거합니다(`gitpoulpi-desktop --shortcut remove`). |
 
 GitPoulpi는 다음 파일도 보관합니다:
 
 | 항목 | 위치 |
 |---|---|
-| 설정(`config.toml`과 `tui.toml`)과 세션 | OS의 구성 폴더. `GITPOULPI_CONFIG_DIR`로 바꿀 수 있습니다. |
+| 설정(`config.toml`, `tui.toml`, 그리고 [GitPoulpi Desktop](desktop.md)의 경우 `desktop.toml`)과 세션 | OS의 설정 폴더. `GITPOULPI_CONFIG_DIR`로 바꿀 수 있습니다. |
 | 저장소별 상태 | 기본적으로 저장소의 `.git` 폴더 안 `gitpoulpi/`(`session.per_repo_state_dir`로 작업 트리의 `.gitpoulpi/`나 사용자 데이터 폴더로 옮길 수 있음). |
 | 캐시(아바타) | OS의 캐시 폴더. |
 | 토큰과 API 키 | credential helper. **설정 > SSH 및 자격 증명 > 모든 사용자 이름과 비밀번호 삭제**로 제거합니다. |

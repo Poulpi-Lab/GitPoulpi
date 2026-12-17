@@ -742,6 +742,28 @@ without the fix; keep it that way.
   installation's files. Folder-menu labels name the installation ("Open in {name}"),
   or a second installation reads the first's entry as foreign.
 - A shared submenu container is never `DeleteTree`d: `DeleteIfEmpty` / `rmdir`, last one out.
+- A launcher's icon is a file in one colourway: only a sync rewrites it. The desktop's title bar follows
+  the installation's desktop colour live (About, Settings, `installation set desktop_logo_color`, the
+  migrated entry at start), so `settings::launcher_follow` re-syncs the desktop's launchers on its
+  `PrefsStore::check` tick whenever that colour is not the one they were last synced for (at once at
+  start, debounced after). Syncing only at start left the Start menu icon on the old colour.
+- The desktop colour (`desktop_logo_color`) and the terminal colour (`logo_color`) are independent, for
+  every installation kind. In dev mode the checkout's `target/<profile>/` and `desktop/target/<profile>/`
+  builds are one installation, and when they shared one colour the desktop's About repainted the "(dev)"
+  terminal launchers (and `desktop_workspace_merge` could overwrite a chosen `sun`). Now the desktop reads
+  and writes only `desktop_logo_color` and touches only its own launchers; the terminal UI, its Settings
+  and `installation set logo_color` write only `logo_color`, pinning an empty desktop colour first
+  (`installation::pin_desktop_logo_color`), so the desktop never follows a terminal pick. Empty
+  `desktop_logo_color` wears the terminal colour (older entries keep their look). The file-manager
+  entry is the terminal UI's: the desktop's Settings > Launcher draws it with the terminal octopus in the
+  terminal colour (`host_page::folder_env`), never a desktop-drawn `.ico` under the terminal's name.
+  Each Settings shows ONE "Launcher name" and ONE "Octopus colour" row, with the same labels: the
+  terminal UI's write `name` / `logo_color`, the desktop's write `desktop_name` / `desktop_logo_color`
+  (`desktop_only::desktop_key_of` maps the shared row keys, so the palette's `Settings: Launcher name`
+  lands on the desktop's row). The desktop once listed the terminal name row next to its own.
+  Tests: `launcher_follow_window.rs`, `about_click_leaves_the_desktop_colour_alone`,
+  `installation_set_keeps_the_terminal_and_desktop_colours_apart`,
+  `the_folder_menu_icon_is_the_terminal_uis_own`, `settings_host_launcher_window.rs`.
 - `GITPOULPI_CONFIG_DIR` keeps the flat layout (no `sessions/env/`); tests needing the
   environment layout set `GITPOULPI_ENV` on the child only. PTY tests pin
   `GITPOULPI_INSTALL_ID` and declare `primary = "p-pty"` when they need the legacy names.
@@ -931,6 +953,111 @@ without the fix; keep it that way.
   appeared since the menu opened pushed "Open with..." down a line just before the click, which then ran
   "Open file in default program" (`pty_open_with`, about one run in six under load). `replace_entries`
   still ignores one press after a row-count change until the next paint, as a last guard.
+- The desktop does the same: `RefMenu::refresh_rows` (built on `ref_menu::keep_rows`) with
+  `pane_menu::binary_row`, from `Workspace::refresh_menu_hint` for the file menu and the file lists' menus;
+  `replace_items` keeps its one-press guard. Its "Open with" list opens at once while the OS lookup runs (one
+  "looking up apps..." row, filled in by `open_with::when_found`), like the terminal UI's popup.
+
+### Desktop submenus cascade (the terminal UI drills in)
+
+- The owner's call for the desktop only: a submenu of the ref menu (and so the pane, file, hosting and toolbar
+  menus), the commit menu and the tab menu opens beside its parent after the pointer rests on its row
+  (`menu::cascade::HOVER_DELAY`), on a click, Right or Enter; the parent stays with its row lit. A move toward
+  the open submenu inside the safe triangle (`cascade::aiming`) changes nothing; leaving every level closes
+  nothing. The keyboard acts on the deepest level, Left / Esc close it first.
+- Each level is its own deferred panel, outside the parent's hitbox: the parent's `on_mouse_down_out` asks
+  `Cascade::contains` first, or a press on the submenu closed the whole menu. Rows and levels record where
+  they were drawn (`row_probe`, `panel_probe`); a closing level is forgotten (`forget_below`), or its old
+  bounds still counted as "on the menu". Headless tests wait out the hover delay with
+  `cx.executor().advance_clock`, never a sleep (`cascade_menu_window.rs`, `commit_menu_cascade_window.rs`).
+- The menu bar cascades the same way (`menu::bar`, `menu_bar_window.rs`): a group is a submenu row, the
+  heading's own category and the small groups sit in the dropdown between separators (`Menu::rows`). Its
+  dropdown also ignores a press on the bar's own row (`bar_bounds`), or a click on the open heading closed
+  the menu on the press and opened it again on the click. Alt tapped alone is the toolkit's own keystroke
+  (`alt`, no modifiers, sent when a lone modifier goes down and up with nothing between): the interceptor
+  catches it first (`menu::is_alt_tap`). A tap detector of our own on modifier changes, disarmed by any
+  key, was disarmed by that very keystroke before it saw Alt come up.
+
+### Desktop text selection never moves the keyboard
+
+- The desktop's read-only text (help, Activity Log, commit message, conversations, review notes, release
+  notes) selects through the toolkit's window selection: plain runs are `util::select_text::line`, rich text
+  stays a `TextView`. A `TextView` focuses itself on a press and again when the press becomes a drag, so a
+  drag over the commit message took the keys from the Log; every selectable `TextView` sits in
+  `select_text::keep_focus` (or `conversation`, which also names the copy "text"), which gives the focus
+  back on each move and at the release. `Ctrl+C` and `Esc` are served from the window selection in
+  `commands::keys` before anything else, so they need no focus. A click handler on a selectable surface
+  asks `select_text::dragged` first: a drag ends with a mouse-up the toolkit reports as a click.
+- The window copies the runs a selection covers joined by line breaks, so cells of one visual row (the
+  help's key and description) chain with `SelectLine::row_head` / `row_tail`: the head copies the row with
+  the terminal UI's blanks (`help_text::key_gap`). A `TextView` runs its own double-click word selection in
+  a bubble handler that never reads `GlobalState::suppress_text_selection`; `keep` sets the latch in its
+  capture (for the window layer) and clears the window selection in its own bubble, after the text's. It
+  must not stop the press: a double click on the commit message opens Amend (headless tests never saw
+  that word selection, with or without the guard).
+- The diff and the File View / Blame (and so the File History) keep a selection of their own in the text
+  (`panels::diff::TextSel`, row and char column), not the window's: it survives a scroll, never takes a
+  line number or the blame annotation, and a double click selects a word. Their copy is the view's own
+  `Ctrl+C` / `y` key; `Esc` in the view drops it first. `select_text::note_lit` records the colour they
+  painted it in for tests.
+
+### Desktop wheel handlers ask `should_handle_scroll`, never `is_hovered`
+
+- The toolkit's `is_hovered` is `false` whenever the last input was a key press, until the pointer moves; a
+  wheel notch or a touchpad swipe moves no pointer. The Log's sideways catcher asked `is_hovered`, so after
+  any key the sideways wheel and Shift + the wheel did nothing on the owner's Windows machine while
+  headless tests (which moved the mouse before every wheel) passed. Every sideways wheel goes through
+  `util::side_wheel` (capture phase, `should_handle_scroll`), and a headless wheel test presses a key first
+  and sends the shapes Windows sends (`gesture_common::windows_side_wheel`: `Lines { x: -3 }` for a tilt
+  or swipe right and for Shift + the wheel down, no pointer move).
+- A vertical `list` / `uniform_list` under a sideways-scrolling view turns a sideways delta into a vertical
+  scroll of its own, so the catcher takes the event even when it is at an end.
+
+### Desktop lists whose rows wrap: a keyed `list`, never `uniform_list`
+
+- The Activity Log's open entries wrap their message, so its rows have their own heights: it is a toolkit
+  `list` (`ListState`), told of each change by `splice` over the rows that differ (`sync_keys`: a key per row,
+  common head and tail kept), so measured heights and the scroll survive a new entry or an expansion. A
+  list scrolled to its top stays there when rows land on top. `reset` drops every height and the scroll.
+- `ListState` is borrowed while it lays its rows out: a row's render that reads `viewport_bounds` panics
+  ("already mutably borrowed"). Read what the rows need in the view's `render`, before the list.
+- `scroll_to_reveal_item` counts rows never laid out as no height, so a reveal far away lands short:
+  `ActivityView::reveal` asks again on the next frames until the row shows whole.
+- Collapsed rows stay one whole selectable run clipped at the edge, with an ellipsis drawn over the end
+  (the toolkit's text truncation lays out a shorter text than the run, and the selection then misses).
+  They scroll sideways no further than the widest one-line row painted (`hscroll_max`), as the terminal UI.
+
+### Desktop pointer shapes: the toolkit's ghost button asks for the arrow
+
+- The toolkit's `Button` sets `cursor_default` on itself unless it is a link or text button, and its ghost
+  hover is `ui.hover` (half strength in dark), not the button's `toolbar_bg_hover`: the `▾` drawn as ghost
+  buttons showed the plain arrow and a faint tint of their own. A small clickable arrow is a plain element with
+  `Grab::point_hover` and an explicit hover fill (`toolbar::split_arrow`: the button's `toolbar_bg` at rest,
+  `toolbar_bg_hover` under the pointer; the terminal UI's `toolbar_arrow_bg` is almost that hover fill in the
+  light themes, so the hover did not show); a ghost button kept for its look gets a
+  pointer layer over it (the "Open in" button).
+- The pointer tests read markers, not GPUI's resolved cursor (not public): `grab::under_pointer` takes the
+  newest painted marker under the pointer, as GPUI takes the newest cursor request. A control drawn over a
+  carried thing must carry its own marker (`point_hover`, or `shape_probe` for a resize band), or the test
+  reads the hand under it. `arrow_hover_window.rs`, `grab_cursor_window.rs`.
+- The title bar's controls light up in `tb_bg_hover` (the toolbar buttons' hover): the theme's `hover` is
+  almost the title bar's own colour, so nothing seemed to light. The toolkit draws minimize, maximize and
+  close itself (its `secondary_hover`, the arrow): `chrome::controls_layer` lays a deferred layer over them
+  (`window_controls` mirrors which ones the toolkit draws) that paints the fill and icon on hover and asks
+  for the hand, and takes no press, so the control under it keeps the system's hit test on Windows (snap
+  layouts) and its click on Linux. Close keeps the toolkit's red. Headless tests see these controls only
+  after `simulate_window_decorations_change(Client)` (`title_bar_hover_window.rs`).
+- The dialog frame (`movable.rs`) keeps a dialog whole inside the window and never bigger than the window
+  less the toolkit's edge margin (16 px a side, `spacing_tokens().lg`): the toolkit caps a dialog's width and
+  height there itself, so a frame that allowed more drew a dialog cut short. A closing dialog is still painted
+  during its exit transition and its frame state dies only after it, so the palette calls
+  `movable::top_leaves` before a row runs: else "Reset Position and Size" / "Arrange" picked in the palette
+  acted on the closing palette, not on the dialog under it (`undo_dialog_frame_window.rs`). A view entity a
+  test still holds keeps `safety::current` alive, and the open command then only brings it forward.
+- A toolkit dialog slides down as it opens (`y * visibility`): a headless test that measures where it sits
+  advances the clock first, or it reads the dialog clamped at the top (`safety_size_window.rs`).
+- Desktop only, the owner's call: a pill of the Log's Ref column and a Log column header show the open hand
+  (the terminal UI keeps the pointing hand on pills); the `+N` popup's rows keep the pointing hand.
 
 ### A view handed over is not read again
 
@@ -943,6 +1070,9 @@ without the fix; keep it that way.
   The image pane also keeps its bytes when the same commit's file is answered again (`State::follow`); only a
   working-tree file (a saved edit) or a failed read starts over. A PTY wait for "no reading..." proves nothing
   in the first 150 ms (`SPINNER_AFTER`): wait for the header's zoom percentage instead.
+- The desktop does the same: `Workspace::open_history_in` hands the open `InsightPanel` (same file, same
+  commit, same mode) to `HistoryPanel::adopting`, and `HistoryPanel::sync_insight` skips a row the panel already
+  stands for. `InsightPanel::reads` counts its reads (`gesture_column_window`).
 
 ### Every scrollbar drags (no bespoke bar handlers)
 
@@ -1548,7 +1678,7 @@ blank frames on a locked session; that is not worked around.
 
 - **Two files, one directory.** `config.toml` is common, `tui.toml` is the terminal UI's interface settings (`gitpoulpi_config::split`, `KEY_HOME` classifies every `[ui]` key; a new field fails `every_interface_key_is_classified` until it has a home). It is created as a copy and `config.toml` is never modified by that, so an older build keeps working on its own full file; the price is that settings changed in the older build afterwards are not seen by the newer one (told in the user docs: config reference and troubleshooting).
 - **Once `tui.toml` exists it is the only source** for the keys it owns. Never fall back to `config.toml` for a key it lacks, and never read the raw `config.toml` document for an interface value: go through `Settings` / `Config::load` (the theme watcher, the palette's settings stamp and the Sequences page learned this the hard way).
-- **Name the file from the code, not a literal.** A message that says where a setting lives ("N entries ignored") takes the file name as a parameter; the same goes for new docs rows: put the key on the page of its file (`docs/user/config-toml.md` or `tui-toml.md`, in every language), `docs_coverage.rs` checks the English pages.
+- **Name the file from the code, not a literal.** A message that says where a setting lives ("N entries ignored") takes the file name as a parameter; the same goes for new docs rows: put the key on the page of its file (`docs/user/config-toml.md`, `tui-toml.md` or `desktop-toml.md`, in every language), `docs_coverage.rs` checks the English pages.
 - **`desktop.toml` is not documented for users on main.** The user docs only say the desktop interface has its own file; `docs_coverage.rs` checks the keys of `config.toml` and `tui.toml` and has no exception list.
 
 ## On the APEX workflow

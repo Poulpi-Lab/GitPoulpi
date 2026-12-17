@@ -6,6 +6,10 @@ Den här sidan namnger varje område i GitPoulpis fönster, uppifrån och ned. D
 andra sidorna använder samma namn. Bilderna använder ett litet demo-repository
 med påhittade författare.
 
+**Skrivbord.** [GitPoulpi Desktop](desktop.md) har samma områden med samma
+namn, plus en menyrad ovanför flikarna (dold tills `Alt` eller `F10` som
+standard).
+
 ![Huvudfönstret med sina områden: flikraden, verktygsfältet, Refs-sidofältet, Log, rutan med lokala ändringar, commit-formuläret och statusraden](../images/hero.png)
 
 ## Ramen
@@ -42,6 +46,11 @@ Fönstrets överkant lyder
 - **⌕ Global sökning** (ett förstoringsglas och dess etikett), precis till vänster om kugghjulet, öppnar den [globala sökningen](search.md) (`Ctrl+Alt+F`). Det är det första som får ge vika när titelraden är för smal: först försvinner etiketten (förstoringsglaset blir kvar), sedan knappen.
 - **Kugghjulet** (`⚙`), precis till vänster om **×**, öppnar **Inställningar** (`Ctrl+,`).
 - **×** längst till höger avslutar, som `q`.
+
+**Skrivbord.** I [GitPoulpi Desktop](desktop.md) har namnlisten också fönstrets
+knappar minimera, maximera och stäng, och en knapp **Palett** direkt till vänster
+om Global sökning öppnar kommandopaletten (`Ctrl+P`); flikraden har ingen knapp
+`⌘` där.
 
 ![Om-fönstret ovanpå huvudfönstret: pixelbläckfisken, version, licens, byggfunktioner, länkar och antalet crates](../images/about.png)
 
@@ -95,12 +104,13 @@ en flik till på den sidan (håll nere för att fortsätta rulla), eller använd
 raden (uppåt eller åt vänster visar de tidigare flikarna). Varje gång den aktiva fliken
 byts (du växlar flik från tangentbordet, flikväljaren eller paletten, öppnar eller
 stänger en flik, eller ändrar fönstrets storlek) rullar raden precis så mycket att
-fliken syns helt. När det finns plats öppnar en `…`-knapp efter högerpilen
-flikväljaren. Om du drar en flik till en pil rullar raden så länge du håller den där,
+fliken syns helt. Raden slutar alltid med två knappar, vid varje fönsterbredd: `⌘`
+öppnar kommandopaletten (`Ctrl+P`) och `…` flikväljaren (`t`). Om du drar en flik
+till en pil rullar raden så länge du håller den där,
 så att du kan släppa den bortom flikarna som syns. `Ctrl+N` sätter en bricka på varje
 aktiv pil.
 
-**Inställningar > Utseende > Flikradens position** flyttar den här raden till fönstrets nederkant (under statusraden) eller gör den till en kolumn vid vänsterkanten: en flik per rad, först Hem, sedan arbetsytechipet, Radarn, fliken Arbetsytor, flikarna (ett långt namn slutar med `…`) och `+`. När flikarna är fler än raderna visar en `…`-rad hur många som är dolda ovanför (`▲`) och nedanför (`▼`) och öppnar fliklistan; hjulet rullar kolumnen. Bredvid ett verktygsfält som kolumn ligger flikarna ytterst. Ett fönster smalare än 80 kolumner behåller flikarna överst. Klick, stängningskorset, mittenklick, högerklicksmenyn, dra för att ändra ordning och tangentbordet fungerar likadant på varje position.
+**Inställningar > Utseende > Flikradens position** flyttar den här raden till fönstrets nederkant (under statusraden) eller gör den till en kolumn vid vänsterkanten: en flik per rad, först Hem, sedan arbetsytechipet, Radarn, fliken Arbetsytor, flikarna (ett långt namn slutar med `…`), en `…`-rad som öppnar fliklistan (med hur många flikar som är dolda ovanför, `▲`, och nedanför, `▼`, när flikarna är fler än raderna) och slutar med palettknappen `⌘`, och `+`. Hjulet rullar kolumnen. Bredvid ett verktygsfält som kolumn hamnar flikarna ytterst. Ett fönster smalare än 80 kolumner behåller flikarna överst. Klick, stängningskryss, mittenklick, snabbmeny, dra för att ordna om och tangentbordet fungerar likadant i alla positioner.
 
 - **+** direkt efter den sista fliken öppnar en liten meny: **Ny flik** (`Alt+T`,
   paletten **Flik: Ny flik**) och, medan deras flikar är stängda, **Radar** och
@@ -279,16 +289,20 @@ Särskilda rader:
   filer. Klicka på den för att stagea och commita i högerpanelen.
 - **Stash-rader**: en liten ruta på ett spår, bredvid commiten stashen gjordes
   på.
-- Under en sökning tonas rader som inte matchar ned.
+- Under en sökning eller ett författarfilter tonas texten i rader som inte
+  matchar (meddelande, författare, datum, ändringar, SHA) ned; deras graf och
+  ref-etiketter behåller sina färger.
 
-Håll muspekaren över en cell för ett verktygstips med hela texten. Högerklicka
+Håll muspekaren över en cell för en tooltip med hela texten. Högerklicka
 på en rad för [commit-menyn](log-and-history.md#commit-menyn).
 
 ![Högerklicksmenyn för en commit: cherry-pick, revert, reset, ändra meddelande, förklara, rebase, gren, tag, checkout, worktree, patch och kopieringsåtgärder](../images/context-menu.png)
 
 ## Högerpanelen
 
-Högerpanelen följer markeringen i Log.
+Den högra panelen följer markeringen i Log. `›` längst till vänster i dess rubrik
+fäller ihop den (`Ctrl+N Shift+L`), som en spegelbild av `‹` i Refs-sidofältets
+rubrik; en smal remsa vid fönsterkanten tar tillbaka den.
 
 **Lokala ändringar** (WIP-raden är markerad):
 
@@ -349,7 +363,8 @@ med knappar löper längs överkanten:
 | `↑` `↓` | Föregående eller nästa hunk. |
 | **Inline**, **Split** | En kolumn, eller sida vid sida. |
 | **Hunks** | Bara de ändrade hunks, eller hela filen. |
-| **WS** | Visa eller dölj ändringar som bara rör blanksteg. |
+| **WS** | Visa blanksteg: `·` för ett mellanslag, `→` för en tabb, `¬` vid radslutet, i en dämpad färg (av som standard; en kopia ger alltid den verkliga texten). |
+| **⋯** | Knapparna som inte ryms, och **Ignorera blanksteg** (`Shift+S`): dölj ändringar som bara skiljer sig i blanksteg (av som standard). |
 | **Bryt** | Bryt långa rader. |
 | **Karta** | En minikarta över hela filen bredvid rullningslisten. |
 | **Teckenkodning** | Teckenkodningen som filen läses i (**Auto** först). |
@@ -398,9 +413,9 @@ En kolumn kan stå till vänster om en commits fildiff, Filvy eller Blame (aldri
 
 - **Fil**: den enskilda filens commits, två rader var ([Filhistorik](log-and-history.md#filhistorik)). Högra sidan visar den valda commitens version av filen.
 - **Alla**: en kompakt lista över Logs commits med dess graf, beskriven nedan.
-- **Dold**: en tunn remsa med ett `›` till vänster om vyn tar tillbaka kolumnen (dess verktygstips anger tangenten).
+- **Dold**: en tunn remsa med ett `›` till vänster om vyn tar tillbaka kolumnen (dess tooltip anger tangenten).
 
-Vyns knapprad sträcker sig alltid över hela bredden ovanför kolumnen, så ingen knapp flyttas när kolumnen öppnas, stängs eller byter lista. På den väljer väljaren **`Fil │ Alla`** (två delar av samma reglage, alltid lika breda) listan: ett klick på en del visar den listan och öppnar kolumnen om den var dold; ett klick på den del som redan är vald döljer kolumnen medan den visas. Delen för listan som visas är tänd; medan kolumnen är dold är den som den kommer tillbaka med understruken, och listan behålls. Dess verktygstips anger klicket, det andra klicket på den valda delen och `Alt+C`. Filhistoriken öppnas också från de platser som alltid har öppnat den (filmenyer, `Filhistorik: ...` i paletten).
+Vyns knapprad sträcker sig alltid över hela bredden ovanför kolumnen, så ingen knapp flyttas när kolumnen öppnas, stängs eller byter lista. På den väljer väljaren **`Fil │ Alla`** (två delar av samma reglage, alltid lika breda) listan: ett klick på en del visar den listan och öppnar kolumnen om den var dold; ett klick på den del som redan är vald döljer kolumnen medan den visas. Delen för listan som visas är tänd; medan kolumnen är dold är den som den kommer tillbaka med understruken, och listan behålls. Dess tooltip anger klicket, det andra klicket på den valda delen och `Alt+C`. Filhistoriken öppnas också från de platser som alltid har öppnat den (filmenyer, `Filhistorik: ...` i paletten).
 
 ![Commit-kolumnen i läget Alla bredvid diffen av en commits fil, med rubriken Ref, Graf, Meddelande, Författare och Datum och etiketter för grenar och taggar i delen Ref](../images/commit-column-all.png)
 
@@ -411,7 +426,7 @@ Vyns knapprad sträcker sig alltid över hela bredden ovanför kolumnen, så ing
 
 Listan Alla står under en rubrikrad (Logs egna kolumnnamn). En commit per rad: grafens spår, titeln (meddelandet), författarens förnamn och ett kort datum och, om du slår på det, grenarnas och taggarnas etiketter. Det är Logs egen lista, med samma commits i samma ordning, och den läser in äldre allt eftersom du rullar. Spåren ritas som i Logs kolumn Graf: på en terminal som visar bilder (se [Välja terminal](terminals.md)) som sammanhängande spår med runda markörer och, med avatarinställningen på Graf, författarnas bilder i cirklarna; annars som tecken. Som standard tar spåren det utrymme de behöver, och titeln behåller alltid några ord: i en smal kolumn viker författaren och sedan datumet undan innan spåren kapas. Nedkrympt till sin minsta bredd, en enda commitprick, är delen Graf kompakt, som i Log: varje commit på ett enda spår utan gren- eller mergelinjer. En del som kapas av rutan (raden rullad i sidled, eller en del Graf som är bredare än utrymmet) behåller sina bilder och avatarer, klippta i kanten. Hjulet rullar listan under pekaren.
 
-- **Hovring och menyn**: när pekaren vilar på en rad visas Logs verktygstips för delen under pekaren (hela meddelandet på titeln, författarens namn och e-post, hela datumet). Ett högerklick på en rad (eller menytangenten, `Shift+F10`, när kolumnen har tangentbordet; `Vy: Commit-kolumnen: meny för den valda raden` i paletten) öppnar dess meny: *Visa i Log*, commitens diff av filen, filen som den var vid den commiten, filens blame vid den commiten och sedan Logs egen meny för den commiten (kopiera, cherry-pick, gren och, under ett streck, raderna som skriver om saker, som revert). Var och en av de fyra första raderna har också ett palettkommando (`Vy: Commit-kolumnen: visa ...`). I listan Fil har raderna Filhistorikens egen meny och samma verktygstips.
+- **Hovring och menyn**: när pekaren vilar på en rad visas Logs tooltip för delen under pekaren (hela meddelandet på titeln, författarens namn och e-post, hela datumet). Ett högerklick på en rad (eller menytangenten, `Shift+F10`, när kolumnen har tangentbordet; `Vy: Commit-kolumnen: meny för den valda raden` i paletten) öppnar dess meny: *Visa i Log*, commitens diff av filen, filen som den var vid den commiten, filens blame vid den commiten och sedan Logs egen meny för den commiten (kopiera, cherry-pick, gren och, under ett streck, raderna som skriver om saker, som revert). Var och en av de fyra första raderna har också ett palettkommando (`Vy: Commit-kolumnen: visa ...`). I listan Fil har raderna Filhistorikens egen meny och samma tooltip.
 - **Storleken på delarna och rullning i sidled**: dra i en gräns i rubrikraden för att ändra storlek på delen till vänster om den: spåren, meddelandet, författaren, datumet, refs, ändringarna eller SHA. Den sista delen har också en gräns: cellen direkt efter den (kolumnens egen ram när raden fyller utrymmet), tänd på samma sätt, som ändrar storlek på just den sista delen. Som i Log (`ui.column_resize`) är gränsen som standard separatorcellen mellan två delar, där Grafens radfärgton slutar (färgtonen går genom den, så ingen vanlig cell ligger mellan den och nästa del): en markering vilar i den på rubrikraden och en tunn linje ritas nedåt kolumnen medan pekaren är på den eller drar i den, och en dragning från vilken punkt som helst på linjen ändrar storlek; med `header` är det första bokstaven i nästa namn, som tänds medan pekaren är på den (ingen linje ritas, rubriken är det enda stället att dra från). Tills du ändrar storlek på något tar meddelandet det som de andra lämnar; det första draget fäster varje del vid den bredd den har, meddelandet inräknat, så att ändrad storlek på en del flyttar delarna efter den och ingen annan bredd. En del du har ändrat storlek på behålls och ger aldrig upp sitt utrymme: när raden då är bredare än kolumnen rullar den i sidled med Shift+hjul, ett horisontellt hjul eller `Shift+Left` / `Shift+Right` när kolumnen har tangentbordet, och en rullningslist i dess nedre kant visar var du är. Från tangentbordet: `Tab` väljer delen (bland de visade), `]` breddar den, `[` smalnar av den, `0` återställer alla delar till automatisk bredd (paletten har `Vy: Commit-kolumnen: välj nästa del`, `... bredda delen`, `... smalna av delen`, `... återställ delarnas bredder`, `... rulla åt vänster` och `... rulla åt höger`). Bredderna sparas. Så länge spåren kapas av en rullning ritas de som tecken, även på en terminal som visar bilder.
 - **Välja delar**: ett högerklick på rubriken öppnar en meny med en kryssruta per del, varje kolumn som Log erbjuder: Ref, Graf, Meddelande, Författare, Datum, Ändringar och SHA. Meddelande visas alltid. **Ref**, **Ändringar** och **SHA** är av som standard; visade bär Ref commitens grenar och taggar, Ändringar dess filer och rader som `+tillagda -borttagna` och SHA dess korta hash, alla som Logs egna kolumner gör. Liksom Ref ger Ändringar och SHA aldrig upp sitt utrymme: raden rullar i sidled i stället. Från tangentbordet öppnar `Vy: Commit-kolumnen: välj kolumner` samma meny (piltangenter och `Enter` väljer en rad) och `Vy: Commit-kolumnen: växla Ref`, `... växla Graf`, `... växla Författare`, `... växla Datum`, `... växla Ändringar` och `... växla SHA` slår på eller av en del direkt. De visade delarna, deras ordning och deras bredder tillhör bara kolumnen: de sparas i `tui.toml` (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), skilda från Logs egna kolumner, som aldrig ändras av dem, och inte heller tvärtom.
 - **Flytta delarna**: dra ett namn i rubriken över ett annat för att flytta den delen dit, som i Log (raden följer pekaren; med `ui.column_resize = "header"` är första bokstaven i ett namn gränsen för ändrad storlek, så tryck på resten av namnet). Vilken del som helst kan hamna var som helst, även spåren och Ref-etiketterna. Från tangentbordet väljer `Tab` delen och `<` / `>` flyttar den en plats åt vänster eller höger bland de visade (paletten har `Vy: Commit-kolumnen: flytta delen åt vänster` och `... flytta delen åt höger`). Ordningen sparas.
@@ -428,6 +443,10 @@ Refs-sidofältet, Log och högerpanelen, höjden på varje Refs-avsnitt,
 commit-meddelandeblocket, Log-kolumnernas bredd, merge-redigerarens rutor och
 avdelaren i mappväljaren. Storlekarna lagras som delar av fönstret, så en layout
 gjord på en bred terminal passar också en smal.
+
+**Skrivbord.** [GitPoulpi Desktop](desktop.md) minns också fönstrets storlek och
+position och håller panelernas och kolumnernas storlekar i pixlar i
+`desktop.toml`; Log-kolumnernas bredder kan sparas per repository.
 
 Kör palettkommandot `Navigering: Återställ layouten` för att återställa alla
 storlekar. Vissa storlekar har också en egen återställning: `Navigering:

@@ -26,6 +26,10 @@ je ze nodig hebt.
 3. **[Rondleiding door de interface](interface-tour.md)**: de naam van elk deel
    van het venster, met afbeeldingen.
 
+**[GitPoulpi Desktop](desktop.md)** is dezelfde GitPoulpi in een eigen native
+venster: wat het toevoegt, hoe je het bouwt, waar de instellingen staan en welke
+paar terminalfuncties het weglaat.
+
 ## Een functie vinden
 
 | Ik wil... | Pagina | Hoe kom je er in de app |
@@ -146,7 +150,7 @@ herschrijft, met voorbeeld, Lua-scripts en één keer ongedaan maken.
 
 ## Naslag en hulp
 
-28. **[Configuratienaslag](config-reference.md)**: elke [`config.toml`](config-toml.md)- en [`tui.toml`](tui-toml.md)-sleutel,
+28. **[Configuratienaslag](config-reference.md)**: elke [`config.toml`](config-toml.md)-, [`tui.toml`](tui-toml.md)- en [`desktop.toml`](desktop-toml.md)-sleutel,
     de standaardwaarde en het effect, de instellingen per repository,
     omgevingsvariabelen.
 29. **[Probleemoplossing en FAQ](troubleshooting.md)**: pictogrammen,

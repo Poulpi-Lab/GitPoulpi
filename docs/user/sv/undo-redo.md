@@ -19,16 +19,16 @@ gjort. Om du gör ett misstag kan något av detta få tillbaka arbetet:
 Efter varje åtgärd som förstör något och går att ångra (förkasta, ta bort en
 fil, ta bort en gren eller tag, hard reset, droppa en stash, ta bort en remote)
 säger statusraden det: ”förkasta ändringar klart - Ctrl+Z för att ångra”, med
-tangenten så som du har bundit den. Verktygstipset för Ångra säger hur många
+tangenten så som du har bundit den. Tooltipen för Ångra säger hur många
 åtgärder du kan gå tillbaka.
 
 `Ctrl+Z` tar tillbaka det sista GitPoulpi gjorde med ditt repository. `Ctrl+Y`
 (eller `Ctrl+Shift+Z`) sätter tillbaka det. Verktygsfältet har knapparna
 **Ångra** och **Gör om**, paletten har `Redigera: Ångra` och `Redigera: Gör om`,
-och verktygstipset på varje knapp säger vad den skulle ta tillbaka (”Ångra
+och tooltipen på varje knapp säger vad den skulle ta tillbaka (”Ångra
 Commit 'fix typo' (a81b9e4)”).
 
-![Verktygsfältet efter Stage alla ändringar: Ångra är tänd och dess verktygstips namnger operationen den skulle ta tillbaka](../images/undo-toolbar.png)
+![Verktygsfältet efter Stage alla ändringar: Ångra är tänd och dess tooltip namnger operationen den skulle ta tillbaka](../images/undo-toolbar.png)
 
 Gör om kör aldrig operationen igen. Den återställer det tillstånd som
 registrerades, så en omgjord commit är exakt samma commit, med samma id och
@@ -387,7 +387,7 @@ fetch) blockerar ingenting.
 
 När den nyaste posten har fastnat för gott (repositoryt har gått vidare utanför
 GitPoulpi, eller posten blev aldrig klar) kan inte heller något under den ångras.
-Verktygstipset för Ångra och avslaget säger då det och anger vägen ut:
+Tooltipen för Ångra och avslaget säger då det och anger vägen ut:
 **Redigera: Glöm blockerad ångrapost** i paletten (den frågar först), eller
 `gitpoulpi undo-forget` på kommandoraden. Att glömma tar bara bort den enda
 posten från journalen; repositoryt rörs aldrig, och posten kan inte längre

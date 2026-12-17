@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) má stejné akce a stejné výchozí
+klávesy (kromě několika [akcí jen pro terminál](desktop.md#co-zůstává-v-terminálovém-ui)),
+a vlastní kopii této tabulky si drží v `desktop.toml`: klávesa přemapovaná v
+jednom rozhraní zůstane v druhém, jak je. Přidává pevné klávesy `Ctrl+Plus`,
+`Ctrl+Minus` a `Ctrl+0` (přiblížení) a `F10` (panel nabídek).
+
 Syntaxe, pravidla konfliktů a varování jsou v
 [Referenční příručce konfigurace](tui-toml.md#keybindings) u `[keybindings]`. Ve zkratce:
 
@@ -472,7 +478,7 @@ skupinu.
 
 ### Klávesa pro libovolný příkaz
 
-Každý řádek palety končí tlačítkem klávesy (`[k]`) a `Alt+K` dělá totéž na zvýrazněném řádku: otevře **Nastavení > Klávesnice a myš** filtrované podle zkratky daného příkazu, připravené k přeřazení. Příkaz bez vlastní zkratky ji tu dostane: je uveden v **Příkazy palety**, ve výchozím stavu bez klávesy, a klávesa, kterou mu přiřadíte, spustí příkaz přesně jako jeho výběr v paletě (příkaz, který teď nelze spustit, uvede důvod). Řádek pak ukazuje vaši klávesu.
+Každý řádek palety končí tlačítkem klávesy (`[k]`; v desktopovém okně ikona klávesnice) a `Alt+K` dělá totéž na zvýrazněném řádku: otevře **Nastavení > Klávesnice a myš** filtrované podle zkratky daného příkazu, připravené k přeřazení. Příkaz bez vlastní zkratky ji tu dostane: je uveden v **Příkazy palety**, ve výchozím stavu bez klávesy, a klávesa, kterou mu přiřadíte, spustí příkaz přesně jako jeho výběr v paletě (příkaz, který teď nelze spustit, uvede důvod). Řádek pak ukazuje vaši klávesu.
 
 V `tui.toml` jde o tabulku `[keybindings.palette]` pojmenovanou podle příkazu (`toggle_minimap = "Ctrl+Alt+M"`). Klávesa, která koliduje s jinou akcí, je zobrazena červeně a `c` na jejím řádku vypíše všechny akce, se kterými koliduje.
 
@@ -489,6 +495,8 @@ Paleta a výběry (motiv, jazyk, karta, hledání pracovního prostoru) se přes
 Generováno z aplikace (test to udržuje aktuální). Příkazy AI se objeví jen,
 když je AI zapnutá; ostatní jsou zašedlé, s uvedeným důvodem, když se nehodí.
 Klávesy jsou výchozí.
+
+Nastavení má vlastní řádky, které tu nejsou uvedené: jeden řádek `Nastavení: Přepnout <nastavení>` na každé nastavení typu zapnuto/vypnuto, `Nastavení: <nastavení>...` na každé nastavení, které otevírá výběr nebo pole, a `Nastavení: <nastavení>: <volba>` na každou volbu. Generují se z obrazovky Nastavení, takže seznam jí vždy odpovídá; uvidíte je, když do palety napíšete `settings` (nebo `nastavení`).
 
 <!-- palette:begin -->
 | Příkaz | Výchozí klávesa |
@@ -1552,17 +1560,17 @@ kolečkem a řádek zvolte pomocí `Enter` nebo kliknutím. Pole viz
 | `Enter` / `Space` | Rozbalit nebo sbalit aktivní sekci, nebo vybranou složku |
 | `h` / `l`, `Left` / `Right` | Přepnout sekci |
 | `/` | Filtrovat podle názvu (`Enter` použije, `Esc` zruší) |
-| `y` | Zapnout nebo vypnout hierarchické zobrazení větví: složky podle `/` v názvech větví (LOKÁLNÍ a REMOTE) |
+| `y` | Zapnout nebo vypnout hierarchické zobrazení větví: složky podle `/` v názvech větví a tagů (LOKÁLNÍ, VZDÁLENÉ a TAGS) |
 | `o` | **Solo** pro vybraný ref, nebo pro každý ref pod vybranou složkou či remote. Solo pro několik refs ukáže jejich sjednocení |
 | `Shift+O` | **Ukončit solo**: zrušit každé solo |
 | `Shift+H` | **Zobrazit všechny skryté refs**: znovu zobrazit každý skrytý ref |
 | `g` | **Ukázat v grafu**: posune Log na commit vybraného refu (nebo stashe) a jeho řádek krátce zvýrazní; výběr se nepohne |
 | `m` | **Označit** vybraný ref jako zdroj přetažení (`Esc`, nebo opakované `m` na něm, značku zruší) |
 | `Shift+M` | **Pustit označený ref** na vybraný ref: otevře nabídku, kterou otevírá tažení (Merge, Rebase, Push, Fast-forward...) |
-| `+` (sekce REMOTE) | Přidat remote |
+| `+` (sekce VZDÁLENÉ) | Přidat remote |
 | `.`, `Menu`, `Shift+F10`, nebo pravé tlačítko | Nabídka řádku: větev, tag, název remote nebo složka |
 | `Enter` na řádku WORKTREES | Otevřít tento worktree na vlastní kartě |
-| `Ctrl+G d` | Smazat vybranou větev nebo tag (nejdřív se zeptá). Na řádku REMOTE: smazat tuto větev remote |
+| `Ctrl+G d` | Smazat vybranou větev nebo tag (nejdřív se zeptá). Na řádku sekce VZDÁLENÉ: smazat tuto vzdálenou větev |
 
 K tomu, co nabídky dělají, viz [Práce s Logem](log-and-history.md).
 
@@ -1644,7 +1652,7 @@ Na řádku pull requestu nebo issue v sekcích postranního panelu `Enter` otev�
 ### Flow (workflow větvení)
 
 Když je pro repozitář nastaven workflow (viz [workflow větvení](branching-workflows.md)), má panel nástrojů tlačítko
-**Flow** a postranní panel seskupuje LOKÁLNÍ a REMOTE podle typu větve. Každý řádek nabídky je příkazem z palety
+**Flow** a postranní panel seskupuje LOKÁLNÍ a VZDÁLENÉ podle typu větve. Každý řádek nabídky je příkazem z palety
 (**Flow: ...**; **Flow: Zahájit Feature...** a **Flow: Nové issue: Feature...** se generují pro každý typ tématické větve
 workflow). Řádky řízené hostitelem (*Nové issue: <typ>*, *Převzít větev vytvořenou hostitelem*) a jejich dialogy, karta čekání a karta
 „objevila se větev“ jsou popsány ve [workflow větvení](branching-workflows.md#toky-řízené-hostitelem-v-aplikaci);

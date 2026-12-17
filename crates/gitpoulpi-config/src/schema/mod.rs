@@ -575,6 +575,72 @@ mod tests {
         assert!(!desktop_ui::DesktopUiConfig::default().author_tooltip_avatar);
     }
 
+    /// `log_node_style` is the merge commits' look (ringed, dot, avatar; dot by default), and the
+    /// words of the earlier commit node style still read: `large_dots` (removed) and `dots` as the
+    /// filled dot, `avatars` as the avatar.
+    #[test]
+    fn the_merge_node_style_reads_the_earlier_words() {
+        use desktop_ui::{DesktopUiConfig, MergeNodeStyle};
+        let style = |toml_text: &str| {
+            toml::from_str::<DesktopUiConfig>(toml_text)
+                .unwrap()
+                .log_node_style
+        };
+        let line = |w: &str| format!("log_node_style = \"{w}\"\n");
+        assert_eq!(style(&line("large_dots")), MergeNodeStyle::Dot);
+        assert_eq!(style(&line("dots")), MergeNodeStyle::Dot);
+        assert_eq!(style(&line("avatars")), MergeNodeStyle::Avatar);
+        assert_eq!(style(&line("ringed")), MergeNodeStyle::Ringed);
+        assert_eq!(style(&line("dot")), MergeNodeStyle::Dot);
+        assert_eq!(style(&line("avatar")), MergeNodeStyle::Avatar);
+        assert_eq!(style(&line("squares")), MergeNodeStyle::Dot);
+        assert_eq!(style(""), MergeNodeStyle::Dot);
+        assert_eq!(
+            DesktopUiConfig::default().log_node_style,
+            MergeNodeStyle::Dot
+        );
+        let words: Vec<_> = MergeNodeStyle::ALL.iter().map(|v| v.word()).collect();
+        assert_eq!(words, ["ringed", "dot", "avatar"]);
+    }
+
+    /// `log_commit_style` is the look of the commits without a picture: `ring` by default, so nothing
+    /// changes for an existing file; each word round-trips through the TOML text, and a word that cannot
+    /// be read is the default.
+    #[test]
+    fn the_commit_node_style_defaults_to_the_ring_and_round_trips() {
+        use desktop_ui::{CommitNodeStyle, DesktopUiConfig};
+        assert_eq!(
+            DesktopUiConfig::default().log_commit_style,
+            CommitNodeStyle::Ring
+        );
+        let read = |t: &str| {
+            toml::from_str::<DesktopUiConfig>(t)
+                .unwrap()
+                .log_commit_style
+        };
+        assert_eq!(read(""), CommitNodeStyle::Ring);
+        assert_eq!(
+            read("log_commit_style = \"squares\"\n"),
+            CommitNodeStyle::Ring
+        );
+        assert_eq!(read("log_commit_style = 3\n"), CommitNodeStyle::Ring);
+        let words: Vec<_> = CommitNodeStyle::ALL.iter().map(|v| v.word()).collect();
+        assert_eq!(words, ["ring", "dot", "ringed"]);
+        for style in CommitNodeStyle::ALL {
+            let ui = DesktopUiConfig {
+                log_commit_style: style,
+                ..DesktopUiConfig::default()
+            };
+            let text = toml::to_string(&ui).unwrap();
+            assert!(
+                text.contains(&format!("log_commit_style = \"{}\"", style.word())),
+                "{text}"
+            );
+            assert_eq!(read(&text), style);
+            assert_eq!(toml::from_str::<DesktopUiConfig>(&text).unwrap(), ui);
+        }
+    }
+
     /// The migration: the legacy bool is honoured while `avatars` is
     /// absent, and an explicit `avatars` wins over it either way.
     #[test]
@@ -593,6 +659,24 @@ mod tests {
             AvatarPlacement::Author
         );
         assert!(toml::from_str::<UiConfig>("avatars = \"sideways\"\n").is_err());
+    }
+
+    /// `both` counts as the graph and as the Author column; the other three
+    /// keep exactly one place (or none).
+    #[test]
+    fn both_includes_the_graph_and_the_author_column() {
+        use AvatarPlacement::*;
+        let places = |p: AvatarPlacement| (p.includes_graph(), p.includes_author());
+        assert_eq!(places(Graph), (true, false));
+        assert_eq!(places(Author), (false, true));
+        assert_eq!(places(Both), (true, true));
+        assert_eq!(places(Off), (false, false));
+        assert_eq!(
+            toml::from_str::<UiConfig>("avatars = \"both\"\n")
+                .unwrap()
+                .avatar_placement(),
+            Both
+        );
     }
 
     #[test]
@@ -628,6 +712,12 @@ mod tests {
         config.set("ui.avatars", "graph").unwrap();
         assert_eq!(config.ui.avatar_placement(), AvatarPlacement::Graph);
         assert!(config.set("ui.avatars", "sideways").is_err());
+        config.set("ui.avatars", "both").unwrap();
+        assert_eq!(config.ui.avatar_placement(), AvatarPlacement::Both);
+        let raw = toml::to_string(&config).unwrap();
+        assert!(raw.contains("avatars = \"both\""), "{raw}");
+        let back: crate::Config = toml::from_str(&raw).unwrap();
+        assert_eq!(back.ui.avatar_placement(), AvatarPlacement::Both);
         let raw = toml::to_string(&crate::Config::default()).unwrap();
         assert!(
             !raw.lines().any(|l| l.trim_start().starts_with("avatars")),

@@ -642,6 +642,14 @@ modell har utrymme, sänk dem för att hålla begäranden små.
 | `hosting_reply_hits_per_term` | 20 | Sökträffar som behålls per term (1 till 200) |
 | `hosting_reply_terms` | 8 | Sökterm som slås upp (1 till 50) |
 
+**En kryssruta stänger av en gräns.** Varje tal har en kryssruta precis framför
+sig, markerad som standard. Avmarkera den (blanksteg eller ett klick) så har den
+indatan ingen gräns: den skickas hel, utan fråga och utan att klippas av, i
+terminalgränssnittet, skrivbordsappen, CLI:t och MCP likadant. Talrutan blir grå och
+behåller sitt tal, så att markera rutan igen ger tillbaka samma gräns. I
+`config.toml` är kryssrutan nyckeln `<inställning>_enabled` bredvid talet
+(`diff_bytes_enabled = false`); saknas den räknas rutan som markerad.
+
 **Ingenting klipps av i det tysta.** När en indata överskrider sin gräns väntar
 begäran och *Över AI-gränsen* listar vad som överskrider: vilken del (diffen, en
 fil, beskrivningen, en kontextfil), dess storlek, gränsen och inställningen. En

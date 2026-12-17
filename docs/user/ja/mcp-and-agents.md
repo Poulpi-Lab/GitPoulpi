@@ -440,9 +440,9 @@ CLI コマンド 1 つにつき 1 つのツールがあり、名前はコマン�
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+ツールとして公開していないコマンド：
 
-| CLI | Why |
+| CLI | 理由 |
 |---|---|
 | `gitpoulpi hosting integrations trust` | 変更されたアドレス、アカウント、証明書を受け入れるかどうかはユーザーが決めることです。エージェントには、このセキュリティ確認にはユーザーが必要だと伝えられます |
 | `gitpoulpi hosting integrations git-https` | git が HTTPS でどのアカウントのトークンを使うかは、ユーザーが決めることです。エージェントがリポジトリをより強い権限のトークンに切り替えられてしまうためです（`hosting_integrations_list` と `repo_auth_show` ツールが報告します） |

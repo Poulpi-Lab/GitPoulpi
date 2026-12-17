@@ -6,6 +6,10 @@ Esta página nombra cada zona de la ventana de GitPoulpi, de arriba abajo. Las
 demás páginas usan los mismos nombres. Las imágenes usan un pequeño repositorio
 de demostración con autores inventados.
 
+**Escritorio.** [GitPoulpi Desktop](desktop.md) tiene las mismas zonas con los
+mismos nombres, más una barra de menús sobre las pestañas (oculta hasta `Alt` o
+`F10` por defecto).
+
 ![La ventana principal con sus zonas: barra de pestañas, barra de herramientas, barra lateral Refs, Log, panel de cambios de trabajo, formulario de commit y barra de estado](../images/hero.png)
 
 ## El marco
@@ -40,6 +44,11 @@ El borde superior de la ventana dice
 - **⌕ Búsqueda global** (una lupa y su etiqueta), justo a la izquierda del engranaje, abre la [búsqueda global](search.md) (`Ctrl+Alt+F`). Es lo primero que cede cuando la barra de título es demasiado estrecha: primero se va la etiqueta (la lupa se queda) y después el botón.
 - El **engranaje** (`⚙`), justo a la izquierda de la **×**, abre los **Ajustes** (`Ctrl+,`).
 - **×** en el extremo derecho sale, como `q`.
+
+**Escritorio.** En [GitPoulpi Desktop](desktop.md) la barra de título también
+tiene los botones minimizar, maximizar y cerrar de la ventana, y un botón
+**Paleta** justo a la izquierda de Búsqueda global abre la paleta de comandos
+(`Ctrl+P`); allí la fila de pestañas no tiene botón `⌘`.
 
 ![La ventana Acerca de sobre la ventana principal: el pulpo pixelado, la versión, la licencia, las funciones de compilación, los enlaces y el número de crates](../images/about.png)
 
@@ -106,12 +115,13 @@ para mostrar una pestaña más de ese lado (mantenla pulsada para seguir desplaz
 rueda sobre la fila (arriba o a la izquierda muestra las pestañas anteriores). Cada vez que
 cambia la pestaña actual (cambias de pestaña con el teclado, con el selector de pestañas o con
 la paleta, abres o cierras una pestaña, o cambias el tamaño de la ventana), la fila se desplaza
-lo justo para mostrarla entera. Si hay sitio, un botón `…` tras la flecha derecha abre el
-selector de pestañas. Arrastrar una pestaña sobre una flecha desplaza la fila mientras la
-mantienes ahí, así que puedes soltarla más allá de las pestañas visibles. `Ctrl+N` pone una
-insignia en cada flecha activa.
+lo justo para mostrarla entera. La fila siempre termina con dos botones, sea cual sea el ancho
+de la ventana: `⌘` abre la paleta de comandos (`Ctrl+P`) y `…` abre el selector de pestañas
+(`t`). Arrastrar una pestaña sobre una flecha desplaza la fila mientras la mantienes ahí, así
+que puedes soltarla más allá de las pestañas visibles. `Ctrl+N` pone una insignia en cada
+flecha activa.
 
-**Ajustes > Apariencia > Posición de la barra de pestañas** mueve esta fila al final de la ventana (bajo la barra de estado) o la convierte en una columna en el borde izquierdo: una pestaña por fila, primero Inicio, luego el chip del espacio de trabajo, el Radar, la pestaña Espacios de trabajo, las pestañas (un nombre largo acaba en `…`) y el `+`. Cuando hay más pestañas que filas, una fila `…` indica cuántas quedan ocultas arriba (`▲`) y abajo (`▼`) y abre la lista de pestañas; la rueda desplaza la columna. Junto a una barra de herramientas en columna, las pestañas quedan en el exterior. Una ventana de menos de 80 columnas mantiene las pestañas arriba. Los clics, la cruz de cierre, el clic central, el menú del clic derecho, arrastrar para reordenar y el teclado funcionan igual en cada posición.
+**Ajustes > Apariencia > Posición de la barra de pestañas** mueve esta fila al final de la ventana (bajo la barra de estado) o la convierte en una columna en el borde izquierdo: una pestaña por fila, primero Inicio, luego el chip del espacio de trabajo, el Radar, la pestaña Espacios de trabajo, las pestañas (un nombre largo acaba en `…`), una fila `…` que abre la lista de pestañas (con cuántas pestañas quedan ocultas arriba, `▲`, y abajo, `▼`, cuando hay más pestañas que filas) y termina con el botón de paleta `⌘`, y el `+`. La rueda desplaza la columna. Junto a una barra de herramientas en columna, las pestañas quedan por fuera. Una ventana de menos de 80 columnas mantiene las pestañas arriba. Los clics, las cruces de cierre, el clic central, el menú contextual, arrastrar para reordenar y el teclado funcionan igual en todas las posiciones.
 
 - El **+** justo después de la última pestaña abre un pequeño menú: **Nueva
   pestaña** (`Alt+T`, paleta **Pestaña: Nueva pestaña**) y, mientras sus pestañas
@@ -299,7 +309,9 @@ Filas especiales:
   añadidos. Haz clic en ella para hacer stage y commit en el panel derecho.
 - **Filas de stash**: un cuadradito en un carril, junto al commit sobre el que se
   hizo el stash.
-- Durante una búsqueda, las filas que no coinciden se atenúan.
+- Durante una búsqueda o un filtro de autor, el texto de las filas que no
+  coinciden (mensaje, autor, fecha, cambios, SHA) se atenúa; su grafo y sus
+  etiquetas de ref conservan sus colores.
 
 Pasa el puntero sobre una celda para ver un tooltip con el texto completo. Haz
 clic derecho en una fila para ver el [menú del commit](log-and-history.md#el-menú-del-commit).
@@ -308,7 +320,9 @@ clic derecho en una fila para ver el [menú del commit](log-and-history.md#el-me
 
 ## El panel derecho
 
-El panel derecho sigue a la selección del Log.
+El panel derecho sigue a la selección del Log. El `›` del extremo izquierdo de
+su título lo pliega (`Ctrl+N Shift+L`), como reflejo del `‹` del título de la
+barra lateral Refs; una franja fina en el borde de la ventana lo trae de vuelta.
 
 **Cambios de trabajo** (la fila WIP está seleccionada):
 
@@ -368,7 +382,8 @@ Log. Una barra de botones recorre la parte superior:
 | `↑` `↓` | Hunk anterior o siguiente. |
 | **En línea**, **Dividida** | Una columna, o lado a lado. |
 | **Hunks** | Solo los hunks cambiados, o el archivo entero. |
-| **EB** | Mostrar u ocultar los cambios solo de espacios en blanco. |
+| **EB** | Mostrar los espacios en blanco: `·` para un espacio, `→` para un tabulador, `¬` al final de la línea, en un color tenue (desactivado por defecto; al copiar se obtiene siempre el texto real). |
+| **⋯** | Los botones que no caben, e **Ignorar espacios en blanco** (`Shift+S`): ocultar los cambios que solo difieren en espacios en blanco (desactivado por defecto). |
 | **Ajuste** | Ajustar las líneas largas. |
 | **Mapa** | Un minimapa de todo el archivo junto a la barra de desplazamiento. |
 | **Codificación** | La codificación con la que se lee el archivo (**Auto** primero). |
@@ -449,6 +464,11 @@ sección de Refs, el bloque del mensaje del commit, los anchos de las columnas d
 Log, los paneles del editor de merge y el divisor del selector de carpetas. Los
 tamaños se guardan como fracciones de la ventana, de modo que un diseño hecho en
 un terminal ancho también cabe en uno estrecho.
+
+**Escritorio.** [GitPoulpi Desktop](desktop.md) también recuerda el tamaño y la
+posición de la ventana, y guarda los tamaños de paneles y columnas en píxeles en
+`desktop.toml`; los anchos de las columnas del Log pueden guardarse por
+repositorio.
 
 Para restablecer todos los tamaños, ejecuta el comando de la paleta
 `Navegación: Restablecer el diseño`. Algunos tamaños también tienen su propio

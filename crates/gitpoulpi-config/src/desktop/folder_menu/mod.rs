@@ -536,6 +536,8 @@ pub(crate) mod testing {
             name: format!("GitPoulpi {id}"),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            window: None,
+            app: Default::default(),
             known: [A, B]
                 .iter()
                 .map(|k| KnownInstall {

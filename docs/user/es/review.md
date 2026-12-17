@@ -121,7 +121,8 @@ y al revés):
   hilo sobre una línea fuera de los cambios queda bajo su línea en lugar de en *Comentarios fuera de las líneas mostradas*.
   El texto del archivo se lee en segundo plano; los hunks siguen en pantalla con una línea que lo dice hasta que llega (en
   la página commits, se leen así hasta 40 archivos de un commit).
-- **WS**: mostrar o ignorar los cambios que solo difieren en espacios en blanco.
+- **EB**: mostrar los espacios en blanco como símbolos (`·` espacio, `→` tabulador, `¬` final de línea).
+- Menú **⋯**, **Ignorar espacios en blanco** (`I`): ocultar los cambios que solo difieren en espacios en blanco.
 - **Wrap**: ajustar las líneas largas.
 - **Flechas arriba / abajo**: el hunk anterior y el siguiente.
 - **Map** (**`M`**): el minimapa junto a la barra de desplazamiento, un único ajuste con el de la vista Diff. Haz clic o arrastra sobre él para
@@ -150,7 +151,7 @@ arrastre que empieza **en el margen** (los números de línea, el marcador, el `
 como antes, y un doble clic en el margen sigue iniciando un comentario en esa línea.
 
 Las teclas `n`, `p`, `m`, `w`, `s` de la vista Diff son las propias de la revisión, así que en la revisión los alternadores son letras
-mayúsculas: **`V`** disposición, **`H`** hunks o archivo entero, **`S`** espacios en blanco, **`W`** ajuste de línea, **`J`** / **`K`** hunk siguiente y
+mayúsculas: **`V`** disposición, **`H`** hunks o archivo entero, **`S`** símbolos de espacios en blanco, **`I`** ignorar espacios en blanco, **`W`** ajuste de línea, **`J`** / **`K`** hunk siguiente y
 anterior, **`E`** la codificación, **`M`** el minimapa. Cada una tiene una fila en la paleta (*Revisión: Alternar vista en línea / dividida*,
 ...).
 
@@ -318,7 +319,8 @@ Enviar la revisión gasta el borrador.
 | Marcar el archivo como visto | `v` | *Revisión: Marcar el archivo como visto* |
 | En línea / Dividida | `V` | *Revisión: Alternar vista en línea / dividida* |
 | Archivo entero / solo los hunks | `H` | *Revisión: Alternar archivo entero / solo los hunks* |
-| Cambios solo de espacios en blanco | `S` | *Revisión: Alternar cambios solo de espacios en blanco* |
+| Símbolos de espacios en blanco | `S` | *Revisión: Mostrar u ocultar espacios en blanco* |
+| Ignorar cambios de espacios en blanco | `I` | *Revisión: Alternar ignorar espacios en blanco* |
 | Ajuste de línea | `W` | *Revisión: Alternar ajuste de línea* |
 | Hunk siguiente / anterior | `J` / `K` | *Revisión: Hunk siguiente*, *Hunk anterior* |
 | Archivo siguiente / anterior | `]` / `[` | *Revisión: Archivo siguiente*, *Archivo anterior* |

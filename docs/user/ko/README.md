@@ -24,6 +24,10 @@ GitPoulpi는 클릭할 수 있는 commit 그래프, 명령 팔레트, 호스팅 
 3. **[인터페이스 둘러보기](interface-tour.md)**: 창의 모든 영역의 이름을 그림과
    함께 설명합니다.
 
+**[GitPoulpi Desktop](desktop.md)**은 자체 네이티브 창에서 실행되는 같은
+GitPoulpi입니다. 이 페이지는 더해지는 것, 빌드 방법, 설정이 저장되는 곳, 빠져
+있는 몇 가지 터미널 기능을 설명합니다.
+
 ## 기능 찾기
 
 | 하고 싶은 일 | 페이지 | 앱에서 여는 방법 |
@@ -100,7 +104,7 @@ Trunk-based 프리셋 또는 직접 정의한 베이스, 브랜치 이름 패턴
 (`gitpoulpi flow ...`).
 
 **[기록 다시 쓰기](history-rewrite.md)**: 여러 commit에 걸쳐 작성자, 날짜, 메시지,
-파일 내용을 다시 쓰는 워크벤치(`Ctrl+G Shift+H`). 미리보기, Lua 스크립트, 한 번의
+파일 내용을 다시 쓰는 워크벤치(`Ctrl+G Shift+H`). 미리 보기, Lua 스크립트, 한 번의
 실행 취소를 지원합니다.
 
 ## 키보드와 마우스
@@ -134,7 +138,7 @@ Trunk-based 프리셋 또는 직접 정의한 베이스, 브랜치 이름 패턴
 
 ## 참조와 도움말
 
-28. **[설정 참조](config-reference.md)**: 모든 [`config.toml`](config-toml.md)과 [`tui.toml`](tui-toml.md) 키와 기본값,
+28. **[설정 참조](config-reference.md)**: 모든 [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md), [`desktop.toml`](desktop-toml.md) 키와 기본값,
     효과, 저장소별 설정, 환경 변수.
 29. **[문제 해결과 FAQ](troubleshooting.md)**: 아이콘, 그래프 렌더링, 도착하지
     않는 키, 멈춘 데몬, 속도, LFS 포인터.

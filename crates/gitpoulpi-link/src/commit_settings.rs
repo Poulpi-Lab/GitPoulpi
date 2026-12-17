@@ -149,6 +149,88 @@ pub fn default_merge_message(their_label: &str, head_name: Option<&str>) -> Stri
     }
 }
 
+/// The commit message of the merge in progress: git's `MERGE_MSG` without
+/// its comment lines, else git's own wording from the stopped merge's names;
+/// `None` when no merge is in progress. From git, so never translated. A small
+/// file read: off any render thread.
+pub fn merge_commit_message(
+    repo_root: &Path,
+    state: &Option<gitpoulpi_core::domain::OperationState>,
+    comment_char: char,
+) -> Option<String> {
+    let Some(gitpoulpi_core::domain::OperationState::Merge {
+        head_name,
+        their_label,
+    }) = state
+    else {
+        return None;
+    };
+    Some(
+        merge_message(repo_root, comment_char)
+            .unwrap_or_else(|| default_merge_message(their_label, head_name.as_deref())),
+    )
+}
+
+/// What the commit composer was offered for the merge in progress
+/// ([`merge_fill_step`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MergeFill {
+    /// The merge message offered (offered once per message).
+    pub message: String,
+    /// The `(summary, description)` it filled; `None` when the user had
+    /// typed something, which is then left alone.
+    pub filled: Option<(String, String)>,
+}
+
+/// What [`merge_fill_step`] asks the composer to do.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ComposerFill {
+    /// Leave the fields as they are.
+    Keep,
+    /// Put the merge message in: (summary, description).
+    Fill(String, String),
+    /// Empty both fields: the merge ended and its fill was left untouched.
+    Clear,
+}
+
+/// The merge-message prefill rule both frontends follow: a merge in progress
+/// (`message`, from [`merge_commit_message`]) offers its message to the
+/// composer once, and only to an empty composer or one still holding an
+/// earlier fill: typed text is never replaced. When the merge ends
+/// (`message` is `None`), a fill nobody touched is cleared. `fields` are the
+/// composer's (summary, description) now; an amend is left alone. Runs before
+/// the commit template, so a merge's message wins an empty composer.
+pub fn merge_fill_step(
+    fill: &mut Option<MergeFill>,
+    message: Option<String>,
+    fields: (&str, &str),
+    amend: bool,
+) -> ComposerFill {
+    let holds = |f: &MergeFill| {
+        f.filled
+            .as_ref()
+            .is_some_and(|(s, d)| (s.as_str(), d.as_str()) == fields)
+    };
+    let Some(message) = message else {
+        return match fill.take() {
+            Some(f) if holds(&f) => ComposerFill::Clear,
+            _ => ComposerFill::Keep,
+        };
+    };
+    if amend || fill.as_ref().is_some_and(|f| f.message == message) {
+        return ComposerFill::Keep;
+    }
+    let untouched =
+        (fields.0.is_empty() && fields.1.is_empty()) || fill.as_ref().is_some_and(holds);
+    let filled = untouched.then(|| gitpoulpi_session::split_template(&message));
+    let step = match &filled {
+        Some((summary, description)) => ComposerFill::Fill(summary.clone(), description.clone()),
+        None => ComposerFill::Keep,
+    };
+    *fill = Some(MergeFill { message, filled });
+    step
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,6 +249,52 @@ mod tests {
         assert_eq!(settings(false, '#').prepared(text), text);
         assert_eq!(settings(true, '#').prepared(text), "fix: x\n\nbody");
         assert_eq!(settings(true, ';').prepared(text), text.trim());
+    }
+
+    #[test]
+    fn a_merge_fills_an_empty_composer_once_and_never_typed_text() {
+        let mut fill = None;
+        let msg = || Some("Merge branch 'feature'".to_string());
+        assert_eq!(
+            merge_fill_step(&mut fill, msg(), ("", ""), false),
+            ComposerFill::Fill("Merge branch 'feature'".into(), String::new())
+        );
+        // Offered once: emptied on purpose, it stays empty.
+        assert_eq!(
+            merge_fill_step(&mut fill, msg(), ("", ""), false),
+            ComposerFill::Keep
+        );
+        // Typed text is kept, and not cleared when the merge ends.
+        let mut fill = None;
+        assert_eq!(
+            merge_fill_step(&mut fill, msg(), ("mine", ""), false),
+            ComposerFill::Keep
+        );
+        assert_eq!(
+            merge_fill_step(&mut fill, None, ("mine", ""), false),
+            ComposerFill::Keep
+        );
+        assert_eq!(fill, None);
+    }
+
+    #[test]
+    fn an_untouched_fill_follows_a_new_message_and_is_cleared_at_the_end() {
+        let mut fill = None;
+        merge_fill_step(&mut fill, Some("Merge a".into()), ("", ""), false);
+        assert_eq!(
+            merge_fill_step(&mut fill, Some("Merge b".into()), ("Merge a", ""), false),
+            ComposerFill::Fill("Merge b".into(), String::new())
+        );
+        assert_eq!(
+            merge_fill_step(&mut fill, None, ("Merge b", ""), false),
+            ComposerFill::Clear
+        );
+        // An amend is left alone.
+        let mut fill = None;
+        assert_eq!(
+            merge_fill_step(&mut fill, Some("Merge a".into()), ("", ""), true),
+            ComposerFill::Keep
+        );
     }
 
     #[test]

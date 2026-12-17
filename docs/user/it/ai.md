@@ -661,6 +661,15 @@ spazio, abbassali per tenere piccole le richieste.
 | `hosting_reply_hits_per_term` | 20 | Risultati di ricerca tenuti per termine (da 1 a 200) |
 | `hosting_reply_terms` | 8 | Termini di ricerca cercati (da 1 a 50) |
 
+**Una casella disattiva un limite.** Ogni numero ha una casella subito prima,
+selezionata per impostazione predefinita. Deselezionala (Spazio o un clic) e
+quell'input non ha più limiti: viene inviato per intero, senza domande e senza
+tagli, allo stesso modo nell'interfaccia da terminale, nel desktop, nella CLI e in
+MCP. Il campo del numero diventa grigio e conserva il suo valore, quindi
+riselezionare la casella ripristina lo stesso limite. In `config.toml` la casella
+è la chiave `<impostazione>_enabled` accanto al numero (`diff_bytes_enabled =
+false`); se manca, vale selezionata.
+
 **Nulla viene tagliato in silenzio.** Quando un input supera il suo limite, la richiesta
 aspetta e *Oltre il limite IA* elenca cosa lo supera: quale parte (il diff, un file, la
 descrizione, un file di contesto), la sua dimensione, il limite e l'impostazione. Una

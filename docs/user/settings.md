@@ -12,6 +12,11 @@ Changes are saved at once: interface settings (theme, layout, columns, diff and
 image display, shortcuts...) to `tui.toml`, everything else to `config.toml`, both
 in your config folder ([why two files](config-reference.md#two-files-configtoml-and-tuitoml)). Every key, its default value and its environment variable are on the page of its file: [`config.toml`](config-toml.md) or [`tui.toml`](tui-toml.md). This page describes the Settings screen.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) opens the same screen and writes its
+interface settings to [`desktop.toml`](desktop-toml.md) instead of `tui.toml`, so each interface keeps its
+own theme, language, layout and keybindings. A row marked *(terminal UI only)* is not
+shown there; a row marked *(desktop only)* exists only there.
+
 ![The Settings screen: a search box and the page list on the left, the General page on the right](images/settings.png)
 
 ## Using the Settings screen
@@ -132,7 +137,7 @@ what Settings covers (a tab, a branch, a diff...) are listed in the palette but
 grayed out with "close Settings first", and the `Ctrl+N` chords for them show that
 line on Settings' bottom border: close Settings, then run them.
 
-`Ctrl+N` shows a badge on each control of the page: the search box, the page list (one badge, on the current page), the sub-tabs, the list and its buttons, every field on screen and the close cross. Press a badge's character and it acts like a click on that control: a text field opens for editing, a checkbox is ticked, a dropdown opens, a button runs. `Esc` cancels. A field scrolled out of view has no badge. While you type in a field, or a dropdown, an editor or the search is open, `Ctrl+N` belongs to it. See [Badges](keybindings.md#badges).
+`Ctrl+N` shows a badge on each control of the page: the search box, the page list (one badge, on the current page), the sub-tabs, the list and its buttons, every field on screen and the close cross. Press a badge's character and it acts like a click on that control: a text field opens for editing, a checkbox is checked, a dropdown opens, a button runs. `Esc` cancels. A field scrolled out of view has no badge. While you type in a field, or a dropdown, an editor or the search is open, `Ctrl+N` belongs to it. See [Badges](keybindings.md#badges).
 
 ### The search box
 
@@ -180,7 +185,7 @@ The page list has two groups:
 | **Start tab from the launcher** | The tab a start opens on when GitPoulpi is started from the desktop or Start menu shortcut it wrote (they pass `--launcher`), whatever the folder ([`general.startup_tab_launcher`](config-toml.md#general)): **Last tab** (default), **Home**, **Radar**. Wins over the two settings above. **Last tab** is Home when **Remember tabs** is off or nothing is remembered; **Radar** is Home when the Radar is off or not built. Shortcuts written by an older version get the flag at the next start. Read once at startup; needs a restart. On Windows a copy you pinned to the taskbar is rewritten at the next start too, and a start with no shell around it (double-click, the exe pinned itself) counts as a launcher start. |
 | **Group worktree tabs together** | On by default ([`general.group_worktree_tabs`](config-toml.md#general)). The tabs of a repository's linked worktrees sit right after that repository's tab, and a worktree tab you drag away snaps back next to it. Off leaves tabs where you put them. Turning it on regroups the open tabs. |
 | **Default clone folder** | Where the Clone dialog starts. Empty: `%USERPROFILE%\source\repos` on Windows, `~/src` elsewhere. |
-| **Clone dialog starts on** | The source the Clone dialog opens on ([`repos.clone_start_source`](config-toml.md#repos-session)): **Last used** (default, the source it showed when it was last closed, by cloning or cancelling), **Clone with URL**, or one of your connected integrations. A source that is no longer available falls back to Clone with URL. A clone started from the Radar keeps its own source. |
+| **Clone dialog starts on** | The source the Clone dialog opens on ([`repos.clone_start_source`](config-toml.md#repos-session)): **Last used** (default, the source it showed when it was last closed, by cloning or canceling), **Clone with URL**, or one of your connected integrations. A source that is no longer available falls back to Clone with URL. A clone started from the Radar keeps its own source. |
 | **Default browse folder** | Where Browse opens. Empty: the last folder you used, else your home folder. |
 | **Repository data location** | Where GitPoulpi keeps its per-repository data ([`session.per_repo_state_dir`](config-toml.md#repos-session)): **Inside .git** (default: nothing appears in your working tree, all worktrees share it), **In the working tree** (a `.gitpoulpi` folder; needed to commit a team `workflow.toml`) or **In my user data folder** (outside the repository). A `.gitpoulpi` folder left by an older version is moved to the new place the first time it is needed, and removed once empty; a file git tracks (a committed `workflow.toml`) is never moved or deleted and stays readable. |
 | **Default branch name** | The first branch of a repository you create with Init. Empty: git decides. It renames no existing branch. |
@@ -199,14 +204,14 @@ and `Esc` restores the previous one.
 The **Launcher** page (`gitpoulpi ui show settings launcher`) creates a shortcut that starts
 GitPoulpi from the OS launcher, in the terminal you choose.
 
-**This installation** (first group of the page). Each GitPoulpi on a machine (a dev checkout, a package, a portable copy) has its own launcher name, colour, aliases and folder-menu entry, kept in its own `[installation.settings.<id>]` table of `config.toml`; changing one here never touches another installation. None of it is journaled (it is system integration; **Remove** is the way back).
+**This installation** (first group of the page). Each GitPoulpi on a machine (a dev checkout, a package, a portable copy) has its own launcher name, color, aliases and folder-menu entry, kept in its own `[installation.settings.<id>]` table of `config.toml`; changing one here never touches another installation. None of it is journaled (it is system integration; **Remove** is the way back).
 
 | Row | What it does |
 |---|---|
 | **Installation** | Read-only: the kind, the folder and the environment of this installation. On a narrow page the folder is cut in the middle with an ellipsis; the help line under the row has the full text. |
-| **Launcher name** | The name of this installation's shortcuts and folder-menu entry. Refused when another installation that still exists has that name. Changing it renames the shortcuts this installation already has (Start menu, Desktop, the app launcher entry) and relabels its folder-menu entry in place; none is created. The primary is always called `GitPoulpi`. |
+| **Launcher name** | The name of this installation's shortcuts and folder-menu entry. Refused when another installation that still exists has that name. Changing it renames the shortcuts this installation already has (Start menu, Desktop, the app launcher entry) and relabels its folder-menu entry in place; none is created. The primary is always called `GitPoulpi`. In [GitPoulpi Desktop](desktop.md#the-launcher-entry) this row names the desktop program's own launchers instead (empty: `GitPoulpi Desktop`). |
 | **Include version in the launcher name** | Adds `<major>.<minor>` to the name (`GitPoulpi 1.2`); off by default, because the shortcuts are renamed at each update. |
-| **Octopus colour** | The colour of this installation's octopus and its shortcuts (same choices as the About window). |
+| **Octopus color** | The color of this installation's octopus and its shortcuts (same choices as the About window). In [GitPoulpi Desktop](desktop.md#the-launcher-entry) this row is the desktop program's own color (`desktop_logo_color`); the two colors never change each other. |
 | **Become the primary** | The primary owns the plain name `GitPoulpi`, the legacy shortcuts and the `ui.*` keys older builds read; nobody is primary by default. Asks first when another installation is. The previous primary keeps its launchers under its own name (Windows and Linux). Changing role (becoming the primary, or resigning) renames this installation's shortcuts in place, so there is never a moment without one, and moves its file-manager entry to the new name. |
 | **Environment** | Installations of one environment share windows, daemons and undo history; the default is the installation's own. Changing it needs this installation's open windows restarted. |
 | **Folder-menu submenu** | Groups the folder-menu entry under a submenu of that name; installations that give the same name share one. Not available on macOS; Nemo and Thunar always list the entry at the root. |
@@ -217,8 +222,8 @@ The palette has **Launcher: Become the Primary Installation**, **Launcher: Remov
 
 | Row | What it does |
 |---|---|
-| **Terminal for shortcuts** | [`ui.launch_terminal`](tui-toml.md#ui-in-tuitoml): **Automatic**, **OS default**, or one of the terminals found on this machine (the same detection as **Open in**). Automatic: Windows Terminal on Windows (else WezTerm, Alacritty, the plain console), `xdg-terminal-exec` on Linux (Omarchy; else the first terminal found), Terminal on macOS unless iTerm2, Ghostty, WezTerm or kitty is installed. |
-| **Reopen in that terminal on double-click** | Windows only ([`ui.relaunch_in_terminal`](tui-toml.md#ui-in-tuitoml)). Double-clicking the exe opens the default console, which draws pictures badly: GitPoulpi reopens itself in the chosen terminal and the first window closes. Not done when it was started from a terminal. |
+| **Terminal for shortcuts** *(terminal UI only)* | [`ui.launch_terminal`](tui-toml.md#ui-in-tuitoml): **Automatic**, **OS default**, or one of the terminals found on this machine (the same detection as **Open in**). Automatic: Windows Terminal on Windows (else WezTerm, Alacritty, the plain console), `xdg-terminal-exec` on Linux (Omarchy; else the first terminal found), Terminal on macOS unless iTerm2, Ghostty, WezTerm or kitty is installed. |
+| **Reopen in that terminal on double-click** *(terminal UI only)* | Windows only ([`ui.relaunch_in_terminal`](tui-toml.md#ui-in-tuitoml)). Double-clicking the exe opens the default console, which draws pictures badly: GitPoulpi reopens itself in the chosen terminal and the first window closes. Not done when it was started from a terminal. |
 | **Show the open window on click** | [`ui.reuse_window`](tui-toml.md#ui-in-tuitoml) (on by default). A click on a GitPoulpi shortcut (`gitpoulpi launch`) shows the window of a GitPoulpi that is already open instead of starting another one. A new terminal starts only when none is open, the setting is off, or the window cannot come forward. It comes forward on Windows, in WezTerm and on Hyprland; on other Linux desktops the click still starts a new window. To open another window on purpose, hold **Shift** while clicking (Windows, also on the pinned taskbar icon) or use the **New Window** action of the Linux launcher entry (right-click the icon); `gitpoulpi launch --new-window` does it from a script. Not used on macOS (the Dock already does it). |
 | **Command alias** | [`ui.command_alias`](config-toml.md#ui-in-configtoml): a dropdown with **None** and `gp`, or type any name (letters, digits, `-`, `_`, `.`; no spaces or path separators). The inline **Create** button makes that name start GitPoulpi (it becomes **Remove** once the alias exists, and removes every alias GitPoulpi made). A warning shows under the row when the name already runs something else on your PATH, and on Windows when PowerShell has a built-in alias of that name (`gp` is `Get-ItemProperty` there, and it wins over any file). A shell alias or function cannot be seen from here: oh-my-zsh defines `gp` itself and it wins over ours. Each installation has its own name; only the primary starts from the shared `ui.command_alias`, and never with a name another installation already uses. |
 | **Add-tab alias** | [`ui.command_alias_add`](config-toml.md#ui-in-configtoml): a second command, for example `gpa`, that opens the current folder as a new tab of the GitPoulpi that is already running (`gitpoulpi --add`) instead of starting another one; with none running it starts GitPoulpi as usual, and with several it asks which one to join. A dropdown with **None**, `gpa` and the alias name followed by `a`, or type any name (same rules as above). The one **Create** button makes both commands, **Remove** removes every command GitPoulpi made; each has its own status row. On Linux and macOS it is a two-line script, on Windows a `.cmd`. See the [CLI reference](cli-reference.md#add-a-folder-to-the-open-window). |
@@ -247,7 +252,7 @@ shortcut that does not exist yet) and **Remove**.
 | System | Alias | PATH |
 |---|---|---|
 | Linux, macOS | A symbolic link `~/.local/bin/<name>` to `gitpoulpi`. A link cannot hold a marker, so it counts as ours when its target is a file called `gitpoulpi` (or `gitpoulpi-tui`, the old target, which is rewritten to `gitpoulpi` automatically); a regular file, or a link to anything else, is **not ours** and is never replaced or removed. | A block between `# >>> GitPoulpi PATH (X-GitPoulpi=1) >>>` and `# <<< GitPoulpi PATH <<<` in `~/.bashrc` and `~/.zshrc` (whichever exist; `~/.zshrc` on macOS, `~/.bashrc` otherwise when neither does), and `~/.config/fish/conf.d/gitpoulpi-path.fish` when fish is configured. Remove deletes the block (or the fish file) and nothing else. |
-| Windows | `%LOCALAPPDATA%\Programs\GitPoulpi\bin\<name>.cmd`, a short shim holding `REM X-GitPoulpi=1` (it also exports `GITPOULPI_CMDCMDLINE`, how an address-bar start is recognised). | The user PATH in `HKCU\Environment`, written through PowerShell, then a `WM_SETTINGCHANGE` broadcast so new programs see it. The value `GitPoulpiPathAdded` records what was added, and Remove takes out only that. |
+| Windows | `%LOCALAPPDATA%\Programs\GitPoulpi\bin\<name>.cmd`, a short shim holding `REM X-GitPoulpi=1` (it also exports `GITPOULPI_CMDCMDLINE`, how an address-bar start is recognized). | The user PATH in `HKCU\Environment`, written through PowerShell, then a `WM_SETTINGCHANGE` broadcast so new programs see it. The value `GitPoulpiPathAdded` records what was added, and Remove takes out only that. |
 
 New terminals see the PATH change, not the ones already open. Neither action is journaled: there is no Undo for them, **Remove** is the way back.
 
@@ -386,7 +391,7 @@ them.
 | Option | What it does |
 |---|---|
 | **Pull Requests and issues refresh** | How often the sidebar lists and the toolbar chip refresh, a number and a unit (minutes or hours). Default 5 minutes, up to 2 hours, `0` turns the timer off ([`general.hosting_refresh_minutes`](config-toml.md#general), [`general.hosting_refresh_unit`](config-toml.md#general)). |
-| **Post as** | The name messages to a host are posted as when the repository's token is a bot's (a GitHub App token), for example `my-app[bot]`; also used to recognise your own comments. Empty: asked from the host, else learned from the first message posted. A repository can override it in Settings > Repo-specific settings > SSH & credentials > Hosting ([`general.hosting_post_as`](config-toml.md#general)). |
+| **Post as** | The name messages to a host are posted as when the repository's token is a bot's (a GitHub App token), for example `my-app[bot]`; also used to recognize your own comments. Empty: asked from the host, else learned from the first message posted. A repository can override it in Settings > Repo-specific settings > SSH & credentials > Hosting ([`general.hosting_post_as`](config-toml.md#general)). |
 | **Review request terminology** | The word used for hosted reviews: **Auto (per host)**, **Pull request** or **Merge request**. |
 | **Hide the pull request chip when it is closed or merged** | On by default ([`ui.hide_finished_pr_chip`](tui-toml.md#ui-in-tuitoml); it reads "merge request" on GitLab). The chip on the toolbar shows the latest request of the checked-out branch; once that request is closed or merged it is hidden and the dim **+ PR** chip (start a new request) shows instead, as if the branch had none. Off, the chip always shows the latest request, whatever its state. Applies at once. |
 
@@ -405,7 +410,7 @@ its keyboard form). This page has its own guide: [AI assistance](ai.md).
 
 The **Replies on a host** block holds what drafts comments, replies and issue descriptions: its profile and
 instructions, the **Base prompt** (empty uses the built-in one) and a **Repository access** group: **Let the AI read
-the repository by default** (off: the choice in each composer starts unticked), **Keep the agent's session between
+the repository by default** (off: the choice in each composer starts unchecked), **Keep the agent's session between
 replies** and **Keep a repository context for (minutes)**. The byte limits **Largest conversation to send for a reply**,
 **Largest repository file for a reply**, **Largest repository map for a reply**, **Most search hits per term for a
 reply** and **Most search terms for a reply** are with the other input limits. See
@@ -435,7 +440,7 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | **Suggest a free port** | Looks for a free port on the same host address and saves it as this installation's MCP bind ([`mcp.bind`](config-toml.md#mcp-what-ai-agents-may-do) for the primary installation without an override). There is one MCP HTTP server per port: a second installation on a port already in use refuses to start, so use this to pick another. Also in the palette as *MCP: Suggest a free port*. |
 | **Allow AI agents to drive the view** | Lets agents show you a commit, a file or a notice in this window (`ui show`). Off: no agent reaches the window. |
 | **Let AI agents propose changes for me to confirm** | Lets agents open pre-filled Reword, commit, branch or tag dialogs that you confirm. Off by default. See [MCP and agents](mcp-and-agents.md#permissions). |
-| **Open a window for agents**, **Launch command (custom)** | Whether an agent may open a GitPoulpi window when none is open, and with which terminal or multiplexer. Off by default. |
+| **Open a window for agents**, **Launch command (custom)** *(terminal UI only)* | Whether an agent may open a GitPoulpi window when none is open, and with which terminal or multiplexer. Off by default. |
 | **HTTP authentication** | On (default): the MCP HTTP endpoint answers only a request carrying the access token. Off shows a red warning: any program that can reach the endpoint can run every tool the MCP settings allow, and `--allow-remote` is refused. Saved as [`mcp.http_auth`](config-toml.md#mcp-what-ai-agents-may-do). |
 | **Access token** | The token, masked. The masked value is a button: `Enter` (or a click) shows it in full on the row below and hides it again. **Copy** puts it on the clipboard without echoing it in the status line, **Rotate** replaces it after a confirmation (clients holding the old token are refused at once, no server restart needed), **Create** makes the first one. `Left` / `Right` move between the buttons and `Enter` presses one. The same token is `gitpoulpi mcp token`. |
 | **TLS** | **Off** (default), **Self-signed** (the server creates a certificate once and shows its fingerprint) or **Files** (your certificate and key). The server ends TLS itself. Saved as [`mcp.tls`](config-toml.md#mcp-what-ai-agents-may-do); applies the next time the server starts. |
@@ -452,12 +457,12 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | Option | What it does |
 |---|---|
 | **Theme** | **System (follows terminal)**, a built-in theme, or one of your own theme files. The highlighted theme previews live: `Enter` keeps it, `Esc` restores the previous one. The **Colors** strip under the row shows the colors in force. See [Themes](themes.md). |
-| **Author avatars** | **off** (default, no network), **graph** (in the commit dot) or **author** (in the Author column). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
+| **Author avatars** | **off** (default, no network), **graph** (in the commit dot), **author** (in the Author column) or **graph and author** (both places). The desktop window's default is **graph** ([`ui.avatars`](desktop-toml.md#ui-in-desktoptoml) in `desktop.toml`). When on, a hash of each author email is sent to Gravatar and to your hosting provider. |
 | **Avatar sources**, **Avatar fallback** | Where pictures are looked up, and in what order. For authors with no picture: **identicon** (a generated pattern) or **initials**. |
 | **Show the avatar in the author tooltip** | Off by default: hovering an author in the Log shows the name and email. On: the author's picture too (the avatar fallback on a terminal without pictures). Needs **Author avatars** on. |
 | **Input color**, **Custom input color** | The background of text fields: **Follow theme** (default), a fixed dark color, or your own `#rrggbb`. |
-| **Text cursor** | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (default) puts the terminal's own cursor at the caret of the focused text field, as a bar (your terminal's cursor settings apply, and an input method's candidate window opens at the caret); **drawn** paints GitPoulpi's own caret and keeps the terminal cursor hidden. Applies at once. Palette: `Settings: Text cursor...`. |
-| **Color depth** | **auto** (default), **truecolor**, **256** or **16**. See [Themes](themes.md). |
+| **Text cursor** *(terminal UI only)* | [`ui.text_cursor`](tui-toml.md#ui-in-tuitoml): **terminal** (default) puts the terminal's own cursor at the caret of the focused text field, as a bar (your terminal's cursor settings apply, and an input method's candidate window opens at the caret); **drawn** paints GitPoulpi's own caret and keeps the terminal cursor hidden. Applies at once. Palette: `Settings: Text cursor...`. |
+| **Color depth** *(terminal UI only)* | **auto** (default), **truecolor**, **256** or **16**. See [Themes](themes.md). |
 | **Graph color theme** | **Follow theme** (default: the theme's own lane colors) or any lane palette, your own theme files included (after the presets). Each palette shows a few of its colors; a configured name that no longer exists is marked *not found* and the graph uses the theme's lanes. It applies when the Settings close. The palette command **App: Change Graph Color Theme...** (`Ctrl+N Shift+T`) previews each palette live. |
 | **Graph lane background** | **Off** (transparent) or **Row tint**: a faint band of the lane color behind the graph column, with a thin bar at its edge. |
 | **Row tint strength** | How faded the Row tint band is: **Strong**, **Medium** (default) or **Subtle**. The edge bar keeps its full color. |
@@ -466,7 +471,9 @@ the server; see [MCP and agents](mcp-and-agents.md).
 | **Toolbar button alignment** | [`ui.toolbar_align`](tui-toml.md#ui-in-tuitoml): **Start** (default), **Center** or **End**: where the buttons sit along the toolbar. Applies at once. |
 | **Pin the pull request button to the end** | On by default ([`ui.toolbar_pr_pinned`](tui-toml.md#ui-in-tuitoml); it reads "merge request" on GitLab). The request button stays at the far end (right, or bottom in a column) whatever the alignment; off, it flows with the other buttons. Applies at once. |
 | **Status line position** | [`ui.statusbar_position`](tui-toml.md#ui-in-tuitoml): **Top** (above the repository tabs) or **Bottom** (default). The Home tab keeps its own status line at the bottom. Applies at once. |
-| **Tab bar position** | [`ui.tabs_position`](tui-toml.md#ui-in-tuitoml): Where the repository tabs sit: Top (default), Bottom, or Left, a list with one tab per row at the window's left edge. A window under 80 columns draws them at the top instead. Beside a column toolbar the tabs stay outermost. Applies at once. |
+| **Tab bar position** | [`ui.tabs_position`](tui-toml.md#ui-in-tuitoml): where the repository tabs sit: Top (default), Bottom, or Left, a list with one tab per row at the window's left edge. A window under 80 columns draws them at the top instead. Beside a column toolbar the tabs stay outermost. Applies at once. |
+| **Menu bar** *(desktop only)* | [`ui.menu_bar`](desktop-toml.md#menu-bar-and-zoom) in `desktop.toml`: **Always visible**, **When Alt is pressed** (default: hidden until you press `Alt` or `F10`) or **Never** (never shown: the command palette still reaches every command). Applies at once. See [GitPoulpi Desktop](desktop.md). |
+| **Zoom (%)** *(desktop only)* | [`ui.zoom_percent`](desktop-toml.md#menu-bar-and-zoom) in `desktop.toml`: the zoom of the whole window, 50 to 300 (default 100). `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` change it too. Applies at once. |
 | **Date/time locale** | **system** (default): month and weekday names in the interface language. **english**: always English names. |
 | **Date format**, **Date/time format**, **Verbose date format** | The date patterns of the File History and Blame date column, of the Log's Date column, and of the commit details. Each shows a live preview. See [Configuration reference](tui-toml.md#ui-in-tuitoml) for the tokens. |
 
@@ -498,13 +505,15 @@ same settings live in the `[keybindings]` table of `tui.toml`; see the
 
 ![The Keyboard & mouse page after pressing c on Quit: the key q is red on both Quit and Stage or Unstage the Selected Row, the two actions that clash](images/settings-keyboard-conflicts.png)
 
-Three options are on the **General** tab.
+Three options are on the **General** tab. They are all terminal settings, so the
+desktop window has none of them and opens this page on its **Keybindings** tab, which
+saves to the [`[keybindings]`](desktop-toml.md#keybindings) table of `desktop.toml`.
 
 | Option | What it does |
 |---|---|
-| **Kitty keyboard protocol** | **auto** asks the terminal for the kitty keyboard protocol, so `Ctrl+,`, `Ctrl+Enter` and `Ctrl+Shift+N` arrive. **off** never asks; use it if a terminal misbehaves. Needs a restart. |
-| **Mouse enabled** | Off leaves the mouse and text selection to your terminal. Needs a restart. |
-| **Mouse wheel lines** | How many rows one wheel step moves in the Log. Needs a restart. |
+| **Kitty keyboard protocol** *(terminal UI only)* | **auto** asks the terminal for the kitty keyboard protocol, so `Ctrl+,`, `Ctrl+Enter` and `Ctrl+Shift+N` arrive. **off** never asks; use it if a terminal misbehaves. Needs a restart. |
+| **Mouse enabled** *(terminal UI only)* | Off leaves the mouse and text selection to your terminal. Needs a restart. |
+| **Mouse wheel lines** *(terminal UI only)* | How many rows one wheel step moves in the Log. Needs a restart. |
 
 ### Sequences
 
@@ -528,8 +537,8 @@ colors are on the **Appearance** page.
 
 | Option | What it does |
 |---|---|
-| **Graph renderer** | **auto** draws a picture where the terminal supports it, and characters elsewhere. **image** forces the picture, **text** forces characters. Needs a restart. |
-| **Image protocol** | How pictures reach the terminal: **auto**, **kitty**, **iterm2**, **sixel** or **none**. Needs a restart. |
+| **Graph renderer** *(terminal UI only)* | **auto** draws a picture where the terminal supports it, and characters elsewhere. **image** forces the picture, **text** forces characters. Needs a restart. |
+| **Image protocol** *(terminal UI only)* | How pictures reach the terminal: **auto**, **kitty**, **iterm2**, **sixel** or **none**. Needs a restart. |
 | **Show stashes in the graph** | A row for each stash in the Log. Off: stashes show in the sidebar only. |
 | **Show a ghost branch on the hovered commit** | On by default ([`ui.graph_ghost_ref`](tui-toml.md#ui-in-tuitoml)). In the Ref column, the hovered commit with no ref of its own shows a faded pill with the name of the branch it belongs to (else its remote branch), deduced from the history, where the column has room. A branch that was deleted after a merge still shows, struck through, under the name in the merge commit's subject (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash merges, rebases and fast-forwards leave no such trace. Tags are never shown as a ghost. Hovering the pill names its kind. Clicking it does nothing special; the palette command **Create branch at selected commit** makes a branch. |
 | **Ref-to-commit connector** | A thin line from a ref label to its commit dot. |
@@ -561,8 +570,8 @@ colors are on the **Appearance** page.
 | **Word wrap** | Wraps long diff lines. |
 | **Highlight changed words** | In a changed line, paints the words that differ from the removed or added line it pairs with in a stronger background, in the Diff view (Inline and Split), the review's diff and the commit's files. On by default ([`ui.diff_intraline`](tui-toml.md#ui-in-tuitoml)); also the palette's **Diff: Toggle Changed Words Highlight**. See [Changed words](interface-tour.md#changed-words-in-a-diff). |
 | **Default layout**, **Hunks only**, **Show whitespace**, **Ignore whitespace**, **Minimap** | The initial state of the diff view. The diff view bar changes them and saves them. |
-| **Blame annotations**, **Blame annotation width** | Which side of the Blame view holds the annotation column (avatar, author, age, summary): **right** (the default) or **left**, and its width in cells (24 to 90). Dragging the column's border in the Blame view, or the `>` / `<` keys, saves the width here ([`ui.blame_side`](tui-toml.md#ui-in-tuitoml), [`ui.blame_width`](tui-toml.md#ui-in-tuitoml)). See [Blame](log-and-history.md#blame). |
-| **Merge editor: side by side from (columns)** | From this width, the merge editor shows A and B side by side. Default 100, minimum 40, `0` means always. Below it, A and B are tabs. See [Resolving merge conflicts](merge-conflicts.md). |
+| **Blame annotations**, **Blame annotation width** *(width: terminal UI only)* | Which side of the Blame view holds the annotation column (avatar, author, age, summary): **right** (the default) or **left**, and its width in cells (24 to 90). Dragging the column's border in the Blame view, or the `>` / `<` keys, saves the width here ([`ui.blame_side`](tui-toml.md#ui-in-tuitoml), [`ui.blame_width`](tui-toml.md#ui-in-tuitoml)). See [Blame](log-and-history.md#blame). |
+| **Merge editor: side by side from (columns)** *(terminal UI only)* | From this width, the merge editor shows A and B side by side. Default 100, minimum 40, `0` means always. Below it, A and B are tabs. See [Resolving merge conflicts](merge-conflicts.md). |
 | **External editor** | The command for a file's *Open in editor* item. `{file}` is the path. Empty: VS Code if installed, else the system default. |
 | **External diff tool** | The command for *Open in external diff tool*. `{local}` and `{remote}` are the two versions. Empty: `git difftool`. |
 | **External merge tool** | The command for *Open in merge tool* on a conflict card. `{base}`, `{local}`, `{remote}` and `{merged}` are the files. Empty: `git mergetool`. |
@@ -576,12 +585,12 @@ Edits the list of the **Open in** button in the title bar. The **General** tab
 holds the **Quit & cd** folder buttons, the **Default entry** and **Restore detected
 defaults**. The **Entries** tab is a [list](#lists) (a label and a command each):
 **+ Add ▾** offers the presets and **Custom**, and the default entry is marked `★`.
-The fields of the selected entry include **Can open a worktree** (ticked by
+The fields of the selected entry include **Can open a worktree** (checked by
 default: the entry is offered in the Open in menu of a worktree row, see
 [Worktrees](worktrees.md)) and a **Test** button. See
 [Open in](open-in.md).
 
-The first row, **Follow the active tab's folder**, has two values:
+The first row, **Follow the active tab's folder** *(terminal UI only)*, has two values:
 
 - **buttons** (default): the tab row shows **Quit & cd here** when the active
   tab is not the folder GitPoulpi was started in.
@@ -600,7 +609,7 @@ list of image editors. A build without image preview has no viewer options.
 | Option | What it does |
 |---|---|
 | **Preview images** | Shows an image file as a picture in the Diff view and the File View. Off: the plain binary notice. On by default. |
-| **Without an image protocol** | On a terminal with no inline-image protocol: **Half-block colors** (the default) or **Info card only**. |
+| **Without an image protocol** *(terminal UI only)* | On a terminal with no inline-image protocol: **Half-block colors** (the default) or **Info card only**. |
 | **Maximum preview size** | Bigger images are not decoded; the info card shows instead. A number and MiB or GiB, default 32 MiB, up to 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#images), [`ui.image_view_max_unit`](tui-toml.md#images)). |
 | **Zoom in pixelated from** | `1x`, `2x` (default) or `never`: from this zoom, the picture shows square pixels instead of a smoothed picture. |
 | **Sync before/after zoom and scroll** | The two panes of an image diff share one zoom and one scroll position. On by default. |
@@ -661,7 +670,7 @@ The global part of proactive conflict detection (`gitpoulpi ui show settings con
 | **core.autocrlf**, **core.eol** | This repository's own git settings. The row writes `core.autocrlf` or `core.eol` in the repository's git config. **(inherited)** removes the repository value, so your global git config applies. `Ctrl+Z` restores the previous value. The CLI equivalent is `gitpoulpi repo-config`. |
 | **File system monitor (core.fsmonitor)** | This repository's own git setting. On writes `core.fsmonitor = true` in the repository's git config: git starts its built-in file system monitor, a small background process that tells it which files changed, so git status does not scan the whole working tree. Off removes the key (your global git config applies again); GitPoulpi never writes it without this switch. When GitPoulpi removes a worktree, it stops that worktree's monitor first. Needs a git with the built-in monitor (2.36 or later on Windows and macOS; Linux builds that include it, `git version --build-options` lists `feature: fsmonitor--daemon`); with another git the row says it is not available. libgit2 reads neither this key nor the untracked cache: they speed up the status where System git runs it ([Git backend](#git-backend), **Status**). `Ctrl+Z` restores the previous value. |
 | **Untracked cache (core.untrackedCache)** | This repository's own git setting. On writes `core.untrackedCache = true`: a status remembers which folders held no new files and does not search them again. Works with or without the monitor. Off removes the key. `Ctrl+Z` restores the previous value. When the repository tracks 10,000 files or more and one of these two is off, a one-line hint above them says so, except on Windows, where both were measured to make a plain status slower. The CLI equivalent is `gitpoulpi repo-config set core.fsmonitor true` (`unset` to remove). |
-| **Extra push targets for new branches** | This repository only: under this heading, one checkbox per remote of the repository. A ticked remote becomes an extra push target of every new branch, besides its upstream, at the moment the branch first gets an upstream (a first push that sets it, or a branch created from a remote branch). The choice is copied into the branch's own `gitpoulpi-push-to` keys, so branches that already exist are not changed: edit those from the **Remotes** badge on their Refs row (or `u` on the row). Saved in the repository's data (`default_push_targets` in `repo-state.toml`). |
+| **Extra push targets for new branches** | This repository only: under this heading, one checkbox per remote of the repository. A checked remote becomes an extra push target of every new branch, besides its upstream, at the moment the branch first gets an upstream (a first push that sets it, or a branch created from a remote branch). The choice is copied into the branch's own `gitpoulpi-push-to` keys, so branches that already exist are not changed: edit those from the **Remotes** badge on their Refs row (or `u` on the row). Saved in the repository's data (`default_push_targets` in `repo-state.toml`). |
 | **Git LFS** | Shows Git LFS in the interface. See [Git LFS](lfs.md). |
 | **Install LFS filters before pull and push** | Before a pull or a push, runs `git lfs install --local` when the repository uses LFS and its filters are missing. |
 | **git-lfs program** | The detected `git-lfs` program (read-only). |
@@ -728,7 +737,7 @@ settings (`gitpoulpi ui show settings sparse-checkout`).
 |---|---|
 | **State** | Whether this working tree is a sparse checkout. |
 | **Directories to keep** | One directory per line, relative to the repository root. `Enter` (or a click) opens a multi-line editor: `Ctrl+S` keeps the text, `Esc` drops it. While sparse checkout is on, the field shows the current directories. Git's cone mode only knows directories (no patterns, no single files), the files at the root are always checked out, and an empty list is refused. |
-| **Start sparse checkout** | Checks out only the listed directories. Once sparse checkout is on, the same button reads **Apply directory list** and applies the edited list: a directory that left the list is removed from your working directory. Greyed out while the list is empty. |
+| **Start sparse checkout** | Checks out only the listed directories. Once sparse checkout is on, the same button reads **Apply directory list** and applies the edited list: a directory that left the list is removed from your working directory. Grayed out while the list is empty. |
 | **Stop sparse checkout** | Back to a full checkout: every file comes back (after a confirmation). Grayed out while sparse checkout is off. |
 | **Refresh sparse checkout** | Applies the current list again (for example after a script or another tool checked out files outside it). It sends the current directories, not the unsent text of the field. Grayed out while sparse checkout is off. |
 
@@ -788,7 +797,7 @@ It applies to every merge you start: the branch's menu, a drag and drop, `Merge`
 ordinary undo entry, like a fast-forward. The Flow actions choose their own merge strategy and ignore this setting.
 
 Your own choice wins over git's: a merge GitPoulpi starts under **never** or **only** passes the flag explicitly, so a
-[`merge.ff`](tui-toml.md#merge) in the repository's git config is overridden. Only under **allowed** is git's `merge.ff` still in effect, and when the repository
+[`merge.ff`](config-toml.md#git-credentials-ssh) in the repository's git config is overridden. Only under **allowed** is git's `merge.ff` still in effect, and when the repository
 sets it the page shows it under the row. (Only the repository's own `.git/config` is read for that line, not your global git config.)
 
 **Squash** (off by default). When on, merging a local branch (the branch's menu, a drag and drop, `Merge`

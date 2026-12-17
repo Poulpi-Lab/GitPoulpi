@@ -19,8 +19,8 @@ Right-click a branch and pick **Remotes of <branch>...** (also in the Push dropd
 | Column | Meaning |
 |---|---|
 | Remote, Branch | The remote and the branch name there. **Rename on remote...** changes that name for the selected row. |
-| Push | Tick it to make the remote a push target of this branch. |
-| Pull too | Tick it to make a pull also integrate that remote. The upstream is always pulled. |
+| Push | Check it to make the remote a push target of this branch. |
+| Pull too | Check it to make a pull also integrate that remote. The upstream is always pulled. |
 | State | Where the branch stands against it: in sync, ahead, behind, new, unrelated. |
 
 A row marked "remote gone" names a remote the branch still mentions but the repository no longer has; **Remove** forgets it. The same dialog sets the upstream (the **Upstream** list) and **Unset upstream** clears it. **Apply** writes everything as one undoable change.
@@ -37,7 +37,7 @@ A repository can also give every new branch the same extra targets: **Settings >
   - `Remotes of <branch>...`
 - The branch's right-click menu and the palette (`Git: Push to All Targets`, `Git: Push to Remote...`, `Git: Push to Selected Remotes...`) offer the same actions with the same names.
 
-**Push to selected remotes...** opens a list of every remote of the repository, ticked with the branch's upstream and targets. It is for this push only; tick **Remember for this branch** to store the choice as the branch's push targets.
+**Push to selected remotes...** opens a list of every remote of the repository, checked with the branch's upstream and targets. It is for this push only; check **Remember for this branch** to store the choice as the branch's push targets.
 
 ### The plan
 
@@ -61,7 +61,7 @@ The merges, fast-forwards and rebases run first, in the order of the list, so yo
 If a merge or rebase of the run stops on conflicts, the dialog closes and the ordinary merge banner and conflict editor take over. A strip on the Log reads `Grouped push paused (gitlab): resolve and conclude, then Continue.` with **Continue** and **Abort group** buttons.
 
 - Resolve the conflicts and conclude the merge or rebase (in GitPoulpi or with plain git).
-- **Continue** is greyed until that is done, and it is **never pressed for you**: nothing continues by itself. Press it (or run `Git: Continue Grouped Push`) and the run pushes to every remote again from your new tip. After a rebase, a remote that still holds the old commits comes back to the plan dialog (it now needs a force push) instead of being forced silently.
+- **Continue** is grayed until that is done, and it is **never pressed for you**: nothing continues by itself. Press it (or run `Git: Continue Grouped Push`) and the run pushes to every remote again from your new tip. After a rebase, a remote that still holds the old commits comes back to the plan dialog (it now needs a force push) instead of being forced silently.
 - **Abort group** (confirmed; `Git: Abort Grouped Push`) throws away the merge or rebase the run started and forgets the run. Pushes already done stay.
 
 The strip survives a restart of GitPoulpi, and the CLI sees the same saved run.

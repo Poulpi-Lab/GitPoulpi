@@ -285,17 +285,29 @@ exclude_sensitive_files = true
 
 [ai.limits]
 conflict_bytes = 40000
+conflict_bytes_enabled = true
 diff_bytes = 200000
+diff_bytes_enabled = true
 review_file_bytes = 200000
+review_file_bytes_enabled = true
 review_text_bytes = 200000
+review_text_bytes_enabled = true
 review_threads_bytes = 200000
+review_threads_bytes_enabled = true
 review_context_file_bytes = 200000
+review_context_file_bytes_enabled = true
 review_context_bytes = 200000
+review_context_bytes_enabled = true
 hosting_reply_context_bytes = 49152
+hosting_reply_context_bytes_enabled = true
 hosting_reply_file_bytes = 8192
+hosting_reply_file_bytes_enabled = true
 hosting_reply_map_bytes = 6144
+hosting_reply_map_bytes_enabled = true
 hosting_reply_hits_per_term = 20
+hosting_reply_hits_per_term_enabled = true
 hosting_reply_terms = 8
+hosting_reply_terms_enabled = true
 
 [ai.sent_preview]
 code_review = true

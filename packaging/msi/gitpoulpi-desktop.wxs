@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  GitPoulpi Desktop MSI for managed Windows fleets (Intune, GPO, SCCM). WiX v5, hand written, the same
+  design as gitpoulpi.wxs (the terminal product's MSI) with its own UpgradeCode and folder, so both products
+  install side by side. Per-machine, MajorUpgrade, fixed UpgradeCode.
+
+  Built by .github/workflows/release.yml from the desktop release zip extracted into SourceDir, and a marker
+  made by `xtask package-marker` with channel msi and product desktop:
+
+    wix build packaging/msi/gitpoulpi-desktop.wxs -arch x64 -d Version=0.2.0 -d SourceDir=C:\src\gitpoulpi-desktop-0.2.0-x86_64-pc-windows-msvc -d MarkerFile=C:\src\marker-desktop-msi -o gitpoulpi-desktop-0.2.0-x86_64-pc-windows-msvc.msi
+
+  The marker records channel=msi: a managed install announces updates and never swaps its own files.
+
+  Public properties (msiexec ... PROPERTY=value):
+    INSTALLFOLDER       install folder (default Program Files\GitPoulpi Desktop)
+    ADDTOPATH=1         add the folder (the gitpoulpi command line) to the machine PATH (default 0)
+    UPDATES_MODE, UPDATES_PIN, UPDATES_CHECK, UPDATES_CHECK_URL, UPDATES_MESSAGE
+                        the same machine update policy as the terminal product's MSI
+                        (HKLM\SOFTWARE\Policies\GitPoulpi\Updates, docs/user/enterprise-distribution.md)
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <?ifndef Version?>
+  <?define Version = "0.0.0"?>
+  <?endif?>
+  <?ifndef SourceDir?>
+  <?define SourceDir = "dist-files"?>
+  <?endif?>
+  <?ifndef MarkerFile?>
+  <?define MarkerFile = "marker-desktop-msi"?>
+  <?endif?>
+
+  <Package Name="GitPoulpi Desktop" Manufacturer="GitPoulpi" Version="$(Version)"
+           UpgradeCode="6A3D9F27-1C84-4B5E-A0D2-8E71F4C63B95" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of GitPoulpi Desktop is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="GitPoulpiDesktopIcon" SourceFile="$(SourceDir)\gitpoulpi-desktop.ico" />
+    <Property Id="ARPPRODUCTICON" Value="GitPoulpiDesktopIcon" />
+
+    <Property Id="ADDTOPATH" Value="0" Secure="yes" />
+    <Property Id="UPDATES_MODE" Secure="yes" />
+    <Property Id="UPDATES_PIN" Secure="yes" />
+    <Property Id="UPDATES_CHECK" Secure="yes" />
+    <Property Id="UPDATES_CHECK_URL" Secure="yes" />
+    <Property Id="UPDATES_MESSAGE" Secure="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="GitPoulpi Desktop" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="Programs" Directory="INSTALLFOLDER">
+      <Component>
+        <!-- The all-users Start menu entry: the MSI owns it and removes it with the files. -->
+        <File Source="$(SourceDir)\gitpoulpi-desktop.exe">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="GitPoulpi Desktop"
+                    Arguments="--launcher" WorkingDirectory="INSTALLFOLDER" Icon="GitPoulpiDesktopIcon" />
+        </File>
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\gitpoulpi-desktop.ico" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\gitpoulpi.exe" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\gitpoulpi-tui.exe" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\gitpoulpi-mcp.exe" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\gitpoulpi-launch.exe" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\gitpoulpi-updater.exe" />
+      </Component>
+      <Component>
+        <File Name=".gitpoulpi-dist" Source="$(MarkerFile)" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\LICENSE" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\THIRD-PARTY-LICENSES.txt" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\THIRD-PARTY-LICENSES-DESKTOP.txt" />
+      </Component>
+      <Component>
+        <File Source="$(SourceDir)\THIRD-PARTY-NOTICES-DESKTOP.md" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="PathEntry" Directory="INSTALLFOLDER">
+      <!-- An Environment element cannot be a key path, so this component needs a fixed GUID. -->
+      <Component Id="PathEntryComponent" Guid="3F6C1B8D-72A4-4E95-B0C3-D18E5A9F2470" Condition="ADDTOPATH = 1">
+        <Environment Id="GitPoulpiDesktopPath" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set"
+                     System="yes" Permanent="no" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Update policy, written only for the properties that are set. -->
+    <ComponentGroup Id="UpdatePolicy" Directory="INSTALLFOLDER">
+      <Component Condition="UPDATES_MODE">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\GitPoulpi\Updates" Name="mode" Type="string"
+                       Value="[UPDATES_MODE]" KeyPath="yes" />
+      </Component>
+      <Component Condition="UPDATES_PIN">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\GitPoulpi\Updates" Name="pin" Type="string"
+                       Value="[UPDATES_PIN]" KeyPath="yes" />
+      </Component>
+      <Component Condition="UPDATES_CHECK">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\GitPoulpi\Updates" Name="check" Type="string"
+                       Value="[UPDATES_CHECK]" KeyPath="yes" />
+      </Component>
+      <Component Condition="UPDATES_CHECK_URL">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\GitPoulpi\Updates" Name="check_url" Type="string"
+                       Value="[UPDATES_CHECK_URL]" KeyPath="yes" />
+      </Component>
+      <Component Condition="UPDATES_MESSAGE">
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\GitPoulpi\Updates" Name="message" Type="string"
+                       Value="[UPDATES_MESSAGE]" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- On removal, the installing user's own launchers, aliases and folder-menu entries go the way Settings
+         removes them (uninstall with keep-files; the files and the Start menu entry are the MSI's).
+         Impersonated, never fails the removal, skipped on an upgrade: as in gitpoulpi.wxs. -->
+    <CustomAction Id="GitPoulpiDesktopUninstall" Directory="INSTALLFOLDER"
+                  ExeCommand="&quot;[INSTALLFOLDER]gitpoulpi.exe&quot; uninstall --keep-files"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="GitPoulpiDesktopUninstall" Before="RemoveFiles"
+              Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    </InstallExecuteSequence>
+
+    <Feature Id="Main" Title="GitPoulpi Desktop" Level="1">
+      <ComponentGroupRef Id="Programs" />
+      <ComponentGroupRef Id="PathEntry" />
+      <ComponentGroupRef Id="UpdatePolicy" />
+    </Feature>
+  </Package>
+</Wix>

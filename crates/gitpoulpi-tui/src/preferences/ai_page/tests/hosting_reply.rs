@@ -105,7 +105,8 @@ fn the_reply_caps_are_rows_in_the_limits_group_and_write_config_toml() {
         ("Most search terms for a reply", 8),
     ];
     for (i, (label, value)) in rows.iter().enumerate() {
-        let row = &fields[heading + 1 + 7 + i];
+        // After the heading and its note about the checkboxes.
+        let row = &fields[heading + 2 + 7 + i];
         assert_eq!(row.label, *label);
         assert!(
             matches!(row.control, Control::Number { value: v, .. } if v == *value),

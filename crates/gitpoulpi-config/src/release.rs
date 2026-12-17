@@ -67,6 +67,114 @@ pub fn built_binary(name: &str) -> Option<&'static str> {
         })
 }
 
+/// The windowed program of GitPoulpi Desktop (the app of `desktop/`, its own
+/// cargo workspace).
+pub const DESKTOP_BINARY: &str = "gitpoulpi-desktop";
+/// The cargo package of [`DESKTOP_BINARY`] in the `desktop/` workspace.
+pub const DESKTOP_PACKAGE: &str = "gitpoulpi-desktop";
+
+/// What a GitPoulpi Desktop archive ships: the terminal product's programs
+/// (the window starts or joins the same per-session daemon, and its launcher,
+/// update and uninstall steps run the `gitpoulpi` beside it), then the
+/// windowed program.
+pub const DESKTOP_BINARIES: [&str; 6] = [
+    "gitpoulpi-tui",
+    "gitpoulpi",
+    "gitpoulpi-mcp",
+    "gitpoulpi-launch",
+    "gitpoulpi-updater",
+    DESKTOP_BINARY,
+];
+
+/// The bundle a macOS GitPoulpi Desktop archive carries; the programs and
+/// the marker live in its `Contents/MacOS`.
+pub const MACOS_APP: &str = "GitPoulpi Desktop.app";
+
+/// Which of the two products of a release an archive, a package or an
+/// install is. A release ships both under one version; they differ in their
+/// asset names, their programs and each channel's package name. The marker
+/// records it (`product=desktop`); a marker without the line is the terminal
+/// product, so every marker written before the desktop shipped reads as what
+/// it is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum Product {
+    /// GitPoulpi: the terminal UI, the CLI and the MCP server.
+    #[default]
+    Terminal,
+    /// GitPoulpi Desktop: the windowed program plus the terminal programs.
+    Desktop,
+}
+
+impl Product {
+    pub const ALL: [Product; 2] = [Product::Terminal, Product::Desktop];
+
+    /// The value of the marker's `product=` line.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Terminal => "terminal",
+            Self::Desktop => "desktop",
+        }
+    }
+
+    /// Exact spelling only; anything else is `None`.
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|p| p.as_str() == text)
+    }
+
+    /// The asset prefix and package name: `gitpoulpi` or `gitpoulpi-desktop`.
+    pub fn package(self) -> &'static str {
+        match self {
+            Self::Terminal => "gitpoulpi",
+            Self::Desktop => "gitpoulpi-desktop",
+        }
+    }
+
+    /// The name people see: `GitPoulpi` or `GitPoulpi Desktop`.
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Self::Terminal => "GitPoulpi",
+            Self::Desktop => "GitPoulpi Desktop",
+        }
+    }
+
+    /// The program names (no suffix) an archive of this product carries.
+    pub fn binaries(self) -> &'static [&'static str] {
+        match self {
+            Self::Terminal => &BINARIES,
+            Self::Desktop => &DESKTOP_BINARIES,
+        }
+    }
+
+    /// The folder, inside the archive's top-level directory, that holds the
+    /// programs and the marker: the bundle's `Contents/MacOS` for the desktop
+    /// on macOS, else the top-level directory itself (`""`).
+    pub fn payload_dir(self, target: &str) -> String {
+        if self == Self::Desktop && target.contains("apple-darwin") {
+            format!("{MACOS_APP}/Contents/MacOS")
+        } else {
+            String::new()
+        }
+    }
+
+    /// Whether a release builds this product for `target`: the desktop has no
+    /// aarch64 Linux build.
+    pub fn ships_for(self, target: &str) -> bool {
+        match self {
+            Self::Terminal => true,
+            Self::Desktop => !(target.contains("linux") && target.starts_with("aarch64")),
+        }
+    }
+}
+
+/// The binary name cargo writes for archive file `name` of `product` (no
+/// suffix): [`built_binary`], plus the windowed program for the desktop.
+pub fn built_binary_for(product: Product, name: &str) -> Option<&'static str> {
+    match (product, name) {
+        (Product::Desktop, DESKTOP_BINARY) => Some(DESKTOP_BINARY),
+        _ => built_binary(name),
+    }
+}
+
 /// Program names a release no longer ships (without the platform suffix).
 /// Empty for now: the archive still carries every name of [`BINARIES`].
 /// When a name moves here, the updater deletes its file and its `.old` copy
@@ -174,6 +282,9 @@ pub struct Marker {
     pub channel: Option<InstallChannel>,
     /// An internal Chocolatey feed URL written by an internalised package.
     pub feed: Option<String>,
+    /// Which product the files are. Written as `product=desktop` for the
+    /// desktop only, so a terminal marker stays what it always was.
+    pub product: Product,
 }
 
 impl Marker {
@@ -185,6 +296,7 @@ impl Marker {
             target: target.into(),
             channel: None,
             feed: None,
+            product: Product::Terminal,
         }
     }
 
@@ -210,6 +322,9 @@ target={}
 "
             ));
         }
+        if self.product != Product::Terminal {
+            out.push_str(&format!("product={}\n", self.product.as_str()));
+        }
         out
     }
 
@@ -227,6 +342,12 @@ target={}
             target: field("target")?,
             channel: field("channel").and_then(|c| InstallChannel::parse(&c)),
             feed: field("feed"),
+            // Only a missing line is the terminal product: a value this build
+            // does not know is not an install it may fill with its programs.
+            product: match field("product") {
+                None => Product::Terminal,
+                Some(p) => Product::parse(&p)?,
+            },
         })
     }
 }
@@ -254,8 +375,24 @@ pub fn package_stem(version: &str, target: &str) -> String {
 
 /// `gitpoulpi-<version>-<target>.zip` on Windows targets, `.tar.gz` elsewhere.
 pub fn archive_name(version: &str, target: &str) -> String {
+    archive_name_for(Product::Terminal, version, target)
+}
+
+/// [`package_stem`] of `product`: `gitpoulpi-desktop-<version>-<target>` for
+/// the desktop.
+pub fn package_stem_for(product: Product, version: &str, target: &str) -> String {
+    format!("{}-{version}-{target}", product.package())
+}
+
+/// [`archive_name`] of `product`.
+pub fn archive_name_for(product: Product, version: &str, target: &str) -> String {
     let ext = if is_windows(target) { "zip" } else { "tar.gz" };
-    format!("{}.{ext}", package_stem(version, target))
+    format!("{}.{ext}", package_stem_for(product, version, target))
+}
+
+/// [`installer_name`] of `product`.
+pub fn installer_name_for(product: Product, version: &str, target: &str) -> String {
+    format!("{}-setup.exe", package_stem_for(product, version, target))
 }
 
 /// `gitpoulpi-<version>-<target>-setup.exe`: the Windows installer
@@ -404,6 +541,107 @@ mod tests {
         assert_eq!(InstallChannel::parse("cargo"), None, "never a marker value");
         let m = Marker::parse("version=1.0.0\ntarget=t\nchannel=snap\n").unwrap();
         assert_eq!(m.channel, None);
+    }
+
+    #[test]
+    fn the_desktop_ships_every_terminal_program_and_its_window_last() {
+        assert_eq!(Product::Terminal.binaries(), BINARIES);
+        let desktop = Product::Desktop.binaries();
+        assert_eq!(&desktop[..BINARIES.len()], BINARIES);
+        assert_eq!(desktop.last(), Some(&DESKTOP_BINARY));
+        assert_eq!(desktop.len(), BINARIES.len() + 1);
+        assert_eq!(
+            built_binary_for(Product::Desktop, DESKTOP_BINARY),
+            Some(DESKTOP_BINARY)
+        );
+        assert_eq!(built_binary_for(Product::Terminal, DESKTOP_BINARY), None);
+        for name in BINARIES {
+            assert_eq!(built_binary_for(Product::Desktop, name), built_binary(name));
+        }
+        // The desktop is built in its own workspace, never by the terminal build.
+        assert!(!build_packages().contains(&DESKTOP_PACKAGE));
+    }
+
+    #[test]
+    fn the_terminal_asset_names_are_unchanged_and_the_desktop_has_its_own() {
+        for t in [
+            "x86_64-pc-windows-msvc",
+            "x86_64-unknown-linux-gnu",
+            "aarch64-apple-darwin",
+        ] {
+            assert_eq!(
+                archive_name_for(Product::Terminal, "1.8.0", t),
+                archive_name("1.8.0", t)
+            );
+            assert_eq!(
+                installer_name_for(Product::Terminal, "1.8.0", t),
+                installer_name("1.8.0", t)
+            );
+            assert_eq!(
+                package_stem_for(Product::Terminal, "1.8.0", t),
+                package_stem("1.8.0", t)
+            );
+        }
+        assert_eq!(
+            archive_name_for(Product::Desktop, "1.8.0", "x86_64-pc-windows-msvc"),
+            "gitpoulpi-desktop-1.8.0-x86_64-pc-windows-msvc.zip"
+        );
+        assert_eq!(
+            archive_name_for(Product::Desktop, "1.8.0", "x86_64-unknown-linux-gnu"),
+            "gitpoulpi-desktop-1.8.0-x86_64-unknown-linux-gnu.tar.gz"
+        );
+        assert_eq!(
+            installer_name_for(Product::Desktop, "1.8.0", "x86_64-pc-windows-msvc"),
+            "gitpoulpi-desktop-1.8.0-x86_64-pc-windows-msvc-setup.exe"
+        );
+    }
+
+    #[test]
+    fn the_desktop_payload_is_the_bundle_on_macos_only() {
+        assert_eq!(
+            Product::Desktop.payload_dir("aarch64-apple-darwin"),
+            "GitPoulpi Desktop.app/Contents/MacOS"
+        );
+        assert_eq!(
+            Product::Desktop.payload_dir("x86_64-apple-darwin"),
+            "GitPoulpi Desktop.app/Contents/MacOS"
+        );
+        assert_eq!(Product::Desktop.payload_dir("x86_64-unknown-linux-gnu"), "");
+        assert_eq!(Product::Terminal.payload_dir("aarch64-apple-darwin"), "");
+        assert!(Product::Desktop.ships_for("x86_64-unknown-linux-gnu"));
+        assert!(Product::Desktop.ships_for("x86_64-pc-windows-msvc"));
+        assert!(Product::Desktop.ships_for("aarch64-apple-darwin"));
+        assert!(!Product::Desktop.ships_for("aarch64-unknown-linux-gnu"));
+        assert!(Product::Terminal.ships_for("aarch64-unknown-linux-gnu"));
+    }
+
+    #[test]
+    fn the_product_line_is_written_for_the_desktop_only() {
+        let terminal = Marker {
+            channel: Some(InstallChannel::Apt),
+            ..Marker::new("1.8.0", "t")
+        };
+        // Byte for byte what a terminal install always had.
+        assert_eq!(terminal.render(), "version=1.8.0\ntarget=t\nchannel=apt\n");
+        let desktop = Marker {
+            product: Product::Desktop,
+            ..terminal.clone()
+        };
+        let text = desktop.render();
+        assert!(text.ends_with("product=desktop\n"), "{text}");
+        assert_eq!(Marker::parse(&text), Some(desktop));
+        assert_eq!(Marker::parse(&terminal.render()), Some(terminal));
+        // A marker from before the desktop is the terminal product; a product
+        // this build does not know is not a marker it understands.
+        let old = Marker::parse("version=1.7.0\ntarget=t\nchannel=archive\n").unwrap();
+        assert_eq!(old.product, Product::Terminal);
+        assert_eq!(
+            Marker::parse("version=1.9.0\ntarget=t\nproduct=phone\n"),
+            None
+        );
+        for p in Product::ALL {
+            assert_eq!(Product::parse(p.as_str()), Some(p));
+        }
     }
 
     #[test]

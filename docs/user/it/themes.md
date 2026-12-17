@@ -37,14 +37,14 @@ combo delle palette delle corsie usa lo stesso ordine.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized di Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | tema originale di GitPoulpi: crepuscolo indaco con corallo e oro |
-| `terminal` | Terminal (16 colors) | usa solo i 16 colori del tuo terminale |
+| `terminal` | Terminal (16 colors) | usa solo i 16 colori del tuo terminale; solo nell'interfaccia del terminale, la finestra desktop non lo offre |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (il primo piano di Day è scurito per rispettare le regole di contrasto) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (nessun blu o viola nella palette: l'accento è pesca) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | Dark Modern / Light Modern predefiniti di VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, più i colori predefiniti di VS Code per la selezione nelle liste e gli accenti ANSI/grafico; il grigio attenuato di Light è `616161`) |
 
 ### Importati da terminalcolors.com
 
-Importati dalle palette di terminale di terminalcolors.com; ogni schema appartiene ai suoi autori. 90 preset sono costruiti a partire da sfondo, primo piano, selezione e 16 colori ANSI della palette (accent = blu, success = verde, warning = giallo, danger = rosso, AI = magenta, muted = nero brillante), con un'unica derivazione condivisa da tutti; un colore che non rispetta le regole di contrasto di GitPoulpi viene schiarito o scurito finché le rispetta. La tabella è generata da `scripts/gen-terminalcolors.py` in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Gli slug sono `<famiglia>-<variante>` (`default` omesso); le etichette sono in ordine alfabetico nel combo come le altre.
+Importati dalle palette di terminale di [terminalcolors.com](https://terminalcolors.com/) (ogni famiglia della tabella rimanda alla sua pagina lì); ogni schema appartiene ai suoi autori. 90 preset sono costruiti a partire da sfondo, primo piano, selezione e 16 colori ANSI della palette (accent = blu, success = verde, warning = giallo, danger = rosso, AI = magenta, muted = nero brillante), con un'unica derivazione condivisa da tutti; un colore che non rispetta le regole di contrasto di GitPoulpi viene schiarito o scurito finché le rispetta. La tabella è generata da `scripts/gen-terminalcolors.py` in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Gli slug sono `<famiglia>-<variante>` (`default` omesso); le etichette sono in ordine alfabetico nel combo come le altre.
 
 | Famiglia | Slug |
 |---|---|

@@ -129,7 +129,8 @@ e vice-versa):
   thread em uma linha fora das alterações fica sob a sua linha em vez de *Comentários fora das linhas mostradas*.
   O texto do arquivo é lido em segundo plano; os hunks ficam na tela com uma linha avisando isso até ele chegar (na
   página Commits, até 40 arquivos de um commit são lidos assim).
-- **EB**: mostrar ou ignorar alterações que só diferem em espaços em branco.
+- **EB**: mostrar os espaços em branco como símbolos (`·` espaço, `→` tabulação, `¬` fim de linha).
+- Menu **⋯**, **Ignorar espaços em branco** (`I`): ocultar as alterações que diferem só em espaços em branco.
 - **Quebra**: quebrar linhas longas.
 - **Setas para cima / para baixo**: o hunk anterior e o próximo.
 - **Mapa** (**`M`**): o minimapa ao lado da barra de rolagem, uma única configuração com a da visualização de Diff. Clique ou arraste nele para
@@ -158,7 +159,7 @@ arrasto que começa **na calha** (os números de linha, o marcador, o `+`) selec
 como antes, e um clique duplo na calha ainda inicia um comentário nessa linha.
 
 As teclas `n`, `p`, `m`, `w`, `s` da visualização de Diff são as próprias da revisão, então na revisão os alternadores são
-letras maiúsculas: **`V`** layout, **`H`** hunks ou arquivo todo, **`S`** espaços em branco, **`W`** quebra, **`J`** / **`K`** próximo e
+letras maiúsculas: **`V`** layout, **`H`** hunks ou arquivo todo, **`S`** símbolos de espaços em branco, **`I`** ignorar espaços em branco, **`W`** quebra, **`J`** / **`K`** próximo e
 anterior hunk, **`E`** a codificação, **`M`** o minimapa. Cada um tem uma linha na paleta (*Revisão: alternar layout inline / dividido*,
 ...).
 
@@ -327,7 +328,8 @@ Enviar a revisão consome o rascunho.
 | Marcar o arquivo como visualizado | `v` | *Revisão: marcar arquivo como visualizado* |
 | Inline / Dividido | `V` | *Revisão: alternar layout inline / dividido* |
 | Arquivo todo / só os hunks | `H` | *Revisão: alternar arquivo todo / só hunks* |
-| Alterações só de espaços em branco | `S` | *Revisão: alternar alterações só de espaços em branco* |
+| Símbolos de espaços em branco | `S` | *Revisão: mostrar ou ocultar espaços em branco* |
+| Ignorar alterações de espaços em branco | `I` | *Revisão: alternar ignorar espaços em branco* |
 | Quebra de linha | `W` | *Revisão: alternar quebra de linha* |
 | Próximo / anterior hunk | `J` / `K` | *Revisão: próximo hunk*, *hunk anterior* |
 | Próximo arquivo / anterior | `]` / `[` | *Revisão: próximo arquivo*, *arquivo anterior* |

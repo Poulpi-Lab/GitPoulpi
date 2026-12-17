@@ -552,9 +552,9 @@ vous confirmez.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Commandes non exposées comme outils :
 
-| CLI | Why |
+| CLI | Pourquoi |
 |---|---|
 | `gitpoulpi hosting integrations trust` | accepter une adresse, un compte ou un certificat qui a changé est la décision de l'utilisateur ; un agent apprend que le contrôle de sécurité a besoin de l'utilisateur |
 | `gitpoulpi hosting integrations git-https` | le choix du compte dont git utilise le jeton en HTTPS revient à l'utilisateur ; un agent pourrait faire passer des dépôts sur un jeton aux droits plus étendus (les outils `hosting_integrations_list` et `repo_auth_show` l'indiquent) |

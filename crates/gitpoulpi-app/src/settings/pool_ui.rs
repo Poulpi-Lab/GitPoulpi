@@ -432,6 +432,7 @@ pub fn ui_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: i64::from(ui.mouse_scroll_lines),
                 min: i64::from(MIN_MOUSE_SCROLL_LINES),
                 max: i64::from(MAX_MOUSE_SCROLL_LINES),
+                switch: None,
             },
         )
         .with_help(msg::settings_ui::MOUSE_SCROLL_LINES_HELP.get()),
@@ -630,6 +631,7 @@ pub fn ui_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: i64::from(ui.blame_width_clamped()),
                 min: i64::from(gitpoulpi_config::MIN_BLAME_WIDTH),
                 max: i64::from(gitpoulpi_config::MAX_BLAME_WIDTH),
+                switch: None,
             },
         )
         .with_help(msg::settings_ui::BLAME_WIDTH_HELP.get()),

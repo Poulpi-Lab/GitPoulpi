@@ -23,6 +23,10 @@ pode procurar, clonar ou inicializar um repositório (veja o
 Os ícones precisam de uma Nerd Font ou de um tipo de letra com emoji. Se vir
 quadrados, consulte a [Resolução de problemas](troubleshooting.md).
 
+**Ambiente de trabalho.** Para usar o GitPoulpi na sua própria janela em vez de
+num terminal, consulte [GitPoulpi Desktop](desktop.md). O resto desta página
+aplica-se-lhe tal como está.
+
 ![A janela principal: a barra lateral Refs à esquerda, o grafo do Log ao centro e as alterações em curso com o formulário de commit à direita](../images/hero.png)
 
 ## 2. Três teclas para aprender tudo o resto
@@ -97,12 +101,11 @@ prima `Ctrl+O`. O separador **Início** lista os seus repositórios abertos,
 favoritos e recentes, com os botões **Procurar**, **Clonar** e **Init**. Cada
 repositório abre no seu próprio separador. `Ctrl+W` fecha o separador atual.
 
-Nos três diálogos (e no seletor de pastas que eles abrem), `Ctrl+N` mostra um selo em cada campo e botão: prima o carácter para pôr o cursor no campo ou premir o botão.
-
 ![O separador Início com a lista de repositórios abertos e recentes e os botões Procurar, Clonar e Init](../images/home.png)
 
 **Clonar** pede um URL e uma pasta, ou deixa-o escolher um repositório de uma conta ligada (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; veja [Clonar a partir de uma conta ligada](hosting-integration.md#clonar-a-partir-de-uma-conta-ligada)). **Init** transforma uma pasta num novo
 repositório.
+Nos três diálogos (e no seletor de pastas que eles abrem), `Ctrl+N` mostra um selo em cada campo e botão: prima o carácter para pôr o cursor no campo ou premir o botão.
 
 | ![A caixa de diálogo Clonar: para onde clonar, o URL, o nome da pasta e os botões Cancelar e Clonar](../images/clone.png) | ![A caixa de diálogo Inicializar um repositório: a pasta, o nome e a branch inicial](../images/init.png) |
 |---|---|

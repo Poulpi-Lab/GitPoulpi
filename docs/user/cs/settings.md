@@ -12,6 +12,8 @@ Změny se ukládají okamžitě: nastavení rozhraní (motiv, rozvržení, sloup
 diffu a obrázků, zkratky...) do `tui.toml`, vše ostatní do `config.toml`, oba
 soubory ve vaší konfigurační složce ([proč dva soubory](config-reference.md#dva-soubory-configtoml-a-tuitoml)). Každý klíč, jeho výchozí hodnotu a proměnnou prostředí popisuje stránka jeho souboru: [`config.toml`](config-toml.md) nebo [`tui.toml`](tui-toml.md). Tato stránka popisuje obrazovku Nastavení.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) otevírá stejnou obrazovku a svá nastavení rozhraní zapisuje do [`desktop.toml`](desktop-toml.md) místo do `tui.toml`, takže každé rozhraní má vlastní motiv, jazyk, rozvržení a klávesové zkratky. Řádek označený *(jen terminálové UI)* se tam nezobrazuje; řádek označený *(jen desktop)* existuje jen tam.
+
 ![Obrazovka Nastavení: vyhledávací pole a seznam stránek vlevo, stránka Obecné vpravo](../images/settings.png)
 
 ## Práce s obrazovkou Nastavení
@@ -193,9 +195,9 @@ GitPoulpi ze spouštěče systému ve zvoleném terminálu.
 | Řádek | Co dělá |
 |---|---|
 | **Instalace** | Jen pro čtení: druh, složka a prostředí této instalace. Na úzké stránce se složka uprostřed zkrátí výpustkou; celý text je v nápovědě pod řádkem. |
-| **Název spouštěče** | Název zástupců této instalace a její položky v nabídce složek. Odmítne se, pokud ho už má jiná existující instalace. Změna přejmenuje zástupce, které tato instalace už má (nabídka Start, Plocha, položka ve spouštěči aplikací), a přepíše popisek její položky v nabídce složek na místě; žádný nový se nevytvoří. Hlavní instalace se vždy jmenuje `GitPoulpi`. |
+| **Název spouštěče** | Název zástupců této instalace a její položky v nabídce složek. Odmítne se, pokud ho už má jiná existující instalace. Změna přejmenuje zástupce, které tato instalace už má (nabídka Start, Plocha, položka ve spouštěči aplikací), a přepíše popisek její položky v nabídce složek na místě; žádný nový se nevytvoří. Hlavní instalace se vždy jmenuje `GitPoulpi`. V [GitPoulpi Desktop](desktop.md#položka-spouštěče) tento řádek místo toho pojmenovává vlastní spouštěče desktopového programu (prázdné: `GitPoulpi Desktop`). |
 | **Uvádět verzi v názvu spouštěče** | Přidá k názvu `<major>.<minor>` (`GitPoulpi 1.2`); ve výchozím stavu vypnuto, protože se zástupci při každé aktualizaci přejmenují. |
-| **Barva chobotnice** | Barva chobotnice této instalace a jejích zástupců (stejná nabídka jako v okně O aplikaci). |
+| **Barva chobotnice** | Barva chobotnice této instalace a jejích zástupců (stejná nabídka jako v okně O aplikaci). V [GitPoulpi Desktop](desktop.md#položka-spouštěče) je tento řádek vlastní barva desktopového programu (`desktop_logo_color`); obě barvy se nikdy navzájem nemění. |
 | **Stát se hlavní instalací** | Hlavní instalace vlastní prostý název `GitPoulpi`, starší zástupce a klíče `ui.*`, které čtou starší verze; ve výchozím stavu není hlavní žádná. Pokud už jiná je, nejdřív se zeptá. Dosavadní hlavní si ponechá své spouštěče pod vlastním názvem (Windows a Linux). Změna role (stát se hlavní instalací nebo se jí vzdát) přejmenuje zástupce této instalace na místě, takže nikdy nenastane okamžik bez zástupce, a přesune její položku správce souborů pod nový název. |
 | **Prostředí** | Instalace jednoho prostředí sdílejí okna, démony a historii vrácení; výchozí je prostředí samotné instalace. Po změně je třeba restartovat otevřená okna této instalace. |
 | **Podnabídka správce souborů** | Seskupí položku nabídky složek do podnabídky s tímto názvem; instalace se stejným názvem sdílejí jednu. Na macOS není k dispozici; Nemo a Thunar vždy zobrazují položku v kořeni. |
@@ -206,13 +208,13 @@ V paletě jsou **Spouštěč: Stát se hlavní instalací**, **Spouštěč: Odeb
 
 | Řádek | Co dělá |
 |---|---|
-| **Terminál pro zástupce** | [`ui.launch_terminal`](tui-toml.md#ui-v-tuitoml): **Automaticky**, **Výchozí v systému** nebo jeden z terminálů nalezených na tomto počítači (stejné zjišťování jako u **Otevřít v**). Automaticky: ve Windows Windows Terminal (jinak WezTerm, Alacritty, běžná konzole), v Linuxu `xdg-terminal-exec` (Omarchy; jinak první nalezený terminál), v macOS Terminal, pokud není nainstalován iTerm2, Ghostty, WezTerm nebo kitty. |
-| **Po dvojkliku znovu otevřít v tomto terminálu** | Jen Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-v-tuitoml)). Dvojklik na exe otevře výchozí konzoli, která špatně kreslí obrázky: GitPoulpi se znovu otevře ve zvoleném terminálu a první okno se zavře. Neprovádí se, když byl spuštěn z terminálu. |
+| **Terminál pro zástupce** *(jen terminálové UI)* | [`ui.launch_terminal`](tui-toml.md#ui-v-tuitoml): **Automaticky**, **Výchozí v systému** nebo jeden z terminálů nalezených na tomto počítači (stejné zjišťování jako u **Otevřít v**). Automaticky: ve Windows Windows Terminal (jinak WezTerm, Alacritty, běžná konzole), v Linuxu `xdg-terminal-exec` (Omarchy; jinak první nalezený terminál), v macOS Terminal, pokud není nainstalován iTerm2, Ghostty, WezTerm nebo kitty. |
+| **Po dvojkliku znovu otevřít v tomto terminálu** *(jen terminálové UI)* | Jen Windows ([`ui.relaunch_in_terminal`](tui-toml.md#ui-v-tuitoml)). Dvojklik na exe otevře výchozí konzoli, která špatně kreslí obrázky: GitPoulpi se znovu otevře ve zvoleném terminálu a první okno se zavře. Neprovádí se, když byl spuštěn z terminálu. |
 | **Při kliknutí zobrazit otevřené okno** | [`ui.reuse_window`](tui-toml.md#ui-v-tuitoml) (ve výchozím stavu zapnuto). Kliknutí na zástupce GitPoulpi (`gitpoulpi launch`) zobrazí okno už otevřeného GitPoulpi místo spuštění dalšího. Nový terminál se spustí, jen když žádný není otevřený, nastavení je vypnuté nebo okno nemůže přejít do popředí. Do popředí se dostane ve Windows, ve WezTermu a v Hyprlandu; na jiných linuxových desktopech kliknutí stále spustí nové okno. V macOS se nepoužívá (Dock to už dělá). Podržením **Shiftu** při kliknutí (Windows) nebo akcí spouštěče **New Window** (Linux) otevřete další okno záměrně; ze skriptu to udělá `gitpoulpi launch --new-window`. |
 | **Alias příkazu** | [`ui.command_alias`](config-toml.md#ui-v-configtoml): rozbalovací seznam s volbami **Žádný** a `gp`, nebo napište libovolný název (písmena, číslice, `-`, `_`, `.`; bez mezer a oddělovačů cesty). Tlačítko **Vytvořit** na řádku zařídí, že tento název spouští GitPoulpi (jakmile alias existuje, změní se na **Odebrat** a odebere všechny aliasy, které GitPoulpi vytvořil). Pod řádkem se zobrazí upozornění, když název už na vaší PATH něco spouští, a ve Windows i když PowerShell má vestavěný alias téhož jména (`gp` je tam `Get-ItemProperty` a vyhrává nad jakýmkoli souborem). Alias nebo funkci shellu odsud nevidíte: oh-my-zsh definuje `gp` samo a vyhrává nad naším. Každá instalace má svůj vlastní název; jen hlavní instalace vychází ze sdíleného `ui.command_alias`, a nikdy s názvem, který už používá jiná instalace. |
 | **Alias nové karty** | [`ui.command_alias_add`](config-toml.md#ui-v-configtoml): druhý příkaz, například `gpa`, který otevře aktuální složku jako novou kartu již spuštěného GitPoulpi (`gitpoulpi --add`), místo aby spustil další; když žádné neběží, spustí GitPoulpi jako obvykle, a když jich běží několik, zeptá se, ke kterému se připojit. Rozbalovací seznam s volbami **Žádný**, `gpa` a název aliasu s příponou `a`, nebo napište libovolný název (stejná pravidla jako výše). Jedno tlačítko **Vytvořit** vytvoří oba příkazy, **Odebrat** odebere všechny příkazy, které GitPoulpi vytvořil; každý má vlastní řádek stavu. V Linuxu a macOS je to dvouřádkový skript, ve Windows `.cmd`. Viz [Referenční příručka CLI](cli-reference.md#přidání-složky-do-otevřeného-okna). |
 | **Přidat GitPoulpi do PATH** | Přidá na vaši PATH pro nové terminály složku, odkud GitPoulpi běží, a složku s aliasem. Tlačítko řádku se jmenuje **Přidat** nebo **Odebrat** a **Odebrat** odebere přesně to, co bylo přidáno. Složky, které na PATH už jsou, se nechají být (řádek pak říká **už v PATH**). |
-| **Linux: Spouštěč aplikací** | Zapíše `~/.local/share/applications/gitpoulpi.desktop` (respektuje `XDG_DATA_HOME`) a ikonu do `~/.local/share/icons/hicolor/256x256/apps`. V Omarchy je položka stejná jako ta, kterou vytváří `omarchy-tui-install` (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); pro ostatní terminály odpovídající příkaz (`kitty`, `wezterm start --`, `alacritty -e`, `ghostty -e`, `foot`, ...). |
+| **Linux: Spouštěč aplikací** | Zapíše `~/.local/share/applications/gitpoulpi.desktop` (respektuje `XDG_DATA_HOME`) a ikonu do `~/.local/share/icons/hicolor/256x256/apps`. V Omarchy je položka stejná jako ta, kterou vytváří `omarchy-tui-install` (`xdg-terminal-exec --app-id=TUI.tile -e <exe>`); pro ostatní terminály odpovídající příkaz (`kitty --class gitpoulpi`, `wezterm start --class gitpoulpi --`, `alacritty --class gitpoulpi -e`, `foot --app-id=gitpoulpi`, ...). Každá položka spouští svůj příkaz přes `gitpoulpi launch --`, který ukáže už otevřený GitPoulpi (viz **Při kliknutí zobrazit otevřené okno**). |
 | **Linux: Plocha** | Stejná položka ve složce Plocha, pokud ji máte. |
 | **Windows: Nabídka Start** | `GitPoulpi.lnk` v `%APPDATA%\Microsoft\Windows\Start Menu\Programs`. Kopie připnutá na hlavní panel sama sleduje změny ikony a barvy; pokud její ikona zůstane stará, odepněte ji a připněte znovu (pravé tlačítko na položce v nabídce Start, potom **Připnout na hlavní panel**). |
 | **Windows: Plocha** | `GitPoulpi.lnk` na vaší ploše. |
@@ -225,7 +227,7 @@ ho nikdy nedotkne). **Odebrat** maže jen soubory, které vytvořil GitPoulpi (n
 `X-GitPoulpi=1`). Ikonou je chobotnice v barvě vašeho loga (okno O aplikaci, klávesa `c`); na Linuxu má každá
 barva vlastní název ikony, takže spouštěč, který ikony ukládá do mezipaměti, ukáže novou barvu. Když je zástupce jednou vytvořen, udržuje se sám aktuální: změníte-li barvu, nebo se přesune terminál či exe, GitPoulpi přepíše zástupce, které vytvořil (nikdy takového, který nevytvořil, a nikdy žádného nevytváří), při spuštění i za běhu. Tlačítko Aktualizovat neexistuje; je jen **Vytvořit** (pro zástupce, který ještě neexistuje) a **Odebrat**.
 
-**Seskupování na hlavním panelu a v docku.** GitPoulpi běží v okně terminálu, takže hlavní panel ho obvykle ukazuje pod ikonou terminálu, bez tečky „běží“ pod připnutou ikonou GitPoulpi. Windows: zástupci nesou AppUserModelID `GitPoulpi.GitPoulpi` a GitPoulpi spuštěný z některého z nich dá oknu svého terminálu stejné ID a svou ikonu (okno najde tak, že mu na okamžik nastaví jedinečný titulek a pak ho obnoví), takže okno leží pod připnutou ikonou GitPoulpi. Okno terminálu s více kartami se přesouvá jako celek: všechny jeho karty se seskupí pod ikonou GitPoulpi, dokud v něm GitPoulpi běží. Dříve vytvořené zástupce a připnutí na hlavním panelu přepíše stejná synchronizace; pokud připnutí stále ukazuje ikonu terminálu, odepněte ho a připněte znovu. Linux: kitty, foot, Alacritty, WezTerm a Ghostty se spouštějí s třídou okna `gitpoulpi` a záznam `.desktop` ji uvádí (`StartupWMClass`), takže dock seskupí okno pod ikonu spouštěče; ostatní terminály si nechávají vlastní ikonu. macOS: není co dělat, Dock seskupuje podle aplikace.
+**Seskupování na hlavním panelu a v docku.** GitPoulpi běží v okně terminálu, takže hlavní panel ho obvykle ukazuje pod ikonou terminálu, bez tečky „běží“ pod připnutou ikonou GitPoulpi. Windows: zástupci nesou AppUserModelID `GitPoulpi.GitPoulpi` a GitPoulpi spuštěný z některého z nich dá oknu svého terminálu stejné ID a svou ikonu (okno najde přes terminálový program, ve kterém běží, jinak tak, že mu na okamžik nastaví jedinečný titulek, a jako titulek okna ponechá `GitPoulpi`; kroky jsou v Protokolu aktivity jako `window grouping: ...`), takže okno leží pod připnutou ikonou GitPoulpi. Podržením **Shift** při kliknutí na připnutou ikonu otevřete nové okno místo zobrazení otevřeného. Okno terminálu s více kartami se přesouvá jako celek: všechny jeho karty se seskupí pod ikonou GitPoulpi, dokud v něm GitPoulpi běží. Dříve vytvořené zástupce a připnutí na hlavním panelu přepíše stejná synchronizace; pokud připnutí stále ukazuje ikonu terminálu, odepněte ho a připněte znovu. Název souboru ikony nese hash obrázku (`gitpoulpi-<hash>.ico` ve složce GitPoulpi v lokálních datech aplikací), takže nová barva loga se dostane i na připnuté tlačítko; starší soubory se smažou, jakmile je žádný zástupce nepoužívá. Linux: kitty, foot, Alacritty, WezTerm a Ghostty se spouštějí s třídou okna `gitpoulpi` a záznam `.desktop` ji uvádí (`StartupWMClass`), takže dock seskupí okno pod ikonu spouštěče; ostatní terminály si nechávají vlastní ikonu. macOS: není co dělat, Dock seskupuje podle aplikace.
 
 ![Nastavení > Spouštěč: terminál pro zástupce, build spouštěče, aliasy příkazu a přidání karty, stav aliasu a kontrola PATH](../images/settings-launcher.png)
 
@@ -280,7 +282,7 @@ počne s vašimi místními změnami.
 |---|---|
 | **Interval Auto-Fetch** | V tomto intervalu načítá všechny remote na pozadí, číslo a jednotka (minuty nebo hodiny) na jednom řádku. Výchozí 5 minut, maximum 60 minut (1 hodina), `0` funkci vypne. [`general.auto_fetch_interval_minutes`](config-toml.md#general) zůstává v minutách; [`general.auto_fetch_interval_unit`](config-toml.md#general) si jen pamatuje, jak se zobrazuje. Vyžaduje restart. |
 | **Fetch při otevření karty** | Při otevření karty repozitáře spustí na pozadí Fetch všech remote. Ve výchozím stavu zapnuto. Repozitář načtený během posledních 60 sekund se znovu nenačítá. |
-| **Auto-Prune** | Fetch také odstraní remote-tracking větve, které na remote už neexistují. Ve výchozím stavu zapnuto, takže větev smazaná na serveru (například na GitLabu) zmizí ze sekce REMOTE po dalším fetchi. Nelze vrátit zpět: odstraněná větev se vrátí při dalším fetchi, pokud se na remote znovu objeví. |
+| **Auto-Prune** | Fetch také odstraní remote-tracking větve, které na remote už neexistují. Ve výchozím stavu zapnuto, takže větev smazaná na serveru (například na GitLabu) zmizí ze sekce VZDÁLENÉ po dalším fetchi. Nelze vrátit zpět: odstraněná větev se vrátí při dalším fetchi, pokud se na remote znovu objeví. |
 | **Automaticky mazat tagy** | Fetch také smaže lokální tagy, které na remote smazali. Týká se jen tagů, které na remote byly: tag, který jste nikdy neodeslali (push), zůstane. Ve výchozím stavu vypnuto, stejně jako v gitu. Vyžaduje git 2.41 nebo novější. CLI: `gitpoulpi fetch --prune-tags`; konfigurační klíč [`general.auto_prune_tags`](config-toml.md#general). Viz [Větve, tagy a postranní panel Refs](log-and-history.md#větve-tagy-a-postranní-panel-refs). |
 | **Udržovat submoduly aktuální** | Po checkoutu nebo pull aktualizuje submoduly na commity, které repozitář eviduje. Viz [Submoduly](submodules.md). |
 | **Po merge mazat soubory „.orig“** | Po dokončení merge smaže záložní soubory `*.orig`. Ve výchozím stavu vypnuto. |
@@ -415,7 +417,7 @@ obsahují; viz [MCP a agenti](mcp-and-agents.md).
 | **Navrhnout volný port** | Najde volný port na stejné adrese hostitele a uloží ho jako adresu MCP této instalace ([`mcp.bind`](config-toml.md#mcp-co-smějí-dělat-ai-agenti) u hlavní instalace bez přepsání). Na port běží jeden HTTP server MCP: druhá instalace na už používaném portu odmítne nastartovat, proto tímto zvolte jiný. Také v paletě jako *MCP: Navrhnout volný port*. |
 | **Povolit AI agentům ovládat zobrazení** | Umožní agentům ukázat vám v tomto okně commit, soubor nebo oznámení (`ui show`). Vypnuto: žádný agent okno neovlivní. |
 | **Nechat AI agenty navrhovat změny k mému potvrzení** | Umožní agentům otevírat předvyplněné dialogy Reword, commit, větev nebo tag, které potvrdíte vy. Ve výchozím stavu vypnuto. Viz [MCP a agenti](mcp-and-agents.md#oprávnění). |
-| **Otevřít okno pro agenty**, **Příkaz ke spuštění (custom)** | Zda smí agent otevřít okno GitPoulpi, když žádné není otevřené, a pomocí kterého terminálu nebo multiplexeru. Ve výchozím stavu vypnuto. |
+| **Otevřít okno pro agenty**, **Příkaz ke spuštění (custom)** *(jen terminálové UI)* | Zda smí agent otevřít okno GitPoulpi, když žádné není otevřené, a pomocí kterého terminálu nebo multiplexeru. Ve výchozím stavu vypnuto. |
 | **Ověřování HTTP** | Zapnuto (výchozí): endpoint HTTP serveru MCP odpovídá jen na požadavek s přístupovým tokenem. Vypnuto ukáže červené varování: jakýkoli program, který se k endpointu dostane, může spustit každý nástroj povolený v nastavení MCP, a `--allow-remote` se odmítne. Ukládá se jako [`mcp.http_auth`](config-toml.md#mcp-co-smějí-dělat-ai-agenti). |
 | **Přístupový token** | Token, maskovaný. Maskovaná hodnota je tlačítko: `Enter` (nebo klik) ji ukáže celou na řádku pod ní a znovu ji skryje. **Kopírovat** ji vloží do schránky bez zobrazení ve stavovém řádku, **Obnovit** ji po potvrzení nahradí (klienti se starým tokenem jsou okamžitě odmítnuti, restart serveru není potřeba), **Vytvořit** udělá první. `Left` / `Right` se pohybují mezi tlačítky a `Enter` jedno stiskne. Stejný token je `gitpoulpi mcp token`. |
 | **TLS** | **Vypnuto** (výchozí), **Self-signed** (server jednou vytvoří certifikát a ukáže jeho otisk) nebo **Soubory** (váš certifikát a klíč). Server ukončuje TLS sám. Ukládá se jako [`mcp.tls`](config-toml.md#mcp-co-smějí-dělat-ai-agenti); platí od dalšího spuštění serveru. |
@@ -432,12 +434,12 @@ obsahují; viz [MCP a agenti](mcp-and-agents.md).
 | Volba | Co dělá |
 |---|---|
 | **Motiv** | **Systém (podle terminálu)**, vestavěný motiv nebo některý z vašich vlastních souborů motivů. Zvýrazněný motiv se ukazuje živě: `Enter` ho ponechá, `Esc` obnoví předchozí. Pás **Barvy** pod řádkem ukazuje aktuálně platné barvy. Viz [Motivy](themes.md). |
-| **Avatary autorů** | **vypnuto** (výchozí, bez sítě), **graf** (v tečce commitu) nebo **autor** (ve sloupci Autor). Když je zapnuto, hash e-mailu každého autora se odesílá službě Gravatar a vašemu poskytovateli hostingu. |
+| **Avatary autorů** | **vypnuto** (výchozí, bez sítě), **graf** (v tečce commitu), **autor** (ve sloupci Autor) nebo **graf a autor** (na obou místech). V desktopovém okně je výchozí hodnota **graf** ([`ui.avatars`](desktop-toml.md#ui-v-desktoptoml) v `desktop.toml`). Když je zapnuto, hash e-mailu každého autora se odesílá službě Gravatar a vašemu poskytovateli hostingu. |
 | **Zdroje avatarů**, **Náhradní avatar** | Kde se obrázky hledají a v jakém pořadí. Pro autory bez obrázku: **identicon** (vygenerovaný vzor) nebo **iniciály**. |
 | **Zobrazit avatar v popisku autora** | Ve výchozím stavu vypnuto: najetí na autora v Logu ukáže jméno a e-mail. Zapnuto: i obrázek autora (na terminálu bez obrázků náhradní avatar). Vyžaduje zapnuté **Avatary autorů**. |
 | **Barva vstupů**, **Vlastní barva vstupů** | Pozadí textových polí: **Podle motivu** (výchozí), pevná tmavá barva, nebo vaše vlastní `#rrggbb`. |
-| **Textový kurzor** | [`ui.text_cursor`](tui-toml.md#ui-v-tuitoml): **terminal** (výchozí) umístí vlastní kurzor terminálu na místo vkládání v aktivním textovém poli, jako svislou čárku (platí nastavení kurzoru vašeho terminálu a okno s návrhy metody zadávání se otevře u kurzoru); **drawn** vykreslí vlastní kurzor GitPoulpi a kurzor terminálu nechá skrytý. Platí okamžitě. Paleta: `Nastavení: Textový kurzor...`. |
-| **Barevná hloubka** | **auto** (výchozí), **truecolor**, **256** nebo **16**. Viz [Motivy](themes.md). |
+| **Textový kurzor** *(jen terminálové UI)* | [`ui.text_cursor`](tui-toml.md#ui-v-tuitoml): **terminal** (výchozí) umístí vlastní kurzor terminálu na místo vkládání v aktivním textovém poli, jako svislou čárku (platí nastavení kurzoru vašeho terminálu a okno s návrhy metody zadávání se otevře u kurzoru); **drawn** vykreslí vlastní kurzor GitPoulpi a kurzor terminálu nechá skrytý. Platí okamžitě. Paleta: `Nastavení: Textový kurzor...`. |
+| **Barevná hloubka** *(jen terminálové UI)* | **auto** (výchozí), **truecolor**, **256** nebo **16**. Viz [Motivy](themes.md). |
 | **Barevný motiv grafu** | **Podle motivu** (výchozí: vlastní barvy drah motivu) nebo libovolná paleta drah, včetně vašich vlastních souborů motivů (za předvolbami). Každá paleta ukazuje několik svých barev; nakonfigurovaný název, který už neexistuje, je označen *nenalezeno* a graf použije dráhy motivu. Použije se po zavření Nastavení. Příkaz z palety **Aplikace: Změnit barevný motiv grafu...** (`Ctrl+N Shift+T`) ukazuje každou paletu živě. |
 | **Pozadí drah grafu** | **Vypnuto** (průhledné) nebo **Podbarvení řádku**: slabý pruh barvy dráhy za sloupcem grafu s tenkou lištou na okraji. |
 | **Síla podbarvení řádku** | Jak vybledlý je pruh podbarvení: **Silné**, **Střední** (výchozí) nebo **Jemné**. Okrajová lišta si ponechá plnou barvu. |
@@ -447,6 +449,8 @@ obsahují; viz [MCP a agenti](mcp-and-agents.md).
 | **Připnout tlačítko pull request na konec** | [`ui.toolbar_pr_pinned`](tui-toml.md#ui-v-tuitoml): Zapnuto (výchozí): tlačítko pull request leží na samém konci panelu nástrojů (vpravo, ve sloupci dole) při jakémkoli zarovnání. Vypnuto: plyne spolu s ostatními tlačítky a zarovnává se s nimi. Projeví se hned. |
 | **Umístění stavového řádku** | [`ui.statusbar_position`](tui-toml.md#ui-v-tuitoml): Kde je stavový řádek (větev, počty, zprávy, nápověda kláves): Nahoře, nad kartami repozitářů, nebo Dole (výchozí). Karta Domů si ponechává vlastní stavový řádek dole. Projeví se hned. |
 | **Umístění lišty karet** | [`ui.tabs_position`](tui-toml.md#ui-v-tuitoml): Kde jsou karty repozitářů: Nahoře (výchozí), Dole nebo Vlevo, seznam s jednou kartou na řádek u levého okraje okna. V okně užším než 80 sloupců se kreslí nahoře. Vedle panelu nástrojů jako sloupce zůstávají karty nejvíc vně. Projeví se hned. |
+| **Panel nabídek** *(jen desktop)* | [`ui.menu_bar`](desktop-toml.md#panel-nabídek-a-přiblížení) v `desktop.toml`: **Vždy viditelný**, **Po stisku Alt** (výchozí: skrytý, dokud nestisknete `Alt` nebo `F10`) nebo **Nikdy** (nikdy se nezobrazí: paleta příkazů dál nabízí každý příkaz). Projeví se hned. Viz [GitPoulpi Desktop](desktop.md). |
+| **Přiblížení (%)** *(jen desktop)* | [`ui.zoom_percent`](desktop-toml.md#panel-nabídek-a-přiblížení) v `desktop.toml`: přiblížení celého okna, 50 až 300 (výchozí 100). Mění ho i `Ctrl+Plus`, `Ctrl+Minus` a `Ctrl+0`. Projeví se hned. |
 | **Národní prostředí data/času** | **systémový** (výchozí): názvy měsíců a dnů v jazyce rozhraní. **english**: vždy anglické názvy. |
 | **Formát data**, **Formát data a času**, **Podrobný formát data** | Vzory data pro sloupec s datem v Historii souboru a Blame, pro sloupec Datum v Logu a pro podrobnosti commitu. Každý ukazuje živý náhled. Tokeny viz [Referenční příručka konfigurace](tui-toml.md#ui-v-tuitoml). |
 
@@ -478,13 +482,13 @@ Stejná nastavení jsou v tabulce `[keybindings]` souboru `tui.toml`; viz
 
 ![Stránka Klávesnice a myš po stisku c na řádku Quit: klávesa q je červená u Quit i u Stage or Unstage the Selected Row, dvou akcí, které se střetávají](../images/settings-keyboard-conflicts.png)
 
-Tři volby jsou na kartě **Obecné**.
+Tři volby jsou na kartě **Obecné**. Všechny jsou terminálová nastavení, takže desktopové okno nemá žádnou z nich a otevírá tuto stránku na kartě **Klávesové zkratky**, která ukládá do tabulky [`[keybindings]`](desktop-toml.md#keybindings) v `desktop.toml`.
 
 | Volba | Co dělá |
 |---|---|
-| **Klávesnicový protokol Kitty** | **auto** požádá terminál o klávesnicový protokol kitty, takže dorazí `Ctrl+,`, `Ctrl+Enter` a `Ctrl+Shift+N`. **off** nepožádá nikdy; použijte, pokud se terminál chová nesprávně. Vyžaduje restart. |
-| **Myš zapnuta** | Vypnuto ponechá myš a výběr textu vašemu terminálu. Vyžaduje restart. |
-| **Řádků na kolečko myši** | O kolik řádků se v Logu posune jeden krok kolečka. Vyžaduje restart. |
+| **Klávesnicový protokol Kitty** *(jen terminálové UI)* | **auto** požádá terminál o klávesnicový protokol kitty, takže dorazí `Ctrl+,`, `Ctrl+Enter` a `Ctrl+Shift+N`. **off** nepožádá nikdy; použijte, pokud se terminál chová nesprávně. Vyžaduje restart. |
+| **Myš zapnuta** *(jen terminálové UI)* | Vypnuto ponechá myš a výběr textu vašemu terminálu. Vyžaduje restart. |
+| **Řádků na kolečko myši** *(jen terminálové UI)* | O kolik řádků se v Logu posune jeden krok kolečka. Vyžaduje restart. |
 
 ### Sekvence
 
@@ -507,8 +511,8 @@ stránce **Vzhled**.
 
 | Volba | Co dělá |
 |---|---|
-| **Vykreslování grafu** | **auto** kreslí obrázek tam, kde to terminál umí, jinak znaky. **obrázek** vynutí obrázek, **text** vynutí znaky. Vyžaduje restart. |
-| **Protokol obrázků** | Jak se obrázky dostanou do terminálu: **auto**, **kitty**, **iterm2**, **sixel** nebo **none**. Vyžaduje restart. |
+| **Vykreslování grafu** *(jen terminálové UI)* | **auto** kreslí obrázek tam, kde to terminál umí, jinak znaky. **obrázek** vynutí obrázek, **text** vynutí znaky. Vyžaduje restart. |
+| **Protokol obrázků** *(jen terminálové UI)* | Jak se obrázky dostanou do terminálu: **auto**, **kitty**, **iterm2**, **sixel** nebo **none**. Vyžaduje restart. |
 | **Zobrazit stashe v grafu** | Řádek pro každý stash v Logu. Vypnuto: stashe se zobrazují jen v postranním panelu. |
 | **Zobrazit zástupnou větev u najetého commitu** | Ve výchozím stavu zapnuto ([`ui.graph_ghost_ref`](tui-toml.md#ui-v-tuitoml)). Ve sloupci Ref najetý commit, který nemá vlastní ref, ukáže vybledlou pilulku s názvem větve, do které patří (jinak vzdálené větve), odvozeným z historie, je-li ve sloupci místo. Větev smazaná po sloučení se přesto zobrazí přeškrtnutě pod názvem z předmětu slučovacího commitu (`Merge branch 'x'`, `Merge pull request #N from owner/x`, ...); squash merge, rebase a fast-forward takovou stopu nezanechají. Tagy se jako zástupné nezobrazují nikdy. Najetí na pilulku ukáže její druh. Kliknutí nedělá nic zvláštního; větev vytvoří příkaz palety `Git: Vytvořit větev ve vybraném commitu...`. |
 | **Spojnice ref–commit** | Tenká čára od popisku refu k tečce jeho commitu. |
@@ -523,7 +527,7 @@ stránce **Vzhled**.
 | **Líné načítání commitů v grafu** | Zapnuto: při posunu k nejstaršímu načtenému commitu se na pozadí načtou další. Vypnuto: Log končí u počátečních commitů. |
 | **Commitů na líné načtení** | Kolik commitů načte jedno načtení na pozadí. |
 | **Maximum commitů v grafu** | Líné načítání se u tohoto počtu zastaví. `0` znamená bez omezení. Každý commit zabere přibližně 300 bajtů paměti. |
-| **Celkem commitů zjišťovat pomocí** | Jak stavový řádek zjistí celkový počet v údaji `načteno / celkem` ([`log.commit_count`](config-toml.md#log-protokol-aplikace), rozbalovací seznam, platí okamžitě): **Systémový git** spustí jeden proces `git rev-list --count` (výchozí, obvykle nejrychlejší); **libgit2** počítá uvnitř GitPoulpi a nespouští žádný proces, pro počítače, kde je spouštění procesu pomalé; **Vypnuto** nepočítá nikdy a ukazuje jen načtené commity. |
+| **Počet commitů zjišťovat pomocí** | Jak stavový řádek zjistí celkový počet v údaji `načteno / celkem` ([`log.commit_count`](config-toml.md#log-protokol-aplikace), rozbalovací seznam, platí okamžitě): **Systémový git** spustí jeden proces `git rev-list --count` (výchozí, obvykle nejrychlejší); **libgit2** počítá uvnitř GitPoulpi a nespouští žádný proces, pro počítače, kde je spouštění procesu pomalé; **Vypnuto** nepočítá nikdy a ukazuje jen načtené commity. |
 | **Zobrazovat autory podle .mailmap** | Log, blame i historie souboru ukazují každého autora tak, jak ho pojmenovává `.mailmap` repozitáře ([`log.use_mailmap`](config-toml.md#log-protokol-aplikace), přepínač, ve výchozím stavu zapnuto, platí okamžitě). Uložené commity se nikdy nemění. Vypnuto ukáže jména tak, jak byla commitnuta. Viz `history-rewrite.md`, *Karta Identity*. |
 
 ### Diff a editor
@@ -540,8 +544,8 @@ stránce **Vzhled**.
 | **Zalamování řádků** | Zalamuje dlouhé řádky diffu. |
 | **Zvýraznit změněná slova** | Ve změněném řádku vykreslí slova, která se liší od odebraného nebo přidaného řádku, s nímž je spárován, silnějším pozadím, v zobrazení Diff (Sjednocené i Vedle sebe), v diffu kontroly a v souborech commitu. Ve výchozím stavu zapnuto ([`ui.diff_intraline`](tui-toml.md#ui-v-tuitoml)); také příkaz z palety **Diff: Přepnout zvýraznění změněných slov**. Viz [Změněná slova](interface-tour.md#změněná-slova-v-diffu). |
 | **Výchozí rozvržení**, **Jen hunky**, **Zobrazit změny jen v bílých znacích**, **Minimapa** | Počáteční stav zobrazení diffu. Lišta zobrazení diffu je mění a ukládá. |
-| **Anotace blame**, **Šířka anotací blame** | Na které straně pohledu Blame je sloupec anotací (avatar, autor, stáří, shrnutí): **right** (výchozí) nebo **left**, a jeho šířka v buňkách (24 až 90). Tažení za okraj sloupce v pohledu Blame nebo klávesy `>` / `<` uloží šířku sem ([`ui.blame_side`](tui-toml.md#ui-v-tuitoml), [`ui.blame_width`](tui-toml.md#ui-v-tuitoml)). Viz [Blame](log-and-history.md#blame). |
-| **Editor merge: vedle sebe od (sloupců)** | Od této šířky zobrazí editor merge A a B vedle sebe. Výchozí 100, minimum 40, `0` znamená vždy. Pod touto šířkou jsou A a B karty. Viz [Řešení konfliktů merge](merge-conflicts.md). |
+| **Anotace blame**, **Šířka anotací blame** *(šířka: jen terminálové UI)* | Na které straně pohledu Blame je sloupec anotací (avatar, autor, stáří, shrnutí): **right** (výchozí) nebo **left**, a jeho šířka v buňkách (24 až 90). Tažení za okraj sloupce v pohledu Blame nebo klávesy `>` / `<` uloží šířku sem ([`ui.blame_side`](tui-toml.md#ui-v-tuitoml), [`ui.blame_width`](tui-toml.md#ui-v-tuitoml)). Viz [Blame](log-and-history.md#blame). |
+| **Editor merge: vedle sebe od (sloupců)** *(jen terminálové UI)* | Od této šířky zobrazí editor merge A a B vedle sebe. Výchozí 100, minimum 40, `0` znamená vždy. Pod touto šířkou jsou A a B karty. Viz [Řešení konfliktů merge](merge-conflicts.md). |
 | **Externí editor** | Příkaz pro položku souboru *Otevřít v externím editoru*. `{file}` je cesta. Prázdné: VS Code, je-li nainstalován, jinak výchozí program systému. |
 | **Externí nástroj diff** | Příkaz pro *Otevřít v externím nástroji diff*. `{local}` a `{remote}` jsou obě verze. Prázdné: `git difftool`. |
 | **Externí nástroj merge** | Příkaz pro *Otevřít v externím nástroji merge* na kartě konfliktu. `{base}`, `{local}`, `{remote}` a `{merged}` jsou soubory. Prázdné: `git mergetool`. |
@@ -559,7 +563,7 @@ označena `★`. Pole vybrané položky zahrnují **Může otevřít worktree** 
 stavu zaškrtnuto: položka se nabízí v nabídce Otevřít v u řádku worktree, viz
 [Worktrees](worktrees.md)) a tlačítko **Vyzkoušet**. Viz [Otevřít v](open-in.md).
 
-První řádek, **Sledovat složku aktivní karty**, má dvě hodnoty:
+První řádek, **Sledovat složku aktivní karty** *(jen terminálové UI)*, má dvě hodnoty:
 
 - **tlačítka** (výchozí): řada karet zobrazuje **Konec a cd sem**, když aktivní
   karta není složkou, ve které byl GitPoulpi spuštěn.
@@ -578,7 +582,7 @@ seznam editorů obrázků. Sestavení bez náhledu obrázků nemá volby prohlí
 | Volba | Co dělá |
 |---|---|
 | **Zobrazovat náhled obrázků** | Zobrazí soubor s obrázkem jako obrázek v zobrazení Diff a v Zobrazení souboru. Vypnuto: prosté upozornění na binární soubor. Ve výchozím stavu zapnuto. |
-| **Bez protokolu obrázků** | V terminálu bez protokolu pro vložené obrázky: **Barvy půlbloků** (výchozí) nebo **Jen informační karta**. |
+| **Bez protokolu obrázků** *(jen terminálové UI)* | V terminálu bez protokolu pro vložené obrázky: **Barvy půlbloků** (výchozí) nebo **Jen informační karta**. |
 | **Max. velikost náhledu** | Větší obrázky se nedekódují; místo nich se zobrazí informační karta. Číslo a MiB nebo GiB, výchozí 32 MiB, nejvýše 1 GiB ([`ui.image_view_max_mib`](tui-toml.md#obrázky), [`ui.image_view_max_unit`](tui-toml.md#obrázky)). |
 | **Pixelové zvětšení od** | `1x`, `2x` (výchozí) nebo `never`: od tohoto přiblížení obrázek ukazuje čtvercové pixely místo vyhlazeného obrázku. |
 | **Synchronizovat přiblížení a posun před/po** | Oba panely obrazového diffu sdílejí jedno přiblížení a jednu polohu posunu. Ve výchozím stavu zapnuto. |
@@ -601,9 +605,9 @@ není třeba restartovat žádného daemona.
 |---|---|
 | **Hlavní backend** | **libgit2** (výchozí) pracuje uvnitř GitPoulpi a u většiny čtení nespouští žádný proces; co neumí udělat přesně jako git, dál předává systémovému gitu. **Systémový git** spouští program `git` nainstalovaný ve vašem počítači. **Git ve WSL** (jen Windows) spouští git uvnitř linuxové distribuce WSL (WSL 1 nebo WSL 2), přes jediný `wsl.exe` pro všechny své příkazy; nabízí se, jakmile se najde WSL a distribuce; git v ní musí být 2.34 nebo novější, což zkontroluje první příkaz git, který v ní poběží. **Obnovit výchozí** se vrátí k libgit2 (a vymaže starší [`general.default_backend`](config-toml.md#general)). |
 | **Distribuce WSL** | Jen Windows. Distribuce, ve které běží Git ve WSL, tak, jak ji pojmenovává `wsl --list`; prázdné: výchozí distribuce WSL ([`git_backend.wsl_distro`](config-toml.md#git_backend-která-implementace-dělá-práci-gitu)). Pod ní je vidět, co zjistila poslední kontrola (distribuce a její verze gitu, nebo proč Git ve WSL nemůže běžet: WSL není nainstalováno nebo čeká na restart, žádná distribuce, git chybí nebo je příliš starý). Kontrola proběhne při zobrazení této stránky a jen vypíše distribuce (`wsl --list`), což WSL nespustí: dokud v distribuci neběžel žádný příkaz git, její git se ukazuje jako zatím nezkontrolovaný. Objeví se varování, když jsou operace čtoucí index rozdělené mezi Git ve WSL a backend Windows: každý znovu čte všechny soubory, které druhý obnovil. Viz [Git ve WSL](config-toml.md#git-ve-wsl) pro cesty, konce řádků, přihlašovací údaje, SSH, hooky a LFS. |
-| **Celkový počet commitů** | Jen pro čtení: jak stavový řádek počítá commity; volí se na stránce [Log a graf](#log-a-graf) (**Celkem commity zjišťovat pomocí**). |
-| **Operace, které umí oba backendy** | Jeden řádek na skupinu: otevírání a vytváření repozitářů, stav, log a graf, diff, blame, obsah souborů a stromy, seznamy větví, tagů a remote, seznamy konfliktů a jejich předpověď, stage a unstage, commit, větve, tagy, reset, reword a amend, nastavení repozitáře a URL remote, snímky pro vracení zpět. Každý řádek je **Zdědit hlavní** (výchozí), **libgit2** nebo **Systémový git**; volba **Zdědit hlavní** řádek resetuje. Poznámka pod řádkem říká, kdy libgit2 přesto předá práci systémovému gitu, protože by ji udělal špatně (repozitář s LFS, commit hooky, dokončení merge, filtr souborů, stage po částech, mixed a hard reset...): to platí bez ohledu na vaši volbu. Ve Windows nabízí každá také **Git ve WSL**. **Obnovit všechny operace** vrátí každý řádek na Zdědit hlavní. |
-| **Operace, které umí jen program git** | Jeden řádek na skupinu, každý s rozbalovací nabídkou: **Zdědit hlavní** (výchozí), **Systémový git** nebo **Git ve WSL** (jen Windows); libgit2 za ně nikdy neodpovídá. **Zdědit hlavní** použije hlavní backend, pokud je to program git (systémový git nebo Git ve WSL), jinak systémový git. Skupiny: síť (fetch, pull, push, clone), checkout, merge, rebase, cherry-pick a revert, stash, worktree, submoduly, přepis historie a rozdělení commitu, Git LFS, patche a částečné zahození změn, historie souboru, ekvivalence patch-id, přidání, přejmenování a odebrání remote, řešení konfliktů, částečný checkout, ignorované soubory, atributy a konce řádků, přerušené operace a obnova. |
+| **Celkový počet commitů** | Jen pro čtení: jak stavový řádek počítá commity; volí se na stránce [Log a graf](#log-a-graf) (**Počet commitů zjišťovat pomocí**). |
+| **Operace, které umí oba backendy** | Jeden řádek na skupinu: otevírání a vytváření repozitářů, stav, log a graf, diff, blame, obsah souborů a stromy, seznamy větví, tagů a remotů, seznamy konfliktů a jejich předpověď, stage a unstage, commit, větve, tagy, reset, reword a amend, nastavení repozitáře a URL remotů, snímky pro vracení zpět. Každý řádek je **Zdědit hlavní** (výchozí), **libgit2** nebo **Systémový git**; volba **Zdědit hlavní** řádek resetuje. Poznámka pod řádkem říká, kdy libgit2 přesto předá práci systémovému gitu, protože by ji udělal špatně (repozitář s LFS, commit hooky, dokončení merge, filtr souborů, stage po částech, mixed a hard reset...): to platí bez ohledu na vaši volbu. Ve Windows nabízí každá také **Git ve WSL**. **Obnovit všechny operace** vrátí každý řádek na Zdědit hlavní. |
+| **Operace, které umí jen program git** | Jeden řádek na skupinu, každý s rozbalovací nabídkou: **Zdědit hlavní** (výchozí), **Systémový git** nebo **Git ve WSL** (jen Windows); libgit2 za ně nikdy neodpovídá. **Zdědit hlavní** použije hlavní backend, pokud je to program git (systémový git nebo Git ve WSL), jinak systémový git. Skupiny: síť (fetch, pull, push, clone), checkout, merge, rebase, cherry-pick a revert, stash, worktree, submoduly, přepis historie a rozdělení commitu, Git LFS, patche a částečné zahození změn, historie souboru, ekvivalence patch-id, přidání, přejmenování a odebrání remotů, řešení konfliktů, částečný checkout, ignorované soubory, atributy a konce řádků, přerušené operace a obnova. |
 
 Repozitář si může zvolit vlastní hlavní backend na své stránce
 [Git a kódování](#nastavení-repozitáře-git-a-kódování). `gitpoulpi config set
@@ -622,6 +626,8 @@ Globální část proaktivní detekce konfliktů (`gitpoulpi ui show settings co
 | **Výchozí základní větve** | Pod přepínačem. Seznam vzorů základních větví, který repozitáře používají, když nemají vlastní: **Vestavěný (`**`)**, tedy každá větev, nebo jeden z vašich pojmenovaných seznamů ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-seznamy-základních-větví)). Platí pro otevřené repozitáře po zavření Nastavení. **Obnovit vestavěný výchozí** vrátí `**`. |
 | **Seznamy základních větví** | Také na této stránce: vaše pojmenované seznamy vzorů základních větví (`[conflict_prevention.lists.<name>]`), každý jako blok s **Názvem** (přejmenováním seznam zůstane výchozím, pokud jím byl; repozitář, který sledoval starý název, používá výchozí seznam, dokud znovu nevyberete přejmenovaný seznam), **Vzory** (jeden na řádek, `Enter` nebo kliknutí otevře editor, `Ctrl+S` ho ponechá), **Nastavit jako výchozí** a **Smazat seznam** (nejprve se zeptá a řekne, že repozitáře, které ho sledují, budou místo něj používat výchozí seznam). Zadejte název do **Nový seznam** a stiskněte `Enter`; seznam začíná vzorem `**`. Úprava seznamu změní každý repozitář, který ho sleduje. |
 
+![Nastavení > Prevence konfliktů: globální přepínač a výchozí základní větve](../images/settings-conflict-prevention.png)
+
 ### Nastavení repozitáře: Git a kódování
 
 ![Stránka Git a kódování pro tento repozitář](../images/settings-git.png)
@@ -636,48 +642,13 @@ Globální část proaktivní detekce konfliktů (`gitpoulpi ui show settings co
 | **Merge fast-forward** | Co udělá merge, který spustíte, když lze větev jednoduše posunout fast-forwardem: **never** (výchozí) vždy vytvoří merge commit, **allowed** provede fast-forward, když lze (výchozí chování gitu), **only** provede fast-forward, nebo odmítne. Globální ([`git.merge_fast_forward`](config-toml.md#git-credentials-ssh)); repozitář to přepíše na své stránce [Možnosti merge](#nastavení-repozitáře-možnosti-merge). |
 | **Výchozí kódování** | Kódování použité k zobrazení textu, který **není platné UTF-8**: obsah souborů, blame, diffy a zprávy commitů. Stránka má globální řádek a řádek pro tento repozitář; řádek repozitáře má přednost. Platné UTF-8 se nikdy nedekóduje znovu a staging nic nepřekóduje. |
 | **core.autocrlf**, **core.eol** | Vlastní git nastavení tohoto repozitáře. Řádek zapíše `core.autocrlf` nebo `core.eol` do git konfigurace repozitáře. **(zděděno)** odstraní hodnotu repozitáře, takže platí vaše globální git konfigurace. `Ctrl+Z` obnoví předchozí hodnotu. Ekvivalent v CLI je `gitpoulpi repo-config`. |
-| **Sledování souborového systému (core.fsmonitor)** | Vlastní git nastavení tohoto repozitáře. Zapnuto zapíše `core.fsmonitor = true` do git konfigurace repozitáře: git spustí své vestavěné sledování souborového systému, malý proces na pozadí, který mu říká, které soubory se změnily, takže git status neprochází celý pracovní strom. Vypnuto klíč odstraní (znovu platí vaše globální git konfigurace); GitPoulpi ho nikdy nezapíše bez tohoto přepínače. Když GitPoulpi odebírá worktree, nejdřív zastaví jeho sledování. Vyžaduje git s vestavěným sledováním (2.36 nebo novější ve Windows a macOS; v Linuxu sestavení, která ho obsahují, `git version --build-options` vypíše `feature: fsmonitor--daemon`); s jiným gitem řádek oznámí, že není k dispozici. libgit2 nečte ani tento klíč, ani mezipaměť nesledovaných souborů: zrychlují stav tam, kde ho zjišťuje systémový git ([Backend gitu](#backend-gitu), **Stav**). `Ctrl+Z` obnoví předchozí hodnotu. |
-| **Mezipaměť nesledovaných souborů (core.untrackedCache)** | Vlastní git nastavení tohoto repozitáře. Zapnuto zapíše `core.untrackedCache = true`: stav si pamatuje, ve kterých složkách nebyly žádné nové soubory, a znovu je neprohledává. Funguje se sledováním i bez něj. Vypnuto klíč odstraní. `Ctrl+Z` obnoví předchozí hodnotu. Když repozitář sleduje 10 000 souborů nebo víc a jedna z těchto dvou voleb je vypnutá, upozorní na to jednořádková nápověda nad nimi, kromě Windows, kde měření ukázalo, že obě běžný stav zpomalují. Ekvivalent v CLI je `gitpoulpi repo-config set core.fsmonitor true` (`unset` pro odstranění). |
+| **Sledování souborového systému (core.fsmonitor)** | Vlastní nastavení gitu tohoto repozitáře. Zapnuto zapíše `core.fsmonitor = true` do konfigurace gitu repozitáře: git spustí své vestavěné sledování souborového systému, malý proces na pozadí, který mu říká, které soubory se změnily, takže git status neprochází celý pracovní strom. Vypnuto klíč odstraní (znovu platí vaše globální konfigurace gitu); GitPoulpi ho nikdy nezapíše bez tohoto přepínače. Když GitPoulpi odebírá worktree, nejdřív zastaví jeho sledování. Vyžaduje git s vestavěným sledováním (2.36 nebo novější ve Windows a macOS; v Linuxu sestavení, která ho obsahují, `git version --build-options` vypíše `feature: fsmonitor--daemon`); s jiným gitem řádek oznámí, že není k dispozici. libgit2 nečte ani tento klíč, ani mezipaměť nesledovaných souborů: zrychlují stav tam, kde ho zjišťuje systémový git ([Backend gitu](#backend-gitu), **Stav**). `Ctrl+Z` obnoví předchozí hodnotu. |
+| **Mezipaměť nesledovaných souborů (core.untrackedCache)** | Vlastní nastavení gitu tohoto repozitáře. Zapnuto zapíše `core.untrackedCache = true`: stav si pamatuje, ve kterých složkách nebyly žádné nové soubory, a znovu je neprohledává. Funguje se sledováním i bez něj. Vypnuto klíč odstraní. `Ctrl+Z` obnoví předchozí hodnotu. Když repozitář sleduje 10 000 souborů nebo víc a jedna z těchto dvou voleb je vypnutá, upozorní na to jednořádková nápověda nad nimi, kromě Windows, kde měření ukázalo, že obě běžný stav zpomalují. Ekvivalent v CLI je `gitpoulpi repo-config set core.fsmonitor true` (`unset` pro odstranění). |
 | **Další cíle push pro nové větve** | Jen tento repozitář: pod tímto nadpisem jedno zaškrtávací políčko pro každý remote repozitáře. Zaškrtnutý remote se stane dalším cílem push každé nové větve, kromě jejího upstreamu, ve chvíli, kdy větev poprvé dostane upstream (první push, který ho nastaví, nebo větev vytvořená ze vzdálené větve). Volba se zkopíruje do vlastních klíčů `gitpoulpi-push-to` větve, takže už existující větve se nemění: upravte je pomocí odznaku **Remote** v jejich řádku v Refs (nebo `u` na řádku). Ukládá se do dat repozitáře (`default_push_targets` v `repo-state.toml`). |
 | **Git LFS** | Zobrazí Git LFS v rozhraní. Viz [Git LFS](lfs.md). |
 | **Instalovat filtry LFS před pull a push** | Před pull nebo push spustí `git lfs install --local`, pokud repozitář používá LFS a jeho filtry chybí. |
 | **Program git-lfs** | Zjištěný program `git-lfs` (pouze ke čtení). |
 | **Inicializovat LFS pro tento repozitář** | Spustí `git lfs install --local` hned. |
-
-### Nastavení repozitáře: Částečný checkout
-
-Stejné ovládací prvky jako dialog Částečný checkout (`Repozitář: Částečný checkout...`), jako stránka nastavení tohoto
-repozitáře (`gitpoulpi ui show settings sparse-checkout`).
-
-| Volba | Co dělá |
-|---|---|
-| **Stav** | Zda je tento pracovní strom částečným checkoutem. |
-| **Adresáře k ponechání** | Jeden adresář na řádek, relativně ke kořeni repozitáře. `Enter` (nebo kliknutí) otevře víceřádkový editor: `Ctrl+S` text ponechá, `Esc` ho zahodí. Dokud je částečný checkout zapnutý, pole ukazuje aktuální adresáře. Režim cone v gitu zná jen adresáře (žádné vzory ani jednotlivé soubory), soubory v kořeni se zapisují vždy a prázdný seznam se odmítne. |
-| **Zahájit částečný checkout** | Ponechá jen uvedené adresáře. Jakmile je částečný checkout zapnutý, totéž tlačítko se jmenuje **Použít seznam adresářů** a použije upravený seznam: adresář, který ze seznamu zmizel, se z pracovního adresáře odstraní. Zašedlé, dokud je seznam prázdný. |
-| **Ukončit částečný checkout** | Zpět k úplnému checkoutu: všechny soubory se vrátí (po potvrzení). Zašedlé, dokud je částečný checkout vypnutý. |
-| **Obnovit částečný checkout** | Znovu použije aktuální seznam (například když skript nebo jiný nástroj zapsal soubory mimo něj). Pošle aktuální adresáře, ne neodeslaný text pole. Zašedlé, dokud je částečný checkout vypnutý. |
-
-Tlačítka běží jako běžné akce na pozadí (stránka při běhu ukazuje „používá se částečný checkout...“). Stejně jako dialog nejsou
-na zásobníku Zpět: nic se neztratí a **Ukončit** vrátí všechny soubory.
-
-### Nastavení repozitáře: LFS
-
-Stav LFS tohoto repozitáře (`gitpoulpi ui show settings lfs`; není v sestavení bez LFS).
-
-- **Neinicializováno:** „Git LFS není v `<repozitář>` zprovozněno“ a tlačítko **Zprovoznit LFS zde**,
-  které spustí `git lfs install --local` (filtry a hooky tohoto repozitáře, nikdy vaše globální konfigurace; vyžaduje
-  `git-lfs`). Když `.gitattributes` repozitáře už vede soubory přes LFS, ale chybí jeho hooky, stránka to řekne.
-- **Inicializováno:** „Git LFS je v `<repozitář>` zprovozněno“ a vzory sledované v `.gitattributes`
-  (`filter=lfs`).
-
-LFS se počítá jako **inicializované**, když má repozitář vlastní hooky LFS (hook `pre-push` nebo `post-checkout`, který
-zapíše `git lfs install --local`). Samotné filtry se nepočítají: `git lfs install` na úrovni uživatele je nastaví pro každý
-repozitář, takže by každý vypadal jako inicializovaný.
-
-Tlačítko **`LFS ▾`** na panelu nástrojů se řídí stejným stavem: zobrazí se jen v repozitáři, kde je LFS inicializované
-nebo kde ho `.gitattributes` už používá, a v běžném repozitáři zůstane skryté (a dokud nedoběhlo první čtení LFS
-repozitáře, takže se může objevit chvíli po jeho otevření). Inicializace z této stránky ho zobrazí. Příkazy palety `LFS:`
-zůstávají dostupné všude, včetně **LFS: Inicializovat pro tento repozitář**.
 
 ### Nastavení repozitáře: SSH a přihlášení
 
@@ -731,6 +702,41 @@ neodeslal, protože server není adresou účtu) ukáže na svém záznamu v Pro
 (`r` na záznamu), vedle **Otevřít Integrace**, může-li být zdrojem účet integrace. Řádek **SSH a přihlášení...** v nabídce
 karty stránku otevře také; nahrazuje starou nabídku připnutí **Klíč SSH...** i její položku v paletě.
 
+### Nastavení repozitáře: Částečný checkout
+
+Stejné ovládací prvky jako dialog Částečný checkout (`Repozitář: Částečný checkout...`), jako stránka nastavení tohoto
+repozitáře (`gitpoulpi ui show settings sparse-checkout`).
+
+| Volba | Co dělá |
+|---|---|
+| **Stav** | Zda je tento pracovní strom částečným checkoutem. |
+| **Adresáře k ponechání** | Jeden adresář na řádek, relativně ke kořeni repozitáře. `Enter` (nebo kliknutí) otevře víceřádkový editor: `Ctrl+S` text ponechá, `Esc` ho zahodí. Dokud je částečný checkout zapnutý, pole ukazuje aktuální adresáře. Režim cone v gitu zná jen adresáře (žádné vzory ani jednotlivé soubory), soubory v kořeni se zapisují vždy a prázdný seznam se odmítne. |
+| **Zahájit částečný checkout** | Ponechá jen uvedené adresáře. Jakmile je částečný checkout zapnutý, totéž tlačítko se jmenuje **Použít seznam adresářů** a použije upravený seznam: adresář, který ze seznamu zmizel, se z pracovního adresáře odstraní. Zašedlé, dokud je seznam prázdný. |
+| **Ukončit částečný checkout** | Zpět k úplnému checkoutu: všechny soubory se vrátí (po potvrzení). Zašedlé, dokud je částečný checkout vypnutý. |
+| **Obnovit částečný checkout** | Znovu použije aktuální seznam (například když skript nebo jiný nástroj zapsal soubory mimo něj). Pošle aktuální adresáře, ne neodeslaný text pole. Zašedlé, dokud je částečný checkout vypnutý. |
+
+Tlačítka běží jako běžné akce na pozadí (stránka při běhu ukazuje „používá se částečný checkout...“). Stejně jako dialog nejsou
+na zásobníku Zpět: nic se neztratí a **Ukončit** vrátí všechny soubory.
+
+### Nastavení repozitáře: LFS
+
+Stav LFS tohoto repozitáře (`gitpoulpi ui show settings lfs`; není v sestavení bez LFS).
+
+- **Neinicializováno:** „Git LFS není v `<repozitář>` zprovozněno“ a tlačítko **Zprovoznit LFS zde**,
+  které spustí `git lfs install --local` (filtry a hooky tohoto repozitáře, nikdy vaše globální konfigurace; vyžaduje
+  `git-lfs`). Když `.gitattributes` repozitáře už vede soubory přes LFS, ale chybí jeho hooky, stránka to řekne.
+- **Inicializováno:** „Git LFS je v `<repozitář>` zprovozněno“ a vzory sledované v `.gitattributes`
+  (`filter=lfs`).
+
+LFS se počítá jako **inicializované**, když má repozitář vlastní hooky LFS (hook `pre-push` nebo `post-checkout`, který
+zapíše `git lfs install --local`). Samotné filtry se nepočítají: `git lfs install` na úrovni uživatele je nastaví pro každý
+repozitář, takže by každý vypadal jako inicializovaný.
+
+Tlačítko **`LFS ▾`** na panelu nástrojů se řídí stejným stavem: zobrazí se jen v repozitáři, kde je LFS inicializované
+nebo kde ho `.gitattributes` už používá, a v běžném repozitáři zůstane skryté (a dokud nedoběhlo první čtení LFS
+repozitáře, takže se může objevit chvíli po jeho otevření). Inicializace z této stránky ho zobrazí. Příkazy palety `LFS:`
+zůstávají dostupné všude, včetně **LFS: Inicializovat pro tento repozitář**.
+
 ### Nastavení repozitáře: Commit
 
 Jak se chová commit vytvořený v tomto repozitáři (`gitpoulpi ui show settings commit`). Oba přepínače jsou ve výchozím
@@ -764,7 +770,7 @@ Platí pro každý merge, který spustíte: nabídka větve, přetažení, `Merg
 běžný záznam Zpět, stejně jako fast-forward. Akce Flow volí vlastní strategii merge a toto nastavení ignorují.
 
 Vaše vlastní volba má přednost před gitem: merge spuštěný GitPoulpi pod **never** nebo **only** předává přepínač
-výslovně, takže [`merge.ff`](tui-toml.md#merge) v git konfiguraci repozitáře se přepíše. Jen pod **allowed** platí `merge.ff` gitu dál, a když
+výslovně, takže [`merge.ff`](config-toml.md#git-credentials-ssh) v git konfiguraci repozitáře se přepíše. Jen pod **allowed** platí `merge.ff` gitu dál, a když
 ho repozitář nastavuje, stránka ho ukáže pod řádkem. (Pro tento řádek se čte jen vlastní `.git/config` repozitáře, ne vaše globální git konfigurace.)
 
 **Squash** (ve výchozím stavu vypnuto). Je-li zapnutý, merge lokální větve (nabídka větve, přetažení,

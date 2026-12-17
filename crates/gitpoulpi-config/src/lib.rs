@@ -90,9 +90,10 @@ pub use schema::{
 };
 pub use schema::{default_clone_root, home_dir, CLONE_START_LAST, CLONE_START_URL};
 pub use schema::{
-    pixel_range, CommitColumnMode, CommitColumnPref, DesktopColumn, DesktopColumnWidths,
-    DesktopConfig, DesktopRepoConfig, DesktopUiConfig, MenuBarPref, COMMIT_COLUMN_PART_NAMES,
-    COMMIT_COLUMN_PART_PX, DESKTOP_ONLY_KEYS,
+    pixel_range, AreaFontPref, CommitColumnMode, CommitColumnPref, CommitNodeStyle, DesktopColumn,
+    DesktopColumnWidths, DesktopConfig, DesktopRepoConfig, DesktopUiConfig, FontArea,
+    FontWeightPref, LogNodeSize, LogRowSpacing, MenuBarPref, MergeNodeStyle,
+    COMMIT_COLUMN_PART_NAMES, COMMIT_COLUMN_PART_PX, DESKTOP_ONLY_KEYS,
 };
 pub use session_name::{
     default_session_name, default_session_name_from_root, list_session_port_files,

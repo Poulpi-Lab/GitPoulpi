@@ -37,14 +37,14 @@ Dark (zob. „Wykrywanie systemu” poniżej); dawne `default` to to samo co
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized Ethana Schoonovera ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | oryginalny motyw GitPoulpi: indygowy zmierzch z koralem i złotem |
-| `terminal` | Terminal (16 colors) | używa tylko 16 własnych kolorów twojego terminala |
+| `terminal` | Terminal (16 colors) | używa tylko 16 własnych kolorów twojego terminala; tylko w interfejsie terminalowym, okno desktopowe go nie oferuje |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (pierwszy plan wariantu Day jest przyciemniony, aby spełniał reguły kontrastu) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (w palecie nie ma niebieskiego ani fioletu: akcent jest brzoskwiniowy) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | domyślne Dark Modern / Light Modern z VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus domyślne kolory VS Code dla zaznaczenia na liście i akcentów ANSI/wykresów; wyciszona szarość wariantu Light to `616161`) |
 
 ### Zaimportowane z terminalcolors.com
 
-Zaimportowane z palet terminalowych terminalcolors.com; każdy schemat należy do swoich autorów. 90 motywów powstaje z tła, pierwszego planu, zaznaczenia i 16 kolorów ANSI palety (akcent = niebieski, success = zielony, warning = żółty, danger = czerwony, AI = magenta, muted = jasna czerń), jedną wspólną dla wszystkich metodą wyprowadzania; kolor, który nie spełnia reguł kontrastu GitPoulpi, jest rozjaśniany lub przyciemniany, aż je spełni. Tabela jest generowana przez `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugi mają postać `<rodzina>-<wariant>` (`default` pominięte); etykiety są na liście ułożone alfabetycznie jak pozostałe.
+Zaimportowane z palet terminalowych [terminalcolors.com](https://terminalcolors.com/) (każda rodzina poniżej prowadzi do swojej strony tam); każdy schemat należy do swoich autorów. 90 motywów powstaje z tła, pierwszego planu, zaznaczenia i 16 kolorów ANSI palety (akcent = niebieski, success = zielony, warning = żółty, danger = czerwony, AI = magenta, muted = jasna czerń), jedną wspólną dla wszystkich metodą wyprowadzania; kolor, który nie spełnia reguł kontrastu GitPoulpi, jest rozjaśniany lub przyciemniany, aż je spełni. Tabela jest generowana przez `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugi mają postać `<rodzina>-<wariant>` (`default` pominięte); etykiety są na liście ułożone alfabetycznie jak pozostałe.
 
 | Rodzina | Slugi |
 |---|---|

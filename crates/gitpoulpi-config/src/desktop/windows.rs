@@ -66,6 +66,10 @@ pub fn quote_arg(arg: &str) -> String {
 /// (`-- <program> <args>`, [`inner`]); without it, [`inner`] itself.
 pub(super) fn target(req: &Request) -> Result<(String, String), String> {
     let (program, args) = inner(req)?;
+    if req.ctx.app == super::App::Window {
+        // The windowed program shows its own window: no launch helper.
+        return Ok((program, args));
+    }
     Ok(match req.launch_exe {
         Some(launch) => (
             launch.to_string_lossy().to_string(),
@@ -81,6 +85,10 @@ pub(super) fn target(req: &Request) -> Result<(String, String), String> {
 /// the terminal's program with the exe as its command.
 pub(super) fn inner(req: &Request) -> Result<(String, String), String> {
     let exe = req.exe.to_string_lossy().to_string();
+    if req.ctx.app == super::App::Window {
+        // Started from a shortcut: the start tab of a start from the launcher.
+        return Ok((exe, terminals::LAUNCHER_FLAG.to_string()));
+    }
     if req.terminal == "console" {
         return Ok((exe, terminals::LAUNCHER_FLAG.to_string()));
     }
@@ -649,10 +657,15 @@ pub(super) fn status(place: Place, dirs: &Dirs, req: &Request) -> Status {
     // before them has the right exe and terminal but starts a new window on
     // every click and groups under the terminal, so it must read `Outdated`.
     let aumid = terminals::aumid_for(req.ctx);
+    // The console and the windowed program run the exe itself: `names_exe` already checked it, with
+    // both spellings in newest mode. Comparing the target with `req.exe` again read a shortcut written
+    // for the newest build (`dist`) as outdated while the other one (`release`) ran, so every Settings
+    // read and every sync rewrote it.
+    let runs_exe = req.terminal == "console" || req.ctx.app == super::App::Window;
     let current = inner(req).is_ok_and(|(program, _)| {
         names_exe(&bytes, req)
             && !names_legacy_exe(&bytes, req)
-            && (req.terminal == "console" || contains_text(&bytes, &program))
+            && (runs_exe || contains_text(&bytes, &program))
             && contains_text(&bytes, terminals::LAUNCHER_FLAG)
             && names_launch(&bytes, req)
             && contains_text(&bytes, &aumid)
@@ -1293,6 +1306,60 @@ mod tests {
             ctx: crate::desktop::InstallCtx::legacy_ref(),
             refresh_icon_cache: false,
         }
+    }
+
+    #[test]
+    fn the_windowed_program_shortcut_targets_its_exe_alone_under_its_own_name() {
+        let icons = IconSet::default();
+        let exe = PathBuf::from(r"C:\Program Files\GitPoulpi\gitpoulpi-desktop.exe");
+        let launch = PathBuf::from(r"C:\Program Files\GitPoulpi\gitpoulpi-launch.exe");
+        let ctx = crate::desktop::InstallCtx::legacy().for_window();
+        let r = Request {
+            ctx: &ctx,
+            launch_exe: Some(&launch),
+            ..req(&exe, "", &icons)
+        };
+        // No launch helper, and `--launcher` for the start tab of a start from a shortcut.
+        assert_eq!(
+            target(&r).unwrap(),
+            (
+                exe.to_string_lossy().to_string(),
+                terminals::LAUNCHER_FLAG.to_string()
+            )
+        );
+        assert_eq!(file_name(&ctx), "GitPoulpi Desktop.lnk");
+        assert_ne!(file_name(&ctx), FILE);
+        assert!(description(&ctx).contains(&format!("{OWNER_TAG}=d-")));
+        assert!(!description(&ctx).contains(MARKER));
+    }
+
+    #[test]
+    fn a_windowed_program_shortcut_without_the_launcher_flag_reads_outdated() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut dirs = pinned_dirs(tmp.path());
+        dirs.start_menu = Some(tmp.path().join("Programs"));
+        std::fs::create_dir_all(dirs.start_menu.as_ref().unwrap()).unwrap();
+        let ctx = crate::desktop::InstallCtx::legacy().for_window();
+        let exe = PathBuf::from(r"C:\gp\gitpoulpi-desktop.exe");
+        let icons = IconSet::default();
+        let r = Request {
+            ctx: &ctx,
+            ..req(&exe, "", &icons)
+        };
+        let (program, args) = target(&r).unwrap();
+        let path = dirs.start_menu.as_ref().unwrap().join(file_name(&ctx));
+        let lnk = |args: &str| {
+            utf16(&format!(
+                "{program} {args} {} {}",
+                terminals::aumid_for(&ctx),
+                description(&ctx)
+            ))
+        };
+        // Written by an older version: the sync rewrites it.
+        std::fs::write(&path, lnk("")).unwrap();
+        assert_eq!(status(Place::StartMenu, &dirs, &r).state, State::Outdated);
+        std::fs::write(&path, lnk(&args)).unwrap();
+        assert_eq!(status(Place::StartMenu, &dirs, &r).state, State::Installed);
     }
 
     #[test]
@@ -2167,6 +2234,91 @@ otepad.exe",
         );
     }
 
+    /// Dev mode, newest build, the windowed program: the shortcut is written for the newest build
+    /// (`dist`) while the `release` build runs. The very next check must read it up to date, or every
+    /// Settings read and every sync rewrites the `.lnk`.
+    #[test]
+    fn a_windowed_shortcut_just_written_for_the_newest_build_reads_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let co = tmp.path().join("co");
+        std::fs::create_dir_all(co.join("crates/gitpoulpi-tui")).unwrap();
+        std::fs::create_dir_all(co.join("desktop")).unwrap();
+        std::fs::write(co.join("Cargo.toml"), "").unwrap();
+        std::fs::write(co.join("desktop/Cargo.toml"), "").unwrap();
+        let build = |p: &str| {
+            co.join("desktop/target")
+                .join(p)
+                .join("gitpoulpi-desktop.exe")
+        };
+        let (dist, release) = (build("dist"), build("release"));
+        let dirs = Dirs {
+            start_menu: Some(tmp.path().join("Programs")),
+            desktop: Some(tmp.path().join("Desktop")),
+            assets: tmp.path().join("assets"),
+            ..Dirs::default()
+        };
+        let mut dev = ctx_of(ID_A, "GitPoulpi (dev)", None);
+        dev.window = Some(crate::desktop::WindowNames {
+            name: "GitPoulpi Desktop (dev)".into(),
+            legacy: "GitPoulpi (dev) Desktop".into(),
+        });
+        let ctx = dev.for_window();
+        let icons = IconSet {
+            pngs: vec![(16, vec![1, 2, 3])],
+        };
+        // What `desktop::install` hands the writer in newest mode: the newest build.
+        let written = Request {
+            ctx: &ctx,
+            terminal: "",
+            newest: true,
+            ..req(&dist, "", &icons)
+        };
+        // The fake shell saves what the script sets as a `.lnk` keeps it: each string a StringData
+        // (a UTF-16 character count, then the characters), the AppUserModelID in the property store.
+        let saved = |script: &str| {
+            if script.contains("CreateShortcut") && script.contains(".TargetPath") {
+                let mut lnk: Vec<u8> = Vec::new();
+                let mut field = |text: &str| {
+                    let wide: Vec<u16> = text.encode_utf16().collect();
+                    lnk.extend_from_slice(&(wide.len() as u16).to_le_bytes());
+                    lnk.extend(wide.iter().flat_map(|c| c.to_le_bytes()));
+                };
+                for key in [
+                    "TargetPath",
+                    "Arguments",
+                    "WorkingDirectory",
+                    "IconLocation",
+                    "Description",
+                ] {
+                    let line = script
+                        .lines()
+                        .find_map(|l| l.strip_prefix(&format!("$s.{key} = '")))
+                        .unwrap();
+                    field(&line[..line.len() - 1].replace("''", "'"));
+                }
+                field(&terminals::aumid_for(&ctx));
+                for place in [Place::StartMenu, Place::Desktop] {
+                    let path = lnk_path(place, &dirs, &ctx).unwrap();
+                    if script.contains(&*path.to_string_lossy()) {
+                        std::fs::write(&path, &lnk).unwrap();
+                    }
+                }
+            }
+            Ok(())
+        };
+        // The running build is `release`.
+        let running = Request {
+            exe: &release,
+            ..written
+        };
+        for place in [Place::StartMenu, Place::Desktop] {
+            install_with(place, &dirs, &written, &saved).unwrap();
+            let st = status(place, &dirs, &running);
+            assert_eq!(st.state, State::Installed, "{place:?} right after writing");
+            assert!(!st.icon_stale, "{place:?}");
+        }
+    }
+
     // ---- several installations on one machine -------------------------------
 
     use std::cell::RefCell;
@@ -2185,6 +2337,8 @@ otepad.exe",
             name: name.to_string(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            window: None,
+            app: Default::default(),
             known: vec![exists(ID_A), exists(ID_B)],
         }
     }

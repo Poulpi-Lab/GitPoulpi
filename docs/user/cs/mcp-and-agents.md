@@ -546,9 +546,9 @@ který potvrdíte.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Nejsou dostupné jako nástroje:
 
-| CLI | Why |
+| CLI | Proč |
 |---|---|
 | `gitpoulpi hosting integrations trust` | přijetí změněné adresy, účtu nebo certifikátu je rozhodnutí uživatele; agent se dozví, že bezpečnostní kontrola potřebuje uživatele |
 | `gitpoulpi hosting integrations git-https` | token kterého účtu git používá přes HTTPS, rozhoduje uživatel; agent by mohl repozitáře přepnout na token s vyššími oprávněními (nástroje `hosting_integrations_list` a `repo_auth_show` nastavení hlásí) |
@@ -560,9 +560,9 @@ Not exposed as tools:
 | `gitpoulpi desktop shortcut status` | zástupci spouštěče patří k ploše uživatele, ne k repozitáři; potřebují vykreslování ikon z TUI |
 | `gitpoulpi desktop shortcut install` | zapisuje soubory do spouštěče uživatele, nabídky Start a na Plochu |
 | `gitpoulpi desktop shortcut remove` | maže soubory ze spouštěče uživatele, nabídky Start a z Plochy |
-| `gitpoulpi desktop folder-menu status` | nabídka správce souborů je plocha uživatele, ne repozitář |
-| `gitpoulpi desktop folder-menu install` | zapisuje položky do nabídek správce souborů a registru uživatele |
-| `gitpoulpi desktop folder-menu remove` | maže položky z nabídek správce souborů a registru uživatele |
+| `gitpoulpi desktop folder-menu status` | nabídka správce souborů patří k ploše uživatele, ne k repozitáři |
+| `gitpoulpi desktop folder-menu install` | zapisuje položky do nabídek správce souborů a do registru uživatele |
+| `gitpoulpi desktop folder-menu remove` | maže položky z nabídek správce souborů a z registru uživatele |
 | `gitpoulpi alias create` | zapisuje příkaz do PATH uživatele; agent nikdy nemění shell uživatele |
 | `gitpoulpi alias remove` | maže příkaz z PATH uživatele; agent nikdy nemění shell uživatele |
 | `gitpoulpi installation show` | popisuje instalace GitPoulpi na tomto počítači (složky, prostředí); lokální, jako desktop a alias |

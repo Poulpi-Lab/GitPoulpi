@@ -29,6 +29,11 @@ pub const OUTPUT: &str = "THIRD-PARTY-LICENSES.txt";
 /// The copy the `gitpoulpi-core` package carries (it embeds the text and a
 /// crates.io package cannot read outside its directory).
 pub const CRATE_COPY: &str = "crates/gitpoulpi-core/THIRD-PARTY-LICENSES.txt";
+/// The desktop workspace's notices (its own `Cargo.lock`): what the
+/// GitPoulpi Desktop archive and packages ship next to [`OUTPUT`].
+pub const DESKTOP_OUTPUT: &str = "desktop/THIRD-PARTY-LICENSES.txt";
+/// The desktop workspace, relative to the repository root.
+pub const DESKTOP_DIR: &str = "desktop";
 /// The prefix of the fingerprint line.
 pub const FINGERPRINT_PREFIX: &str = "Cargo.lock sha256: ";
 /// Widest line of the output: the About view shows it unwrapped.
@@ -37,9 +42,11 @@ const WIDTH: usize = 92;
 const HELP: &str = "\
 Usage: cargo run -p xtask -- licenses [--check]
 
-Regenerates THIRD-PARTY-LICENSES.txt from Cargo.lock and the license files in
-the local cargo registry (offline). With --check, only verifies that the
-committed file matches the current Cargo.lock.";
+Regenerates THIRD-PARTY-LICENSES.txt from Cargo.lock, and
+desktop/THIRD-PARTY-LICENSES.txt from desktop/Cargo.lock, with the license files
+in the local cargo registry (offline; run `cargo fetch` in desktop/ first on a
+fresh machine). With --check, only verifies that both committed files match
+their lock files.";
 
 pub fn run(args: &[String]) -> Result<i32, String> {
     let root = repo_root();
@@ -48,15 +55,27 @@ pub fn run(args: &[String]) -> Result<i32, String> {
             let text = generate(&root)?;
             std::fs::write(root.join(OUTPUT), &text).map_err(|e| e.to_string())?;
             std::fs::write(root.join(CRATE_COPY), &text).map_err(|e| e.to_string())?;
-            println!("wrote {OUTPUT} and {CRATE_COPY}");
+            let desktop = generate_desktop(&root)?;
+            std::fs::write(root.join(DESKTOP_OUTPUT), &desktop).map_err(|e| e.to_string())?;
+            println!("wrote {OUTPUT}, {CRATE_COPY} and {DESKTOP_OUTPUT}");
             Ok(0)
         }
         [flag] if flag == "--check" => {
-            if is_fresh(&root)? {
-                println!("{OUTPUT} is up to date");
+            let mut stale = Vec::new();
+            if !is_fresh(&root)? {
+                stale.push(OUTPUT);
+            }
+            if !is_desktop_fresh(&root)? {
+                stale.push(DESKTOP_OUTPUT);
+            }
+            if stale.is_empty() {
+                println!("{OUTPUT} and {DESKTOP_OUTPUT} are up to date");
                 Ok(0)
             } else {
-                eprintln!("{OUTPUT} is stale: run `cargo run -p xtask -- licenses`");
+                eprintln!(
+                    "{} stale: run `cargo run -p xtask -- licenses`",
+                    stale.join(" and ")
+                );
                 Ok(1)
             }
         }
@@ -97,6 +116,14 @@ pub fn is_fresh(root: &Path) -> Result<bool, String> {
     let notices = std::fs::read_to_string(root.join(OUTPUT))
         .map_err(|e| format!("cannot read {OUTPUT}: {e}"))?;
     Ok(recorded_fingerprint(&notices) == Some(lock_fingerprint(root)?.as_str()))
+}
+
+/// Whether the committed desktop notices were generated from the current
+/// `desktop/Cargo.lock`.
+pub fn is_desktop_fresh(root: &Path) -> Result<bool, String> {
+    let notices = std::fs::read_to_string(root.join(DESKTOP_OUTPUT))
+        .map_err(|e| format!("cannot read {DESKTOP_OUTPUT}: {e}"))?;
+    Ok(recorded_fingerprint(&notices) == Some(lock_fingerprint(&root.join(DESKTOP_DIR))?.as_str()))
 }
 
 struct Krate {
@@ -166,6 +193,11 @@ fn shipped_crates(meta: &Value) -> Result<Vec<Krate>, String> {
         let p = by_id
             .get(id)
             .ok_or_else(|| format!("unknown package {id}"))?;
+        // A path dependency is GitPoulpi's own code (the desktop workspace
+        // reaches the terminal workspace's crates by path): not third-party.
+        if p["source"].is_null() {
+            continue;
+        }
         let manifest = PathBuf::from(p["manifest_path"].as_str().unwrap_or_default());
         out.push(Krate {
             name: p["name"].as_str().unwrap_or_default().to_string(),
@@ -258,11 +290,27 @@ fn manual(root: &Path, file: &str) -> Result<String, String> {
 }
 
 pub fn generate(root: &Path) -> Result<String, String> {
-    let meta = metadata(root)?;
+    generate_in(root, root, "header.txt")
+}
+
+/// The desktop workspace's notices: the same sections over `desktop/`'s
+/// crate graph and lock file, under the desktop header.
+pub fn generate_desktop(root: &Path) -> Result<String, String> {
+    generate_in(root, &root.join(DESKTOP_DIR), "header-desktop.txt")
+}
+
+/// The notices of the workspace at `workspace` (`root` holds
+/// `packaging/notices`), headed by `header`.
+fn generate_in(root: &Path, workspace: &Path, header: &str) -> Result<String, String> {
+    let meta = metadata(workspace)?;
     let crates = shipped_crates(&meta)?;
     let mut out = String::new();
-    out.push_str(&manual(root, "header.txt")?);
-    let _ = writeln!(out, "\n{FINGERPRINT_PREFIX}{}\n", lock_fingerprint(root)?);
+    out.push_str(&manual(root, header)?);
+    let _ = writeln!(
+        out,
+        "\n{FINGERPRINT_PREFIX}{}\n",
+        lock_fingerprint(workspace)?
+    );
 
     section(&mut out, "1. CREDITS: COLOR THEMES AND PALETTES");
     out.push_str(&manual(root, "credits.txt")?);

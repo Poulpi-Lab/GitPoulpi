@@ -349,7 +349,7 @@ log_git_timings_help = "Listar varje git-anrop med den backend som körde det (l
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Räkna det totala antalet {$commits} med"
 # context: help of the setting above
-commit_count_help = "Hur statusraden får fram totalen i inlästa / totalt. System git kör en git-process (normalt snabbast). libgit2 räknar inuti GitPoulpi och startar ingen process: välj det där det går långsamt att starta en process. Av visar bara de inlästa {$commits}. Gäller direkt."
+commit_count_help = "Hur statusraden får fram totalen i inlästa / totalt. Systemets git kör en git-process (normalt snabbast). libgit2 räknar inuti GitPoulpi och startar ingen process: välj det där det går långsamt att starta en process. Av visar bara de inlästa {$commits}. Gäller direkt."
 auto_stash = "Auto-{$stash} av lokala ändringar som blockerar en åtgärd"
 auto_stash_help = { git = "Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, merge eller rebase. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör.", local = "Vad som görs när lokala ändringar blockerar en operation, till exempel en checkout, pull, sammanslagning eller rebase. ask: en dialog erbjuder att stasha dem, köra operationen och pop:a stashen igen; always: gör det utan att fråga; never: vägra, som git gör." }
 include_untracked_in_autostash = "Ta med ospårade filer i auto-stash"
@@ -570,7 +570,7 @@ ref_connector_help = { git = "En tunn linje från varje ref-pill i Ref-kolumnen 
 log_wip_counts_in_message = "Visa WIP-antal i meddelandet när kolumnen Ändringar är dold"
 log_wip_counts_in_message_help = { git = "WIP-raden visar hur många filer som är ändrade, tillagda och borttagna. När kolumnen Ändringar syns (högerklicka på Log-huvudet för att visa den) hamnar antalen alltid där, som för varje commit. När den är dold följer de med WIP-meddelandet så länge detta är på; av visar inga antal alls.", local = "WIP-raden visar hur många filer som är ändrade, tillagda och borttagna. När kolumnen Ändringar syns (högerklicka på Log-huvudet för att visa den) hamnar antalen alltid där, som för varje incheckning. När den är dold följer de med WIP-meddelandet så länge detta är på; av visar inga antal alls." }
 avatars = "Författaravatarer"
-avatars_help = { git = "Författarbilder. graph ritar varje commits författare inuti dess cirkel i grafen (bara bildgrafen; med textgrafen visas en färgad initial i kolumnen Författare i stället). author sätter en rund bild i början av kolumnen Författare. Båda visar den även i commit-detaljrutan. Av som standard: att slå på det skickar en SHA-256-hash av varje författares e-postadress till gravatar.com över HTTPS - en hash av en känd eller gissningsbar adress är inte anonym - och, i ett repository med en github.com-remote, frågar GitHub-API:t en gång per författare vilket konto som gjorde en av deras commits (med din GitHub-integrations token när det finns en). Tills en bild kommer, och när ingen finns, visas initialerna eller den enkla cirkeln. off skickar inget över nätverket.", local = "Författarbilder. graph ritar varje inchecknings författare inuti dess cirkel i grafen (bara bildgrafen; med textgrafen visas en färgad initial i kolumnen Författare i stället). author sätter en rund bild i början av kolumnen Författare. Båda visar den även i incheckningsdetaljrutan. Av som standard: att slå på det skickar en SHA-256-hash av varje författares e-postadress till gravatar.com över HTTPS - en hash av en känd eller gissningsbar adress är inte anonym - och, i ett repository med en github.com-remote, frågar GitHub-API:t en gång per författare vilket konto som gjorde en av deras incheckningar (med din GitHub-integrations token när det finns en). Tills en bild kommer, och när ingen finns, visas initialerna eller den enkla cirkeln. off skickar inget över nätverket." }
+avatars_help = { git = "Författarbilder. graph ritar varje commits författare inuti dess cirkel i grafen (bara bildgrafen; med textgrafen visas en färgad initial i kolumnen Författare i stället). author sätter en rund bild i början av kolumnen Författare. graf och författare sätter den på båda ställena. Alla dessa val visar den även i commit-detaljrutan. Av som standard: att slå på det skickar en SHA-256-hash av varje författares e-postadress till gravatar.com över HTTPS - en hash av en känd eller gissningsbar adress är inte anonym - och, i ett repository med en github.com-remote, frågar GitHub-API:t en gång per författare vilket konto som gjorde en av deras commits (med din GitHub-integrations token när det finns en). Tills en bild kommer, och när ingen finns, visas initialerna eller den enkla cirkeln. off skickar inget över nätverket.", local = "Författarbilder. graph ritar varje inchecknings författare inuti dess cirkel i grafen (bara bildgrafen; med textgrafen visas en färgad initial i kolumnen Författare i stället). author sätter en rund bild i början av kolumnen Författare. graf och författare sätter den på båda ställena. Alla dessa val visar den även i incheckningsdetaljrutan. Av som standard: att slå på det skickar en SHA-256-hash av varje författares e-postadress till gravatar.com över HTTPS - en hash av en känd eller gissningsbar adress är inte anonym - och, i ett repository med en github.com-remote, frågar GitHub-API:t en gång per författare vilket konto som gjorde en av deras incheckningar (med din GitHub-integrations token när det finns en). Tills en bild kommer, och när ingen finns, visas initialerna eller den enkla cirkeln. off skickar inget över nätverket." }
 avatar_sources = "Avatarkällor"
 avatar_sources_help = { git = "Var en författares bild slås upp, i ordning (en GitHub noreply-adress namnger alltid sitt konto först). hosting_gravatar: den anslutna GitHub-, GitLab- eller Bitbucket-integration vars värd matchar repositoryts remote (GitHub-commit-författare eller användarsökning, GitLab avatar-via-e-post eller users-API), sedan Gravatar; utan matchande ansluten integration kommer Gravatar först och en github.com-remote frågas ändå sist, oautentiserat. gravatar_hosting: omvänt. gravatar eller hosting: bara den. När ingen har en bild ritas avatarreserven nedan. Gäller författare som inte slagits upp ännu.", local = "Var en författares bild slås upp, i ordning (en GitHub noreply-adress namnger alltid sitt konto först). hosting_gravatar: den anslutna GitHub-, GitLab- eller Bitbucket-integration vars värd matchar repositoryts remote (GitHub-incheckningsförfattare eller användarsökning, GitLab avatar-via-e-post eller users-API), sedan Gravatar; utan matchande ansluten integration kommer Gravatar först och en github.com-remote frågas ändå sist, oautentiserat. gravatar_hosting: omvänt. gravatar eller hosting: bara den. När ingen har en bild ritas avatarreserven nedan. Gäller författare som inte slagits upp ännu." }
 avatar_fallback = "Avatarreserv"
@@ -630,7 +630,42 @@ log_columns_layout = "Kolumnlayout"
 log_columns_layout_help = "Hur Log lägger ut sina kolumner. fit: varje kolumn ryms i rutan och bara Meddelande är flexibel. scroll: kolumnerna behåller sina bredder, Meddelande också, och tabellen rullar i sidled när den är bredare än rutan."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menyrad"
-menu_bar_help = "Auto (standard): fönstrets menyrad är dold tills du trycker på Alt eller F10. Alltid: den förblir synlig. Gäller direkt. Bara i skrivbordsfönstret."
+menu_bar_help = "Alltid: menyraden förblir synlig. När Alt trycks ned (standard): den är dold tills du trycker på Alt eller F10. Aldrig: den visas aldrig, Alt och F10 gör ingenting, och kommandopaletten når fortfarande alla kommandon. Gäller direkt. Bara i skrivbordsfönstret."
+zoom = "Zoom (%)"
+zoom_help = "Fönstrets zoom i procent, 50 till 300 (standard 100). Ctrl+Plus, Ctrl+Minus och Ctrl+0 ändrar den också. Gäller direkt. Bara i skrivbordsfönstret."
+fonts = "Typsnitt"
+font_ui = "Gränssnittets typsnitt"
+font_ui_size = "Gränssnittets textstorlek"
+font_ui_weight = "Gränssnittets teckenvikt"
+font_ui_area = "Verktygsfältet, menyerna, flikarna, dialogrutorna, Inställningar och statusraden."
+font_log = "Loggens typsnitt"
+font_log_size = "Loggens textstorlek"
+font_log_weight = "Loggens teckenvikt"
+font_log_area = "Loggens rader (Meddelande, Författare, Datum, SHA) och dess kolumnrubriker."
+font_sidebar = "Sidopanelernas typsnitt"
+font_sidebar_size = "Sidopanelernas textstorlek"
+font_sidebar_weight = "Sidopanelernas teckenvikt"
+font_sidebar_area = "Refs-panelen och listorna i den högra panelen."
+font_details = "Typsnitt för detaljpanelen"
+font_details_size = "Textstorlek för detaljpanelen"
+font_details_weight = "Teckenvikt för detaljpanelen"
+font_details_area = "Detaljpanelen: rubriken för det valda objektet och dess meddelande."
+font_code = "Typsnitt för kod"
+font_code_size = "Textstorlek för kod"
+font_code_weight = "Teckenvikt för kod"
+font_code_area = "Filinnehåll, ändringar och redigerarna (fast teckenbredd)."
+font_family_help = "Listan visar typsnitten som är installerade på den här datorn; Standard är typsnittet som är inbyggt i appen. Ett typsnitt som inte längre är installerat visas med det inbyggda. Gäller direkt. Endast skrivbordsappen."
+font_size_help = "I pixlar vid 100 % zoom, från {min} till {max} (standard {default}). Gäller direkt. Endast skrivbordsappen."
+font_weight_help = "Lätt, Normal, Medium, Halvfet eller Fet (standard Normal). Text som är fet med avsikt, till exempel en rubrik, förblir fet. Gäller direkt. Endast skrivbordsappen."
+font_default = "Standard ({name})"
+log_row_spacing = "Radavstånd"
+log_row_spacing_help = "Utrymmet mellan två rader i loggen. Kompakt (standard) är den täta listan; Bekväm och Luftig lägger till utrymme, och grafen, cirklarna och texten förblir centrerade. Gäller direkt. Endast skrivbordsappen."
+log_node_size = "Storlek på grafens cirklar"
+log_node_size_help = "Storleken på cirklarna i loggens graf och på avatarerna i dem: Liten, Normal (standard) eller Stor. En cirkel blir aldrig större än sin rad. Gäller direkt. Endast skrivbordsappen."
+log_node_style = "Utseende för {$merge}-{$commits}"
+log_node_style_help = "Hur loggens graf ritar en {$merge}-{$commit}. Prick med ring: en liten prick med en ring runt. Fylld prick (standard): en prick fylld med linjens färg, lite större än de små cirklarna. Avatar: författarens bild, som på de andra {$commits}, bara när Författaravatarer är satt till graph eller graf och författare; annars den fyllda pricken. De andra {$commits} följer inte den här inställningen: endast Författaravatarer avgör om de visar författarens bild. Gäller direkt. Endast skrivbordsappen."
+log_commit_style = "Utseende för {$commits}"
+log_commit_style_help = "Hur loggens graf ritar en {$commit} utan avatar: alla {$commits} utom {$merge}-{$commits} så länge Författaravatarer varken är satt till graph eller graf och författare. Ring (standard): en liten ihålig ring. Fylld prick: en liten prick fylld med linjens färg, lika bred som ringen. Prick med ring: en liten prick med en ring runt. När Författaravatarer är satt till graph eller graf och författare visar {$commits} i stället författarens bild; {$merge}-{$commits} följer Utseende för {$merge}-{$commits}. Gäller direkt. Endast skrivbordsappen."
 
 
 [settings_git]
@@ -663,9 +698,9 @@ default_push_targets = "Extra {$push}-mål för nya grenar"
 default_push_targets_help = "Gäller bara det här repositoryt. Kryssa i de remotes som en ny gren också {$push}ar till, utöver sin upstream. De kopieras till grenen när den först får en upstream (en första {$push} som anger den, eller en gren skapad från en remote-gren). Grenar som redan finns ändras inte: ändra dem i dialogen Remotes för grenen."
 default_push_targets_none = "(ingen remote konfigurerad)"
 commit_graph_maintenance = "Håll commit-graph-filen aktuell"
-commit_graph_maintenance_help = "Skriver gits commit-graph-fil (objects/info/commit-graph) för varje öppet repository när den saknas eller ligger efter dess brancher, även efter en {$fetch_noun}: i bakgrunden, några sekunder efter att GitPoulpi läst repositoryt, med låg prioritet, ett repository i taget. Grafen, totala antalet {$commits} och filhistoriken i ett stort repository läser den då i stället för varje {$commit}. Ett repository med core.commitGraph = false lämnas orört. Av: GitPoulpi skriver aldrig filen (gits egen gc kan fortfarande göra det)."
+commit_graph_maintenance_help = "Skriver gits commit-graph-fil (objects/info/commit-graph) för varje öppet repository när den saknas eller ligger efter dess grenar, även efter en {$fetch_noun}: i bakgrunden, några sekunder efter att GitPoulpi läst repositoryt, med låg prioritet, ett repository i taget. Grafen, totala antalet {$commits} och filhistoriken i ett stort repository läser den då i stället för varje {$commit}. Ett repository med core.commitGraph = false lämnas orört. Av: GitPoulpi skriver aldrig filen (gits egen gc kan fortfarande göra det)."
 fsmonitor = "Filsystemsövervakning (core.fsmonitor)"
-fsmonitor_help = "Skrivs till det här repositoryts git-konfiguration: core.fsmonitor = true startar gits inbyggda filsystemsövervakning, en liten bakgrundsprocess som talar om för git vilka filer som ändrats, så att git status inte behöver gå igenom hela arbetskatalogen. Lönar sig i ett stort repository. Av: nyckeln tas bort (din globala git-konfiguration gäller igen). GitPoulpi stoppar övervakningen innan den tar bort ett worktree. Kan ångras. libgit2 använder inte detta: det hjälper bara där System-git läser statusen ({page} > {operation})."
+fsmonitor_help = "Skrivs till det här repositoryts git-konfiguration: core.fsmonitor = true startar gits inbyggda filsystemsövervakning, en liten bakgrundsprocess som talar om för git vilka filer som ändrats, så att git status inte behöver gå igenom hela arbetskatalogen. Lönar sig i ett stort repository. Av: nyckeln tas bort (din globala git-konfiguration gäller igen). GitPoulpi stoppar övervakningen innan den tar bort en worktree. Kan ångras. libgit2 använder inte detta: det hjälper bara där System-git läser statusen ({page} > {operation})."
 fsmonitor_unavailable = "(inte tillgänglig med den här git-versionen)"
 fsmonitor_unavailable_help = "Den här git-versionen har ingen inbyggd filsystemsövervakning: det krävs git 2.36 eller senare på Windows och macOS, eller en Linux-version som innehåller den (git version --build-options visar feature: fsmonitor--daemon)."
 untracked_cache = "Cache för ospårade filer (core.untrackedCache)"
@@ -807,9 +842,27 @@ geometry_never = "Aldrig"
 layout_fit = "Anpassa efter rutan"
 layout_scroll = "Rulla i sidled"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt eller F10)"
+menu_bar_auto = "När Alt trycks ned"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Alltid synlig"
+menu_bar_never = "Aldrig"
+weight_light = "Lätt"
+weight_regular = "Normal"
+weight_medium = "Medium"
+weight_semibold = "Halvfet"
+weight_bold = "Fet"
+spacing_compact = "Kompakt"
+spacing_comfortable = "Bekväm"
+spacing_spacious = "Luftig"
+node_small = "Liten"
+node_normal = "Normal"
+node_large = "Stor"
+merge_node_ringed = "Prick med ring"
+merge_node_dot = "Fylld prick"
+merge_node_avatar = "Avatar"
+commit_node_ring = "Ring"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "graf och författare"
 
 
 [reltime]
@@ -3209,7 +3262,7 @@ sidebar_sections_menu = "Sidopanel: Visa/dölj avsnitt..."
 # context: palette: shows every left pane section again
 sidebar_sections_reset = "Sidopanel: Återställ avsnitten till standard"
 # context: palette: makes this repository's shown left pane sections the default for all repositories
-sidebar_sections_use_for_all = "Sidopanelen: Använd dessa avsnitt för alla repositories"
+sidebar_sections_use_for_all = "Sidopanel: Använd dessa avsnitt för alla repositories"
 sidebar_toggle_local = "Sidopanel: Visa/dölj lokala grenar"
 sidebar_toggle_remote = "Sidopanel: Visa/dölj remotes"
 sidebar_toggle_worktrees = "Sidopanel: Visa/dölj worktrees"
@@ -4378,7 +4431,7 @@ markdown_editor_4 = "öppna eller stäng Skriv med AI (den skriver bara ett utka
 global_10_keys = "{{*global.context_menu}} eller högerklick"
 mouse_basics_1_keys = "klick"
 mouse_basics_2_keys = "dubbelklick"
-mouse_basics_3_keys = "hover"
+mouse_basics_3_keys = "hovra"
 mouse_basics_4_keys = "dra"
 mouse_basics_5_keys = "klicka ×"
 navigation_prefix_then_5_keys = "{{global.nav_prefix}} <märke>"
@@ -4427,7 +4480,7 @@ repositories_and_tabs_17_keys = "{{global.nav_prefix}} sedan , / ? / 1..n"
 repositories_and_tabs_29_keys = "mus"
 settings_preferences_the_5_keys = "*(skriv)*, Backspace, Enter"
 text_fields_filters_2_keys = "Shift+(valfri rörelse)"
-mouse_gestures_in_1_keys = "Hover & tooltips"
+mouse_gestures_in_1_keys = "Hovring och tooltips"
 mouse_gestures_in_2_keys = "Dra & släpp"
 mouse_gestures_in_3_keys = "Textmarkering"
 mouse_gestures_in_4_keys = "Hjul"
@@ -4576,7 +4629,10 @@ section_maximize = "Maximera det här avsnittet"
 section_restore = "Återställ avsnitten"
 section_move_up = "Flytta upp"
 section_move_down = "Flytta ned"
+why_first_section = "redan det första avsnittet"
+why_last_section = "redan det sista avsnittet"
 section_order_reset = "Återställ avsnittens ordning"
+section_order_reset_done = "Avsnitten är tillbaka i standardordningen"
 hide_all_local = "Dölj alla lokala grenar"
 show_all_local = "Visa alla lokala grenar"
 hide_all_remote = "Dölj alla remote-grenar"
@@ -4585,7 +4641,7 @@ hide_all_tags = "Dölj alla {$tags}"
 show_all_tags = "Visa alla {$tags}"
 why_all_hidden = "alla är redan dolda"
 why_none_hidden = "ingen är dold"
-section_no_refs = "Den här sektionen har inga refs att dölja eller visa"
+section_no_refs = "Det här avsnittet har inga refs att dölja eller visa"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Avsnitt (klicka för att växla, klicka bort för att stänga)"
 # context: row of the left pane's section checklist: show every section again
@@ -4609,6 +4665,7 @@ section_submodules = "SUBMODULER"
 add_remote = "Lägg till remote"
 filter_hint = "(klicka eller tryck / för att filtrera)"
 filter_title = "Filter"
+desktop_filter_hint = "Filtrera (/)"
 detached = "(frånkopplad)"
 worktree_main = "(huvud)"
 none = "(inga)"
@@ -4806,8 +4863,8 @@ tip_show = "Markerar {$stash} i listan med {$stashes}. Inget ändras."
 tip_keep = "Slutar lägga tillbaka ändringarna: filerna i {$stash} återgår till hur åtgärden lämnade dem (en kopia sparas under refs/gitpoulpi-backup/), {$stash} ligger kvar i listan till senare, och den här bannern stängs."
 tip_finish = "Behåller arbetskatalogen som den är nu (dina ändringar, konflikterna lösta) och tar bort {$stash}, som nu bara är en kopia. Ångra tar tillbaka {$stash}."
 tip_pop = "Tillämpar {$stash} på arbetskatalogen. Den tas bort om den går att tillämpa utan problem och behålls om det blir konflikter."
-tip_ai_resolve = "Öppnar sammanslagningsredigeraren för den första filen med konflikter och ber AI om en lösning. Du granskar förslaget; inget sparas av sig självt, och {$stash} behålls."
-tip_resolve = "Öppnar sammanslagningsredigeraren för filerna med konflikter. Dina ändringar ligger kvar i arbetskatalogen och {$stash} behålls tills du väljer vad som ska hända med den."
+tip_ai_resolve = { git = "Öppnar merge-redigeraren för den första filen med konflikter och ber AI om en lösning. Du granskar förslaget; inget sparas av sig självt, och {$stash} behålls.", local = "Öppnar konfliktredigeraren för den första filen med konflikter och ber AI om en lösning. Du granskar förslaget; inget sparas av sig självt, och {$stash} behålls." }
+tip_resolve = { git = "Öppnar merge-redigeraren för filerna med konflikter. Dina ändringar ligger kvar i arbetskatalogen och {$stash} behålls tills du väljer vad som ska hända med den.", local = "Öppnar konfliktredigeraren för filerna med konflikter. Dina ändringar ligger kvar i arbetskatalogen och {$stash} behålls tills du väljer vad som ska hända med den." }
 ai_no_conflicts = "ingen fil med konflikter finns kvar - inget att lösa med AI"
 keep_confirm = "Behåll som {$stash}? Ändringarna som auto-{$stash} lade tillbaka tas bort ur dess filer, som återgår till hur åtgärden lämnade dem (en kopia sparas under refs/gitpoulpi-backup/). stash@{{{id}}} ligger kvar i listan med {$stashes} så att du kan tillämpa den senare."
 keeping = "auto-{$stash} behålls som en vanlig {$stash}..."
@@ -4931,7 +4988,7 @@ nothing_to_do = "inget att göra med {name} på {target}"
 ref_marked_for_drop = "{name} markerad: gå till ett mål och tryck {key} för att släppa"
 ref_drop_mark_cleared = "{name} är inte längre markerad för släpp"
 no_ref_marked = "ingen ref markerad: välj en ref och markera den först som släppkälla"
-drop_marked_refused = "{target} kan inte ta emot {source} - försök med en lokal eller fjärrgren"
+drop_marked_refused = "{target} kan inte ta emot {source} - försök med en lokal gren eller en remote-gren"
 creating_branch = "skapar gren {name}..."
 creating_tag = "skapar {$tag} {name}..."
 creating_branch_at = "skapar gren {name} vid {sha}..."
@@ -5780,7 +5837,7 @@ tag_placeholder = "meddelande"
 # context: the primary button of the dialog that annotates an existing tag
 tag_annotate_button = "Annotera"
 # context: the primary button of the dialog that creates an annotated tag
-tag_create_button = "Create {$tag}"
+tag_create_button = "Skapa {$tag}"
 # context: hint under the multi-line message field of the tag dialog; {key} is the key that applies
 keys_hint = "Enter: ny rad, {key}: tillämpa, Esc: avbryt"
 # context: title of the dialog that sets the upstream (the remote branch it tracks) of a local branch; {branch} is the local branch
@@ -6006,7 +6063,7 @@ install_hint = "{error} - installera git-lfs från {url}"
 config_reread = "konfigurationen kunde inte läsas om: {error}"
 
 [confirm_button]
-force_push = { git = "Force {$push}", local = "Force {$push}" }
+force_push = { git = "Force {$push}", local = "Tvinga {$push}" }
 remove = "Ta bort"
 delete = "Radera"
 discard = "Förkasta"
@@ -6036,6 +6093,8 @@ retry = "Tryck r för att försöka igen (eller avsluta och starta om GitPoulpi)
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Global sökning"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Palett"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Ny"
 # context: row of the + menu: a new repository tab
@@ -6270,6 +6329,8 @@ relaunch = "Öppna igen i den terminalen vid dubbelklick"
 relaunch_help = "Windows: när exe-filen dubbelklickas i en vanlig konsol öppnas GitPoulpi igen i terminalen ovan och det första fönstret stängs."
 reuse = "Visa det öppna fönstret vid klick"
 reuse_help = "Ett klick på en GitPoulpi-genväg visar fönstret där GitPoulpi redan är öppet i stället för att starta ett till. Av: varje klick startar ett nytt fönster. Fönstret kommer fram där skrivbordet tillåter det (Windows, WezTerm, Hyprland); annars startas ett nytt."
+reuse_desktop = "Återanvänd öppet fönster"
+reuse_desktop_help = "Om GitPoulpi Desktop startas igen medan ett av dess fönster är öppet öppnas mappen som en flik i det fönstret, och fönstret hamnar längst fram. Av: varje start öppnar ett eget fönster. En start med --add använder alltid det öppna fönstret."
 build = "Startarens bygge"
 build_help = "Endast i dev-läge. Vilket bygge genvägarna och kommandoaliaset startar: det som skapade dem, eller det senast byggda av target/dist och target/release, avgjort vid varje klick."
 build_current = "Bygget som skapade dem"
@@ -8925,9 +8986,9 @@ f_enc_from = "Filerna är i"
 o_enc_detect = "Identifiera den (BOM, UTF-8, annars reserven)"
 f_enc_fallback = "Reserv när det inte är UTF-8"
 o_enc_utf8 = "UTF-8"
-o_enc_utf8_bom = "UTF-8 with BOM"
-o_enc_utf16le = "UTF-16 LE (with BOM)"
-o_enc_utf16be = "UTF-16 BE (with BOM)"
+o_enc_utf8_bom = "UTF-8 med BOM"
+o_enc_utf16le = "UTF-16 LE (med BOM)"
+o_enc_utf16be = "UTF-16 BE (med BOM)"
 o_enc_cp1252 = "Windows-1252"
 o_enc_latin1 = "ISO-8859-1 (Latin-1)"
 e_enc_same = "Källan och målet är desamma."
@@ -9940,6 +10001,8 @@ sensitive_stage = "känsliga filer blev inte {$staged}: {files}; fråga använda
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Gränser"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Avmarkera rutan framför ett tal för att skicka den indatan hel: ingen gräns och ingen fråga. Talet sparas tills du markerar rutan igen."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Största konflikt att skicka (byte)"
 # context: help under that number
@@ -10332,7 +10395,7 @@ action_merge = "{$Merge} från {remote}"
 # context: action: replay the local commits on top of the remote's, then send; {remote} is the remote
 action_rebase = "{$Rebase} på {remote}"
 # context: action: overwrite the remote's branch, refused if it moved since the plan
-action_force = "Force {$push} (lease)"
+action_force = { git = "Force {$push} (med lease)", local = "Tvinga {$push} (med lease)" }
 # context: action: leave this remote out
 action_skip = "Hoppa över"
 # context: line under a row whose merge would conflict; {n} is the number of files, {files} their names
@@ -11029,14 +11092,14 @@ help_esc = "Ta bort författarfilter (när inget närmare, som en markering, vil
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "System (följer skrivbordet)"
+theme_help = "Färger för hela gränssnittet. När du går i listan förhandsvisas varje tema; Enter behåller det, Esc går tillbaka. System följer skrivbordets ljusa eller mörka läge och byter när det ändras."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: klart"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} jobb pågår", other = "{n} jobb pågår" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Inte tillgängligt än i skrivbordsappen"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - inte tillgängligt än i skrivbordsappen"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - bara i terminalappen"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Öppna först en repositoryflik: kommandot verkar på ett repository"
 # context: added to the question for closing a tab that has work running
@@ -11079,8 +11142,6 @@ lfs_pattern_needed = "ange ett mönster, till exempel *.psd"
 worktree_branch_label = "Worktree-gren (ett nytt namn, en befintlig gren att checka ut, eller tomt)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Öppna den nya worktreen när den har skapats"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "{$Push}-URL (tomt: samma som {$fetch}-URL:en)", local = "{$Push}-URL (tomt: samma som URL:en för {$fetch})" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "markera först en fil bland arbetsändringarna eller bland en commits filer", local = "markera först en fil bland arbetsändringarna eller bland en inchecknings filer" }
 # context: refusal when the file command needs the file to be on disk
@@ -11105,6 +11166,10 @@ menu_file = "Arkiv"
 menu_edit = "Redigera"
 # context: menu bar heading
 menu_view = "Visa"
+zoom_menu = "Zoom"
+zoom_in = "Zooma in"
+zoom_out = "Zooma ut"
+zoom_reset = "Återställ zoom"
 # context: menu bar heading
 menu_repository = "Repository"
 # context: menu bar heading
@@ -11168,15 +11233,16 @@ file_views_not_shown = "Ingen bild att visa"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Formatet känns igen men kan inte ritas."
 # context: the About window's one-line description
-about_tagline = "En lätt Git-klient för dig som föredrar en skrivbordsmiljö."
-logo_color = "Bläckfiskens färg på skrivbordet"
+about_tagline = "En lätt, nativ Git-klient för skrivbordet."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "Namnet på den här installationens skrivbordsstartare (programmenyn, Startmenyn, mappen Skrivbord). Lämna tomt för GitPoulpi Desktop, numrerat om en annan installation redan har namnet. Med versionsreglaget: GitPoulpi Desktop 1.5. Gäller direkt."
 logo_color_help = "Färgen på skrivbordsprogrammets bläckfisk: i titelraden, i Om-fönstret och på dess startare. Terminalgränssnittet behåller sin egen färg; ingen av dem ändrar den andra. Om-fönstret ändrar samma inställning."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 eller Enter: välj   Esc: stäng"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Den här {$diff}en kan inte läsas i en annan teckenkodning: de två sidorna är inte kända här"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Den här filen är inte en Git LFS-pekare"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: hela filen"
 # context: status line after the key that shows the diff as the hunks only
@@ -11240,19 +11306,19 @@ locked_intro = "libgit2 kan inte göra dessa, eller inte exakt som git, så de a
 repo_backend_help = "Bara det här repositoryt. (ärvt): huvudbackenden i Inställningar > Git-backend. Ett val här går också före åtgärderna som valts där; det som bara ett git-program kan använder alltid System-git eller Git i WSL, aldrig libgit2, och det libgit2 skulle göra fel använder fortfarande System-git."
 op_repository = "Öppna och skapa repositoryn"
 op_status = "Status"
-op_log = "Logg och graf"
+op_log = "Log och graf"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "Filinnehåll och träd"
-op_refs = "Listor över grenar, {$tags} och fjärrar"
+op_refs = "Listor över grenar, {$tags} och remotes"
 op_conflicts = "Konfliktlistor och förutsägelse"
 op_stage = "{$Stage} och {$unstage}"
 op_commit = "{$Commit}"
 op_branches = "Skapa, byta namn på och ta bort grenar"
 op_tags = "Skapa och ta bort {$tags}"
 op_reset = "Reset"
-op_reword = "Omformulera och komplettera"
-op_config = "Repositoryinställningar och fjärr-URL:er"
+op_reword = "{$Reword} och amend"
+op_config = "Repositoryinställningar och remote-URL:er"
 op_snapshots = "Ögonblicksbilder för Ångra"
 note_repository = "Val per repository gäller inte här: det finns inget repository ännu."
 note_status = "I ett LFS-repository, eller under en {$rebase}: System-git."
@@ -11263,7 +11329,7 @@ note_stage = "Hunkar och rader, och allt i ett LFS-repository: System-git."
 note_commit = { git = "Med commit-hooks, eller när en merge, en cherry-pick eller en revert avslutas: System-git.", local = "Med incheckningshooks, eller när en sammanslagning, en cherry-pick eller en revert avslutas: System-git." }
 note_branches = "Fast-forward av den utcheckade grenen, och allt i ett LFS-repository: System-git."
 note_reset = "Bara soft: mixed och hard använder alltid System-git."
-note_config = "Att sätta URL:en för en fjärr som inte har någon ännu: System-git."
+note_config = "Att sätta URL:en för en remote som inte har någon ännu: System-git."
 note_snapshots = "Ångra-historiken provar libgit2 först för sina egna ögonblicksbilder, vad som än är valt här."
 op_network = "Nätverk: {$fetch}, {$pull}, {$push}, klona"
 op_checkout = "Checkout"
@@ -11278,7 +11344,7 @@ op_lfs = "Git LFS"
 op_patches = "Patchar och delvis kassering"
 op_file_history = "Filhistorik"
 op_patch_ids = "Likvärdighet via patch-id"
-op_remotes = "Lägga till, byta namn på och ta bort fjärrar"
+op_remotes = "Lägga till, byta namn på och ta bort remotes"
 op_conflict_resolution = "Lösa konflikter"
 op_sparse_checkout = "Delvis utcheckning"
 op_file_edits = "Ignorerade filer, attribut och radslut"
@@ -11289,14 +11355,14 @@ why_merge = "libgit2:s {$merge} stämmer inte med gits (strategier, upptäckt av
 why_rebase = "libgit2 har ingen interaktiv {$rebase} och kör inga hooks."
 why_cherry_pick_revert = "Sekvenserarens tillstånd (CHERRY_PICK_HEAD, REVERT_HEAD) är gits eget."
 why_stash = "libgit2:s {$stash} skiljer sig från gits (ospårade filer, delvis {$stash})."
-why_worktrees = "libgit2 kan inte starta ett worktree på en ny gren, och namnger det annorlunda."
+why_worktrees = "libgit2 kan inte starta en worktree på en ny gren, och namnger den annorlunda."
 why_submodules = "Att klona och uppdatera undermoduler kräver gits transporter och inloggningsuppgifter."
 why_rewrite = "En enda motor för båda backends, byggd på gits lågnivåkommandon."
 why_lfs = "Kör programmet git-lfs."
 why_patches = "git apply och format-patch avgör en patchs exakta byte."
 why_file_history = "libgit2 kan inte följa namnbyten (--follow)."
 why_patch_ids = "libgit2 har ingen patch-id."
-why_remotes = "En enda implementation håller GitPoulpis kopia av fjärrarnas {$tags} uppdaterad."
+why_remotes = "En enda implementation håller GitPoulpis kopia av remotes {$tags} uppdaterad."
 why_conflict_resolution = "En enda implementation skriver filerna och lägger tillbaka indexposterna."
 why_sparse_checkout = "libgit2 har ingen delvis utcheckning."
 why_file_edits = "En enda implementation skriver filerna och frågar git check-attr."

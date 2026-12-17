@@ -37,7 +37,7 @@ rijtint* (**Sterk**, **Gemiddeld** (standaard), **Subtiel**) bepaalt hoe vervaag
 |---|---|
 | ![De Log-grafiek in het kleurthema Serie met rijtint](../images/theme-serie.png) | ![De Log-grafiek in het kleurthema Material met rijtint](../images/theme-material.png) |
 
-*Avatars van auteurs* (een afbeelding in de grafiekstip of in de kolom Auteur) staan
+*Avatars van auteurs* (een afbeelding in de grafiekstip, in de kolom Auteur of op beide plekken) staan
 standaard uit. Ze aanzetten stuurt een hash van het e-mailadres van elke auteur naar
 Gravatar en vraagt je hostingprovider. *Avatarbronnen* en *Avatar-terugval* op dezelfde
 pagina bepalen waar de afbeeldingen vandaan komen en wat er wordt getekend als er geen is.
@@ -198,8 +198,7 @@ nodig om te leren wat is opgeschoond.
 of *Branch hier maken...* van een commit vragen om de naam in een inline vak in de kolom Ref,
 op de rij van de doelcommit. `Enter` maakt hem aan, `Esc` annuleert, en een naam die git zou
 weigeren wordt in rood gemeld zonder het vak te sluiten.
-
-Bij een commit zonder ref toont aanwijzen van zijn rij ook een vervaagde pil in de kolom Ref met de naam van de branch waartoe die behoort (anders de remote branch), afgeleid uit de geschiedenis; was die branch verwijderd, dan toont een doorgestreepte pil de naam uit de onderwerpregel van de merge-commit die hem samenvoegde; squash-merges, rebases en fast-forwards laten geen spoor na; noemt de onderwerpregel geen branch (`merge: summary`), dan komt de naam uit de regel van de merge in de lokale reflog van `HEAD` (`merge x: Merge made by...`), alleen voor merges in deze clone en zolang git die regel bewaart (ongeveer 90 dagen); tags worden nooit als spook getekend; wijs je de pil aan, dan zie je het soort. Er wordt niets gemaakt: gebruik hierboven de opdracht om een branch te maken. **Spookbranch tonen bij de aangewezen commit** onder Instellingen > Log & grafiek zet het uit; waar de kolom Ref te smal is, wordt niets getekend.
+Bij een commit zonder ref toont aanwijzen van zijn rij ook een vervaagde pil in de kolom Ref met de naam van de branch waartoe die behoort (anders de remote branch), afgeleid uit de geschiedenis; tags worden nooit als spook getekend. Een branch die na een merge is verwijderd, blijft doorgestreept zichtbaar onder de naam uit de onderwerpregel van de merge-commit (`Merge branch 'x'`, `Merge pull request #N from owner/x`...); squash-merges, rebases en fast-forwards laten zo'n spoor niet na. Noemt de onderwerpregel geen branch (`merge: summary`), dan komt de naam uit de regel van de merge in de lokale reflog van `HEAD` (`merge x: Merge made by...`), alleen voor merges in deze clone en zolang git die regel bewaart (ongeveer 90 dagen). Wijs je de pil aan, dan zie je het soort. Er wordt niets gemaakt: gebruik hierboven de opdracht om een branch te maken (palet: `Git: Branch maken op geselecteerde commit...`). **Spookbranch tonen bij de aangewezen commit** onder Instellingen > Log & grafiek zet het uit; waar de kolom Ref te smal is, wordt niets getekend.
 
 **Remotes.** De `+` in de titel REMOTE voegt er een toe; klik met rechts op de naam van een
 remote om hem op te halen, zijn weblink te kopiëren, hem de standaardremote te maken, hem uit
@@ -485,7 +484,7 @@ Andere banners boven de Log:
 
 Blame toont het hele bestand met regelnummers en syntaxiskleuren, en rechts van de code een annotatiekolom (`ui.blame_side = "left"` zet haar links). Open het via de balk van een bestand (`Blame`), het bestandsmenu, het palet of vanuit een geschiedenisrij (`b`). Vanuit de werkmap worden nog niet gecommitte regels apart getoond (zie Stroken).
 
-- **Hunks.** Een reeks opeenvolgende regels die voor het laatst door één commit zijn gewijzigd, is een hunk. De eerste regel toont de avatar van de auteur (een afbeelding waar de terminal afbeeldingen tekent, anders de initialenbadge, niets als *Avatars van auteurs* uit staat), de auteur, hoe lang geleden en de samenvatting van de commit; de overige regels tonen alleen de kleurbalk van de auteur. Een dunne lijn scheidt hunks. Begint een hunk boven het scherm, dan wordt zijn annotatie herhaald op de eerste zichtbare rij.
+- **Hunks.** Een reeks opeenvolgende regels die voor het laatst door één commit zijn gewijzigd, is een hunk. De eerste regel toont de avatar van de auteur (een afbeelding waar de terminal afbeeldingen tekent, anders de initialenbadge, niets als *Avatars van auteurs* (`ui.avatars`) uit staat), de auteur, hoe lang geleden en de samenvatting van de commit; de overige regels tonen alleen de kleurbalk van de auteur. Een dunne lijn scheidt hunks. Begint een hunk boven het scherm, dan wordt zijn annotatie herhaald op de eerste zichtbare rij.
 - **Stroken.** Naast de annotatie: de kleurbalk van de auteur en een **leeftijdsstrook**: warm voor recente regels, koud voor oude, ten opzichte van de oudste en nieuwste regel van het bestand zelf (de legenda staat in de titel). Nog niet gecommitte regels zijn gestippeld en zeggen "Nog niet gecommit".
 - **Kaart.** Laat de aanwijzer even op een annotatie rusten, of druk op `i`, voor de detailkaart van de hunk: volledige commit-ID, auteur en e-mail, datum, samenvatting en de acties. De geselecteerde hunk is getint.
 
@@ -583,8 +582,8 @@ kopie, en de banner zegt dat). De knoppen, afhankelijk daarvan:
 | **Stash verwijderen** | Verwijdert de stash (vraagt eerst) |
 
 In een smal venster gaan de knoppen die niet passen naar een **⋯**-menu. Elke knop heeft
-een opdracht in het palet (*Banner: Wachtende auto-stash toepassen*, *Banner: Wachtende
-auto-stash bewaren als stash*, *Banner: Wachtende auto-stash ongedaan maken en opnieuw
+een opdracht in het palet (*Banner: Openstaande auto-stash toepassen*, *Banner: Openstaande
+auto-stash bewaren als stash*, *Banner: Openstaande auto-stash ongedaan maken en opnieuw
 toepassen...*, ...). Er wordt niets voor je opnieuw geprobeerd of verwijderd. Scripts
 gebruiken `gitpoulpi autostash keep-as-stash [--yes]` (afsluitcode 3 zonder `--yes`).
 

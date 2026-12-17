@@ -131,7 +131,8 @@ i odwrotnie):
   wątek przy linii poza zmianami leży pod swoją linią zamiast w *Komentarze poza pokazanymi liniami*.
   Tekst pliku jest czytany w tle; hunki zostają na ekranie z linią o tym, dopóki nie dotrze (na
   stronie Commity w ten sposób czytanych jest do 40 plików commita).
-- **WS**: pokaż albo zignoruj zmiany różniące się tylko białymi znakami.
+- **WS**: pokaż białe znaki jako symbole (`·` spacja, `→` tabulator, `¬` koniec wiersza).
+- Menu **⋯**, **Ignoruj białe znaki** (`I`): ukryj zmiany różniące się tylko białymi znakami.
 - **Wrap**: zawijaj długie linie.
 - **Strzałki w górę / w dół**: poprzedni i następny hunk.
 - **Map** (**`M`**): minimapa obok paska przewijania, jedno ustawienie z widokiem diff. Kliknij ją lub przeciągnij, aby
@@ -160,7 +161,7 @@ Przeciągnięcie zaczęte **na rynnie** (numery linii, znacznik, `+`) zaznacza l
 wcześniej, a podwójne kliknięcie na rynnie nadal zaczyna komentarz tej linii.
 
 Klawisze widoku diff `n`, `p`, `m`, `w`, `s` należą do samego przeglądu, więc w przeglądzie przełączniki to wielkie
-litery: **`V`** układ, **`H`** hunki albo cały plik, **`S`** białe znaki, **`W`** zawijanie, **`J`** / **`K`** następny i
+litery: **`V`** układ, **`H`** hunki albo cały plik, **`S`** symbole białych znaków, **`I`** ignorowanie białych znaków, **`W`** zawijanie, **`J`** / **`K`** następny i
 poprzedni hunk, **`E`** kodowanie, **`M`** minimapa. Każdy ma wiersz w palecie (*Przegląd: Przełącz układ w linii / obok siebie*,
 ...).
 
@@ -326,7 +327,8 @@ Wysłanie przeglądu zużywa szkic.
 | Oznacz plik jako przejrzany | `v` | *Przegląd: Oznacz plik jako przejrzany* |
 | W linii / Obok siebie | `V` | *Przegląd: Przełącz układ w linii / obok siebie* |
 | Cały plik / tylko hunki | `H` | *Przegląd: Przełącz cały plik / tylko hunki* |
-| Zmiany tylko w białych znakach | `S` | *Przegląd: Pokaż lub ukryj zmiany tylko w białych znakach* |
+| Symbole białych znaków | `S` | *Przegląd: Pokaż lub ukryj białe znaki* |
+| Ignoruj zmiany białych znaków | `I` | *Przegląd: Przełącz ignorowanie białych znaków* |
 | Zawijanie linii | `W` | *Przegląd: Przełącz zawijanie linii* |
 | Następny / poprzedni hunk | `J` / `K` | *Przegląd: Następny hunk*, *Poprzedni hunk* |
 | Następny / poprzedni plik | `]` / `[` | *Przegląd: Następny plik*, *Poprzedni plik* |

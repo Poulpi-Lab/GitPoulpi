@@ -69,3 +69,40 @@ fn english_reference_matches_the_doc_comments() {
         );
     }
 }
+
+/// Help texts a language legitimately writes the same as English (a word spelled alike).
+const SAME_AS_ENGLISH: &[(&str, &str)] = &[("fr", "_options"), ("fr", "_arguments")];
+
+/// True when `text`, once its backticked code is left out, still holds a word of three
+/// letters or more: such a text is prose, and a translation changes it.
+fn has_prose(text: &str) -> bool {
+    text.split('`')
+        .step_by(2)
+        .flat_map(|part| part.split(|c: char| !c.is_ascii_alphabetic()))
+        .any(|w| w.len() >= 3)
+}
+
+/// No shipped language leaves a help text in English, unless it is listed above.
+#[test]
+fn shipped_languages_translate_every_help_text() {
+    let src = include_str!("../locales/help/en.reference.toml");
+    let english: toml::Table = src.parse().unwrap();
+    let mut left = Vec::new();
+    for lang in gitpoulpi_i18n::SHIPPED
+        .iter()
+        .copied()
+        .filter(|l| *l != Lang::En)
+    {
+        let cat = catalog(lang).unwrap_or_else(|| panic!("{} has no help catalog", lang.code()));
+        for (key, value) in &english {
+            let Some(en) = value.as_str() else { continue };
+            if cat.get(key).map(String::as_str) == Some(en)
+                && has_prose(en)
+                && !SAME_AS_ENGLISH.contains(&(lang.code(), key.as_str()))
+            {
+                left.push(format!("{}: {key}", lang.code()));
+            }
+        }
+    }
+    assert!(left.is_empty(), "help texts left in English: {left:#?}");
+}

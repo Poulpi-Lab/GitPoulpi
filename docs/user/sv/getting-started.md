@@ -23,6 +23,10 @@ där du kan bläddra, klona eller initiera ett repository (se
 Ikonerna kräver ett Nerd Font eller ett typsnitt med emoji. Om du ser rutor, läs
 [Felsökning](troubleshooting.md).
 
+**Skrivbord.** För att använda GitPoulpi i ett eget fönster i stället för i en
+terminal, se [GitPoulpi Desktop](desktop.md). Resten av den här sidan gäller det
+oförändrat.
+
 ![Huvudfönstret: sidopanelen Refs till vänster, Log-grafen i mitten och de lokala ändringarna med commit-formuläret till höger](../images/hero.png)
 
 ## 2. Tre tangenter som öppnar allt annat

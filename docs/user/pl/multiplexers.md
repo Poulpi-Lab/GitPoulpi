@@ -75,7 +75,7 @@ set -g set-clipboard on                # OSC 52
 set -g allow-passthrough on            # tmux 3.3a lub nowszy: kształty wskaźnika, wymuszone obrazy kitty
 ```
 
-**tmux w WSL.** Niezmierzone.
+**tmux w WSL.** Niezmierzone. To kompilacja na Linuksa, więc spodziewaj się tego samego co wyżej, z Windows Terminal jako terminalem zewnętrznym.
 
 ## zellij
 

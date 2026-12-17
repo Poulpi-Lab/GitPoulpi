@@ -26,6 +26,10 @@ para as páginas de referência quando precisar delas.
 3. **[Visita guiada à interface](interface-tour.md)**: o nome de cada zona da
    janela, com imagens.
 
+O **[GitPoulpi Desktop](desktop.md)** é o mesmo GitPoulpi na sua própria janela
+nativa: o que acrescenta, como o compilar, onde ficam as suas definições e as
+poucas funcionalidades do terminal que deixa de fora.
+
 ## Encontrar uma funcionalidade
 
 | Quero... | Página | Como lá chegar na aplicação |
@@ -37,7 +41,7 @@ para as páginas de referência quando precisar delas.
 | Consultar, criar e gerir pull requests e issues | [Pull requests e issues](pull-requests-and-issues.md) | As secções **PULL REQUESTS** e **ISSUES** da barra lateral Refs (`n` cria um); paleta **Pull requests: criar pull request...**, **Alojamento: nova issue...**. Ligue primeiro uma conta: [Integrações de alojamento e de gestores de issues](hosting-integration.md) |
 | Ler e responder à discussão de uma issue ou de um pedido | [Conversas](conversations.md) | `Enter` numa linha de issue, num cartão do quadro ou numa linha do Radar; paleta **Alojamento: abrir a conversa de uma issue...** |
 | Ver as minhas issues como um quadro | [O quadro de issues](pull-requests-and-issues.md#o-quadro-de-issues) | O botão **Quadro** do cabeçalho de ISSUES; paleta **Issues: abrir quadro** |
-| Guardar issues como notas Markdown, sem token | [Issues locais e Obsidian](local-issues.md) | A secção ISSUES, fornecedor **Markdown local - <nome>**; paleta **Issues locais: abrir no Obsidian...** |
+| Guardar issues como notas Markdown, sem token | [Issues locais e Obsidian](local-issues.md) | A secção ISSUES, fornecedor `Local Markdown - <name>`; paleta **Issues locais: abrir no Obsidian...** |
 | Reescrever autores, datas, mensagens ou ficheiros em muitos commits | [Reescrita do histórico](history-rewrite.md) | `Ctrl+G Shift+H`; paleta **Reescrever: painel do histórico** |
 | Desfazer (ou refazer) uma operação | [Desfazer e refazer](undo-redo.md) | `Ctrl+Z` / `Ctrl+Y`; `Alt+Z` abre o histórico de desfazer; paleta **Editar: desfazer** |
 | Executar várias ações com uma tecla (stage, mensagem de IA, commit, push...) | [Sequências](sequences.md) | Definições > Sequências; paleta **Sequência: <nome>** |
@@ -149,7 +153,7 @@ muitos commits, com pré-visualização, scripts Lua e um único desfazer.
 ## Referência e ajuda
 
 28. **[Referência de configuração](config-reference.md)**: todas as chaves de
-    [`config.toml`](config-toml.md) e [`tui.toml`](tui-toml.md), a sua predefinição e efeito, as definições por repositório,
+    [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) e [`desktop.toml`](desktop-toml.md), a sua predefinição e efeito, as definições por repositório,
     variáveis de ambiente.
 29. **[Resolução de problemas e FAQ](troubleshooting.md)**: ícones, desenho do
     grafo, teclas que não chegam, daemons bloqueados, velocidade, ponteiros LFS.

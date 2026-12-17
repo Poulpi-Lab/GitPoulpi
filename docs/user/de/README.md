@@ -26,6 +26,10 @@ springen Sie zu den Referenzseiten, wenn Sie sie brauchen.
 3. **[Rundgang durch die Oberfläche](interface-tour.md)**: der Name jedes
    Bereichs des Fensters, mit Bildern.
 
+**[GitPoulpi Desktop](desktop.md)** ist dasselbe GitPoulpi in einem eigenen
+nativen Fenster: was es hinzufügt, wie Sie es bauen, wo seine Einstellungen
+liegen und welche wenigen Terminal-Funktionen es auslässt.
+
 ## Eine Funktion finden
 
 | Ich möchte... | Seite | So erreichen Sie es in der App |
@@ -155,7 +159,7 @@ Vorschau, Lua-Skripten und einem einzigen Rückgängig.
 ## Referenz und Hilfe
 
 28. **[Konfigurationsreferenz](config-reference.md)**: jeder Schlüssel der
-    [`config.toml`](config-toml.md) und [`tui.toml`](tui-toml.md), sein Standardwert und seine Wirkung, die Einstellungen pro
+    [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) und [`desktop.toml`](desktop-toml.md), sein Standardwert und seine Wirkung, die Einstellungen pro
     Repository, Umgebungsvariablen.
 29. **[Fehlerbehebung und FAQ](troubleshooting.md)**: Symbole, Graph-Darstellung,
     Tasten, die nicht ankommen, hängende Daemons, Geschwindigkeit,

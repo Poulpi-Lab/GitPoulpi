@@ -49,6 +49,15 @@ Um comando que não se aplica a esta instalação aparece esmaecido na paleta, c
 | Um arquivo de release em uma pasta em que você não pode gravar | Releases do GitHub | O painel diz que o GitPoulpi não consegue se substituir ali e aponta para **Baixar**. | Não é oferecido. |
 | Uma build de desenvolvimento (`cargo build`) | nenhum | Nunca se atualiza. O chip mostra a versão e mais nada; o painel diz que não há registro de instalação. | Não é oferecido. |
 
+O **GitPoulpi Desktop** se atualiza do mesmo jeito, pelo canal com que foi instalado, sobre o próprio pacote: o
+marcador dele diz `product=desktop`, então uma instalação por arquivo de release ou pelo instalador do Windows baixa o arquivo
+`gitpoulpi-desktop-<version>-<target>` e troca a janela junto com o `gitpoulpi` dela (a janela
+fecha e abre de novo, no Windows sem terminal), e os gerenciadores de pacotes atuam sobre `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). O Homebrew não oferece volta à versão anterior para um cask. Uma instalação de terminal e uma
+instalação do desktop no mesmo computador se atualizam separadamente.
+
 As linhas de "mostrar" nunca executam nada sozinhas. **Abrir no terminal** abre o seu terminal com o comando já digitado, e você pressiona Enter.
 
 As releases vêm sempre do repositório do projeto no GitHub, a menos que um administrador aponte a verificação para outro lugar (um feed interno, um espelho ou um `latest.json`); veja [Distribuição corporativa](enterprise-distribution.md). As notas da versão vêm da release ou do changelog embutido no GitPoulpi, o que estiver acessível.

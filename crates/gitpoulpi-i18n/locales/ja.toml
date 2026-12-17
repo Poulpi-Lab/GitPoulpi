@@ -296,7 +296,7 @@ journal_outside_help = { git = "オンの場合、シェルや AI エージェ�
 remember_tabs = "タブを記憶"
 remember_tabs_help = "オンの場合、前回セッションの終了時に開いていたタブを次回起動時に再度開きます。オフの場合、起動時は 1 つのタブ（指定されたリポジトリ）で始まります。起動時に一度だけ読み込まれるため、反映には再起動が必要です。"
 optimistic_display = "参照の変更をすぐに表示"
-optimistic_display_help = "ブランチの削除・名前変更・作成・早送り (fast-forward)、および{$tags}の作成・移動・削除で、完了前に結果を表示し、実際の結果が届くまで保留中 (斜体) として示します。操作が失敗した場合は表示が実際の状態に戻り、ステータス行にその旨が表示されます。その間、保留中の参照に対する操作は理由とともに拒否されます。"
+optimistic_display_help = "ブランチの削除・名前変更・作成・早送り、および{$tags}の作成・移動・削除で、完了前に結果を表示し、実際の結果が届くまで保留中（斜体）として示します。操作が失敗した場合は表示が実際の状態に戻り、ステータス行にその旨が表示されます。その間、保留中の参照に対する操作は理由とともに拒否されます。"
 radar_enabled = "Radar を有効化"
 radar_enabled_help = "オフにすると、Radar タブ、そのコマンドとショートカットが非表示になり、バックグラウンドでのデータ取得も行われません。すぐに反映されます。"
 startup_tab_in_repo = "リポジトリ内で起動したときのタブ"
@@ -347,7 +347,7 @@ log_git_timings_help = "git の呼び出しごとに、実行したバックエ�
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = { git = "{$commits}の総数の数え方", local = "コミットの総数の数え方" }
 # context: help of the setting above
-commit_count_help = { git = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みの{$commits}だけを表示します。すぐに反映されます。", local = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。System git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みのコミットだけを表示します。すぐに反映されます。" }
+commit_count_help = { git = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。システムの git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みの{$commits}だけを表示します。すぐに反映されます。", local = "ステータスバーの「読み込み済み / 総数」の総数を求める方法です。システムの git は git プロセスを 1 つ実行します（通常は最速）。libgit2 は GitPoulpi の内部で数え、プロセスを起動しません。プロセスの起動が遅い環境で選んでください。オフにすると、読み込み済みのコミットだけを表示します。すぐに反映されます。" }
 auto_stash = "操作を妨げるローカルの変更を自動{$stash}"
 auto_stash_help = { git = "ローカルの変更が操作（チェックアウト、{$pull}、{$merge}、{$rebase}など）を妨げたときの動作です。ask：{$stash}して操作を実行し、{$stash}を戻すかをダイアログで確認。always：確認せずにそのまま実行。never：git と同様に拒否します。", local = "ローカルの変更が操作（チェックアウト、プル、マージ、リベースなど）を妨げたときの動作です。ask：スタッシュして操作を実行し、スタッシュを戻すかをダイアログで確認。always：確認せずにそのまま実行。never：git と同様に拒否します。" }
 include_untracked_in_autostash = { git = "自動{$stash}に未追跡ファイルを含める", local = "自動スタッシュに未追跡ファイルを含める" }
@@ -518,7 +518,7 @@ line_numbers_help = { git = "内蔵エディターと{$diff}ビューの番号�
 follow_selection = "エディターで選択に追従"
 follow_selection_help = "エディターを開いている間、右ペインで別のファイルを選ぶとそのファイルもエディターで開きます。未保存の変更がある場合は先に保存するかどうかを尋ねます。編集できないファイルは通常のビューで開きます。"
 merge_side_by_side_min_width = { git = "{$merge}エディター：左右表示にする幅（桁）", local = "マージエディター：左右表示にする幅（桁）" }
-merge_side_by_side_min_width_help = { git = "{$merge}競合エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。", local = "マージ競合エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。" }
+merge_side_by_side_min_width_help = { git = "{$merge}エディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。", local = "マージエディターは、領域の幅がこの桁数以上のとき A と B を左右に並べて表示します（長い行は Shift+ホイールまたは Shift+矢印キーで横スクロール）。これより狭い場合は、タブで片側ずつ表示します。既定は 100、最小値は 40、0 は常に左右表示です。エディターを開いている間は Refs と Status のパネルが隠れるため、通常はウィンドウ全体を使えます。" }
 diff_word_wrap = "折り返し"
 diff_word_wrap_help = { git = "{$diff}ビューで長い行を省略記号で切らずに折り返します。内蔵エディターと Blame ビューは横スクロールで、折り返しません。{$diff}ビュー自身の折り返し切り替えでもあります。", local = "差分ビューで長い行を省略記号で切らずに折り返します。内蔵エディターと Blame ビューは横スクロールで、折り返しません。差分ビュー自身の折り返し切り替えでもあります。" }
 diff_intraline = "変更された単語をハイライト"
@@ -568,7 +568,7 @@ ref_connector_help = { git = "Ref 列の各参照ピルから、グラフ内の{
 log_wip_counts_in_message = "変更列が非表示のとき、メッセージに WIP の変更数を表示"
 log_wip_counts_in_message_help = { git = "WIP 行には、変更、追加、削除されたファイルの数が表示されます。変更列が表示されているとき（ログのヘッダーを右クリックして表示）は、各{$commit}と同様に常にその列に数が入ります。非表示のときは、これがオンなら WIP のメッセージに添えられ、オフなら数は一切表示されません。", local = "WIP 行には、変更、追加、削除されたファイルの数が表示されます。変更列が表示されているとき（ログのヘッダーを右クリックして表示）は、各コミットと同様に常にその列に数が入ります。非表示のときは、これがオンなら WIP のメッセージに添えられ、オフなら数は一切表示されません。" }
 avatars = "作成者のアバター"
-avatars_help = { git = "作成者の画像です。graph はグラフ内の各{$commit}の円の中に作成者を描きます（画像グラフのみ。文字グラフでは代わりに色付きのイニシャルが Author 列に入ります）。author は Author 列の先頭に丸い画像を置きます。どちらも{$commit}詳細ペインにも表示されます。既定ではオフです。オンにすると、各作成者のメールアドレスの SHA-256 ハッシュを HTTPS で gravatar.com に送信します - 既知または推測しやすいアドレスのハッシュは匿名ではありません - さらに、github.com のリモートを持つリポジトリでは、作成者ごとに 1 回、その{$commit}を作成したアカウントを GitHub API に問い合わせます（GitHub 連携のトークンがあればそれを使用）。画像が届くまで、および存在しない場合は、イニシャルまたは無地の円が表示されます。off はネットワークに何も送信しません。", local = "作成者の画像です。graph はグラフ内の各コミットの円の中に作成者を描きます（画像グラフのみ。文字グラフでは代わりに色付きのイニシャルが Author 列に入ります）。author は Author 列の先頭に丸い画像を置きます。どちらもコミット詳細ペインにも表示されます。既定ではオフです。オンにすると、各作成者のメールアドレスの SHA-256 ハッシュを HTTPS で gravatar.com に送信します - 既知または推測しやすいアドレスのハッシュは匿名ではありません - さらに、github.com のリモートを持つリポジトリでは、作成者ごとに 1 回、そのコミットを作成したアカウントを GitHub API に問い合わせます（GitHub 連携のトークンがあればそれを使用）。画像が届くまで、および存在しない場合は、イニシャルまたは無地の円が表示されます。off はネットワークに何も送信しません。" }
+avatars_help = { git = "作成者の画像です。graph はグラフ内の各{$commit}の円の中に作成者を描きます（画像グラフのみ。文字グラフでは代わりに色付きのイニシャルが Author 列に入ります）。author は Author 列の先頭に丸い画像を置きます。グラフと作成者 は両方の場所に置きます。いずれも{$commit}詳細ペインにも表示されます。既定ではオフです。オンにすると、各作成者のメールアドレスの SHA-256 ハッシュを HTTPS で gravatar.com に送信します - 既知または推測しやすいアドレスのハッシュは匿名ではありません - さらに、github.com のリモートを持つリポジトリでは、作成者ごとに 1 回、その{$commit}を作成したアカウントを GitHub API に問い合わせます（GitHub 連携のトークンがあればそれを使用）。画像が届くまで、および存在しない場合は、イニシャルまたは無地の円が表示されます。off はネットワークに何も送信しません。", local = "作成者の画像です。graph はグラフ内の各コミットの円の中に作成者を描きます（画像グラフのみ。文字グラフでは代わりに色付きのイニシャルが Author 列に入ります）。author は Author 列の先頭に丸い画像を置きます。グラフと作成者 は両方の場所に置きます。いずれもコミット詳細ペインにも表示されます。既定ではオフです。オンにすると、各作成者のメールアドレスの SHA-256 ハッシュを HTTPS で gravatar.com に送信します - 既知または推測しやすいアドレスのハッシュは匿名ではありません - さらに、github.com のリモートを持つリポジトリでは、作成者ごとに 1 回、そのコミットを作成したアカウントを GitHub API に問い合わせます（GitHub 連携のトークンがあればそれを使用）。画像が届くまで、および存在しない場合は、イニシャルまたは無地の円が表示されます。off はネットワークに何も送信しません。" }
 avatar_sources = "アバターの取得元"
 avatar_sources_help = { git = "作成者の画像を探す順序です（GitHub の noreply アドレスは常に先にそのアカウントを指します）。hosting_gravatar：リポジトリのリモートとホストが一致する、接続済みの GitHub、GitLab、または Bitbucket 連携（GitHub の{$commit}作成者またはユーザー検索、GitLab のメールによるアバターまたは users API）、次に Gravatar。一致する連携が接続されていない場合は Gravatar が先になり、github.com のリモートは最後に未認証で問い合わせます。gravatar_hosting：その逆。gravatar または hosting：その 1 つのみ。どれにも画像がない場合は、下のアバターのフォールバックが描かれます。まだ検索していない作成者から適用されます。", local = "作成者の画像を探す順序です（GitHub の noreply アドレスは常に先にそのアカウントを指します）。hosting_gravatar：リポジトリのリモートとホストが一致する、接続済みの GitHub、GitLab、または Bitbucket 連携（GitHub のコミット作成者またはユーザー検索、GitLab のメールによるアバターまたは users API）、次に Gravatar。一致する連携が接続されていない場合は Gravatar が先になり、github.com のリモートは最後に未認証で問い合わせます。gravatar_hosting：その逆。gravatar または hosting：その 1 つのみ。どれにも画像がない場合は、下のアバターのフォールバックが描かれます。まだ検索していない作成者から適用されます。" }
 avatar_fallback = "アバターのフォールバック"
@@ -628,7 +628,42 @@ log_columns_layout = "列のレイアウト"
 log_columns_layout_help = "Logの列の並べ方。fit：すべての列がペインに収まり、概要だけが伸縮します。scroll：概要を含め列は幅を保ち、ペインより広いときは表が横にスクロールします。"
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "メニューバー"
-menu_bar_help = "自動（既定）：ウィンドウのメニューバーは Alt か F10 を押すまで隠れています。常に表示：表示したままにします。すぐに反映されます。デスクトップウィンドウのみ。"
+menu_bar_help = "常に表示：メニューバーを表示したままにします。Alt を押したとき（既定）：Alt か F10 を押すまで隠れています。表示しない：一切表示されず、Alt と F10 は何もしません。コマンドパレットからはすべてのコマンドを引き続き使えます。すぐに反映されます。デスクトップアプリのみ。"
+zoom = "ズーム（%）"
+zoom_help = "ウィンドウのズーム率（パーセント、50～300、既定は 100）。Ctrl+プラス、Ctrl+マイナス、Ctrl+0 でも変更できます。すぐに反映されます。デスクトップアプリのみ。"
+fonts = "フォント"
+font_ui = "インターフェースのフォント"
+font_ui_size = "インターフェースのフォントサイズ"
+font_ui_weight = "インターフェースのフォントの太さ"
+font_ui_area = "ツールバー、メニュー、タブ、ダイアログ、設定、ステータス行。"
+font_log = "Log のフォント"
+font_log_size = "Log のフォントサイズ"
+font_log_weight = "Log のフォントの太さ"
+font_log_area = "Log の行（メッセージ、作成者、日付、SHA）と列見出し。"
+font_sidebar = "サイドパネルのフォント"
+font_sidebar_size = "サイドパネルのフォントサイズ"
+font_sidebar_weight = "サイドパネルのフォントの太さ"
+font_sidebar_area = "Refs ペインと右ペインの一覧。"
+font_details = "詳細ペインのフォント"
+font_details_size = "詳細ペインのフォントサイズ"
+font_details_weight = "詳細ペインのフォントの太さ"
+font_details_area = "詳細ペイン：選択した項目の見出しとメッセージ。"
+font_code = "コードのフォント"
+font_code_size = "コードのフォントサイズ"
+font_code_weight = "コードのフォントの太さ"
+font_code_area = "ファイルの内容、変更、エディター（等幅）。"
+font_family_help = "一覧にはこのコンピューターにインストールされているフォントが表示されます。既定はアプリに内蔵されたフォントです。インストールされなくなったフォントは内蔵フォントで表示されます。すぐに反映されます。デスクトップアプリのみ。"
+font_size_help = "ズーム 100% でのピクセル数、{min} から {max} まで（既定 {default}）。すぐに反映されます。デスクトップアプリのみ。"
+font_weight_help = "細字、標準、中太、やや太字、太字（既定は標準）。見出しなど意図して太字にしている文字は太字のままです。すぐに反映されます。デスクトップアプリのみ。"
+font_default = "既定（{name}）"
+log_row_spacing = "行の間隔"
+log_row_spacing_help = "Log の行と行の間隔です。「コンパクト」（既定）は詰まった一覧で、「ゆったり」と「広め」は間隔を広げます。グラフ、円、文字は中央のままです。すぐに反映されます。デスクトップアプリのみ。"
+log_node_size = "グラフの円の大きさ"
+log_node_size_help = "Log のグラフの円と、その中に描くアバターの大きさです：小、標準（既定）、大。円が行からはみ出すことはありません。すぐに反映されます。デスクトップアプリのみ。"
+log_node_style = "{$merge} {$commit}の表示"
+log_node_style_help = "Log のグラフで{$merge}の{$commit}をどう描くかです。リング付きの点：小さな点をリングで囲みます。塗りつぶした点（既定）：レーンの色で塗りつぶした点で、小さな円より少し大きくなります。アバター：ほかの{$commit}と同じく作者の画像。「作成者のアバター」が graph または グラフと作成者 のときだけで、それ以外は塗りつぶした点になります。ほかの{$commit}はこの設定に従いません。作者の画像を表示するかどうかは「作成者のアバター」だけで決まります。すぐに反映されます。デスクトップアプリのみ。"
+log_commit_style = "{$commit}の表示"
+log_commit_style_help = "Log のグラフでアバターのない{$commit}をどう描くかです。「作成者のアバター」が graph でも グラフと作成者 でもないあいだは、{$merge}以外のすべての{$commit}が対象です。リング（既定）：中が空いた小さなリング。塗りつぶした点：レーンの色で塗りつぶした小さな点で、リングと同じ幅です。リング付きの点：小さな点をリングで囲みます。「作成者のアバター」が graph または グラフと作成者 のときは、{$commit}に作者の画像が表示されます。{$merge}の{$commit}は「{$merge} {$commit}の表示」に従います。すぐに反映されます。デスクトップアプリのみ。"
 
 
 [settings_git]
@@ -805,9 +840,27 @@ geometry_never = "保持しない"
 layout_fit = "ペインに合わせる"
 layout_scroll = "横スクロール"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "自動（Alt または F10）"
+menu_bar_auto = "Alt を押したとき"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "常に表示"
+menu_bar_never = "表示しない"
+weight_light = "細字"
+weight_regular = "標準"
+weight_medium = "中太"
+weight_semibold = "やや太字"
+weight_bold = "太字"
+spacing_compact = "コンパクト"
+spacing_comfortable = "ゆったり"
+spacing_spacious = "広め"
+node_small = "小"
+node_normal = "標準"
+node_large = "大"
+merge_node_ringed = "リング付きの点"
+merge_node_dot = "塗りつぶした点"
+merge_node_avatar = "アバター"
+commit_node_ring = "リング"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "グラフと作成者"
 
 
 [reltime]
@@ -1939,7 +1992,7 @@ view_merged_closed = { git = "{$merge}済み / クローズ", local = "マージ
 view_all = "すべて"
 view_issue_open = "オープン"
 view_issue_all = "すべて"
-bot_suffix = "App bot"
+bot_suffix = "App ボット"
 view_assigned = "自分に割り当て"
 view_closed = "クローズ"
 dur_seconds = "{n}秒"
@@ -2763,9 +2816,9 @@ diff = "{$Diff}ビュー"
 file_insight = "ファイルビューと Blame"
 editor = "エディター（作業ツリーで編集）"
 editor_prompt = "エディター：未保存の変更の確認"
-merge = { git = "{$merge}競合エディター（すべてのペイン）", local = "マージ競合エディター（すべてのペイン）" }
-merge_sides = { git = "{$merge}競合エディター（A、B、ベースのペイン）", local = "マージ競合エディター（A、B、ベースのペイン）" }
-merge_card = { git = "{$merge}競合エディター：テキストでない競合のカード", local = "マージ競合エディター：テキストでない競合のカード" }
+merge = { git = "{$merge}エディター（すべてのペイン）", local = "マージエディター（すべてのペイン）" }
+merge_sides = { git = "{$merge}エディター（A、B、ベースのペイン）", local = "マージエディター（A、B、ベースのペイン）" }
+merge_card = { git = "{$merge}エディター：テキストでない競合のカード", local = "マージエディター：テキストでない競合のカード" }
 rebase = { git = "インタラクティブ{$rebase}と{$cherry_pick}のビュー", local = "インタラクティブ{$rebase}とチェリーピックのビュー" }
 compose = { git = "AI {$commit}分割ビュー", local = "AI {$commit}分割ビュー" }
 reword = { git = "{$commit}メッセージ編集ポップアップ", local = "{$commit}メッセージ編集ポップアップ" }
@@ -3970,7 +4023,7 @@ context_menus_commit = "コンテキストメニュー（{$commit}、参照、�
 diff_view_replaces = "{$Diff}ビュー（中央のログテーブルと置き換わります）"
 file_view_blame = { git = "ファイルビュー / Blame（{$diff}と同様に中央に表示）", local = "ファイルビュー / Blame（差分と同様に中央に表示）" }
 editor_edit_in = { git = "エディター（作業ツリーで編集。中央の{$diff}/ファイルビューの上に表示）", local = "エディター（作業ツリーで編集。中央の差分/ファイルビューの上に表示）" }
-merge_conflict_editor = { git = "{$merge}競合エディター", local = "マージ競合エディター" }
+merge_conflict_editor = { git = "{$merge}エディター", local = "マージエディター" }
 repositories_and_tabs = "リポジトリとタブ"
 repositories_and_tabs_sub = "管理タブ上："
 repositories_and_tabs_sub_2 = "フォルダー選択（参照、および初期化 / クローンの参照...）："
@@ -4574,14 +4627,17 @@ section_maximize = "このセクションを最大化"
 section_restore = "セクションを元に戻す"
 section_move_up = "上へ移動"
 section_move_down = "下へ移動"
+why_first_section = "すでに最初のセクションです"
+why_last_section = "すでに最後のセクションです"
 section_order_reset = "セクションの順序をリセット"
+section_order_reset_done = "セクションが既定の順序に戻りました"
 hide_all_local = "ローカルブランチをすべて非表示"
 show_all_local = "ローカルブランチをすべて表示"
 hide_all_remote = "リモートブランチをすべて非表示"
 show_all_remote = "リモートブランチをすべて表示"
 hide_all_tags = "{$tags}をすべて非表示"
 show_all_tags = "{$tags}をすべて表示"
-why_all_hidden = "すべて非表示になっています"
+why_all_hidden = "すでにすべて非表示です"
 why_none_hidden = "非表示のものはありません"
 section_no_refs = "このセクションには、非表示または表示にする参照がありません"
 # context: caption of the left pane's section checklist
@@ -4607,6 +4663,7 @@ section_submodules = "サブモジュール"
 add_remote = "リモートを追加"
 filter_hint = "（クリックまたは / で絞り込み）"
 filter_title = "絞り込み"
+desktop_filter_hint = "絞り込み (/)"
 detached = "（切り離し）"
 worktree_main = "（メイン）"
 none = "（なし）"
@@ -4817,7 +4874,7 @@ banner_discarded = "自動{$stash}が保留中：{word}の前の変更はもう�
 banner_resolved = "自動{$stash}が保留中：{word}の前の変更は作業ツリーに戻り、競合は解決済みです - stash@{{{id}}} にはまだコピーがあります"
 start_over = "取り消して再適用"
 finish = "変更を保持し{$stash}を削除"
-finish_conflicts_left = "先に競合ファイルを解決してください（残り {n} 件）。そのあと「変更を保持」を押します"
+finish_conflicts_left = "先に競合ファイルを解決してください（残り {n} 件 - 「競合を解決」）。そのあと「変更を保持し{$stash}を削除」を押します"
 finishing = "変更は作業ツリーに戻っています - 不要になったコピー（{$stash}）を削除しています..."
 not_back_yet = "変更はまだ戻っていません - 「{$stash}を適用」で戻せます"
 stray_conflicts = "{$merge}も{$rebase}も進行中でないのに、作業ツリーに競合ファイルが残っています - 右ペインに表示されています"
@@ -5238,7 +5295,7 @@ what_hunk = "ハンク"
 no_text_row = "この行にはテキストがありません"
 no_text_hunk = "このハンクにはテキストがありません"
 notice_no_changes = "（テキストの変更なし - バイナリの内容、またはモード/名前変更のみの変更）"
-notice_whitespace_only = "（ここには空白の変更のみがあります - 空白を無視がオンです）"
+notice_whitespace_only = "（ここには空白の変更のみがあります - 「空白を無視」がオンです）"
 lfs_title = "Git LFS オブジェクト"
 lfs_new = "新規：{size}"
 lfs_removed = "削除：{size}"
@@ -5489,7 +5546,7 @@ upstream_cleared = "{branch} は何も追跡していません"
 fast_forwarded = "{branch} を {target} に早送りしました（{from} -> {to}）"
 already_contains = "{branch} にはすでに {target} が含まれています"
 # context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
-checked_out_fast_forwarded = { one = "{branch} をチェックアウトし、{target} に早送りしました（{n} {$commit}）", other = "{branch} をチェックアウトし、{target} に早送りしました（{n} {$commit}）" }
+checked_out_fast_forwarded = { one = "{branch} をチェックアウトし、{target} に早送りしました（{$commit} {n} 件）", other = "{branch} をチェックアウトし、{target} に早送りしました（{$commit} {n} 件）" }
 # context: status line after a double click on a remote branch whose local branch already contains it
 checked_out_up_to_date = "{branch} をチェックアウトしました（すでに {target} を含んでいます）"
 worktree_added = { git = "worktree {path}（{branch}）を追加しました", local = "ワークツリー {path}（{branch}）を追加しました" }
@@ -5610,7 +5667,7 @@ connecting = "セッションデーモンに接続中..."
 reconnecting = "セッションデーモンに再接続中..."
 link_lost = "エラー：セッションデーモンとの接続が切れました：{reason} - r で再試行してください"
 error_line = "エラー：{error}"
-optimistic_wait = "送信しませんでした: {action} の実行中、{name} は先行表示されています。完了してからもう一度お試しください。"
+optimistic_wait = "送信しませんでした：{action} の実行中、{name} は先行表示されています。完了してからもう一度お試しください。"
 optimistic_rolled_back = "{action} に失敗しました。先行表示した変更は元に戻しました。{error}"
 folder_left_in_place = "フォルダー {path} は他のプログラムが使用中のため、そのまま残しました"
 autostash_kept = "変更を新しいブランチにきれいに適用できなかったため、stash@{{{id}}} に残しました"
@@ -6030,6 +6087,8 @@ retry = "r で再試行（または GitPoulpi を終了して再起動）"
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "全体検索"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "パレット"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "新規"
 # context: row of the + menu: a new repository tab
@@ -6264,6 +6323,8 @@ relaunch = "ダブルクリック時にそのターミナルで開き直す"
 relaunch_help = "Windows：exe を通常のコンソールでダブルクリック起動した場合、GitPoulpi は上のターミナルで開き直し、最初のウィンドウを閉じます。"
 reuse = "クリック時に開いているウィンドウを表示"
 reuse_help = "GitPoulpi のショートカットをクリックすると、新しく起動せず、GitPoulpi がすでに開いているウィンドウを表示します。オフ：クリックのたびに新しいウィンドウを起動します。デスクトップが許す環境（Windows、WezTerm、Hyprland）ではウィンドウが前面に出て、それ以外では新しく起動します。"
+reuse_desktop = "既存のウィンドウを再利用"
+reuse_desktop_help = "GitPoulpi Desktop のウィンドウが開いているときに再度起動すると、フォルダーをそのウィンドウのタブとして開き、ウィンドウを前面に表示します。オフ: 起動するたびに別のウィンドウを開きます。--add を付けた起動では常に開いているウィンドウを使います。"
 build = "ランチャーのビルド"
 build_help = "dev モードのみ。ショートカットとコマンドエイリアスが起動するビルド：作成したビルド、または target/dist と target/release のうち最後にビルドされたもの（クリックのたびに決定）。"
 build_current = "作成したビルド"
@@ -6550,15 +6611,15 @@ op_open = "リポジトリを開く"
 op_graph = "{$commit}グラフの読み込み"
 op_refresh = "更新"
 op_refresh_after = "操作後の更新"
-refresh_after_detail = "{action}: 応答から再描画まで（待機 {wait} ms、読み込み {reads} ms、適用と描画 {draw} ms）"
-op_git_calls = "git の呼び出し: {action}"
-git_call_line = "{operation}（バックエンド {backend}）: {ms} ms、{how}"
+refresh_after_detail = "{action}：応答から再描画まで（待機 {wait} ms、読み込み {reads} ms、適用と描画 {draw} ms）"
+op_git_calls = "git の呼び出し：{action}"
+git_call_line = "{operation}（{backend} バックエンド）：{ms} ms、{how}"
 git_call_libgit2 = "libgit2 {ms} ms"
 git_call_in_process = "プロセス内（{backend}）{ms} ms"
-git_call_process = "{kind}: git {args} {ms} ms"
+git_call_process = "{kind}：git {args} {ms} ms"
 git_call_cache = "デーモンのキャッシュ"
 git_call_log_kept = "デーモンが保持している Log（変更なし）"
-git_call_log_prepended = { one = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）", other = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）" }
+git_call_log_prepended = { one = "デーモンが保持している Log（先頭に新しい{$commit} {n} 件）", other = "デーモンが保持している Log（先頭に新しい{$commits} {n} 件）" }
 git_call_unknown = "デーモンから報告なし"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"
@@ -9936,6 +9997,8 @@ sensitive_stage = "機密ファイルは{$staged}されませんでした：{fil
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "上限"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "数値の前のチェックを外すと、その入力は上限なし・確認なしで全体がそのまま送信されます。数値は保持され、再びチェックすると元に戻ります。"
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "送信する競合の最大サイズ（バイト）"
 # context: help under that number
@@ -11025,14 +11088,14 @@ help_esc = "作成者の絞り込みを解除します（選択など、より�
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "システム（デスクトップに従う）"
+theme_help = "インターフェース全体の配色です。リストを移動すると各テーマをプレビューし、Enter で確定、Esc で戻ります。「システム」はデスクトップのライト／ダークモードに従い、モードが切り替わると一緒に切り替わります。"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}：完了"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} 件のジョブを実行中", other = "{n} 件のジョブを実行中" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "デスクトップアプリではまだ利用できません"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what}：デスクトップアプリではまだ利用できません"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} はターミナルアプリでのみ利用できます"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "先にリポジトリのタブを開いてください：このコマンドはリポジトリに対して実行します"
 # context: added to the question for closing a tab that has work running
@@ -11075,8 +11138,6 @@ lfs_pattern_needed = "パターンを入力してください（例：*.psd）"
 worktree_branch_label = { git = "worktree のブランチ（新しい名前、チェックアウトする既存のブランチ、または空）", local = "ワークツリーのブランチ（新しい名前、チェックアウトする既存のブランチ、または空）" }
 # context: label of the check box of the Create worktree form
 open_worktree_after = { git = "作成後に新しい worktree を開く", local = "作成後に新しいワークツリーを開く" }
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "{$Push} URL（空：{$fetch} URL と同じ）"
 # context: refusal when a file command is run with no file selected
 select_file = "先に作業中の変更または{$commit}のファイルから、ファイルを選択してください"
 # context: refusal when the file command needs the file to be on disk
@@ -11101,6 +11162,10 @@ menu_file = "ファイル"
 menu_edit = "編集"
 # context: menu bar heading
 menu_view = "表示"
+zoom_menu = "ズーム"
+zoom_in = "拡大"
+zoom_out = "縮小"
+zoom_reset = "ズームをリセット"
 # context: menu bar heading
 menu_repository = "リポジトリ"
 # context: menu bar heading
@@ -11164,15 +11229,16 @@ file_views_not_shown = "表示できる画像がありません"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "この形式は認識されますが、描画されません。"
 # context: the About window's one-line description
-about_tagline = "デスクトップ環境を好む人のための、軽量な Git クライアント。"
-logo_color = "デスクトップ版のタコの色"
+about_tagline = "デスクトップ向けの軽量なネイティブ Git クライアント。"
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "この環境のデスクトップ用ランチャー（アプリメニュー、スタートメニュー、デスクトップフォルダー）の名前です。空にすると GitPoulpi Desktop になり、同じ名前の環境が他にある場合は番号が付きます。バージョンのスイッチを入れると GitPoulpi Desktop 1.5 のようになります。すぐに反映されます。"
 logo_color_help = "デスクトップ版のタコの色です。タイトルバー、バージョン情報ウィンドウ、ランチャーに使われます。ターミナル UI は独自の色を持ち、互いに影響しません。バージョン情報ウィンドウでも同じ設定を変更できます。"
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 または Enter：選択   Esc：閉じる"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "この{$diff}は別のエンコーディングで読み取れません：ここでは両側が分かりません"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "このファイルは Git LFS ポインターではありません"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}：ファイル全体"
 # context: status line after the key that shows the diff as the hunks only
@@ -11215,7 +11281,7 @@ help = "このホスト上の HTTPS リモートを持つすべてのリポジ�
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
 refused_address = "このアカウントのアドレスは https:// ではありません：プレーンな http の git ではトークンは使われません。"
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "アカウント \"{id}\" がすでにこのホストの git over HTTPS アカウントです：先にそれをオフにしてください。"
+refused_taken = "アカウント「{id}」がすでにこのホストの git over HTTPS アカウントです：先にそれをオフにしてください。"
 
 [settings_backend]
 section = "git バックエンド"
@@ -11224,7 +11290,7 @@ main = "メインのバックエンド"
 main_help = "下で「継承」のままの操作をすべて担当します。libgit2 は GitPoulpi の中で動き、ほとんどの読み取りでプロセスを起動しません。システムの git はこのコンピューターにインストールされた git プログラムを実行します。変更は再起動なしで次の操作から有効です。リポジトリは自分の「Git とエンコード」ページで独自に選べます。"
 reset_main = "既定に戻す"
 reset_main_help = "組み込みのメインのバックエンド libgit2 に戻します（古い設定 general.default_backend も消去されます）。"
-commit_count = "{$commit} の総数"
+commit_count = "{$commit}の総数"
 commit_count_value = "{method}（「ログとグラフ」ページ）"
 heading_both = "両方のバックエンドでできる操作"
 both_intro = "「継承」はメインのバックエンドに従います。行の下の注記は、libgit2 が誤った結果になるためにそれでもシステムの git に任せる場合を示します。これはどれを選んでも変わりません。"
@@ -11242,21 +11308,21 @@ op_blame = "Blame"
 op_files = "ファイルの内容とツリー"
 op_refs = "ブランチ・{$tag}・リモートの一覧"
 op_conflicts = "競合の一覧と予測"
-op_stage = "{$Stage} と {$unstage}"
+op_stage = "{$Stage}と{$unstage}"
 op_commit = "{$Commit}"
 op_branches = "ブランチの作成・名前変更・削除"
-op_tags = "{$tags} の作成と削除"
-op_reset = "リセット（reset）"
-op_reword = "メッセージの変更と amend"
+op_tags = "{$tags}の作成と削除"
+op_reset = "リセット"
+op_reword = "メッセージの変更と修正（amend）"
 op_config = "リポジトリの設定とリモートの URL"
 op_snapshots = "元に戻すためのスナップショット"
 note_repository = "リポジトリごとの選択はここでは適用されません。まだリポジトリがありません。"
-note_status = "LFS リポジトリ内、または {$rebase} の途中：システムの git。"
+note_status = "LFS リポジトリ内、または{$rebase}の途中：システムの git。"
 note_log = "ファイルで絞り込むとき：システムの git。"
-note_diff = "LFS リポジトリでの作業ツリーとインデックスの {$diff}：システムの git。"
+note_diff = "LFS リポジトリでの作業ツリーとインデックスの{$diff}：システムの git。"
 note_conflicts = "競合があるときの一覧と、ファイルの 3-way {$merge}：システムの git。"
 note_stage = "ハンクと行、および LFS リポジトリ内のすべて：システムの git。"
-note_commit = "{$commit} フックがあるとき、または {$merge}・{$cherry_pick}・リバートを完了するとき：システムの git。"
+note_commit = "{$commit}フックがあるとき、または {$merge}・{$cherry_pick}・リバートを完了するとき：システムの git。"
 note_branches = "チェックアウト中のブランチの早送り、および LFS リポジトリ内のすべて：システムの git。"
 note_reset = "soft のみ。mixed と hard は常にシステムの git を使います。"
 note_config = "まだ URL のないリモートに URL を設定するとき：システムの git。"
@@ -11265,11 +11331,11 @@ op_network = "ネットワーク：{$fetch}・{$pull}・{$push}・クローン"
 op_checkout = "チェックアウト"
 op_merge = "{$Merge}"
 op_rebase = "{$Rebase}"
-op_cherry_pick_revert = "{$Cherry_pick} とリバート"
+op_cherry_pick_revert = "{$Cherry_pick}とリバート"
 op_stash = "{$Stash}"
 op_worktrees = "ワークツリー"
 op_submodules = "サブモジュール"
-op_rewrite = "履歴の書き換えと {$commit} の分割"
+op_rewrite = "履歴の書き換えと{$commit}の分割"
 op_lfs = "Git LFS"
 op_patches = "パッチと部分的な破棄"
 op_file_history = "ファイルの履歴"
@@ -11281,10 +11347,10 @@ op_file_edits = "無視ファイル・属性・改行コード"
 op_recovery = "中断した操作と復旧"
 why_network = "git 自身のトランスポート、認証情報ヘルパー、フックを使います。"
 why_checkout = "作業ツリーに書き込みます。LFS ファイルや、他のプログラムが開いているフォルダーには git が必要です。"
-why_merge = "libgit2 の {$merge} は git と一致しません（戦略、名前変更の検出、フック）。"
-why_rebase = "libgit2 には対話的な {$rebase} がなく、フックも実行しません。"
+why_merge = "libgit2 の{$merge}は git と一致しません（戦略、名前変更の検出、フック）。"
+why_rebase = "libgit2 には対話的な{$rebase}がなく、フックも実行しません。"
 why_cherry_pick_revert = "シーケンサーの状態（CHERRY_PICK_HEAD、REVERT_HEAD）は git 自身のものです。"
-why_stash = "libgit2 の {$stash} は git と異なります（未追跡ファイル、部分的な {$stash}）。"
+why_stash = "libgit2 の{$stash}は git と異なります（未追跡ファイル、部分的な{$stash}）。"
 why_worktrees = "libgit2 は新しいブランチでワークツリーを作れず、名前の付け方も異なります。"
 why_submodules = "サブモジュールのクローンと更新には git のトランスポートと認証情報が必要です。"
 why_rewrite = "両方のバックエンドで共通の 1 つのエンジンで、git 自身の低レベルコマンドの上に作られています。"
@@ -11292,7 +11358,7 @@ why_lfs = "git-lfs プログラムを実行します。"
 why_patches = "パッチの正確なバイト列は git apply と format-patch が決めます。"
 why_file_history = "libgit2 は名前変更を追跡できません（--follow）。"
 why_patch_ids = "libgit2 には patch-id がありません。"
-why_remotes = "GitPoulpi が保持するリモートの {$tag} のコピーは、1 つの実装だけが更新します。"
+why_remotes = "GitPoulpi が保持するリモートの{$tags}のコピーは、1 つの実装だけが更新します。"
 why_conflict_resolution = "1 つの実装がファイルを書き込み、インデックスのエントリを元に戻します。"
 why_sparse_checkout = "libgit2 にはスパースチェックアウトがありません。"
 why_file_edits = "1 つの実装がファイルを書き込み、git check-attr に問い合わせます。"

@@ -2,11 +2,11 @@
 
 # Yapılandırma başvurusu
 
-Hangi yapılandırma dosyasının neyi tuttuğu, dosyaların nerede olduğu ve bir değerin nasıl seçildiği. Her anahtar, varsayılan değeri ve ne yaptığı kendi dosyasının sayfasındadır: [`config.toml`](config-toml.md) ve [`tui.toml`](tui-toml.md). Bir dosyayı elle
+Hangi yapılandırma dosyasının neyi tuttuğu, dosyaların nerede olduğu ve bir değerin nasıl seçildiği. Her anahtar, varsayılan değeri ve ne yaptığı kendi dosyasının sayfasındadır: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) ve [`desktop.toml`](desktop-toml.md). Bir dosyayı elle
 düzenlemeniz nadiren gerekir: [Ayarlar ekranı](settings.md) (`Ctrl+,`) siz bir şeyleri
 değiştirdikçe onları yazar, `gitpoulpi config set` de öyle.
 
-## İki dosya: `config.toml` ve `tui.toml`
+## `config.toml` ve `tui.toml`: iki dosya
 
 Ayarlar aynı klasördeki iki dosyada durur.
 
@@ -14,6 +14,11 @@ Ayarlar aynı klasördeki iki dosyada durur.
 |---|---|
 | `config.toml` | GitPoulpi'yi kullanmanın her yolunda ortak olan her şey: depolar, hesaplar ve entegrasyonlar, git davranışı, YZ, MCP, güncellemeler, kurulumlar, dış araçlar ve [`config.toml` içinde `[ui]`](config-toml.md#configtoml-içinde-ui) altında listelenen az sayıdaki `[ui]` anahtarı. |
 | `tui.toml` | Terminal arayüzünün arayüz ayarları: `[ui]` anahtarlarının çoğu (tema, yerleşim, sütunlar, diff ve resim görünümü, dil, fare ve terminal seçenekleri, ...), tüm `[keybindings]` tablosu ve `merge.side_by_side_min_width`. [`tui.toml` içinde `[ui]`](tui-toml.md#tuitoml-içinde-ui), [`[keybindings]`](tui-toml.md#keybindings) ve [`[merge]`](tui-toml.md#merge) altında listelenirler. |
+
+[GitPoulpi Desktop](desktop.md) aynı klasörde üçüncü bir dosyaya, [`desktop.toml`](desktop-toml.md) dosyasına sahiptir:
+her arayüze özgü `[ui]` anahtarlarının ve `[keybindings]` tablosunun kendi kopyası, artı kendine ait birkaç
+anahtar (pencere boyutu, yakınlaştırma, menü çubuğu). `tui.toml` dosyasını asla okumaz ve yazmaz. Bkz.
+[Ayarlar: bir ortak dosya, her arayüz için bir dosya](desktop.md#ayarlar-bir-ortak-dosya-her-arayüz-için-bir-dosya).
 
 - **`tui.toml` nasıl ortaya çıkar.** GitPoulpi onu kendiliğinden, `config.toml` içinde
   bulunan arayüz ayarlarının bir kopyası olarak oluşturur: terminal arayüzü başladığında ve
@@ -35,17 +40,15 @@ Ayarlar aynı klasördeki iki dosyada durur.
   kendi `[installation.settings.<id>]` girdisinde kalır (bkz.
   [`[installation]`](config-toml.md#installation-bu-makinedeki-her-gitpoulpi-için-bir-girdi)).
 
-Masaüstü arayüzünün kendi `desktop.toml` dosyası vardır.
-
 ## Nerede bulunur ve bir değer nasıl seçilir
 
 | | |
 |---|---|
-| Dosya | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS) ve yanında `tui.toml`. `gitpoulpi config path` ikisini de yazdırır. |
+| Dosya | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS) ve yanındaki `tui.toml` ile `desktop.toml`. `gitpoulpi config path` bunları yazdırır. |
 | Başka bir klasör | `GITPOULPI_CONFIG_DIR=<dir>` tüm yapılandırma klasörünü (dosyaları, `sessions/` klasörünü, daemon port dosyalarını) taşır: taşınabilir bir kurulum, bir test ya da kendi ayarlarınızdan uzak tutulan bir ajan için. |
 | Öncelik | yerleşik varsayılan, sonra `config.toml` (sahip olduğu anahtarlar için `tui.toml`), sonra `GITPOULPI_*` değişkeni, sonra bir komut satırı bayrağı. En yüksek olan kazanır. Yanlış bir değer (dosyada yanlış yazılmış bir seçenek, hatalı bir değişken) bir hatadır, asla sessizce yok sayılmaz. |
 | Değişkenler | Anahtarı büyük harfe çevirin ve noktaları alt çizgiye dönüştürün: `general.auto_prune` anahtarı `GITPOULPI_GENERAL_AUTO_PRUNE` olur. Yalnızca GitPoulpi'nin gerçekten okuduğu anahtarlar için ([`config.toml`](config-toml.md) ve [`tui.toml`](tui-toml.md) sayfalarında *kullanılmıyor* olarak işaretlenenler ve `ui.log_columns_hidden` gibi listeler için değil). |
-| Bayraklar | `--backend git2\|system`, o komutun başlattığı bir daemon'ın ana git arka ucunu (`git_backend.main`) dosyalar ne derse desin belirler. |
+| Bayraklar | `--backend git2\|system`, o komutun başlattığı bir daemon'un ana git arka ucunu (`git_backend.main`) dosyalar ne derse desin belirler. |
 | Token'lar ve anahtarlar | Asla bu dosyada değil. Barındırma token'ları ve YZ API anahtarları sisteminizin kimlik bilgisi yardımcısına (Git Credential Manager, libsecret / `pass`, Keychain) gider; dosya yalnızca bir başvuru (`token_ref`) tutar. Yardımcı yoksa bir token'ı kaydetmek bir mesajla başarısız olur ve token yalnızca oturum boyunca kalır. |
 
 ```
@@ -106,7 +109,7 @@ asla bir değişiklik olarak görünmez. TUI ve CLI tarafından yazılır; nadir
 |---|---|
 | `GITPOULPI_CONFIG_DIR` | Yapılandırma klasörü (yukarıya bakın). |
 | `GITPOULPI_TOKEN_<ID>` | `<ID>` profili için bir barındırma token'ı, saklanan token'ın üzerinde (CI, tek seferlik kullanım). |
-| `GITPOULPI_GIT` | Çalıştırılacak `git` çalıştırılabilir dosyası (varsayılan: `PATH` üzerindeki `git`; Windows'ta Git for Windows'un `cmd\git.exe` kısayolunun ardındaki gerçek `mingw64\bin\git.exe`, bu çağrı başına bir işlem tasarruf ettirir). |
+| `GITPOULPI_GIT` | Çalıştırılacak `git` çalıştırılabilir dosyası (varsayılan: `PATH` üzerindeki `git`; Windows'ta Git for Windows'un `cmd\git.exe` kısayolunun ardındaki gerçek `mingw64\bin\git.exe`; bu, çağrı başına bir süreç kazandırır). |
 | `GITPOULPI_LANG=fr` | Arayüz dili, `ui.language` değerinin üzerinde (herhangi bir `ui.language` değeri; `qps` çevirmenler için sahte bir yerel ayardır). Bilinmeyen ya da boş bir değer yok sayılır. |
 | `GITPOULPI_TERMINAL_IMAGE=off` | Yapılandırma ne derse desin hiç resim yok. |
 | `GITPOULPI_TERMINAL_CELL_PX=9x21`, `GITPOULPI_TERMINAL_SUPERSAMPLE=1..4` | Resim çözünürlüğü ipuçları (piksel cinsinden hücre boyutu; aşırı örnekleme, varsayılan 2, `1` CPU tasarrufu sağlar). |

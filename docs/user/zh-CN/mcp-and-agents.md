@@ -437,9 +437,9 @@ allow_history_purge = false    # true: the agent sees rewrite_purge (deletes old
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+未作为工具提供的命令：
 
-| CLI | Why |
+| CLI | 原因 |
 |---|---|
 | `gitpoulpi hosting integrations trust` | 是否接受已更改的地址、账户或证书由用户决定；代理会被告知这项安全检查需要用户处理 |
 | `gitpoulpi hosting integrations git-https` | git 通过 HTTPS 使用哪个账户的令牌由用户决定；代理可能会把仓库切换到权限更高的令牌（`hosting_integrations_list` 和 `repo_auth_show` 工具会报告当前设置） |

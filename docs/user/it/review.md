@@ -128,7 +128,8 @@ e viceversa):
   discussione su una riga fuori dalle modifiche sta sotto la sua riga invece che in *Commenti fuori dalle righe mostrate*.
   Il testo del file viene letto in background; gli hunk restano a schermo con una riga che lo dice finché non arriva (nella
   pagina Commit, fino a 40 file di un commit vengono letti così).
-- **WS**: mostra o ignora le modifiche che differiscono solo per gli spazi.
+- **WS**: mostra gli spazi come simboli (`·` spazio, `→` tabulazione, `¬` fine riga).
+- Menu **⋯**, **Ignora gli spazi** (`I`): nasconde le modifiche che differiscono solo negli spazi.
 - **A capo**: manda a capo le righe lunghe.
 - **Frecce su / giù**: l'hunk precedente e successivo.
 - **Mappa** (**`M`**): la minimappa accanto alla barra di scorrimento, un'unica impostazione con quella della vista Diff. Clicca o trascina su di
@@ -157,7 +158,7 @@ trascinamento che inizia **nel margine** (i numeri di riga, il marcatore, il `+`
 come prima, e un doppio clic nel margine avvia ancora un commento su quella riga.
 
 I tasti `n`, `p`, `m`, `w`, `s` della vista Diff sono propri della revisione, quindi nella revisione gli interruttori sono lettere
-maiuscole: **`V`** layout, **`H`** hunk o file intero, **`S`** spazi, **`W`** a capo, **`J`** / **`K`** hunk successivo e
+maiuscole: **`V`** layout, **`H`** hunk o file intero, **`S`** simboli degli spazi, **`I`** ignora gli spazi, **`W`** a capo, **`J`** / **`K`** hunk successivo e
 precedente, **`E`** la codifica, **`M`** la minimappa. Ognuno ha una riga della palette (*Revisione: Layout unificato o affiancato*,
 ...).
 
@@ -326,7 +327,8 @@ Inviare la revisione consuma la bozza.
 | Segna il file come visto | `v` | *Revisione: Segna il file come visto* |
 | Inline / Split | `V` | *Revisione: Layout unificato o affiancato* |
 | File intero / solo gli hunk | `H` | *Revisione: File intero o solo hunk* |
-| Modifiche di soli spazi | `S` | *Revisione: Mostra o nascondi le modifiche di soli spazi* |
+| Simboli degli spazi | `S` | *Revisione: Mostra o nascondi gli spazi* |
+| Ignora le modifiche di soli spazi | `I` | *Revisione: Attiva/disattiva Ignora gli spazi* |
 | A capo automatico | `W` | *Revisione: Attiva o disattiva l'a capo automatico* |
 | Hunk successivo / precedente | `J` / `K` | *Revisione: Hunk successivo*, *Hunk precedente* |
 | File successivo / precedente | `]` / `[` | *Revisione: File successivo*, *File precedente* |

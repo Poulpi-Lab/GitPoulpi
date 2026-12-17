@@ -329,7 +329,7 @@ fetch할 때마다 앱이 리모트 브랜치를 `branch_from_issue`와 대조�
 
 ![Feature 시작: 유형, 슬러그, 시작 지점, 만들어질 브랜치 이름](../images/workflow-start.png)
 
-![설정 > 저장소별 설정 > 워크플로: 템플릿, 감지, 베이스 브랜치 편집기](../images/workflow-settings.png)
+![설정 > 저장소별 설정 > 워크플로, 일반 탭: 템플릿, 브랜치로부터의 감지, 훅과 이슈 흐름, 옆에 규칙 탭](../images/workflow-settings.png)
 
 아래의 모든 것은 워크플로가 있는 저장소(`.gitpoulpi/workflow.toml` 또는 내 재정의)에서만 나타납니다.
 없으면 아무것도 바뀌지 않습니다: 사이드바는 평범한 트리이고 `Flow` 버튼도 없습니다.

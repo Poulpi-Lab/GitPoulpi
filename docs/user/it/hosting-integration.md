@@ -333,7 +333,7 @@ propria. Il file di chiave o il pin di un repository ha la precedenza.
 
 Per impostazione predefinita un profilo collegato serve solo per l'API dell'host, e git
 (fetch, pull, push di un remoto `https://`) interroga l'helper delle credenziali del sistema
-(per esempio Git Credential Manager). Spunta **Usa questo account per git su HTTPS su <host>**
+(per esempio Git Credential Manager). Spunta **Usa questo account per git via HTTPS su <host>**
 in Impostazioni > Integrazioni (oppure esegui `gitpoulpi hosting integrations git-https <id>
 --enabled on`) e ogni repository con un remoto https su quell'host accede con il token del
 profilo. L'impostazione `repo-auth` di un repository (Impostazioni > Repository > Autenticazione)

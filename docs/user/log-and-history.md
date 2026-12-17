@@ -38,7 +38,7 @@ faded the band is.
 |---|---|
 | ![The Log graph in the Serie color theme with row tint](images/theme-serie.png) | ![The Log graph in the Material color theme with row tint](images/theme-material.png) |
 
-*Author avatars* (a picture in the graph dot or in the Author column) are off
+*Author avatars* (a picture in the graph dot, in the Author column, or both) are off
 by default. Turning them on sends a hash of each author's email address to
 Gravatar, and asks your hosting provider. *Avatar sources* and *Avatar
 fallback* on the same page choose where pictures come from and what is drawn
@@ -66,7 +66,7 @@ From the keyboard, `Shift+C` (or the palette's `View: Log Column: Pick a Column 
 
 *Scroll sideways.* By default every column fits the pane. In the **scroll** layout (the chooser's `Scroll sideways (columns keep their widths)` checkbox, Settings > Log & graph > Column layout, the palette's `View: Log: Toggle Scroll Sideways for the Columns`, or `s` while a column is picked) the columns keep their widths, **Message** included (it has a width of its own there, and fitting it takes its widest summary), nothing is given up when the window is narrow, and the table can be wider than the pane. A bar on the bottom border then scrolls it: drag the thumb, press the bare track to bring the thumb under the pointer, or use its end arrows. From the keyboard `Shift+Left` / `Shift+Right` scroll by four cells (the palette has `View: Log: Scroll the Columns Left` / `Right`); the horizontal wheel or `Shift`+wheel over the table do the same, and picking a column (`Shift+C`, `Tab`) scrolls it into view. A table narrower than the pane leaves blank space at the right, and a selected row's band runs to the border. Each layout keeps its own widths (`ui.log_column_widths` and `ui.log_column_widths_scroll`); the first drag, key or fit in the scroll layout stores every column at the width it has, so only the one you change moves. In the fit layout a fit that does not fit the pane says so and points at this layout.
 
-*The last column's grip.* The last column has a grip too, on its own last cell (not the pane's border, which still resizes the panes): a drag moves it by how far the pointer travelled, **Message** taking up the difference. **SHA** is 8 cells wide by default (the 7 digits and that grip cell).
+*The last column's grip.* The last column has a grip too, on its own last cell (not the pane's border, which still resizes the panes): a drag moves it by how far the pointer traveled, **Message** taking up the difference. **SHA** is 8 cells wide by default (the 7 digits and that grip cell).
 
 ![The Log with the Changes column shown: each commit lists its number of files and added and removed lines](images/log-changes-column.png)
 
@@ -111,6 +111,10 @@ terminal: `gitpoulpi mailmap list|check|add`.
   right-click on the lit funnel, the palette's *Log: Clear Author Filter*, or
   `Esc` in the Log (after a selection, which `Esc` drops first; inside the popup
   `Esc` first empties the search field, then closes the popup and keeps the filter).
+  In the desktop app each author row has a checkbox and **Clear filter** comes
+  last: `Down` moves from the search field to the rows, `Up` / `Down` move
+  between them, `Space` or `Enter` ticks or unticks the focused author, and `Up`
+  on the first row goes back to the field with its text selected.
   While it is on, Up/Down (and PageUp/PageDown, Home/End) move the selection only between the lit commits, skipping the dimmed ones; a click still selects any row.
   The authors are those of the commits the Log has loaded (mailmap applied, as
   in the column), and the filter is remembered per repository, across tab
@@ -654,7 +658,7 @@ the only copy, and the banner says so). Its buttons, depending on that:
 | **✦ Resolve with AI** | Opens the merge editor and asks the AI for the first conflict; you review the suggestion (while files are conflicted, only with AI on) |
 | **Keep changes, delete stash** | Keeps the working tree as it is and deletes the stash copy (once the conflicts are resolved) |
 | **Apply stash** (**Apply stash again** once the changes were discarded, **Retry apply** after a failed apply) | Puts the stash back |
-| **Keep as stash** | Stops waiting: takes the stash's partial apply out of its files (asks first, a copy is kept under `refs/gitpoulpi-backup/autostash-keep-<time>`) and leaves the stash in the stash list to apply later. Not undoable, and nothing is lost |
+| **Keep as stash** | Stops waiting: takes the partly applied stash changes out of its files (asks first, a copy is kept under `refs/gitpoulpi-backup/autostash-keep-<time>`) and leaves the stash in the stash list to apply later. Not undoable, and nothing is lost |
 | **View stash** | Shows the stash's changes |
 | **Undo and re-apply** | See below |
 | **Delete stash** | Deletes the stash (asks first) |

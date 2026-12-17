@@ -685,7 +685,7 @@ fn the_palette_reaches_write_with_ai_and_refresh_context_over_the_form() {
     let _ = term.wait_for_stable(Duration::from_millis(300), STEP);
     term.send_text("Refresh the AI Context").unwrap();
     term.wait_for("the reason", STEP, |s| {
-        s.contains("Refresh the AI Context") && s.contains("tick \"Let the AI read")
+        s.contains("Refresh the AI Context") && s.contains("check \"Let the AI read")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.screen().text()));
     term.send_keys("Escape").unwrap();

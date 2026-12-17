@@ -549,9 +549,9 @@ dialog som du bekräftar.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Inte exponerade som verktyg:
 
-| CLI | Why |
+| CLI | Varför |
 |---|---|
 | `gitpoulpi hosting integrations trust` | att godta en ändrad adress, ett ändrat konto eller certifikat är användarens beslut; en agent får beskedet att säkerhetskontrollen behöver användaren |
 | `gitpoulpi hosting integrations git-https` | vilket kontos token git använder över HTTPS är användarens beslut; en agent skulle kunna byta repositories till en mer privilegierad token (verktygen `hosting_integrations_list` och `repo_auth_show` rapporterar det) |

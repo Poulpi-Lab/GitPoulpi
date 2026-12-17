@@ -23,7 +23,7 @@ Allt du kan göra med musen har också en tangentbordsmotsvarighet. Se
 - **Peka** på en knapp, en rad eller ett rullningslisthandtag så tänds den. Många
   terminaler kan inte ändra muspekaren, så den här belysningen är ofta det enda
   tecknet på att något går att klicka på. Låt pekaren vila på en knapp eller en
-  Log-cell för ett verktygstips.
+  Log-cell för en tooltip.
 - **Klicka utanför** ett textfält för att lämna det. Det du skrev behålls.
   Refs-filtret tillämpar det du skrev, som `Enter` gör. Log-sökfältet stängs, som
   `Esc` gör.
@@ -46,8 +46,10 @@ samma regler gäller överallt:
   tillbaka. Ett formulär utan inskriven text stängs direkt, och det gör också en
   dialogruta med en enda rad.
 - Kommandopaletten, väljarna (flik, tema, språk), de små dialogrutorna för granskning,
-  tavla, sammanslagning och meddelanderedigeraren samt bekräftelsefrågan har också `✕`.
-  Snabbmenyer och rullgardinslistor har inget: de stängs med `Esc` eller ett klick
+  tavla, sammanslagning och meddelanderedigeraren samt bekräftelsefrågan har också `✕`,
+  liksom aktivitetsloggens rensningsbekräftelse, bekräftelserna och frågorna i
+  Ångrahistorik / Reflog / Förlorat arbete (båda flyttas också i sin titel) och
+  blame-kortet (dess `✕` stänger kortet som `Esc`). Snabbmenyer och rullgardinslistor har inget: de stängs med `Esc` eller ett klick
   utanför.
 
 ## Listor i Inställningar
@@ -79,6 +81,9 @@ sökbara rullgardinslistor, listan med ärendereferenser och hjälpen.
 En kort rullgardinslista utan filterfält väljer raden vid första klicket. En
 kontextmeny kör raden vid första klicket. Tangenterna för de här listorna står i
 [Kortkommandon](keybindings.md#filtrerbara-popuplistor).
+
+**Skrivbord:** i Inställningar i [GitPoulpi Desktop](desktop.md) väljer varje
+rullgardinslista vid första klicket, även de som har ett filterfält.
 
 En rad som slutar med `›` öppnar en undermeny bredvid menyn, och menyn förblir
 öppen. Låt pekaren vila en stund på raden, klicka på den eller tryck på `Right`
@@ -123,7 +128,10 @@ rullningslister. Klicka på ett märke för att gå dit.
 - **Rulla Log i sidled** (kolumnlayouten `scroll`; Inställningar > Log & graf > Kolumnlayout, eller väljarens ruta `Rulla i sidled`): det horisontella hjulet eller `Shift`+hjul över tabellen, stapeln på nedre kanten (dra i dess handtag, tryck på det bara spåret, klicka på dess ändpilar) eller `Shift+Vänster` / `Shift+Höger`. I standardlayouten `fit` fyller kolumnerna rutan och det finns inget att rulla.
 - **Rulla en listruta i sidled** när en rad är bredare än rutan: ett Refs-avsnitt (ett långt namn på en gren, tag eller stash), listorna Unstaged och Staged, commitens (eller en jämförelses) ändrade filer och commit-detaljernas infrarader (id, författare, författardatum, antal). Det horisontella hjulet eller `Shift`+hjul över rutan rullar den; ett fält visas på rutans nedre kant bara medan något flödar över (dra i dess tumme, tryck på det bara spåret, klicka på dess ändpilar), så det tar aldrig en rad. Från tangentbordet rullar `Alt+Left` / `Alt+Right` rutan som har fokus (Log rullar commit-detaljerna; inne i de ändrade filerna, filerna); paletten har `Vy: Rulla panelen åt vänster/höger`. Hela raden rullar (indrag, statusmarkör, vinkel och namn tillsammans); rutans titel, dess kant, rullningslisterna och en markerad Status-rads Stage/Unstage-knapp stannar kvar. Ett namn kapas inte längre med en ellips: dess slut är en rullning bort (en gren med extra push-mål behåller i stället sitt `⇉`-märke i bild, så dess namn viker sig fortfarande). Förskjutningen gäller per ruta, stannar vid den bredaste raden i bild och glöms när du byter repository. Commit-meddelandeblocket radbryter sin text, så det har inget att rulla. Medan ett avsnitt är rullat i sidled bär dess nedre kant fältet, så ändra storlek på avsnittet med dess tangentbordskommandon eller från ett avsnitt som får plats.
 - **Dra en remote-gren på en annan gren i samma remote** (i Refs-rutan eller från ett ref-piller i Log) och släpp: släppmenyn erbjuder *Starta en pull request till <mål> från <källa>*, som öppnar Skapa-formuläret med båda grenarna ifyllda. Drar du en pushad lokal gren på en remote-gren i dess remote erbjuds den bredvid Push. Tangentbordstvillingen är `m` på källan, sedan `Shift+M` på målet (se ”Dra refs till commits” på sidan Log och historik).
-- **Dra en Log-rubrik** för att flytta kolumnen: ett spöke av dess namn följer pekaren, rubriken den lämnade dämpas och en accentstapel markerar platsen där den skulle hamna. Kolumnerna flyttas när du släpper; `Esc` avbryter, och pekaren visar den öppna handen medan du bär den (tangentbordet: `Shift+C` för att välja en kolumn, sedan `<` / `>`).
+- **Dra en Log-rubrik** för att flytta kolumnen: ett spöke av dess namn följer pekaren, rubriken den lämnade dämpas och en accentstapel markerar platsen där den skulle hamna. Kolumnerna flyttas när du släpper; `Esc` avbryter; pekaren visar den öppna handen över ett rubriknamn och den stängda handen medan du bär den (tangentbordet: `Shift+C` för att välja en kolumn, sedan `<` / `>`).
+
+**Skrivbord:** [GitPoulpi Desktop](desktop.md) rullar inte listpanelerna i sidled:
+långa namn slutar med en ellips, och att dra panelens avdelare visar mer.
 
 GitPoulpi kommer ihåg varje storlek. Se
 [Storlekar sparas](interface-tour.md#storlekar-sparas).
@@ -140,11 +148,13 @@ GitPoulpi kommer ihåg varje storlek. Se
   [globala sökningen](search.md).
 - **Klicka på kugghjulet** i titelraden, till vänster om ×, för Inställningar.
 - **Klicka på ×** längst till höger i titelraden för att avsluta.
+- **Skrivbord:** i [GitPoulpi Desktop](desktop.md), **klicka på Palett** i namnlisten, direkt till vänster om Global sökning, för kommandopaletten; flikraden har ingen `⌘` där.
 - **Klicka på en flik** för att växla till den. **Klicka på dess `x`** (visas på den
   aktiva fliken och på fliken under pekaren) för att stänga den. **Dra en flik** åt
   sidan för att ändra ordningen. **Högerklicka på en flik** för flikmenyn.
 - **Mittenklicka på en flik** för att stänga den, som dess `x`.
 - **Klicka på `‹` eller `›`** i ändarna av flikarna (visas när de inte ryms) för att rulla raden en flik; håll knappen nere för att fortsätta rulla, eller använd hjulet över raden. Om du drar en flik till en pil rullar raden också. Raden rullar även av sig själv för att visa den aktiva fliken varje gång den byts.
+- **Klicka på `⌘`** längst till höger i flikraden för att öppna kommandopaletten (`Ctrl+P`), och **klicka på `…`** bredvid för flikväljaren (`t`). Båda finns alltid där, vid varje fönsterbredd.
 - **Klicka på `+`** efter den sista fliken för en meny: Ny flik (`Alt+T`) och, medan deras flikar är stängda, Radar och Arbetsytor (`Alt+Shift+W`).
 - **Klicka på husikonen** för fliken Hem.
 - **Klicka på fliken Radar eller Arbetsytor** för att öppna den; dess `x`, ett mittenklick eller `Ctrl+W` stänger den. **Klicka på arbetsytechipet** (`Alt+W`) för att byta arbetsyta.
@@ -286,17 +296,17 @@ kryssruteslistan nedan.
   de höjder du dragit och de veckningar du valt rörs aldrig). Att dra ett avsnitts
   nedre kant eller `Ctrl+N +` / `Ctrl+N -` (öka / minska det aktiva avsnittet med en
   rad) återställer först layouten och ändrar sedan storlek som vanligt. Palett:
-  *Refs: Maximera sektionen* (verkar på avsnittet som har tangentbordet; igen återställer det).
+  *Refs: Maximera avsnittet* (verkar på avsnittet som har tangentbordet; igen återställer det).
 - **Dölj alla lokala grenar** / **Dölj alla remote-grenar** / **Dölj alla taggar** tar
   varje ref i avsnittet bort från Log-grafen, samma dolda-ref-läge som ögat på en
-  ref-rad (en visningsinställning, sparad per arkiv, aldrig ångrad av `Ctrl+Z`;
+  ref-rad (en visningsinställning, sparad per repository, aldrig ångrad av `Ctrl+Z`;
   solade refs lämnas ifred, som ögat lämnar dem). **Visa alla ...** är det omvända
   (och häver också en hel remote som dolts från sin remote-rad). Raden som inte har
   något att göra tonas ned med sin orsak: *alla är redan dolda*, *ingen är dold*.
-  Palett: *Refs: Dölj alla i sektionen* och *Refs: Visa alla i sektionen*, på
+  Palett: *Refs: Dölj alla i avsnittet* och *Refs: Visa alla i avsnittet*, på
   avsnittet som har tangentbordet.
 
-**Kryssruteslistan** (från **Visa/dölj avsnitt...**, eller palettens *Sidopanel: Visa/dölj avsnitt...*) innehåller avsnitten: Lokala, Remote, Worktrees, Stashes, Taggar, Pull requests, Ärenden och Submoduler. Ett klick bockar ur eller i ett avsnitt; menyn förblir öppen. Ett dolt avsnitt ritas inte och tangentbordet hoppar över det. Det sista synliga avsnittet kan inte bockas ur. Valet gäller per arkiv och sparas mellan starter; ett arkiv utan eget val följer standarden (den globala `ui.sidebar_sections_hidden`). *Använd för alla arkiv* gör det aktuella valet till standard, och *Återställ till standard* släpper det här arkivets egna val (palett: *Sidopanel: Använd dessa avsnitt för alla arkiv*). Palett: *Sidopanel: Visa/dölj avsnitt...*, ett *Visa/dölj*-kommando per avsnitt, *Sidopanel: Återställ avsnitten till standard*.
+**Kryssruteslistan** (från **Visa/dölj avsnitt...**, eller palettens *Sidopanel: Visa/dölj avsnitt...*) innehåller avsnitten: Lokala, Remote, Worktrees, Stashes, Taggar, Pull requests, Ärenden och Submoduler. Ett klick bockar ur eller i ett avsnitt; menyn förblir öppen. Ett dolt avsnitt ritas inte och tangentbordet hoppar över det. Det sista synliga avsnittet kan inte bockas ur. Valet gäller per repository och sparas mellan starter; ett repository utan eget val följer standarden (den globala `ui.sidebar_sections_hidden`). *Använd för alla repositories* gör det aktuella valet till standard, och *Återställ till standard* släpper det här repositoryts egna val (palett: *Sidopanel: Använd dessa avsnitt för alla repositories*). Palett: *Sidopanel: Visa/dölj avsnitt...*, ett *Visa/dölj*-kommando per avsnitt, *Sidopanel: Återställ avsnitten till standard*.
 
 ### Dra refs
 
@@ -444,7 +454,7 @@ Varje förkastande frågar först. När ett förkastande tar bort ospårade file
 
 ### Commit-kolumnen (listan Alla)
 
-- **Peka på en rad** för Logs verktygstips (hela meddelandet, författarens namn och e-post, hela datumet, beroende på delen under pekaren).
+- **Peka på en rad** för Logs tooltip (hela meddelandet, författarens namn och e-post, hela datumet, beroende på delen under pekaren).
 - **Högerklicka på en rad** för dess meny: visa den i Log, commitens diff av filen, filen vid den commiten, dess blame och sedan Logs meny för commiten. Menytangenten gör detsamma från tangentbordet.
 - **Dra en gräns i rubrikraden** (`ui.column_resize`: som standard den enda cellens separator mellan två delar, markerad med ett dämpat `│` i rubriken och ritad som en accentlinje nedåt kolumnen medan pekaren är på den, där en dragning från var som helst längs den ändrar storlek; med `header` första bokstaven i nästa namn, tänd medan pekaren är på den) för att ändra storlek på delen till vänster om den: spår, meddelande, författare, datum, refs, ändringar eller SHA. Cellen direkt efter den sista delen är den sista delens gräns.
 - **Dubbelklicka på en gräns i rubriken** för att anpassa delen till vänster om den efter dess innehåll, som Logs gränser gör: den bredd som visar dess bredaste rad helt, aldrig bredare än kolumnen (tangentbordet: klicka på en rad eller `Ctrl+N` för att ge kolumnen tangenterna, `Tab` för att välja delen, sedan `=`; `+` anpassar alla delar; paletten har `Anpassa kolumnen efter innehållet` och `Anpassa alla kolumner efter innehållet`). Meddelandet behåller det de andra delarna lämnar kvar.
@@ -532,7 +542,7 @@ Dialogrutor kan flyttas, och de större fönstren kan ändras i storlek:
 | Historikomskrivning: dialogrutor för rensning, identitet och frågor | ja | nej |
 | Flytta-fil-popupen i commit-redigeraren, sammanslagningsmeddelanden | ja | nej |
 
-Kan inte flyttas: helsidesvyerna (Inställningar, Hjälp, sidorna Granskning och Tavla, som redan fyller fönstret), snabbmenyer och rullgardinslistor (de hänger på det som öppnade dem), verktygstips och de små popuparna inne på en sida (formuläret för fjärrförvar, redigeraren för delade commits).
+Kan inte flyttas: helsidesvyerna (Inställningar, Hjälp, sidorna Granskning och Tavla, som redan fyller fönstret), snabbmenyer och rullgardinslistor (de hänger på det som öppnade dem), tooltips och de små popuparna inne på en sida (formuläret för fjärrförvar, redigeraren för delade commits).
 
 Pekaren visar en flyttform över titelraden och en storleksform över kanterna och hörnen (terminaler med `OSC 22`).
 
@@ -549,6 +559,9 @@ I andra terminaler (Rio, Alacritty, Tabby, iTerm2, Terminal.app, Windows
 Terminal, xterm) ändras inte pekaren; se
 [Välja terminal](terminals.md#muspekarens-form-osc-22). Avdelaren eller
 knappen under pekaren tänds i varje terminal.
+
+**Skrivbord:** [GitPoulpi Desktop](desktop.md) visar alltid dessa pekarformer,
+med systemets pekare; inget terminalstöd spelar in.
 
 Samma sorts komponent ger samma pekare överallt i programmet: knapparna i en granskning som visas över Radar (flikar, stängkorset, popupknappar) och Radars egna Åtgärder-knappar visar handen som varje annan knapp.
 
@@ -576,7 +589,7 @@ Samma sorts komponent ger samma pekare överallt i programmet: knapparna i en gr
   sökrutorna (global sökning, Inställningar, kommandopaletten, Home), filtren
   (Refs, filer, Radar, Aktivitetsloggen, ärendepanelens sökning), text-, tal-
   och områdesraderna i Inställningar (också medan du redigerar dem), dialogernas
-  fält, granskningens kommentarsrutor, commit-kompositören, filredigerarens text
+  fält, granskningens kommentarsrutor, commit-composern, filredigerarens text
   och merge-redigerarens redigerbara resultat (dess skrivskyddade paneler behåller
   pilen, eftersom en dragning där inte markerar något). En regel gäller även
   skrivskyddad text: överallt där en musdragning kan markera text är pekaren
@@ -594,15 +607,24 @@ Samma sorts komponent ger samma pekare överallt i programmet: knapparna i en gr
   Commit-meddelandet är också redigerbart (dubbelklick ändrar det), och hela
   blocket lyses upp lätt.
 - **I commit-detaljerna** är inforaderna kontroller: klicka på `commit: <id>`
-  för att kopiera det korta id:t (verktygstips *Kopiera*; palett: *Commit: Kopiera
+  för att kopiera det korta id:t (tooltip *Kopiera*; palett: *Commit: Kopiera
   kort SHA*), klicka på `parent: <id>` för att markera den föräldern i Log och
-  rulla dit (verktygstips *Hoppa till commit i grafen*; palett: *Commit: Gå till
+  rulla dit (tooltip *Hoppa till commit i grafen*; palett: *Commit: Gå till
   föräldern*, som säger det när commiten är en rot), dubbelklicka på författar-
   eller datumraden för att ändra den (handen och en lätt markering visar det). Statusraden bara
   informerar och behåller pilen.
 
-Storleksändringspekarna ligger kvar över avdelare och kolumngränser, och den
-öppna handen visas bara medan du bär en ref.
+- **Dra och släpp** har två händer. Ett namn i rubriken i Log eller i
+  commitkolumnen kan bara dras (ett klick gör ingenting där): det visar den öppna
+  handen. Ett element som går att dra och även klicka på behåller sin pekande
+  hand (en flik, en ref-etikett), och en rad behåller sin pil (en ref, en
+  listrad i Inställningar, ett rebase-steg, en fil i commitredigeraren, ett kort
+  på tavlan). Medan du bär ett är pekaren den stängda handen, vad den än är över,
+  tills du släpper det eller trycker på `Esc`. På Windows visar en version av
+  WezTerm den vanliga handen för båda händerna (Windows har ingen stängd hand),
+  och mintty visar sin flyttpekare för båda.
+
+Storleksändringspekarna ligger kvar över avdelare och kolumngränser.
 
 ## Kopiera till urklipp
 
@@ -613,3 +635,6 @@ terminal inte stöder det (iTerm2 tills dess urklippsbehörighet är på,
 Terminal.app, GNU screen) kopieras ingenting och statusraden säger att texten
 bara skickades till terminalen. Se
 [Välja terminal](terminals.md#urklipp-kopieringsåtgärder).
+
+**Skrivbord:** [GitPoulpi Desktop](desktop.md) kopierar bara till systemets
+urklipp; OSC 52 spelar ingen roll.

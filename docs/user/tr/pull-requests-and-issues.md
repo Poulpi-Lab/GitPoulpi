@@ -183,7 +183,7 @@ Aynı pano betikler ve ajanlar için de vardır: `gitpoulpi hosting board` sütu
 Bir kart numarayı, başlığı, atananları baş harfler olarak, etiketleri ve kilometre taşını gösterir. Onu başka bir
 sütuna sürükleyin, ya da `Shift+Left` / `Shift+Right` veya **Pano: Kartı Şuraya Taşı...** (`m`) kullanın. Hemen taşınır;
 yaklaşık 150 ms sonra bir döner çubuk barındırıcının hâlâ çalıştığını söyler ve barındırıcı reddederse kart geri gider ve
-durum çubuğu nedenini söyler. `Enter` issue'yu barındırıcıda açar (yerel issue'larda notu); `e` atananları, etiketleri
+durum çubuğu nedenini söyler. `Enter` issue'nun [konuşmasını](conversations.md) GitPoulpi içinde açar ve onu kapattığınızda pano geri gelir; `e` atananları, etiketleri
 ve kilometre taşını düzenler; `n` seçili sütunda yeni bir issue başlatır; `a`, `l`, `M` ve `/` atanana, etikete,
 kilometre taşına ve metne göre filtreler, `x` filtreleri temizler; `r` barındırıcıyı yeniden okur. Pano, kenar çubuğunun
 listeleri yenilendiğinde yeniden okur. Radar'ın panosu yoktur.

@@ -39,14 +39,14 @@ keuzelijst voor het baanpalet gebruikt dezelfde volgorde.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized van Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | origineel GitPoulpi-thema: indigoblauwe schemering met koraal en goud |
-| `terminal` | Terminal (16 kleuren) | gebruikt alleen de 16 eigen kleuren van je terminal |
+| `terminal` | Terminal (16 kleuren) | gebruikt alleen de 16 eigen kleuren van je terminal; alleen in de terminal-UI, het desktopvenster biedt het niet aan |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (de voorgrond van Day is donkerder gemaakt om de contrastregels te halen) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (geen blauw of paars in het palet: het accent is perzik) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | de standaard Dark Modern / Light Modern van VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus de kleurstandaarden van VS Code voor de lijstselectie en de ANSI-/grafiekaccenten; het gedempte grijs van Light is `616161`) |
 
 ### Geïmporteerd van terminalcolors.com
 
-Geïmporteerd uit de terminalpaletten van terminalcolors.com; elk schema is van zijn makers. 90 presets zijn opgebouwd uit de achtergrond, voorgrond, selectie en 16 ANSI-kleuren van het palet (accent = blauw, success = groen, warning = geel, danger = rood, AI = magenta, muted = helder zwart), via één afleiding die alle presets delen; een kleur die de contrastregels van GitPoulpi niet haalt, wordt lichter of donkerder gemaakt tot hij ze haalt. De tabel wordt door `scripts/gen-terminalcolors.py` gegenereerd in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs zijn `<familie>-<variant>` (`default` vervalt); labels staan in het keuzelijst alfabetisch, net als de andere.
+Geïmporteerd uit de terminalpaletten van [terminalcolors.com](https://terminalcolors.com/) (elke familie in de tabel linkt naar haar pagina daar); elk schema is van zijn makers. 90 presets zijn opgebouwd uit de achtergrond, voorgrond, selectie en 16 ANSI-kleuren van het palet (accent = blauw, success = groen, warning = geel, danger = rood, AI = magenta, muted = helder zwart), via één afleiding die alle presets delen; een kleur die de contrastregels van GitPoulpi niet haalt, wordt lichter of donkerder gemaakt tot hij ze haalt. De tabel wordt door `scripts/gen-terminalcolors.py` gegenereerd in `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs zijn `<familie>-<variant>` (`default` vervalt); labels staan in het keuzelijst alfabetisch, net als de andere.
 
 | Familie | Slugs |
 |---|---|

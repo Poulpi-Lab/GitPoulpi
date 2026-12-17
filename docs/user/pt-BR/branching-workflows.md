@@ -406,7 +406,7 @@ coisa offline (uma API no formato do GitLab sobre um repositório bare de verdad
 
 ![Iniciar Feature: o tipo, o slug, o ponto de partida e o nome da branch que será criada](../images/workflow-start.png)
 
-![Configurações > Repositório > Fluxo de trabalho: o modelo, a detecção e o editor de branches base](../images/workflow-settings.png)
+![Configurações > Repositório > Fluxo de trabalho, aba Geral: o modelo, a detecção a partir das branches, os hooks e o fluxo de issues, com a aba Regras ao lado](../images/workflow-settings.png)
 
 Tudo abaixo aparece só em um repositório que tem um fluxo de trabalho (um
 `.gitpoulpi/workflow.toml` ou uma substituição sua). Sem um, nada muda:

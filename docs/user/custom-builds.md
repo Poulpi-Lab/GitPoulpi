@@ -110,6 +110,43 @@ icon. On the GNU toolchain only `gitpoulpi` carries the icon (the resource
 would otherwise be linked twice). Builds for Linux and macOS ignore all this
 except the color table.
 
+## The desktop window
+
+The [desktop window](desktop.md) has its own Cargo workspace in `desktop/`
+and its own scripts, the same three variants as the terminal binaries:
+
+| Script (Linux / macOS, Windows) | Profile | Output |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (daily build, no LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (the `dist` settings) | `desktop/target/custom/gitpoulpi-desktop` |
+
+The root shortcuts call `scripts/build-desktop*.sh` and
+`scripts/build-desktop*.ps1`; `.exe` is added on Windows, and with
+`CARGO_TARGET_DIR` set the binary lands under that folder instead of
+`desktop/target/`. Each script prints the binary's size.
+
+The custom one is this page's script in its desktop mode
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, over
+`cargo run -p xtask -- build-custom --desktop`). It offers only what the
+desktop can leave out:
+
+- the languages, the themes, the logo colors and the default one, as above;
+- AI, the History workbench and its rewrite scripts (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+The desktop always contains every integration and every other view, and it
+embeds no executable icon: `--integrations`, `--icon-color` and the other
+`--no-...` options only print a warning there. Its previous choices are kept
+apart from the terminal ones (`target/custom-build/last-choices-desktop.env`,
+read by `--last`); saved selections are shared. `BUILD-FEATURES.txt` is
+written next to the binary.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Saved selections
 
 To rebuild a new version without redoing the whole selection, save it under a name and start from it later. Options given together with `--preset` still override the saved values.

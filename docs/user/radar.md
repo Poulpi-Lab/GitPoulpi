@@ -125,7 +125,7 @@ asked. It only contributes its work-in-progress row, has a `not linked` line wit
 Repositories (it opens that repository's pull request section, where you pick the provider and the
 project), and the status line counts them (`3 not linked (work in progress only)`).
 
-A folder that is not set is greyed in the list (`Default browse folder (set it in Settings)`); picking it
+A folder that is not set is grayed in the list (`Default browse folder (set it in Settings)`); picking it
 opens its Settings row (Settings > General) and leaves the scope as it was. The clone folder counts as set
 through its per-OS default (the folder the Clone dialog starts on) as long as that folder exists; the
 browse folder has no default. The scope list is read from the settings each time it opens, so a change made

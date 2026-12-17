@@ -23,6 +23,9 @@ tab, where you can browse, clone or initialize a repository (see
 The icons need a Nerd Font or a font with emoji. If you see boxes, see
 [Troubleshooting](troubleshooting.md).
 
+**Desktop.** To use GitPoulpi in its own window instead of a terminal, see
+[GitPoulpi Desktop](desktop.md). The rest of this page applies to it as is.
+
 ![The main window: the Refs sidebar on the left, the Log graph in the middle and the working changes with the commit form on the right](images/hero.png)
 
 ## 2. Three keys to learn everything else

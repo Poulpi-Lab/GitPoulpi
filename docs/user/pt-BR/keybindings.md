@@ -25,6 +25,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** O [GitPoulpi Desktop](desktop.md) tem as mesmas ações e as mesmas
+teclas padrão (exceto as poucas [ações só do terminal](desktop.md#o-que-fica-na-interface-de-terminal)),
+e guarda a própria cópia desta tabela em `desktop.toml`: uma tecla reatribuída
+numa interface continua como está na outra. Ele acrescenta as teclas fixas
+`Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (zoom) e `F10` (barra de menus).
+
 A sintaxe, as regras de conflito e os avisos estão na
 [Referência de configuração](tui-toml.md#keybindings) em `[keybindings]`. Em resumo:
 
@@ -471,7 +477,7 @@ inteiro.
 
 ### Uma tecla para qualquer comando
 
-Cada linha da paleta termina com um botão de tecla (`[k]`), e `Alt+K` faz o mesmo na linha destacada: abre **Configurações > Teclado e mouse** filtrado pelo atalho desse comando, pronto para redefinir. Um comando sem atalho próprio ganha um aqui: ele aparece em **Comandos da paleta**, sem tecla por padrão, e a tecla que você der executa o comando exatamente como escolhê-lo na paleta (um comando que não pode rodar agora diz o motivo). A linha passa a mostrar a sua tecla.
+Cada linha da paleta termina com um botão de tecla (`[k]`; um ícone de teclado na janela desktop), e `Alt+K` faz o mesmo na linha destacada: abre **Configurações > Teclado e mouse** filtrado pelo atalho desse comando, pronto para redefinir. Um comando sem atalho próprio ganha um aqui: ele aparece em **Comandos da paleta**, sem tecla por padrão, e a tecla que você der executa o comando exatamente como escolhê-lo na paleta (um comando que não pode rodar agora diz o motivo). A linha passa a mostrar a sua tecla.
 
 No `tui.toml` é a tabela `[keybindings.palette]`, com o nome do comando (`toggle_minimap = "Ctrl+Alt+M"`). Uma tecla que conflita com outra ação aparece em vermelho, e `c` na linha lista todas as ações com as quais ela conflita.
 
@@ -488,6 +494,8 @@ A paleta e os seletores (tema, idioma, aba, busca no workspace) se movem e se re
 Gerada a partir do app (um teste a mantém atualizada). Os comandos de IA só aparecem
 enquanto a IA está ligada; os demais ficam acinzentados, com o motivo, quando não se aplicam.
 As teclas são as padrão.
+
+As Configurações têm linhas próprias que não estão listadas aqui: uma linha `Configurações: alternar <configuração>` para cada configuração de ligar/desligar, `Configurações: <configuração>...` para cada configuração que abre um seletor ou um campo, e `Configurações: <configuração>: <opção>` para cada opção. Elas são geradas a partir da tela de Configurações, então a lista sempre corresponde a ela; digite `configurações` na paleta para vê-las.
 
 <!-- palette:begin -->
 | Comando | Tecla padrão |
@@ -1553,7 +1561,7 @@ roda, e escolha uma linha com `Enter` ou um clique. Veja
 | `Enter` / `Space` | Expande ou recolhe a seção ativa, ou a pasta selecionada |
 | `h` / `l`, `Left` / `Right` | Trocam de seção |
 | `/` | Filtra por nome (`Enter` aplica, `Esc` cancela) |
-| `y` | Liga ou desliga a visão hierárquica de branches: pastas a partir das `/` nos nomes das branches (LOCAL e REMOTO) |
+| `y` | Liga ou desliga a visão hierárquica de branches: pastas a partir das `/` nos nomes das branches e tags (LOCAL, REMOTO e TAGS) |
 | `o` | **Solo** na ref selecionada, ou em todas as refs sob a pasta ou o remoto selecionado. Faça solo de várias refs para ver a união delas |
 | `Shift+O` | **Parar solo**: limpa todos os solos |
 | `Shift+H` | **Mostrar tudo**: mostra de novo toda ref oculta |

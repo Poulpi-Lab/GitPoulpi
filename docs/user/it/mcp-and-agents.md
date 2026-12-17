@@ -553,9 +553,9 @@ solo la tua finestra; *propose* (proposta) apre un dialogo che confermi tu.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Non esposti come strumenti:
 
-| CLI | Why |
+| CLI | Perché |
 |---|---|
 | `gitpoulpi hosting integrations trust` | accettare un indirizzo, un account o un certificato cambiato è una decisione dell'utente; a un agente viene detto che il controllo di sicurezza richiede l'utente |
 | `gitpoulpi hosting integrations git-https` | quale token di account git usa via HTTPS è una decisione dell'utente; un agente potrebbe far passare i repository a un token con più privilegi (gli strumenti `hosting_integrations_list` e `repo_auth_show` lo riportano) |

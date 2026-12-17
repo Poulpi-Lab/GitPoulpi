@@ -50,8 +50,10 @@ um título fino (Hoje, Ontem, depois a data) abre cada dia. O cabeçalho as cont
 As ações que você desfez ficam **acima** da ação mais recente, sob um divisor
 (“desfeitas - Refazer as traz de volta”), esmaecidas, com a que Refazer traz de
 volta primeiro mais perto do divisor. A seleção começa na ação mais recente, não
-nelas. As setas movem (os títulos e o divisor são pulados), `Tab` alterna entre as
-três vistas, `Esc` fecha. Para a linha selecionada:
+nelas. As setas movem (os títulos e o divisor são pulados), `1` / `2` / `3` (ou
+`Ctrl+Tab` / `Ctrl+Shift+Tab`) alternam entre as três vistas, `Esc` fecha.
+`Enter` nunca executa uma ação: cada botão tem a própria letra, mostrada na linha
+de dica sob os botões. Para a linha selecionada:
 
 - **Desfazer até aqui** (`u`): desfaz essa ação e todas as mais recentes, da mais
   recente para a mais antiga, depois de uma única confirmação que lista todas. Um
@@ -101,7 +103,9 @@ qualquer outro.
 
 ![O Reflog de main: todas as posições que ela já teve, da mais recente para a mais antiga, com a selecionada descrita à direita](../images/reflog.png)
 
-**Mostrar no Log** (`s`), **Criar branch aqui** (`b`) e **Restaurar `<branch>` para
+**Mostrar no Log** (`m`), **Criar branch aqui** (`b`), **Criar tag aqui** (`t`),
+**Aplicar à árvore de trabalho** (`a`), **Salvar como stash** (`s`) (as três últimas
+funcionam como em Trabalho perdido, abaixo) e **Restaurar `<branch>` para
 esta posição** (`r`). A restauração pode ser desfeita. Quando a branch está em
 checkout e você tem alterações locais que ela não consegue mover sem sobrescrever,
 uma lista suspensa pergunta o que fazer com elas: manter minhas alterações, soft,
@@ -119,8 +123,55 @@ preenchendo enquanto um indicador de progresso gira; ela nunca trava a interface
 ![Trabalho perdido: os dois commits de uma branch excluída (encontrados pelo reflog) e commits soltos](../images/lost-work.png)
 
 **Criar branch aqui** (`b`) recupera um commit com o nome que você escolher,
-**Cherry-pick** (`c`) o aplica na branch atual, **Mostrar no Log** (`s`) funciona
-para os que ainda são alcançáveis.
+**Criar tag aqui** (`t`) o fixa com uma tag (nome padrão `restored-<id curto>`),
+**Cherry-pick** (`p`) o aplica na branch atual. Um commit perdido não está no
+Log, então esta visualização não tem "Mostrar no Log" (a visualização Reflog o
+mantém para os commits ainda alcançáveis).
+
+**Restaurar alterações** traz de volta o que o commit alterou sem fazer commit:
+**Aplicar à árvore de trabalho** (`a`) reaplica as alterações do commit sobre os
+arquivos, tudo ou nada (o índice e o HEAD ficam como estão; um commit de merge é
+recusado). Quando não dá para aplicar de forma limpa, nada é tocado e o diálogo
+oferece **Salvar como stash** (`s`), que guarda as mesmas alterações como um novo
+stash; essa ação também está sempre disponível sozinha. As duas ficam no diário:
+`Ctrl+Z` devolve os arquivos ou remove o stash de novo. As mesmas ações são
+`gitpoulpi apply-commit <rev>` e `gitpoulpi stash from-commit <rev> [-m M]`, e a
+visualização Reflog também as tem.
+
+### Painéis, hunks e a janela
+
+Reflog e Trabalho perdido mostram a lista de commits à esquerda e, à direita, o
+cabeçalho do commit selecionado, **todos os arquivos que ele alterou** e os hunks
+do arquivo selecionado (só hunks, quebrados na largura do painel). A lista de
+arquivos é a do painel direito da janela principal: `Caminho` ou `Árvore` (`v`,
+ou clique no alternador), uma pasta recolhe com `Enter`, `Left` ou `Right`, um
+clique ou as setas escolhem um arquivo e os hunks dele aparecem abaixo (o daemon
+é consultado fora da thread da interface; os últimos arquivos ficam guardados).
+A lista de commits, a lista de arquivos e os hunks têm cada um uma barra de
+rolagem que você pode pressionar e arrastar.
+
+- `Tab` / `Shift+Tab` percorrem os painéis (lista, arquivos, hunks); as setas,
+  `PageUp`, `PageDown`, `Home` e `End` agem no painel que tem o teclado (a borda
+  dele fica acesa). `Enter` num arquivo passa para os hunks dele.
+- **Divisores**: arraste o que fica entre a lista e o painel da direita, ou o
+  que fica entre os arquivos e os hunks; dê um duplo clique num divisor para
+  restaurá-lo. No teclado: `Alt+Left` / `Alt+Right`, `Alt+Up` / `Alt+Down`,
+  `Alt+0` restaura os dois. A paleta tem `Reflog / Trabalho perdido: restaurar
+  tamanhos dos painéis`, `próximo painel` e `lista de arquivos por caminho ou
+  árvore`.
+- `Ctrl+N` mostra os selos sobre as três abas de visualização e os três
+  painéis, como na janela principal; a tecla de um selo vai direto para lá.
+- **Mover e redimensionar o diálogo**: arraste a barra de título para movê-lo,
+  arraste as bordas esquerda, direita e inferior ou um canto inferior (a alça
+  `◢`) para redimensioná-lo (nunca abaixo de 60 x 16, sempre na tela). O botão de
+  fechar mantém o clique e soltar fora do diálogo nunca o fecha. O equivalente
+  pelo teclado é `Ctrl+N` e depois `m`: as setas movem, `Shift`+setas
+  redimensionam, `0` restaura, `Enter` ou `Esc` saem (a borda avisa enquanto
+  está ativo). A paleta tem `Diálogo: mover ou redimensionar` e `Diálogo:
+  restaurar posição e tamanho`. Se o lugar é mantido depende de
+  `ui.dialog_geometry` (*Configurações > Aparência > Layout > Lembrar posição e
+  tamanho dos diálogos*): `session` (padrão), `saved` (restaurado no próximo
+  início) ou `never`.
 
 ## Pela paleta de comandos
 
@@ -187,8 +238,8 @@ mais novo, depois o seguinte, cada um com a sua verificação.
 | Branches e tags | criar, excluir, renomear, definir ou remover o upstream, criar uma branch de rastreamento, criar / excluir / anotar uma tag, fast-forward, fazer checkout de um pull request como branch |
 | Navegação | checkout de uma branch ou de um commit (inclusive um HEAD desanexado) |
 | Histórico | merge (fast-forward ou commit de merge), rebase (simples e interativo, depois de concluído), cherry-pick, revert, reset (soft, mixed e hard), a parte local de um pull, **pull de todas as branches** (todas as branches movidas, como um único passo; os arquivos da branch em checkout voltam junto) |
-| Alterações em andamento | stage e unstage (arquivo, pasta, hunk, linhas, tudo), descartar (arquivo, pasta, hunk, linhas, um checkout de arquivo), aplicar um patch, **excluir um arquivo do disco**, **ignorar** (arquivo, extensão ou pasta: a linha do `.gitignore` escolhido), **tratar como binário ou texto** (a linha do `.gitattributes`) |
-| Stashes | push, apply, pop, drop |
+| Alterações em andamento | stage e unstage (arquivo, pasta, hunk, linhas, tudo), descartar (arquivo, pasta, hunk, linhas, um checkout de arquivo), aplicar um patch ou as alterações de um commit (`apply-commit`), **excluir um arquivo do disco**, **ignorar** (arquivo, extensão ou pasta: a linha do `.gitignore` escolhido), **tratar como binário ou texto** (a linha do `.gitattributes`) |
+| Stashes | push, apply, pop, drop, salvar as alterações de um commit como stash (`stash from-commit`) |
 | Remotos e configuração | adicionar, remover, renomear, alterar a URL ou a URL de push de um remoto, track e untrack do Git LFS |
 | Em um servidor | **excluir uma branch ou tag em um remoto** (pelo menu da ref, pela paleta, `branch delete-remote`, `tag delete-remote`, `tag delete --both`, ou um fim de workflow que exclui a branch remota): veja abaixo |
 
@@ -470,6 +521,9 @@ gitpoulpi lost-commits [--skip N] [--limit N] [--no-deep] [--budget-ms MS]
   posições; uma branch em checkout com alterações não commitadas precisa de
   `--mode`. Também é registrado no diário.
 - `lost-commits` lista commits que nenhuma branch, tag, remoto ou stash alcança.
+  Para recuperar o trabalho de um deles sem fazer commit: `apply-commit <rev>`
+  (na árvore de trabalho, tudo ou nada) ou `stash from-commit <rev>` (como um
+  stash); os dois ficam no diário.
 - Quando um movimento feito em um shell bloqueia a entrada mais recente, a recusa
   traz a posição do reflog que guarda o que a entrada espera
   (`reason.RefMoved.restore`), para ser passada a `reflog-restore`.

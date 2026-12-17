@@ -50,6 +50,7 @@ gitpoulpi-link::gitpoulpi_link::client::link_lifetime_tests::the_embedded_daemon
 gitpoulpi-tui::pty_refs_reveal::reveal_in_graph_in_the_menu_works_with_the_click_setting_off
 gitpoulpi-tui::pty_sequence_ai_draft::with_ai_off_nothing_offers_it
 gitpoulpi-tui::pty_sequence_settings::the_backup_preset_is_added_reordered_paused_and_bound_by_keyboard_alone
+gitpoulpi-tui::pty_text_select_activity::a_drag_over_a_line_of_the_application_log_selects_it_and_a_click_selects_nothing
 
 # Measure time or pace a gesture by the clock, so a loaded machine makes them
 # miss: a wall-clock budget, a 1.5 s "repaints by itself" window, a hand-paced
@@ -94,3 +95,9 @@ gitpoulpi-tui::pty_undo::clicking_undo_brings_back_a_dropped_stash_with_the_same
 gitpoulpi-tui::pty_hosting::conversation::a_typed_draft_asks_before_closing_and_is_restored
 gitpoulpi-tui::pty_refs_section_order::the_section_menu_moves_a_section_and_the_ends_stay_put
 gitpoulpi-tui::pty_scrollbar_arrows::holding_the_down_arrow_keeps_scrolling_until_released
+
+# Red under the full-tier load, green alone (seen on the avatars "both" gate,
+# 2026-12-17); unrelated to the change that ran it.
+gitpoulpi-tui::pty_auto_update::revert_hands_a_revert_job_to_the_updater_and_swaps_nothing_itself
+gitpoulpi-tui::pty_tag_where::a_local_only_delete_warns_that_the_next_fetch_brings_it_back
+gitpoulpi-tui::pty_undo_history::the_undone_entries_sit_above_the_stack_and_redo_from_there

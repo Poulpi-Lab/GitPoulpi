@@ -71,7 +71,7 @@ outra porta por si) e termina com um erro. Cada instalação usa o seu próprio 
 MCP quando tem um (`gitpoulpi installation set mcp_bind HOST:PORT`), senão `[mcp] bind`.
 Para escolher outra porta, use Definições > Agentes e MCP > *Sugerir uma porta livre*
 (ou o comando da paleta *MCP: sugerir uma porta livre*): encontra uma porta livre no
-mesmo anfitrião e guarda-a como o endereço MCP desta instalação. O stdio não é afetado.
+mesmo host e guarda-a como o endereço MCP desta instalação. O stdio não é afetado.
 
 JSON sem estado, as mesmas ferramentas, as mesmas barreiras `[mcp]`. Cada pedido precisa
 do token bearer (`[mcp] http_auth`, ativo por predefinição): mostre-o com `gitpoulpi mcp token
@@ -137,7 +137,7 @@ e como usar o GitPoulpi em vez do `git` em bruto.
 | Interruptor | Predefinição | Efeito |
 |---|---|---|
 | `[mcp] enabled` | `true` | `false`: `gitpoulpi mcp serve` (e o seu alias `gitpoulpi-mcp`) recusam-se a iniciar (Definições > Agentes e MCP > *Servidor MCP*). Lido quando o servidor arranca: um servidor em execução mantém as suas definições. |
-| `[mcp] bind` | `"127.0.0.1:8808"` | Endereço que `--http` usa quando nenhum é indicado (apenas loopback, a menos que `--allow-remote`, que exige autenticação e cifra, veja acima). Definições > Agentes e MCP > *Porta do servidor MCP* edita a respetiva porta e mantém o anfitrião. |
+| `[mcp] bind` | `"127.0.0.1:8808"` | Endereço que `--http` usa quando nenhum é indicado (apenas loopback, a menos que `--allow-remote`, que exige autenticação e cifra, veja acima). Definições > Agentes e MCP > *Porta do servidor MCP* edita a respetiva porta e mantém o host. |
 | `[mcp] http_auth` | `true` | `--http` precisa de `Authorization: Bearer <token>` (`gitpoulpi mcp token`). Definições > Agentes e MCP > *Autenticação HTTP*. |
 | `[mcp] tls`, `tls_cert`, `tls_key` | `"off"` | `off`, `self_signed` ou `files` (os seus caminhos PEM): o servidor termina o TLS ele próprio. Definições > Agentes e MCP > *TLS*. |
 | `[mcp] behind_proxy` | `false` | Garante que um túnel ou proxy inverso cifra o tráfego, o que deixa `--allow-remote` funcionar sem TLS. |
@@ -542,9 +542,9 @@ confirma.
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Comandos não expostos como ferramentas:
 
-| CLI | Why |
+| CLI | Porquê |
 |---|---|
 | `gitpoulpi hosting integrations trust` | aceitar um endereço, uma conta ou um certificado que mudou é uma decisão do utilizador; a um agente é dito que a verificação de segurança precisa do utilizador |
 | `gitpoulpi hosting integrations git-https` | o token de que conta o git usa sobre HTTPS é uma decisão do utilizador; um agente poderia passar repositórios para um token com mais privilégios (as ferramentas `hosting_integrations_list` e `repo_auth_show` mostram-no) |
@@ -556,9 +556,9 @@ Not exposed as tools:
 | `gitpoulpi desktop shortcut status` | os atalhos do lançador pertencem ao ambiente de trabalho do utilizador, não a um repositório; precisam do desenho de ícones da TUI |
 | `gitpoulpi desktop shortcut install` | escreve ficheiros no lançador, no menu Iniciar e no Ambiente de Trabalho do utilizador |
 | `gitpoulpi desktop shortcut remove` | elimina ficheiros do lançador, do menu Iniciar e do Ambiente de Trabalho do utilizador |
-| `gitpoulpi desktop folder-menu status` | o menu do gestor de ficheiros é o ambiente de trabalho do utilizador, não um repositório |
+| `gitpoulpi desktop folder-menu status` | o menu do gestor de ficheiros pertence ao ambiente de trabalho do utilizador, não a um repositório |
 | `gitpoulpi desktop folder-menu install` | escreve entradas nos menus do gestor de ficheiros e no registo do utilizador |
-| `gitpoulpi desktop folder-menu remove` | apaga entradas dos menus do gestor de ficheiros e do registo do utilizador |
+| `gitpoulpi desktop folder-menu remove` | elimina entradas dos menus do gestor de ficheiros e do registo do utilizador |
 | `gitpoulpi alias create` | escreve um comando no PATH do utilizador; um agente nunca altera a shell do utilizador |
 | `gitpoulpi alias remove` | elimina um comando do PATH do utilizador; um agente nunca altera a shell do utilizador |
 | `gitpoulpi installation show` | descreve as instalações do GitPoulpi deste computador (pastas, ambientes); local, como `desktop` e `alias` |

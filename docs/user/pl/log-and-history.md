@@ -39,7 +39,7 @@ na jego krawędzi. *Intensywność podbarwienia* (**Mocne**, **Średnie** (domy�
 |---|---|
 | ![Graf Log w motywie kolorów Serie z podbarwieniem wiersza](../images/theme-serie.png) | ![Graf Log w motywie kolorów Material z podbarwieniem wiersza](../images/theme-material.png) |
 
-*Awatary autorów* (obraz w kropce grafu lub w kolumnie Autor) są domyślnie
+*Awatary autorów* (obraz w kropce grafu, w kolumnie Autor lub w obu miejscach) są domyślnie
 wyłączone. Włączenie ich wysyła do Gravatara hash adresu e-mail każdego autora
 i odpytuje twojego dostawcę hostingu. *Źródła awatarów* i *Awatar zapasowy* na
 tej samej stronie wybierają, skąd pochodzą obrazy i co jest rysowane, gdy ich
@@ -497,7 +497,7 @@ Inne banery nad Logiem:
 
 Blame pokazuje cały plik z numerami wierszy i kolorami składni oraz kolumnę adnotacji **po prawej** stronie kodu (`ui.blame_side = "left"` przenosi ją na lewo). Otwórz go z paska pliku (`Blame`), z menu pliku, z palety albo z wiersza historii (`b`). Z drzewa roboczego wiersze jeszcze niezatwierdzone są pokazane osobno (zob. Paski).
 
-- **Hunki.** Ciąg kolejnych wierszy, które ostatnio zmienił jeden commit, to hunk. Jego pierwszy wiersz pokazuje awatar autora (obraz tam, gdzie terminal rysuje obrazy, w innym razie plakietkę z inicjałami, nic przy wyłączonych *Awatarach autorów*), autora, jak dawno oraz podsumowanie commita; pozostałe wiersze pokazują tylko kolorowy pasek autora. Cienka linia oddziela hunki. Gdy hunk zaczyna się nad ekranem, jego adnotacja powtarza się w pierwszym widocznym wierszu.
+- **Hunki.** Ciąg kolejnych wierszy, które ostatnio zmienił jeden commit, to hunk. Jego pierwszy wiersz pokazuje awatar autora (obraz tam, gdzie terminal rysuje obrazy, w innym razie plakietkę z inicjałami, nic przy wyłączonych *Awatarach autorów*, `ui.avatars`), autora, jak dawno oraz podsumowanie commita; pozostałe wiersze pokazują tylko kolorowy pasek autora. Cienka linia oddziela hunki. Gdy hunk zaczyna się nad ekranem, jego adnotacja powtarza się w pierwszym widocznym wierszu.
 - **Paski.** Obok adnotacji: kolorowy pasek autora i **pasek wieku**: ciepłe kolory dla świeżych wierszy, zimne dla starych, względem najstarszego i najnowszego wiersza samego pliku (legenda jest w tytule). Wiersze jeszcze niezatwierdzone są kropkowane i mówią „Jeszcze nie zatwierdzono”.
 - **Karta.** Zatrzymaj wskaźnik na chwilę na adnotacji albo naciśnij `i`, aby zobaczyć kartę szczegółów hunka: pełny ID commita, autora i e-mail, datę, podsumowanie i jego akcje. Wybrany hunk jest podświetlony.
 

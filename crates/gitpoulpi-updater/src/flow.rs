@@ -13,8 +13,8 @@ use std::time::Duration;
 
 use gitpoulpi_config::release;
 use gitpoulpi_update::job::{Phase, UpdateJob};
-use gitpoulpi_update::managed_names;
 use gitpoulpi_update::plan::{Elevation, Procedure};
+use gitpoulpi_update::{managed_names_for, product_in};
 
 use crate::env::{same_dir, Env};
 use crate::locks;
@@ -30,12 +30,17 @@ const REQUESTER_WAIT: Duration = Duration::from_secs(10);
 pub fn relaunch_plan(env: &Env, job: &UpdateJob) -> LaunchPlan {
     let r = &job.relaunch;
     let exe = relaunch_exe(env, job);
-    if !release::is_windows(&env.host_target) {
+    // The desktop window is no terminal program: it starts itself, never
+    // through the launcher that opens a terminal.
+    let windowed = exe
+        .file_stem()
+        .is_some_and(|s| s.eq_ignore_ascii_case(release::DESKTOP_BINARY));
+    if !release::is_windows(&env.host_target) || windowed {
         return LaunchPlan {
             program: exe,
             args: r.args.clone(),
             cwd: r.cwd.clone(),
-            replace_process: true,
+            replace_process: !release::is_windows(&env.host_target),
         };
     }
     let launcher = env.exe_in(&job.install_dir, "gitpoulpi-launch");
@@ -200,10 +205,11 @@ fn run_locked(
     wait_for_requester(env, job, status);
     status.set(Phase::StoppingProcesses, "Closing GitPoulpi");
     stop::stop_daemons(env, job);
-    let files: Vec<PathBuf> = managed_names(&env.host_target)
-        .iter()
-        .map(|n| job.install_dir.join(n))
-        .collect();
+    let files: Vec<PathBuf> =
+        managed_names_for(product_in(env.fs, &job.install_dir), &env.host_target)
+            .iter()
+            .map(|n| job.install_dir.join(n))
+            .collect();
     if let Err(why) = stop::stop_processes(env, job, &files, &[env.own_pid], false) {
         return (Outcome::WouldNotStop(why), Some(held));
     }
@@ -278,10 +284,11 @@ fn elevated_step(env: &Env, job: &UpdateJob, parent: u32, status: &Status) -> Ou
         Phase::StoppingProcesses,
         "Closing other GitPoulpi processes",
     );
-    let files: Vec<PathBuf> = managed_names(&env.host_target)
-        .iter()
-        .map(|n| job.install_dir.join(n))
-        .collect();
+    let files: Vec<PathBuf> =
+        managed_names_for(product_in(env.fs, &job.install_dir), &env.host_target)
+            .iter()
+            .map(|n| job.install_dir.join(n))
+            .collect();
     if let Err(why) = stop::stop_processes(env, job, &files, &[env.own_pid, parent], true) {
         return Outcome::WouldNotStop(why);
     }

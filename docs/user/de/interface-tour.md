@@ -6,6 +6,10 @@ Diese Seite benennt jeden Bereich des GitPoulpi-Fensters, von oben nach unten.
 Die anderen Seiten verwenden dieselben Namen. Die Bilder zeigen ein kleines
 Demo-Repository mit erfundenen Autoren.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) hat dieselben Bereiche mit
+denselben Namen, dazu eine Menüleiste über den Tabs (standardmäßig verborgen bis
+`Alt` oder `F10`).
+
 ![Das Hauptfenster mit seinen Bereichen: Tab-Leiste, Symbolleiste, Refs-Seitenleiste, Log, Bereich der Änderungen, Commit-Formular und Statuszeile](../images/hero.png)
 
 ## Der Rahmen
@@ -25,6 +29,11 @@ Der obere Rand des Fensters lautet
 - **⌕ Globale Suche** (eine Lupe mit ihrer Beschriftung), direkt links neben dem Zahnrad, öffnet die [globale Suche](search.md) (`Ctrl+Alt+F`). Sie weicht als Erstes, wenn die Titelleiste zu schmal ist: zuerst verschwindet die Beschriftung (die Lupe bleibt), dann die Schaltfläche.
 - Das **Zahnrad** (`⚙`), direkt links neben dem **×**, öffnet die **Einstellungen** (`Ctrl+,`).
 - **×** am rechten Ende beendet, wie `q`.
+
+**Desktop.** In [GitPoulpi Desktop](desktop.md) trägt die Titelleiste außerdem
+die Knöpfe Minimieren, Maximieren und Schließen des Fensters, und ein Knopf
+**Palette** direkt links von Globale Suche öffnet die Befehlspalette
+(`Ctrl+P`); die Tab-Zeile hat dort keinen Knopf `⌘`.
 
 ![Das Fenster „Über GitPoulpi“ über dem Hauptfenster: der Pixel-Oktopus, Version, Lizenz, Build-Funktionen, Links und die Anzahl der Crates](../images/about.png)
 
@@ -69,9 +78,9 @@ folgt ein Tab pro geöffnetem Repository. Das `x`, das einen Tab schließt, ersc
 aktiven Tab und auf dem Tab unter dem Mauszeiger. Die Tab-Leiste trägt nur Tabs (die
 Schaltfläche der [globalen Suche](search.md) steht in der Titelleiste).
 
-Passen die Repository-Tabs nicht in die Zeile, scrollt sie, statt sie zu verkleinern: Die Tabs sitzen zwischen zwei Pfeiltasten, `‹` links und `›` rechts. Ein Pfeil ist abgedunkelt, wenn auf seiner Seite kein Tab verborgen ist. Klicken Sie auf einen Pfeil, um einen weiteren Tab auf dieser Seite zu zeigen (gedrückt halten scrollt weiter), oder nutzen Sie das Mausrad über der Zeile (nach oben oder links zeigt die früheren Tabs). Sobald der aktuelle Tab wechselt (Sie wechseln per Tastatur, über die Tab-Auswahl oder die Palette, öffnen oder schließen einen Tab oder ändern die Fenstergröße), scrollt die Zeile gerade so weit, dass er ganz zu sehen ist. Ist Platz dafür, öffnet eine `…`-Schaltfläche hinter dem rechten Pfeil die Tab-Auswahl. Ziehen Sie einen Tab auf einen Pfeil, scrollt die Zeile, solange Sie ihn dort halten, sodass Sie ihn hinter den sichtbaren Tabs ablegen können. `Ctrl+N` setzt ein Kennzeichen auf jeden aktiven Pfeil.
+Passen die Repository-Tabs nicht in die Zeile, scrollt sie, statt sie zu verkleinern: Die Tabs sitzen zwischen zwei Pfeiltasten, `‹` links und `›` rechts. Ein Pfeil ist abgedunkelt, wenn auf seiner Seite kein Tab verborgen ist. Klicken Sie auf einen Pfeil, um einen weiteren Tab auf dieser Seite zu zeigen (gedrückt halten scrollt weiter), oder nutzen Sie das Mausrad über der Zeile (nach oben oder links zeigt die früheren Tabs). Immer wenn der aktuelle Tab wechselt (Sie wechseln den Tab per Tastatur, über die Tab-Auswahl oder die Palette, öffnen oder schließen einen Tab oder ändern die Fenstergröße), scrollt die Zeile gerade so weit, dass er ganz zu sehen ist. Die Zeile endet bei jeder Fensterbreite mit zwei Knöpfen: `⌘` öffnet die Befehlspalette (`Ctrl+P`) und `…` die Tab-Auswahl (`t`). Ziehen Sie einen Tab auf einen Pfeil, scrollt die Zeile, solange Sie ihn dort halten, sodass Sie ihn hinter den sichtbaren Tabs ablegen können. `Ctrl+N` setzt ein Abzeichen auf jeden aktiven Pfeil.
 
-**Einstellungen > Darstellung > Position der Tab-Leiste** verlegt diese Zeile an den unteren Fensterrand (unter die Statuszeile) oder macht daraus eine Spalte am linken Rand: ein Tab pro Zeile, zuerst Home, dann der Workspace-Chip, das Radar, der Tab Workspaces, die Tabs (ein langer Name endet auf `…`) und das `+`. Gibt es mehr Tabs als Zeilen, zeigt eine `…`-Zeile, wie viele oben (`▲`) und unten (`▼`) verborgen sind, und öffnet die Tab-Liste; das Mausrad scrollt die Spalte. Neben einer Symbolleiste als Spalte bleiben die Tabs ganz außen. Ein Fenster unter 80 Spalten behält die Tabs oben. Klicks, das Schließkreuz, Mittelklick, das Rechtsklick-Menü, Ziehen zum Umordnen und die Tastatur funktionieren an jeder Position gleich.
+**Einstellungen > Darstellung > Position der Tab-Leiste** verschiebt diese Zeile an den unteren Fensterrand (unter die Statuszeile) oder macht daraus eine Spalte am linken Rand: ein Tab pro Zeile, zuerst Start, dann der Workspace-Chip, das Radar, der Tab Workspaces, die Tabs (ein langer Name endet auf `…`), eine Zeile `…`, die die Tab-Liste öffnet (mit der Zahl der oben, `▲`, und unten, `▼`, verborgenen Tabs, wenn es mehr Tabs als Zeilen gibt) und mit dem Palettenknopf `⌘` endet, und das `+`. Das Mausrad scrollt die Spalte. Neben einer Werkzeugleiste als Spalte bleiben die Tabs außen. Ein Fenster mit weniger als 80 Spalten behält die Tabs oben. Klicks, Schließkreuze, Mittelklick, Kontextmenü, Ziehen zum Umordnen und Tastatur funktionieren in allen Positionen gleich.
 
 - Das **+** direkt hinter dem letzten Tab öffnet ein kleines Menü: **Neuer Tab** (`Alt+T`,
   Palette **Tab: Neuer Tab**) und, solange ihre Tabs geschlossen sind, **Radar** und
@@ -150,7 +159,7 @@ Standardmäßig eine Zeile unter den Bereichen und über der Statuszeile. **Eins
 | Schaltfläche | Was sie tut |
 |---|---|
 | **Rückg.**, **Wiederh.** | Nehmen den letzten Vorgang zurück oder stellen sie wieder her (`Ctrl+Z`, `Ctrl+Y`). Ausgeblendet, wenn Rückgängig ausgeschaltet ist. Siehe [Rückgängig und Wiederholen](undo-redo.md). |
-| **Pull** `▾` | Führt einen Pull so aus, wie es **Einstellungen > Git & Kodierung > Pull-Schaltfläche** festlegt. Die `▾`-Liste enthält **Fetch All**, **Pull (Fast-Forward, wenn möglich)**, **Pull (nur Fast-Forward)** und **Pull (Rebase)**, danach **Pull aller Branches** (`Ctrl+G Ctrl+P`) und dasselbe mit jedem anderen Modus für den ausgecheckten Branch. Ein Listeneintrag läuft einmal und ändert die Schaltfläche nicht. |
+| **Pull** `▾` | Führt einen Pull so aus, wie es **Einstellungen > Git & Codierung > Pull-Schaltfläche** festlegt. Die `▾`-Liste enthält **Fetch All**, **Pull (Fast-Forward, wenn möglich)**, **Pull (nur Fast-Forward)** und **Pull (Rebase)**, danach **Pull aller Branches** (`Ctrl+G Ctrl+P`) und dasselbe mit jedem anderen Modus für den ausgecheckten Branch. Ein Listeneintrag läuft einmal und ändert die Schaltfläche nicht. |
 | **Push** `▾` | Pusht den ausgecheckten Branch. Die `▾`-Liste pusht einmal zu dem Remote, das Sie wählen. |
 | **Branch** | Legt einen Branch am ausgecheckten Commit an. |
 | **Tag** | Legt einen Tag am ausgecheckten Commit an. |
@@ -254,7 +263,9 @@ Besondere Zeilen:
   Dateien. Klicken Sie darauf, um im rechten Bereich zu stagen und zu committen.
 - **Stash-Zeilen**: ein kleines Quadrat auf einer Spur, neben dem Commit, auf dem
   der Stash erstellt wurde.
-- Bei einer Suche werden Zeilen, die nicht passen, abgedunkelt.
+- Bei einer Suche oder einem Autorfilter wird der Text der Zeilen, die nicht
+  passen (Nachricht, Autor, Datum, Änderungen, SHA), abgedunkelt; ihr Graph und
+  ihre Ref-Pillen behalten ihre Farben.
 
 Fahren Sie über eine Zelle für einen Tooltip mit dem vollen Text. Rechtsklick auf
 eine Zeile öffnet das [Commit-Menü](log-and-history.md#das-commit-menü).
@@ -263,7 +274,9 @@ eine Zeile öffnet das [Commit-Menü](log-and-history.md#das-commit-menü).
 
 ## Der rechte Bereich
 
-Der rechte Bereich folgt der Auswahl im Log.
+Der rechte Bereich folgt der Auswahl im Log. Das `›` am linken Ende seines
+Titels klappt ihn ein (`Ctrl+N Shift+L`), spiegelbildlich zum `‹` im Titel der
+Refs-Seitenleiste; ein schmaler Streifen am Fensterrand holt ihn zurück.
 
 **Änderungen** (die WIP-Zeile ist ausgewählt):
 
@@ -298,7 +311,7 @@ auf eine Zeile), dann die Liste. Die Ansicht der Änderungen behält ihre Zeile 
 Baummodus endet ein eingeklappter Ordner mit der Zahl der darin liegenden Dateien,
 Unterordner eingeschlossen, als abgedunkeltes `(12)`.
 
-**Links in einer Nachricht.** Eine in die Nachricht geschriebene Webadresse (`https://...` oder das Ziel eines Markdown-Links `[Text](https://...)`) ist unterstrichen, zeigt den Hand-Zeiger und fragt bei einem Klick mit der ganzen Adresse **Diesen Link öffnen?**, bevor irgendetwas geöffnet wird: Der Text einer Nachricht ist nicht vertrauenswürdig. **Öffnen** (`F`) startet den Browser, **Abbrechen** (`B`, `Esc`, das Kreuz) tut nichts. Angeboten werden nur `http`- und `https`-Adressen. Das Tastatur-Gegenstück ist der Palettenbefehl `Commit-Details: Link in Nachricht öffnen...`, der nach der ersten Adresse der Nachricht fragt und mit **Weiter** (`W`) durch die weiteren geht. Manche Terminals zeichnen selbst einen Unterstrich unter eine Adresse unter dem Zeiger und öffnen sie bei einem Klick mit Zusatztaste (oft Umschalt+Klick) von sich aus; das ist eine Funktion des Terminals, nicht von GitPoulpi.
+**Links in einer Nachricht.** Eine in die Nachricht geschriebene Webadresse (`https://...` oder das Ziel eines Markdown-Links `[Text](https://...)`) ist unterstrichen, zeigt den Hand-Zeiger und fragt bei einem Klick mit der ganzen Adresse **Diesen Link öffnen?**, bevor irgendetwas geöffnet wird: Der Text einer Nachricht ist nicht vertrauenswürdig. **Öffnen** (`F`) startet den Browser, **Abbrechen** (`B`, `Esc`, das Kreuz) tut nichts. Angeboten werden nur `http`- und `https`-Adressen. Das Tastatur-Gegenstück ist der Palettenbefehl `Commit-Details: Link in Nachricht öffnen...`, der nach der ersten Adresse der Nachricht fragt und mit **Weiter** (`W`) durch die weiteren geht. Manche Terminals zeichnen selbst einen Unterstrich unter eine Adresse unter dem Zeiger und öffnen sie bei einem Klick mit Zusatztaste (oft `Shift+Klick`) von sich aus; das ist eine Funktion des Terminals, nicht von GitPoulpi.
 
 Jede Dateiliste hat Menüs für Dateien, Ordner und den leeren Teil, und mehrere Dateien lassen sich gleichzeitig auswählen (**Ctrl+Klick**, **Shift+Klick**); siehe [Staging und Committen](staging-and-committing.md).
 
@@ -317,10 +330,11 @@ bringt das Log zurück. Oben läuft eine Schaltflächenleiste:
 | `↑` `↓` | Vorheriger oder nächster Hunk. |
 | **Inline**, **Split** | Eine Spalte oder nebeneinander. |
 | **Hunks** | Nur die geänderten Hunks oder die ganze Datei. |
-| **WS** | Änderungen nur an Leerraum zeigen oder verbergen. |
+| **WS** | Leerraum zeigen: `·` für ein Leerzeichen, `→` für einen Tabulator, `¬` am Zeilenende, in einer gedämpften Farbe (standardmäßig aus; eine Kopie liefert immer den echten Text). |
+| **⋯** | Die Knöpfe, die nicht passen, und **Leerraum ignorieren** (`Shift+S`): Änderungen ausblenden, die sich nur im Leerraum unterscheiden (standardmäßig aus). |
 | **Umbr.** | Lange Zeilen umbrechen. |
 | **Map** | Eine Minimap der ganzen Datei neben der Bildlaufleiste. |
-| **Kodierung** | Die Kodierung, in der die Datei gelesen wird (zuerst **Auto**). |
+| **Codierung** | Die Codierung, in der die Datei gelesen wird (zuerst **Auto**). |
 
 #### Geänderte Wörter in einem Diff
 
@@ -397,6 +411,11 @@ Refs-Abschnitts, den Block der Commit-Nachricht, die Spaltenbreiten des Logs, di
 Bereiche des Merge-Editors und den Teiler der Ordnerauswahl. Die Größen werden als
 Anteile des Fensters gespeichert, sodass ein Layout, das auf einem breiten Terminal
 entstand, auch auf ein schmales passt.
+
+**Desktop.** [GitPoulpi Desktop](desktop.md) merkt sich auch Größe und Position
+des Fensters und hält die Größen von Bereichen und Spalten in Pixeln in
+`desktop.toml`; die Breiten der Log-Spalten können pro Repository gespeichert
+werden.
 
 Um alle Größen zurückzusetzen, führen Sie den Palettenbefehl `Navigation: Layout zurücksetzen` aus.
 Manche Größen haben auch eine eigene Zurücksetzung:

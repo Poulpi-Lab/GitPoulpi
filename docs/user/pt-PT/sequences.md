@@ -1,7 +1,3 @@
-[English](../sequences.md) · [Čeština](../cs/sequences.md) · [Deutsch](../de/sequences.md) · [Español](../es/sequences.md) · [Français](../fr/sequences.md) · [Italiano](../it/sequences.md) · [日本語](../ja/sequences.md) · [한국어](../ko/sequences.md) · [Nederlands](../nl/sequences.md) · [Polski](../pl/sequences.md) · [Português (Brasil)](../pt-BR/sequences.md) · **Português (Portugal)** · [Русский](../ru/sequences.md) · [Svenska](../sv/sequences.md) · [Türkçe](../tr/sequences.md) · [Українська](../uk/sequences.md) · [简体中文](../zh-CN/sequences.md)
-
-# Sequências
-
 Uma **sequência** é uma lista nomeada de comandos que correm um a seguir ao outro: por
 exemplo *Fazer stage de todas as alterações*, *IA: gerar mensagem de commit*, *Commit*, *Push*
 numa só tecla **Cópia de segurança**. Cada passo é um comando da

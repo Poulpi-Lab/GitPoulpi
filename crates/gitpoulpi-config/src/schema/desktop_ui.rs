@@ -49,7 +49,344 @@ pub const DESKTOP_ONLY_KEYS: &[&str] = &[
     "commit_column_mode",
     "commit_column_widths_px",
     "menu_bar",
+    "zoom_percent",
+    "font_ui_family",
+    "font_ui_size",
+    "font_ui_weight",
+    "font_log_family",
+    "font_log_size",
+    "font_log_weight",
+    "font_sidebar_family",
+    "font_sidebar_size",
+    "font_sidebar_weight",
+    "font_details_family",
+    "font_details_size",
+    "font_details_weight",
+    "font_code_family",
+    "font_code_size",
+    "font_code_weight",
+    "log_row_spacing",
+    "log_node_size",
+    "log_node_style",
+    "log_commit_style",
 ];
+
+/// The room between two Log rows (`desktop.ui.log_row_spacing`): the row is taller, the text, the lanes
+/// and the nodes stay centred in it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LogRowSpacing {
+    /// The 22 px rows (default).
+    #[default]
+    Compact,
+    /// 4 px more.
+    Comfortable,
+    /// 8 px more.
+    Spacious,
+}
+
+impl LogRowSpacing {
+    pub const ALL: [LogRowSpacing; 3] = [
+        LogRowSpacing::Compact,
+        LogRowSpacing::Comfortable,
+        LogRowSpacing::Spacious,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            LogRowSpacing::Compact => "compact",
+            LogRowSpacing::Comfortable => "comfortable",
+            LogRowSpacing::Spacious => "spacious",
+        }
+    }
+
+    /// What the row gains over the compact 22 px, in logical pixels at 100 % zoom.
+    pub fn extra_px(self) -> f32 {
+        match self {
+            LogRowSpacing::Compact => 0.0,
+            LogRowSpacing::Comfortable => 4.0,
+            LogRowSpacing::Spacious => 8.0,
+        }
+    }
+}
+
+/// The size of the Log's commit circles and of the avatars drawn in them (`desktop.ui.log_node_size`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LogNodeSize {
+    Small,
+    /// The built-in size (default).
+    #[default]
+    Normal,
+    Large,
+}
+
+impl LogNodeSize {
+    pub const ALL: [LogNodeSize; 3] = [LogNodeSize::Small, LogNodeSize::Normal, LogNodeSize::Large];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            LogNodeSize::Small => "small",
+            LogNodeSize::Normal => "normal",
+            LogNodeSize::Large => "large",
+        }
+    }
+
+    /// The share of the built-in radius.
+    pub fn factor(self) -> f32 {
+        match self {
+            LogNodeSize::Small => 0.8,
+            LogNodeSize::Normal => 1.0,
+            LogNodeSize::Large => 1.15,
+        }
+    }
+}
+
+/// How the Log graph draws a merge commit (`desktop.ui.log_node_style`). The other commits do not
+/// follow it: `ui.avatars` alone decides whether they hold their author's picture (else the small
+/// circles).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MergeNodeStyle {
+    /// A small dot with a ring around it.
+    Ringed,
+    /// One filled dot in the lane's colour, a little larger than the small circles (default).
+    #[default]
+    Dot,
+    /// The author's picture, as the other commits hold it, only while `ui.avatars` is `graph` or
+    /// `both`;
+    /// otherwise the filled dot, as `Dot`.
+    Avatar,
+}
+
+impl MergeNodeStyle {
+    pub const ALL: [MergeNodeStyle; 3] = [
+        MergeNodeStyle::Ringed,
+        MergeNodeStyle::Dot,
+        MergeNodeStyle::Avatar,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            MergeNodeStyle::Ringed => "ringed",
+            MergeNodeStyle::Dot => "dot",
+            MergeNodeStyle::Avatar => "avatar",
+        }
+    }
+
+    /// The style a `desktop.toml` word names, the words of the earlier commit node style included
+    /// (`dots` and `large_dots` read as `dot`, `avatars` as `avatar`); `None` for any other word.
+    pub fn from_word(word: &str) -> Option<MergeNodeStyle> {
+        match word.trim() {
+            "dots" | "large_dots" => Some(MergeNodeStyle::Dot),
+            "avatars" => Some(MergeNodeStyle::Avatar),
+            w => MergeNodeStyle::ALL.into_iter().find(|v| v.word() == w),
+        }
+    }
+}
+
+/// How the Log graph draws a commit that is not a merge and holds no picture
+/// (`desktop.ui.log_commit_style`): with `ui.avatars = graph` every commit holds its author's picture
+/// (or the avatar fallback), so this is the look of the commits while the avatars are not in the graph.
+/// The merge commits follow [`MergeNodeStyle`].
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CommitNodeStyle {
+    /// The small hollow ring in the lane's colour (default).
+    #[default]
+    Ring,
+    /// A small dot filled with the lane's colour, as wide as the ring.
+    Dot,
+    /// A small dot with a ring around it, as the ringed merge look, at the small size.
+    Ringed,
+}
+
+impl CommitNodeStyle {
+    pub const ALL: [CommitNodeStyle; 3] = [
+        CommitNodeStyle::Ring,
+        CommitNodeStyle::Dot,
+        CommitNodeStyle::Ringed,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            CommitNodeStyle::Ring => "ring",
+            CommitNodeStyle::Dot => "dot",
+            CommitNodeStyle::Ringed => "ringed",
+        }
+    }
+}
+
+/// A weight a desktop font setting asks for (`desktop.ui.font_<area>_weight`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FontWeightPref {
+    Light,
+    #[default]
+    Regular,
+    Medium,
+    Semibold,
+    Bold,
+}
+
+impl FontWeightPref {
+    pub const ALL: [FontWeightPref; 5] = [
+        FontWeightPref::Light,
+        FontWeightPref::Regular,
+        FontWeightPref::Medium,
+        FontWeightPref::Semibold,
+        FontWeightPref::Bold,
+    ];
+
+    /// The word stored in `desktop.toml`.
+    pub fn word(self) -> &'static str {
+        match self {
+            FontWeightPref::Light => "light",
+            FontWeightPref::Regular => "regular",
+            FontWeightPref::Medium => "medium",
+            FontWeightPref::Semibold => "semibold",
+            FontWeightPref::Bold => "bold",
+        }
+    }
+
+    /// The weight a stored word names, `None` for any other word.
+    pub fn from_word(word: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|w| w.word() == word.trim())
+    }
+
+    /// The OpenType weight class (300, 400, 500, 600, 700).
+    pub fn number(self) -> u16 {
+        match self {
+            FontWeightPref::Light => 300,
+            FontWeightPref::Regular => 400,
+            FontWeightPref::Medium => 500,
+            FontWeightPref::Semibold => 600,
+            FontWeightPref::Bold => 700,
+        }
+    }
+}
+
+/// A part of the desktop window with a font of its own (`desktop.ui.font_<area>_family`, `_size`,
+/// `_weight`). An empty family is the font the window ships with; a size or a weight the file does not
+/// hold, or holds wrongly, is the area's default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FontArea {
+    /// The toolbar, menus, tabs, dialogs, Settings and the status line: the window's base text.
+    Ui,
+    /// The Log's rows (Message, Author, Date, SHA) and its column headers.
+    Log,
+    /// The Refs pane and the right pane's lists.
+    Sidebar,
+    /// The selected commit's details and message.
+    Details,
+    /// Diffs, file views, the editor and the merge editor (monospace).
+    Code,
+}
+
+impl FontArea {
+    pub const ALL: [FontArea; 5] = [
+        FontArea::Ui,
+        FontArea::Log,
+        FontArea::Sidebar,
+        FontArea::Details,
+        FontArea::Code,
+    ];
+
+    /// The area's word in its keys (`font_<word>_size`).
+    pub fn word(self) -> &'static str {
+        match self {
+            FontArea::Ui => "ui",
+            FontArea::Log => "log",
+            FontArea::Sidebar => "sidebar",
+            FontArea::Details => "details",
+            FontArea::Code => "code",
+        }
+    }
+
+    /// The `[ui]` key of the area's family.
+    pub fn family_key(self) -> &'static str {
+        match self {
+            FontArea::Ui => "font_ui_family",
+            FontArea::Log => "font_log_family",
+            FontArea::Sidebar => "font_sidebar_family",
+            FontArea::Details => "font_details_family",
+            FontArea::Code => "font_code_family",
+        }
+    }
+
+    /// The `[ui]` key of the area's size.
+    pub fn size_key(self) -> &'static str {
+        match self {
+            FontArea::Ui => "font_ui_size",
+            FontArea::Log => "font_log_size",
+            FontArea::Sidebar => "font_sidebar_size",
+            FontArea::Details => "font_details_size",
+            FontArea::Code => "font_code_size",
+        }
+    }
+
+    /// The `[ui]` key of the area's weight.
+    pub fn weight_key(self) -> &'static str {
+        match self {
+            FontArea::Ui => "font_ui_weight",
+            FontArea::Log => "font_log_weight",
+            FontArea::Sidebar => "font_sidebar_weight",
+            FontArea::Details => "font_details_weight",
+            FontArea::Code => "font_code_weight",
+        }
+    }
+
+    /// The built-in size, in logical pixels at 100 % zoom. The window's base text (Ui, Sidebar) is the
+    /// rem the smaller labels are relative to; Details is its message text, Code the diff's text, Log
+    /// its rows' text.
+    pub const fn default_size(self) -> u32 {
+        match self {
+            FontArea::Ui => 16,
+            FontArea::Log => 13,
+            FontArea::Sidebar => 16,
+            FontArea::Details => 13,
+            FontArea::Code => 12,
+        }
+    }
+
+    /// The sizes the area accepts (inclusive): wide enough to matter, narrow enough that the fixed row
+    /// heights still hold the text (the Log's 22 px rows hold 18 px text).
+    pub const fn size_range(self) -> (u32, u32) {
+        match self {
+            FontArea::Ui | FontArea::Sidebar => (12, 22),
+            FontArea::Log => (10, 18),
+            FontArea::Details => (10, 20),
+            FontArea::Code => (9, 24),
+        }
+    }
+
+    /// The area a font key belongs to (`font_log_size`, `ui.font_log_size` or
+    /// `desktop.ui.font_log_size`), with its part: `family`, `size` or `weight`.
+    pub fn of_key(key: &str) -> Option<(FontArea, &'static str)> {
+        let key = key.strip_prefix("desktop.").unwrap_or(key);
+        let key = key.strip_prefix("ui.").unwrap_or(key);
+        Self::ALL.into_iter().find_map(|a| {
+            if key == a.family_key() {
+                Some((a, "family"))
+            } else if key == a.size_key() {
+                Some((a, "size"))
+            } else if key == a.weight_key() {
+                Some((a, "weight"))
+            } else {
+                None
+            }
+        })
+    }
+}
+
+/// One area's font as `desktop.toml` holds it, after the fallbacks (an empty family is the built-in
+/// font).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AreaFontPref {
+    pub family: String,
+    pub size: u32,
+    pub weight: FontWeightPref,
+}
 
 /// Whether the commit column beside a diff / file view is shown: follow the
 /// window's width, or forced on or off (the terminal UI keeps the same
@@ -63,16 +400,19 @@ pub enum CommitColumnPref {
     Off,
 }
 
-/// Whether the desktop window's menu bar is always drawn, or hidden until
-/// `Alt` / `F10` reveals it.
+/// When the desktop window shows its menu bar: always, when `Alt` is
+/// pressed (or `F10`), or never.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MenuBarPref {
-    /// Hidden until `Alt` or `F10` (default).
+    /// Hidden until `Alt` or `F10` shows it (default).
     #[default]
     Auto,
     /// Always visible.
     Always,
+    /// Never shown: `Alt` and `F10` do nothing, the command palette reaches
+    /// every command.
+    Never,
 }
 
 /// Which list the commit column shows when it is shown: the `File | All`
@@ -105,7 +445,15 @@ pub fn pixel_range(key: &str) -> Option<(i64, i64)> {
         "window_x" | "window_y" => (-32_000, 32_000),
         "left_pane_width" => (180, 520),
         "right_pane_width" => (280, 760),
-        _ => return None,
+        "zoom_percent" => (50, 300),
+        _ => {
+            let (area, part) = FontArea::of_key(key)?;
+            if part != "size" {
+                return None;
+            }
+            let (lo, hi) = area.size_range();
+            (i64::from(lo), i64::from(hi))
+        }
     })
 }
 
@@ -163,7 +511,7 @@ impl DesktopColumn {
 }
 
 /// The preferred width of each fixed Log column, in logical pixels (Message
-/// takes what the others leave).
+/// takes what the others leave, except in the `scroll` layout once sized).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DesktopColumnWidths {
@@ -177,6 +525,17 @@ pub struct DesktopColumnWidths {
     pub date_w: u32,
     #[serde(deserialize_with = "lenient_u32")]
     pub sha_w: u32,
+    /// Message's width in the `scroll` layout (dragged or fitted there, as the
+    /// terminal UI's scroll widths), within
+    /// [`DesktopColumnWidths::MESSAGE_MIN`]..=[`DesktopColumnWidths::MESSAGE_MAX`];
+    /// `0`, the default, lets Message take what the others leave. The `fit`
+    /// layout never reads it.
+    #[serde(deserialize_with = "lenient_u32", skip_serializing_if = "is_zero")]
+    pub message_w: u32,
+}
+
+fn is_zero(v: &u32) -> bool {
+    *v == 0
 }
 
 impl Default for DesktopColumnWidths {
@@ -187,11 +546,26 @@ impl Default for DesktopColumnWidths {
             author_w: 130,
             date_w: 132,
             sha_w: 72,
+            message_w: 0,
         }
     }
 }
 
 impl DesktopColumnWidths {
+    /// The narrowest a sized Message may be (the terminal UI's 8 cells).
+    pub const MESSAGE_MIN: u32 = 80;
+    /// The widest a sized Message may be.
+    pub const MESSAGE_MAX: u32 = 4000;
+
+    /// Message's `scroll` width kept inside its limits, `0` (automatic) left alone.
+    pub fn clamp_message(width: u32) -> u32 {
+        if width == 0 {
+            0
+        } else {
+            width.clamp(Self::MESSAGE_MIN, Self::MESSAGE_MAX)
+        }
+    }
+
     pub fn get(&self, col: DesktopColumn) -> u32 {
         match col {
             DesktopColumn::Ref => self.ref_w,
@@ -220,6 +594,7 @@ impl DesktopColumnWidths {
         for col in DesktopColumn::ALL {
             out.set(col, self.get(col));
         }
+        out.message_w = Self::clamp_message(self.message_w);
         out
     }
 }
@@ -311,7 +686,6 @@ pub struct DesktopUiConfig {
     pub author_tooltip_avatar: bool,
     pub composer_files: ComposerFiles,
     pub blame_side: BlameSide,
-    pub column_resize: ColumnResize,
     pub log_columns_layout: LogColumnsLayout,
     pub date_locale: String,
     pub date_format: String,
@@ -330,6 +704,8 @@ pub struct DesktopUiConfig {
     pub diff_word_wrap: bool,
     pub diff_intraline: bool,
     pub minimap: bool,
+    pub input_color: String,
+    pub input_color_custom: String,
     pub log_columns_hidden: Vec<String>,
     pub log_columns_order: Vec<String>,
     pub commit_column_columns_visible: Vec<String>,
@@ -373,9 +749,63 @@ pub struct DesktopUiConfig {
     /// `commit_column_columns_visible` / `commit_column_columns_order`.
     #[serde(deserialize_with = "lenient_u32_map")]
     pub commit_column_widths_px: BTreeMap<String, u32>,
-    /// The window's menu bar: `auto` (hidden until `Alt` / `F10`, default) or
-    /// `always` (always visible).
+    /// The window's menu bar: `auto` (hidden until `Alt` / `F10`, default),
+    /// `always` (always visible) or `never`.
     pub menu_bar: MenuBarPref,
+    /// The whole window's zoom (UI scale and font size) in percent, 50..300 (default 100):
+    /// Ctrl+Plus / Ctrl+Minus / Ctrl+0.
+    #[serde(deserialize_with = "lenient_u32")]
+    pub zoom_percent: u32,
+    /// Per-area fonts ([`FontArea`]): a family (empty: the built-in font), a size in logical pixels at
+    /// 100 % zoom and a weight. A value that cannot be read, or a size out of its range, is the area's
+    /// default ([`DesktopUiConfig::sanitize`]), never an error that would drop the whole file.
+    #[serde(deserialize_with = "lenient_family")]
+    pub font_ui_family: String,
+    #[serde(deserialize_with = "lenient_font_size")]
+    pub font_ui_size: u32,
+    #[serde(deserialize_with = "lenient_weight")]
+    pub font_ui_weight: FontWeightPref,
+    #[serde(deserialize_with = "lenient_family")]
+    pub font_log_family: String,
+    #[serde(deserialize_with = "lenient_font_size")]
+    pub font_log_size: u32,
+    #[serde(deserialize_with = "lenient_weight")]
+    pub font_log_weight: FontWeightPref,
+    #[serde(deserialize_with = "lenient_family")]
+    pub font_sidebar_family: String,
+    #[serde(deserialize_with = "lenient_font_size")]
+    pub font_sidebar_size: u32,
+    #[serde(deserialize_with = "lenient_weight")]
+    pub font_sidebar_weight: FontWeightPref,
+    #[serde(deserialize_with = "lenient_family")]
+    pub font_details_family: String,
+    #[serde(deserialize_with = "lenient_font_size")]
+    pub font_details_size: u32,
+    #[serde(deserialize_with = "lenient_weight")]
+    pub font_details_weight: FontWeightPref,
+    #[serde(deserialize_with = "lenient_family")]
+    pub font_code_family: String,
+    #[serde(deserialize_with = "lenient_font_size")]
+    pub font_code_size: u32,
+    #[serde(deserialize_with = "lenient_weight")]
+    pub font_code_weight: FontWeightPref,
+    /// The room between two Log rows: `compact` (default), `comfortable`, `spacious`. Any other value
+    /// is the default.
+    #[serde(deserialize_with = "lenient_spacing")]
+    pub log_row_spacing: LogRowSpacing,
+    /// The size of the commit circles and their avatars: `small`, `normal` (default), `large`. Any
+    /// other value is the default.
+    #[serde(deserialize_with = "lenient_node_size")]
+    pub log_node_size: LogNodeSize,
+    /// How the graph draws a merge commit: `ringed`, `dot` (default), `avatar` (the author's picture
+    /// only while `ui.avatars` is `graph` or `both`). The earlier words still read (`dots` and
+    /// `large_dots` as `dot`, `avatars` as `avatar`); any other value is the default.
+    #[serde(deserialize_with = "lenient_node_style")]
+    pub log_node_style: MergeNodeStyle,
+    /// How the graph draws the other commits while they hold no picture (the avatars not in the
+    /// graph): `ring` (default), `dot`, `ringed`. Any other value is the default.
+    #[serde(deserialize_with = "lenient_commit_style")]
+    pub log_commit_style: CommitNodeStyle,
 }
 
 impl Default for DesktopUiConfig {
@@ -420,7 +850,6 @@ impl Default for DesktopUiConfig {
             author_tooltip_avatar: u.author_tooltip_avatar,
             composer_files: u.composer_files,
             blame_side: u.blame_side,
-            column_resize: u.column_resize,
             log_columns_layout: u.log_columns_layout,
             date_locale: u.date_locale,
             date_format: u.date_format,
@@ -436,6 +865,8 @@ impl Default for DesktopUiConfig {
             diff_word_wrap: u.diff_word_wrap,
             diff_intraline: u.diff_intraline,
             minimap: u.minimap,
+            input_color: u.input_color,
+            input_color_custom: u.input_color_custom,
             log_columns_hidden: u.log_columns_hidden,
             log_columns_order: u.log_columns_order,
             commit_column_columns_visible: u.commit_column_columns_visible,
@@ -456,6 +887,26 @@ impl Default for DesktopUiConfig {
             commit_column_mode: CommitColumnMode::default(),
             commit_column_widths_px: BTreeMap::new(),
             menu_bar: MenuBarPref::default(),
+            zoom_percent: 100,
+            font_ui_family: String::new(),
+            font_ui_size: FontArea::Ui.default_size(),
+            font_ui_weight: FontWeightPref::Regular,
+            font_log_family: String::new(),
+            font_log_size: FontArea::Log.default_size(),
+            font_log_weight: FontWeightPref::Regular,
+            font_sidebar_family: String::new(),
+            font_sidebar_size: FontArea::Sidebar.default_size(),
+            font_sidebar_weight: FontWeightPref::Regular,
+            font_details_family: String::new(),
+            font_details_size: FontArea::Details.default_size(),
+            font_details_weight: FontWeightPref::Regular,
+            font_code_family: String::new(),
+            font_code_size: FontArea::Code.default_size(),
+            font_code_weight: FontWeightPref::Regular,
+            log_row_spacing: LogRowSpacing::Compact,
+            log_node_size: LogNodeSize::Normal,
+            log_node_style: MergeNodeStyle::Dot,
+            log_commit_style: CommitNodeStyle::Ring,
         }
     }
 }
@@ -477,6 +928,19 @@ impl DesktopUiConfig {
             .map(|v| clamp("window_y", i64::from(v)) as i32);
         self.left_pane_width = clamp("left_pane_width", i64::from(self.left_pane_width)) as u32;
         self.right_pane_width = clamp("right_pane_width", i64::from(self.right_pane_width)) as u32;
+        self.zoom_percent = clamp("zoom_percent", i64::from(self.zoom_percent)) as u32;
+        // A font size out of its range is the area's default, not the nearest end (a stray `130` is a
+        // typo, not a wish for the largest text); a family that cannot be a font name is the built-in.
+        for area in FontArea::ALL {
+            let (lo, hi) = area.size_range();
+            let (family, size, _) = self.font_fields_mut(area);
+            if !(lo..=hi).contains(size) {
+                *size = area.default_size();
+            }
+            if !family_is_valid(family) {
+                family.clear();
+            }
+        }
         self.column_widths_px = self.column_widths_px.sanitized();
         // Unknown part names are dropped, the widths clamped.
         let (lo, hi) = COMMIT_COLUMN_PART_PX;
@@ -486,6 +950,141 @@ impl DesktopUiConfig {
             *width = (*width).clamp(lo, hi);
         }
     }
+}
+
+impl DesktopUiConfig {
+    /// The font of `area` as stored (after the fallbacks of [`DesktopUiConfig::sanitize`]).
+    pub fn area_font(&self, area: FontArea) -> AreaFontPref {
+        let mut copy = self.clone();
+        let (family, size, weight) = copy.font_fields_mut(area);
+        AreaFontPref {
+            family: family.trim().to_string(),
+            size: *size,
+            weight: *weight,
+        }
+    }
+
+    fn font_fields_mut(&mut self, area: FontArea) -> (&mut String, &mut u32, &mut FontWeightPref) {
+        match area {
+            FontArea::Ui => (
+                &mut self.font_ui_family,
+                &mut self.font_ui_size,
+                &mut self.font_ui_weight,
+            ),
+            FontArea::Log => (
+                &mut self.font_log_family,
+                &mut self.font_log_size,
+                &mut self.font_log_weight,
+            ),
+            FontArea::Sidebar => (
+                &mut self.font_sidebar_family,
+                &mut self.font_sidebar_size,
+                &mut self.font_sidebar_weight,
+            ),
+            FontArea::Details => (
+                &mut self.font_details_family,
+                &mut self.font_details_size,
+                &mut self.font_details_weight,
+            ),
+            FontArea::Code => (
+                &mut self.font_code_family,
+                &mut self.font_code_size,
+                &mut self.font_code_weight,
+            ),
+        }
+    }
+}
+
+/// Whether `family` can be a font family name: empty (the built-in font), or one line of printable
+/// text of a sane length with no blank at either end.
+fn family_is_valid(family: &str) -> bool {
+    family.is_empty()
+        || (family.len() <= 128 && family.trim() == family && !family.chars().any(char::is_control))
+}
+
+/// A font family: any text (trimmed); anything else is the built-in font.
+fn lenient_family<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => s.trim().to_string(),
+        _ => String::new(),
+    })
+}
+
+/// A font size: a whole number (a float is rounded); anything else reads as 0, out of every range, so
+/// [`DesktopUiConfig::sanitize`] puts the area's default in.
+fn lenient_font_size<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<u32, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::Number(n) => n
+            .as_i64()
+            .map(|i| i.clamp(0, i64::from(u32::MAX)) as u32)
+            .or_else(|| {
+                n.as_f64()
+                    .filter(|f| f.is_finite())
+                    .map(|f| f.round().clamp(0.0, f64::from(u32::MAX)) as u32)
+            })
+            .unwrap_or(0),
+        _ => 0,
+    })
+}
+
+/// A font weight: one of the [`FontWeightPref`] words; any other value is the default (regular).
+fn lenient_weight<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<FontWeightPref, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => FontWeightPref::from_word(&s).unwrap_or_default(),
+        _ => FontWeightPref::default(),
+    })
+}
+
+/// A row spacing word; any other value is the default.
+fn lenient_spacing<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<LogRowSpacing, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => LogRowSpacing::ALL
+            .into_iter()
+            .find(|v| v.word() == s.trim())
+            .unwrap_or_default(),
+        _ => LogRowSpacing::default(),
+    })
+}
+
+/// A node size word; any other value is the default.
+fn lenient_node_size<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<LogNodeSize, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => LogNodeSize::ALL
+            .into_iter()
+            .find(|v| v.word() == s.trim())
+            .unwrap_or_default(),
+        _ => LogNodeSize::default(),
+    })
+}
+
+/// A commit node style word; any other value is the default.
+fn lenient_commit_style<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<CommitNodeStyle, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => CommitNodeStyle::ALL
+            .into_iter()
+            .find(|v| v.word() == s.trim())
+            .unwrap_or_default(),
+        _ => CommitNodeStyle::default(),
+    })
+}
+
+/// A merge node style word ([`MergeNodeStyle::from_word`], the earlier words included); any other
+/// value is the default.
+fn lenient_node_style<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> std::result::Result<MergeNodeStyle, D::Error> {
+    Ok(match serde_json::Value::deserialize(d)? {
+        serde_json::Value::String(s) => MergeNodeStyle::from_word(&s).unwrap_or_default(),
+        _ => MergeNodeStyle::default(),
+    })
 }
 
 /// What is remembered for one repository (keyed by its path).
@@ -565,9 +1164,10 @@ impl DesktopConfig {
         );
         for key in DESKTOP_ONLY_KEYS {
             if now[key] != fit[key] {
-                let expected = match pixel_range(key) {
-                    Some((lo, hi)) => format!("a whole number from {lo} to {hi}"),
-                    None => "a width inside the column's limits".to_string(),
+                let expected = match (pixel_range(key), FontArea::of_key(key)) {
+                    (Some((lo, hi)), _) => format!("a whole number from {lo} to {hi}"),
+                    (None, Some(_)) => "a font family name on one line".to_string(),
+                    (None, None) => "a width inside the column's limits".to_string(),
                 };
                 return Err(Error::BadValue {
                     key: format!("ui.{key}"),
@@ -642,6 +1242,36 @@ pub(crate) fn coerce_desktop(
     current: &serde_json::Value,
     value: &str,
 ) -> Result<serde_json::Value> {
+    // A font weight is one of its words: the lenient reader would turn any other into the default, so a
+    // shell user is told here instead.
+    let bare = key.strip_prefix("ui.").unwrap_or(key);
+    let words: Option<Vec<&str>> = match bare {
+        "log_row_spacing" => Some(LogRowSpacing::ALL.iter().map(|v| v.word()).collect()),
+        "log_node_size" => Some(LogNodeSize::ALL.iter().map(|v| v.word()).collect()),
+        "log_node_style" => Some(MergeNodeStyle::ALL.iter().map(|v| v.word()).collect()),
+        "log_commit_style" => Some(CommitNodeStyle::ALL.iter().map(|v| v.word()).collect()),
+        _ => None,
+    };
+    if let Some(words) = words {
+        return match words.iter().find(|w| **w == value.trim()) {
+            Some(w) => Ok(serde_json::Value::from(*w)),
+            None => Err(Error::BadValue {
+                key: key.to_string(),
+                value: value.to_string(),
+                expected: words.join(", "),
+            }),
+        };
+    }
+    if let Some((_, "weight")) = FontArea::of_key(key) {
+        return match FontWeightPref::from_word(value) {
+            Some(w) => Ok(serde_json::Value::from(w.word())),
+            None => Err(Error::BadValue {
+                key: key.to_string(),
+                value: value.to_string(),
+                expected: "light, regular, medium, semibold or bold".to_string(),
+            }),
+        };
+    }
     if current.is_null() && DESKTOP_ONLY_KEYS.iter().any(|k| key.ends_with(k)) {
         return value
             .parse::<i64>()

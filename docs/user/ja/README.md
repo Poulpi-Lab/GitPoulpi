@@ -22,6 +22,8 @@ GitPoulpi は、クリックできる commit グラフ、コマンドパレッ�
 2. **[はじめに](getting-started.md)**：起動から最初の commit までの、最初の 5 分間。
 3. **[インターフェースツアー](interface-tour.md)**：ウィンドウのすべての領域の名前を、画像付きで説明します。
 
+**[GitPoulpi Desktop](desktop.md)** は、専用のネイティブウィンドウで動く同じ GitPoulpi です。追加されるもの、ビルド方法、設定の保存場所、省かれているわずかなターミナル機能を説明します。
+
 ## 機能を探す
 
 | やりたいこと | ページ | アプリでの開き方 |
@@ -132,7 +134,7 @@ GitPoulpi は、クリックできる commit グラフ、コマンドパレッ�
 
 ## リファレンスとヘルプ
 
-28. **[設定リファレンス](config-reference.md)**：[`config.toml`](config-toml.md) と [`tui.toml`](tui-toml.md) のすべてのキー、
+28. **[設定リファレンス](config-reference.md)**：[`config.toml`](config-toml.md)、[`tui.toml`](tui-toml.md) と [`desktop.toml`](desktop-toml.md) のすべてのキー、
     その既定値と効果、リポジトリごとの設定、環境変数。
 29. **[トラブルシューティングと FAQ](troubleshooting.md)**：アイコン、グラフの描画、
     届かないキー、固まったデーモン、速度、LFS ポインター。

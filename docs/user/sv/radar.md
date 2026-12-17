@@ -182,7 +182,7 @@ inte ryms slutar med en ellips (`group/sub...`), och:
   cellen efter separatorn, på rubrikraden, lyses upp och är det enda stället att dra från. Pekaren blir en
   storleksändringspekare över en separator i terminaler som stöder det. Tillståndschipet har en
   fast bredd, och det har åldern också (den bredaste ålder som visas, tills du ändrar storlek på den; en ålder som kapas av en smal kolumn visar
-  sitt fulla datum i ett verktygstips), så att författaren börjar i samma cell på varje rad.
+  sitt fulla datum i en tooltip), så att författaren börjar i samma cell på varje rad.
 - Eller använd tangenterna: **`C`** väljer en kolumn (igen, eller `Tab`, för nästa), **`]`** gör den två
   celler bredare, **`[`** smalare, **`0`** sätter tillbaka alla kolumner till automatiskt, `Esc` lämnar. Paletten har
   samma: `Radar: Välj kolumn`, `Radar: Bredda kolumnen`, `Radar: Smalna av kolumnen`, `Radar: Återställ kolumnbredder`.

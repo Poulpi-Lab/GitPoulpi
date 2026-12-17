@@ -159,7 +159,7 @@ mod tests {
     use std::collections::HashSet;
 
     /// The MCP palette entry exists only in builds with the `mcp` feature.
-    const PINNED_ROWS: usize = 1212 + cfg!(feature = "mcp") as usize;
+    const PINNED_ROWS: usize = 1214 + cfg!(feature = "mcp") as usize;
 
     #[test]
     fn ids_are_unique() {
@@ -194,6 +194,8 @@ mod tests {
                 ("settings.ui.mouse_enabled", true),
                 ("settings.ui.launch_terminal", true),
                 ("settings.ui.relaunch_in_terminal", true),
+                ("settings.ui.column_resize", true),
+                ("settings.ui.tab_dir_follow", true),
             ]
         );
     }
@@ -305,14 +307,12 @@ mod tests {
     }
 
     #[test]
-    fn only_settings_scrolling_and_the_folder_picker_are_terminal_only() {
+    fn only_settings_and_scrolling_are_terminal_only() {
         for row in parity_rows() {
             if row.surface != Surface::Any {
                 let id = row.id.as_str();
                 assert!(
                     id.starts_with("settings.")
-                        || id.starts_with("folder_picker.")
-                        || id.starts_with("palette.scroll_commit_message_")
                         || matches!(
                             id,
                             "log.details_scroll_left"
@@ -321,10 +321,6 @@ mod tests {
                                 | "log_files.scroll_right"
                                 | "status.scroll_left"
                                 | "status.scroll_right"
-                                | "nav_prefix.arrange_dialog"
-                                | "palette.arrange"
-                                | "palette.safety_arrange_dialog"
-                                | "palette.safety_reset_dialog"
                                 | "palette.safety_next_pane"
                                 | "palette.safety_path_tree"
                                 | "palette.safety_reset_panes"
@@ -345,12 +341,19 @@ mod tests {
         };
         assert!(terminal("log.details_scroll_left"));
         assert!(terminal("log_files.scroll_right"));
-        assert!(terminal("palette.scroll_commit_message_up"));
-        assert!(terminal("folder_picker.choose"));
+        // The desktop has the terminal's own folder picker, with the same keys.
+        for id in [
+            "folder_picker.choose",
+            "folder_picker.new_folder",
+            "folder_picker.filter",
+            "folder_picker.toggle_siblings",
+            "folder_picker.toggle_hidden",
+        ] {
+            assert!(!terminal(id), "{id}");
+        }
         assert!(!terminal("refs.scroll_left") && !terminal("refs.scroll_right"));
         assert!(terminal("status.scroll_left"));
         assert!(terminal("palette.tab_dir_quit_cd"));
-        assert!(terminal("palette.safety_reset_dialog"));
         assert!(!terminal("log.scroll_left"));
     }
 }

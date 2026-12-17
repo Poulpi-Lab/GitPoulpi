@@ -24,6 +24,13 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Bureau.** [GitPoulpi Desktop](desktop.md) a les mêmes actions et les mêmes
+touches par défaut (sauf les quelques [actions propres au terminal](desktop.md#ce-qui-reste-dans-linterface-terminal)),
+et garde sa propre copie de cette table dans `desktop.toml` : une touche
+réaffectée dans une interface reste telle quelle dans l'autre. Il ajoute les
+touches fixes `Ctrl+Plus`, `Ctrl+Minus` et `Ctrl+0` (zoom) et `F10` (barre de
+menus).
+
 La syntaxe, les règles de conflit et les avertissements sont dans la
 [Référence de configuration](tui-toml.md#keybindings) sous `[keybindings]`. En bref :
 
@@ -474,7 +481,7 @@ groupe.
 
 ### Une touche pour chaque commande
 
-Chaque ligne de la palette se termine par un bouton touche (`[k]`), et `Alt+K` fait la même chose sur la ligne en surbrillance : il ouvre **Paramètres > Clavier et souris** filtré sur le raccourci de cette commande, prêt à être réaffecté. Une commande sans raccourci propre en reçoit un ici : elle figure sous **Commandes de la palette**, sans touche par défaut, et la touche que vous lui donnez lance la commande exactement comme le fait son choix dans la palette (une commande qui ne peut pas s'exécuter maintenant dit pourquoi). La ligne affiche alors votre touche.
+Chaque ligne de la palette se termine par un bouton touche (`[k]` ; une icône de clavier dans la fenêtre de bureau), et `Alt+K` fait la même chose sur la ligne en surbrillance : il ouvre **Paramètres > Clavier et souris** filtré sur le raccourci de cette commande, prêt à être réaffecté. Une commande sans raccourci propre en reçoit un ici : elle figure sous **Commandes de la palette**, sans touche par défaut, et la touche que vous lui donnez lance la commande exactement comme le fait son choix dans la palette (une commande qui ne peut pas s'exécuter maintenant dit pourquoi). La ligne affiche alors votre touche.
 
 Dans `tui.toml`, c'est la table `[keybindings.palette]`, nommée d'après la commande (`toggle_minimap = "Ctrl+Alt+M"`). Une touche en conflit avec une autre action s'affiche en rouge, et `c` sur sa ligne liste toutes les actions avec lesquelles elle est en conflit.
 
@@ -491,6 +498,8 @@ La palette et les sélecteurs (thème, langue, onglet, recherche d'espace de tra
 Générée à partir de l'application (un test la garde à jour). Les commandes IA
 n'apparaissent que lorsque l'IA est activée ; les autres sont grisées, avec la raison,
 quand elles ne s'appliquent pas. Les touches sont celles par défaut.
+
+Les Paramètres ont leurs propres lignes, qui ne sont pas listées ici : une ligne `Paramètres : Basculer <paramètre>` par paramètre activable, `Paramètres : <paramètre>...` par paramètre qui ouvre un sélecteur ou un champ, et `Paramètres : <paramètre> : <choix>` par choix. Elles sont générées à partir de l'écran Paramètres, si bien que la liste lui correspond toujours ; tapez `paramètres` (ou `settings`) dans la palette pour les voir.
 
 <!-- palette:begin -->
 | Commande | Touche par défaut |
@@ -1327,7 +1336,7 @@ quand elles ne s'appliquent pas. Les touches sont celles par défaut.
 | `Ctrl+N`, puis un badge | Cibler cette partie de la fenêtre, ou actionner ce contrôle de la boîte de dialogue ou de la fenêtre au premier plan (voir [Préfixe de navigation](#préfixe-de-navigation-ctrln)) |
 | `j` / `k`, `Up` / `Down` | Déplacer la sélection, dans chaque volet |
 | `PageUp` / `PageDown`, `Home` / `End` | Avancer d'une page ; aller à la première / dernière ligne |
-| un nombre, puis `j` / `k` / `Up` / `Down` | Préfixe de nombre : `4j` avance de quatre lignes. Avec `PageUp` / `PageDown`, le nombre est un nombre de pages. La ligne d'état montre le nombre en attente (`4...`). `Esc` ou toute autre touche l'efface. |
+| un nombre, puis `j` / `k` / `Up` / `Down` | Préfixe de nombre : `4j` avance de quatre lignes. Avec `PageUp` / `PageDown`, le nombre est un nombre de pages. La ligne d'état montre le nombre en attente (`4...`). `Esc` ou toute autre touche l'efface. Un `0` en tête ne commence jamais un nombre |
 | `h` / `l`, `Left` / `Right` | Volet Refs : changer de section. Log : quitter (`h`) ou entrer dans (`l`) la liste des fichiers modifiés d'un commit |
 | `?` | Ouvrir ou fermer l'aide (voir [Aide dans l'application](#aide-dans-lapplication-)) |
 | `r` | Actualiser |

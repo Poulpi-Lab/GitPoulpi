@@ -104,6 +104,20 @@ pub(super) fn launcher_script(terminal: &str, exe: &str) -> Result<String, Strin
     Ok(format!("#!/bin/sh\nHERE=\"$(dirname \"$0\")\"\n{body}\n"))
 }
 
+/// The bundle's `Contents/MacOS/GitPoulpi` for `req`: a windowed program is
+/// run as is (with `--launcher`: the start tab of a start from the launcher),
+/// GitPoulpi in a terminal through [`launcher_script`].
+fn bundle_script(req: &Request, exe: &str) -> Result<String, String> {
+    if req.ctx.app == super::App::Window {
+        return Ok(format!(
+            "#!/bin/sh\nexec {} {}\n",
+            sh_quote(exe),
+            super::terminals::LAUNCHER_FLAG
+        ));
+    }
+    launcher_script(req.terminal, exe)
+}
+
 fn command_file(exe: &str) -> String {
     format!(
         "#!/bin/sh\nexec {} {}\n",
@@ -180,7 +194,7 @@ pub(super) fn status(place: Place, dirs: &Dirs, req: &Request) -> Status {
     let exe = req.exe.to_string_lossy();
     let current = root == bundle(dirs, req.ctx)
         && plist_of(&root).as_deref() == Some(info_plist(req.ctx).as_str())
-        && launcher_script(req.terminal, &exe).is_ok_and(|s| {
+        && bundle_script(req, &exe).is_ok_and(|s| {
             std::fs::read_to_string(root.join("Contents/MacOS/GitPoulpi")).ok() == Some(s)
         })
         && std::fs::read_to_string(root.join("Contents/Resources/launch.command")).ok()
@@ -248,7 +262,7 @@ pub(super) fn install(place: Place, dirs: &Dirs, req: &Request) -> Result<PathBu
     }
     let root = wanted;
     let exe = req.exe.to_string_lossy();
-    let script = launcher_script(req.terminal, &exe)?;
+    let script = bundle_script(req, &exe)?;
     super::write_file(
         &root.join("Contents/Info.plist"),
         info_plist(req.ctx).as_bytes(),
@@ -368,6 +382,8 @@ mod tests {
             name: name.into(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            window: None,
+            app: Default::default(),
             known: [A, B]
                 .iter()
                 .map(|i| KnownInstall {
@@ -388,6 +404,31 @@ mod tests {
             ctx,
             ..req(exe, term, icons)
         }
+    }
+
+    #[test]
+    fn the_windowed_programs_bundle_starts_it_with_the_launcher_flag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dirs = Dirs {
+            mac_apps: tmp.path().join("Applications"),
+            ..Dirs::default()
+        };
+        let icons = IconSet {
+            pngs: vec![(256, vec![7])],
+        };
+        let exe = PathBuf::from("/opt/gp/gitpoulpi-desktop");
+        let ctx = ctx_of(A, Some(A), "GitPoulpi").for_window();
+        let r = req_ctx(&exe, "", &icons, &ctx);
+        let root = install(Place::Launcher, &dirs, &r).unwrap();
+        let script = root.join("Contents/MacOS/GitPoulpi");
+        assert_eq!(
+            std::fs::read_to_string(&script).unwrap(),
+            "#!/bin/sh\nexec '/opt/gp/gitpoulpi-desktop' --launcher\n"
+        );
+        assert_eq!(status(Place::Launcher, &dirs, &r).state, State::Installed);
+        // A bundle written by an older version, without the flag, is outdated: the sync rewrites it.
+        std::fs::write(&script, "#!/bin/sh\nexec '/opt/gp/gitpoulpi-desktop'\n").unwrap();
+        assert_eq!(status(Place::Launcher, &dirs, &r).state, State::Outdated);
     }
 
     #[test]

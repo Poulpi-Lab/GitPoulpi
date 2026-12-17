@@ -45,6 +45,10 @@ pub struct InstallationEntry {
     /// appearing never renames the first. Empty: the default name.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub name: String,
+    /// The desktop frontend's launcher name. Empty: the computed default, `GitPoulpi Desktop`, made unique
+    /// among the installations' desktop names (never stored).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub desktop_name: String,
     /// Whether the launcher name carries `<major>.<minor>`; off by default
     /// because renaming breaks Start tiles and Dock items at each update.
     #[serde(skip_serializing_if = "std::ops::Not::not")]

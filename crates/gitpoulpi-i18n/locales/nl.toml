@@ -347,7 +347,7 @@ log_git_timings_help = "Toont elke git-aanroep met de backend die hem uitvoerde 
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Totaal aantal {$commits} tellen met"
 # context: help of the setting above
-commit_count_help = "Hoe de statusbalk het totaal in geladen / totaal bepaalt. System git start één git-proces (normaal het snelst). libgit2 telt binnen GitPoulpi en start geen proces: kies dit waar het starten van een proces traag is. Uit toont alleen de geladen {$commits}. Geldt direct."
+commit_count_help = "Hoe de statusbalk het totaal in geladen / totaal bepaalt. Systeem-git start één git-proces (normaal het snelst). libgit2 telt binnen GitPoulpi en start geen proces: kies dit waar het starten van een proces traag is. Uit toont alleen de geladen {$commits}. Geldt direct."
 auto_stash = "Auto-{$stash} van lokale wijzigingen die een bewerking blokkeren"
 auto_stash_help = { git = "Wat te doen als lokale wijzigingen een bewerking blokkeren, zoals een checkout, pull, merge of rebase. ask: een dialoogvenster biedt aan ze te stashen, de bewerking uit te voeren en de stash weer te poppen; always: dat doen zonder te vragen; never: weigeren, zoals git.", local = "Wat te doen als lokale wijzigingen een bewerking blokkeren, zoals een checkout, pull, samenvoeging of rebase. ask: een dialoogvenster biedt aan ze in berging te zetten, de bewerking uit te voeren en de berging weer terug te zetten; always: dat doen zonder te vragen; never: weigeren, zoals git." }
 include_untracked_in_autostash = { git = "Niet-gevolgde bestanden opnemen in auto-stash", local = "Niet-gevolgde bestanden opnemen in auto-berging" }
@@ -568,13 +568,13 @@ ref_connector_help = "Een dunne lijn van elke ref-pil in de Ref-kolom naar de ci
 log_wip_counts_in_message = "WIP-aantallen in het bericht tonen als de kolom Wijzigingen verborgen is"
 log_wip_counts_in_message_help = "De WIP-rij toont hoeveel bestanden zijn gewijzigd, toegevoegd en verwijderd. Met de kolom Wijzigingen zichtbaar (rechtsklik op de Log-kop om hem te tonen) staan de aantallen altijd in die kolom, zoals bij elke commit. Verborgen reizen ze mee in het WIP-bericht zolang dit aan staat; uit toont helemaal geen aantallen."
 avatars = "Avatars van auteurs"
-avatars_help = "Auteursfoto's. graph tekent de auteur van elke commit in zijn cirkel in de grafiek (alleen afbeeldingsgrafiek; bij de tekstgrafiek komt in plaats daarvan een gekleurde initiaal in de Auteur-kolom). author zet een ronde afbeelding aan het begin van de Auteur-kolom. Beide tonen het ook in het commitdetailpaneel. Standaard uit: inschakelen stuurt een SHA-256-hash van het e-mailadres van elke auteur via HTTPS naar gravatar.com - een hash van een bekend of raadbaar adres is niet anoniem - en vraagt in een repository met een github.com-remote de GitHub-API één keer per auteur welk account een van hun commits maakte (met het token van je GitHub-integratie als die er is). Zolang er geen afbeelding is, en als er geen bestaat, worden de initialen of de gewone cirkel getoond. off stuurt niets over het netwerk."
+avatars_help = "Auteursfoto's. graph tekent de auteur van elke commit in zijn cirkel in de grafiek (alleen afbeeldingsgrafiek; bij de tekstgrafiek komt in plaats daarvan een gekleurde initiaal in de Auteur-kolom). author zet een ronde afbeelding aan het begin van de Auteur-kolom. grafiek en auteur zet het op beide plekken. Elk van deze keuzes toont het ook in het commitdetailpaneel. Standaard uit: inschakelen stuurt een SHA-256-hash van het e-mailadres van elke auteur via HTTPS naar gravatar.com - een hash van een bekend of raadbaar adres is niet anoniem - en vraagt in een repository met een github.com-remote de GitHub-API één keer per auteur welk account een van hun commits maakte (met het token van je GitHub-integratie als die er is). Zolang er geen afbeelding is, en als er geen bestaat, worden de initialen of de gewone cirkel getoond. off stuurt niets over het netwerk."
 avatar_sources = "Avatarbronnen"
 avatar_sources_help = { git = "Waar de afbeelding van een auteur wordt opgezocht, in volgorde (een GitHub-noreply-adres noemt altijd eerst zijn account). hosting_gravatar: de verbonden GitHub-, GitLab- of Bitbucket-integratie waarvan de host overeenkomt met de remote van de repository (GitHub-commit-auteur of gebruikerszoekopdracht, GitLab-avatar-per-e-mail of users-API), dan Gravatar; zonder passende verbonden integratie komt Gravatar eerst en wordt een github.com-remote nog als laatste gevraagd, niet-geauthenticeerd. gravatar_hosting: het omgekeerde. gravatar of hosting: alleen die ene. Als geen enkele een afbeelding heeft, wordt de avatar-terugval hieronder getekend. Geldt voor auteurs die nog niet zijn opgezocht.", local = "Waar de afbeelding van een auteur wordt opgezocht, in volgorde (een GitHub-noreply-adres noemt altijd eerst zijn account). hosting_gravatar: de verbonden GitHub-, GitLab- of Bitbucket-integratie waarvan de host overeenkomt met de remote van de repository (GitHub-commitauteur of gebruikerszoekopdracht, GitLab-avatar-per-e-mail of users-API), dan Gravatar; zonder passende verbonden integratie komt Gravatar eerst en wordt een github.com-remote nog als laatste gevraagd, niet-geauthenticeerd. gravatar_hosting: het omgekeerde. gravatar of hosting: alleen die ene. Als geen enkele een afbeelding heeft, wordt de avatar-terugval hieronder getekend. Geldt voor auteurs die nog niet zijn opgezocht." }
 avatar_fallback = "Avatar-terugval"
 avatar_fallback_help = "Wat een auteur zonder afbeelding krijgt. identicon: een GitHub-achtig gespiegeld 5x5-patroon in een kleur afgeleid van zijn e-mail, lokaal gegenereerd (geen netwerk), als afbeelding op een afbeeldingsterminal en als blokjes elders. initials: een gekleurde badge met zijn initialen."
 author_tooltip_avatar = "Avatar tonen in de tooltip van de auteur"
-author_tooltip_avatar_help = "Rust de aanwijzer op een auteur in de kolom Auteur (of op diens afbeelding in de graaf), dan verschijnen naam en e-mail. Aan: de tooltip toont ook de afbeelding. Standaard uit. Vereist dat avatars van auteurs aan staan (uit: er wordt geen afbeelding gezocht). Een terminal die geen afbeeldingen kan tekenen, toont in plaats daarvan de avatar-terugval."
+author_tooltip_avatar_help = "Rust de aanwijzer op een auteur in de kolom Auteur (of op diens afbeelding in de grafiek), dan verschijnen naam en e-mail. Aan: de tooltip toont ook de afbeelding. Standaard uit. Vereist dat avatars van auteurs aan staan (uit: er wordt geen afbeelding gezocht). Een terminal die geen afbeeldingen kan tekenen, toont in plaats daarvan de avatar-terugval."
 composer_files = "Composervoorstellen"
 composer_files_help = "Hoe de review van de AI-commitcomposer opent. expanded: elke voorgestelde commit toont zijn bestanden. collapsed: alleen de commitrijen; Rechts/Links (of een klik op de pijl) opent er één."
 blame_side = "Blame-annotaties"
@@ -628,7 +628,42 @@ log_columns_layout = "Kolomindeling"
 log_columns_layout_help = "Hoe de Log zijn kolommen indeelt. fit: elke kolom past in het paneel en alleen Bericht rekt mee. scroll: kolommen behouden hun breedte, Bericht ook, en de tabel scrollt zijwaarts als hij breder is dan het paneel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Menubalk"
-menu_bar_help = "Auto (standaard): de menubalk van het venster blijft verborgen tot je Alt of F10 indrukt. Altijd: hij blijft zichtbaar. Geldt direct. Alleen in het desktopvenster."
+menu_bar_help = "Altijd: de menubalk blijft zichtbaar. Bij indrukken van Alt (standaard): hij blijft verborgen tot je Alt of F10 indrukt. Nooit: hij verschijnt nooit, Alt en F10 doen niets, en het commandopalet bereikt nog steeds elk commando. Geldt direct. Alleen in de desktop-app."
+zoom = "Zoom (%)"
+zoom_help = "De zoom van het venster in procent, 50 tot 300 (standaard 100). Ctrl+Plus, Ctrl+Minus en Ctrl+0 wijzigen hem ook. Geldt direct. Alleen in de desktop-app."
+fonts = "Lettertypen"
+font_ui = "Lettertype van de interface"
+font_ui_size = "Lettergrootte van de interface"
+font_ui_weight = "Letterdikte van de interface"
+font_ui_area = "De werkbalk, menu's, tabbladen, dialoogvensters, Instellingen en de statusregel."
+font_log = "Lettertype van de Log"
+font_log_size = "Lettergrootte van de Log"
+font_log_weight = "Letterdikte van de Log"
+font_log_area = "De rijen van de Log (Bericht, Auteur, Datum, SHA) en de kolomkoppen."
+font_sidebar = "Lettertype van de zijpanelen"
+font_sidebar_size = "Lettergrootte van de zijpanelen"
+font_sidebar_weight = "Letterdikte van de zijpanelen"
+font_sidebar_area = "Het Refs-paneel en de lijsten van het rechterpaneel."
+font_details = "Lettertype van het detailpaneel"
+font_details_size = "Lettergrootte van het detailpaneel"
+font_details_weight = "Letterdikte van het detailpaneel"
+font_details_area = "Het detailpaneel: de kop van het geselecteerde item en het bericht ervan."
+font_code = "Lettertype voor code"
+font_code_size = "Lettergrootte voor code"
+font_code_weight = "Letterdikte voor code"
+font_code_area = "Bestandsinhoud, wijzigingen en de editors (vaste breedte)."
+font_family_help = "De lijst toont de lettertypen die op deze computer zijn geïnstalleerd; Standaard is het lettertype dat in de app is ingebouwd. Een lettertype dat niet meer is geïnstalleerd, wordt in het ingebouwde getoond. Wordt direct toegepast. Alleen in de desktop-app."
+font_size_help = "In pixels bij 100% zoom, van {min} tot {max} (standaard {default}). Wordt direct toegepast. Alleen in de desktop-app."
+font_weight_help = "Licht, Normaal, Medium, Halfvet of Vet (standaard Normaal). Tekst die met opzet vet is, zoals een kop, blijft vet. Wordt direct toegepast. Alleen in de desktop-app."
+font_default = "Standaard ({name})"
+log_row_spacing = "Regelafstand"
+log_row_spacing_help = "De ruimte tussen twee rijen van de Log. Compact (standaard) is de dichte lijst; Comfortabel en Ruim voegen ruimte toe, en de grafiek, de cirkels en de tekst blijven gecentreerd. Wordt direct toegepast. Alleen in de desktop-app."
+log_node_size = "Grootte van de grafiekcirkels"
+log_node_size_help = "De grootte van de cirkels in de grafiek van de Log en van de avatars erin: Klein, Normaal (standaard) of Groot. Een cirkel wordt nooit groter dan zijn rij. Wordt direct toegepast. Alleen in de desktop-app."
+log_node_style = "Weergave van {$merge}-{$commits}"
+log_node_style_help = "Hoe de grafiek van de Log een {$merge}-{$commit} tekent. Stip met ring: een kleine stip met een ring eromheen. Gevulde stip (standaard): een stip gevuld met de kleur van zijn lijn, iets groter dan de kleine cirkels. Avatar: de afbeelding van de auteur, zoals bij de andere {$commits}, alleen als Avatars van auteurs op graph of grafiek en auteur staat; anders de gevulde stip. De andere {$commits} volgen deze instelling niet: alleen Avatars van auteurs bepaalt of ze de afbeelding van hun auteur tonen. Wordt direct toegepast. Alleen in de desktop-app."
+log_commit_style = "Weergave van {$commits}"
+log_commit_style_help = "Hoe de grafiek van de Log een {$commit} zonder avatar tekent: alle {$commits} behalve {$merge}-{$commits} zolang Avatars van auteurs niet op graph of grafiek en auteur staat. Ring (standaard): een kleine holle ring. Gevulde stip: een kleine stip gevuld met de kleur van zijn lijn, even breed als de ring. Stip met ring: een kleine stip met een ring eromheen. Staat Avatars van auteurs op graph of grafiek en auteur, dan tonen de {$commits} in plaats daarvan de afbeelding van hun auteur; {$merge}-{$commits} volgen Weergave van {$merge}-{$commits}. Wordt direct toegepast. Alleen in de desktop-app."
 
 
 [settings_git]
@@ -661,7 +696,7 @@ default_push_targets = "Extra {$push}-doelen voor nieuwe branches"
 default_push_targets_help = "Alleen deze repository. Vink de remotes aan waarnaar een nieuwe branch naast zijn upstream ook {$push}t. Ze worden naar de branch gekopieerd zodra die voor het eerst een upstream krijgt (een eerste {$push} die er een instelt, of een branch die is gemaakt vanaf een remote branch). Bestaande branches blijven ongewijzigd: wijzig ze in het dialoogvenster Remotes van de branch."
 default_push_targets_none = "(geen remote geconfigureerd)"
 commit_graph_maintenance = "Het commit-graph-bestand actueel houden"
-commit_graph_maintenance_help = "Schrijft het commit-graph-bestand van git (objects/info/commit-graph) van elke geopende repository als het ontbreekt of achterloopt op de branches, ook na een {$fetch_noun}: op de achtergrond, een paar seconden nadat GitPoulpi de repository heeft gelezen, met lage prioriteit, één repository tegelijk. De graaf, het totaal aantal {$commits} en de bestandsgeschiedenis van een grote repository lezen dan dit bestand in plaats van elke {$commit}. Een repository met core.commitGraph = false blijft ongemoeid. Uit: GitPoulpi schrijft het bestand nooit (git gc kan dat nog wel)."
+commit_graph_maintenance_help = "Schrijft het commit-graph-bestand van git (objects/info/commit-graph) van elke geopende repository als het ontbreekt of achterloopt op de branches, ook na een {$fetch_noun}: op de achtergrond, een paar seconden nadat GitPoulpi de repository heeft gelezen, met lage prioriteit, één repository tegelijk. De grafiek, het totaal aantal {$commits} en de bestandsgeschiedenis van een grote repository lezen dan dit bestand in plaats van elke {$commit}. Een repository met core.commitGraph = false blijft ongemoeid. Uit: GitPoulpi schrijft het bestand nooit (git gc kan dat nog wel)."
 fsmonitor = "Bestandssysteemmonitor (core.fsmonitor)"
 fsmonitor_help = "Weggeschreven naar de git-configuratie van deze repository: core.fsmonitor = true start de ingebouwde bestandssysteemmonitor van git, een klein achtergrondproces dat git vertelt welke bestanden zijn gewijzigd, zodat git status niet de hele werkmap hoeft te doorzoeken. De moeite waard in een grote repository. Uit: de sleutel wordt verwijderd (je globale git-configuratie geldt weer). GitPoulpi stopt de monitor voordat het een worktree verwijdert. Ongedaan te maken. libgit2 gebruikt dit niet: het helpt alleen waar Systeem-git de status leest ({page} > {operation})."
 fsmonitor_unavailable = "(niet beschikbaar met deze git)"
@@ -805,9 +840,27 @@ geometry_never = "Nooit"
 layout_fit = "Aan paneel passen"
 layout_scroll = "Zijwaarts scrollen"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt of F10)"
+menu_bar_auto = "Bij indrukken van Alt"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Altijd zichtbaar"
+menu_bar_never = "Nooit"
+weight_light = "Licht"
+weight_regular = "Normaal"
+weight_medium = "Medium"
+weight_semibold = "Halfvet"
+weight_bold = "Vet"
+spacing_compact = "Compact"
+spacing_comfortable = "Comfortabel"
+spacing_spacious = "Ruim"
+node_small = "Klein"
+node_normal = "Normaal"
+node_large = "Groot"
+merge_node_ringed = "Stip met ring"
+merge_node_dot = "Gevulde stip"
+merge_node_avatar = "Avatar"
+commit_node_ring = "Ring"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "grafiek en auteur"
 
 
 [reltime]
@@ -3120,13 +3173,13 @@ action_issue_body = "Issuebeschrijving"
 title_hosting_base = "Basisprompt voor antwoorden"
 
 [palette]
-commit_go_to_parent = "Commit: naar bovenliggende commit gaan"
-refs_maximize_section = "Refs: sectie maximaliseren"
-refs_hide_all_in_section = "Refs: alles in sectie verbergen"
-refs_show_all_in_section = "Refs: alles in sectie tonen"
-refs_move_section_up = "Refs: sectie omhoog verplaatsen"
-refs_move_section_down = "Refs: sectie omlaag verplaatsen"
-refs_reset_section_order = "Refs: volgorde van secties herstellen"
+commit_go_to_parent = "Commit: Naar bovenliggende commit gaan"
+refs_maximize_section = "Refs: Sectie maximaliseren"
+refs_hide_all_in_section = "Refs: Alles in sectie verbergen"
+refs_show_all_in_section = "Refs: Alles in sectie tonen"
+refs_move_section_up = "Refs: Sectie omhoog verplaatsen"
+refs_move_section_down = "Refs: Sectie omlaag verplaatsen"
+refs_reset_section_order = "Refs: Volgorde van secties herstellen"
 why_section_already_first = "deze sectie is al de eerste"
 why_section_already_last = "deze sectie is al de laatste"
 why_section_order_default = "de secties staan al in de standaardvolgorde"
@@ -3420,13 +3473,13 @@ git_interactively_rebase_from_selected_commit = "Git: Interactief rebasen vanaf 
 rebase_continue = "Rebase: Doorgaan"
 rebase_skip = "Rebase: Overslaan"
 rebase_abort = "Rebase: Afbreken"
-banner_pop_pending_auto_stash = "Banner: Wachtende auto-{$stash} toepassen"
-banner_finish_pending_auto_stash = "Banner: Wijzigingen houden en wachtende auto-{$stash} verwijderen"
-banner_ai_resolve_pending_auto_stash = "Banner: Conflicten van wachtende auto-{$stash} oplossen met AI..."
-banner_keep_pending_auto_stash = "Banner: Wachtende auto-{$stash} bewaren als {$stash}"
-banner_show_pending_auto_stash = "Banner: Wachtende auto-{$stash} bekijken"
-banner_drop_pending_auto_stash = "Banner: Wachtende auto-{$stash} verwijderen..."
-banner_start_over_pending_auto_stash = "Banner: Wachtende auto-{$stash} ongedaan maken en opnieuw toepassen..."
+banner_pop_pending_auto_stash = "Banner: Openstaande auto-{$stash} toepassen"
+banner_finish_pending_auto_stash = "Banner: Wijzigingen houden en openstaande auto-{$stash} verwijderen"
+banner_ai_resolve_pending_auto_stash = "Banner: Conflicten van openstaande auto-{$stash} oplossen met AI..."
+banner_keep_pending_auto_stash = "Banner: Openstaande auto-{$stash} bewaren als {$stash}"
+banner_show_pending_auto_stash = "Banner: Openstaande auto-{$stash} bekijken"
+banner_drop_pending_auto_stash = "Banner: Openstaande auto-{$stash} verwijderen..."
+banner_start_over_pending_auto_stash = "Banner: Openstaande auto-{$stash} ongedaan maken en opnieuw toepassen..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: Branch resetten naar geselecteerde commit (soft - index en werkmap behouden)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: Branch resetten naar geselecteerde commit (mixed - werkmap behouden)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: Branch resetten naar geselecteerde commit (hard - alles verwerpen)..."
@@ -4521,7 +4574,7 @@ quit_cd = "Afsluiten en je shell in de map van dit tabblad achterlaten (vereist 
 repo_management = "Repositorybeheer: een repository openen, klonen of maken"
 insert_issue_ref = "Een issue-verwijzing invoegen"
 tab_overflow = "Alle tabbladen"
-command_palette = "Commandopalet"
+command_palette = "Opdrachtenpalet"
 tab_scroll_left = "Tabbladen naar links scrollen"
 tab_scroll_right = "Tabbladen naar rechts scrollen"
 
@@ -4574,7 +4627,10 @@ section_maximize = "Deze sectie maximaliseren"
 section_restore = "Secties herstellen"
 section_move_up = "Omhoog verplaatsen"
 section_move_down = "Omlaag verplaatsen"
+why_first_section = "al de eerste sectie"
+why_last_section = "al de laatste sectie"
 section_order_reset = "Volgorde van secties herstellen"
+section_order_reset_done = "De secties staan weer in de standaardvolgorde"
 hide_all_local = "Alle lokale branches verbergen"
 show_all_local = "Alle lokale branches tonen"
 hide_all_remote = "Alle remote branches verbergen"
@@ -4607,6 +4663,7 @@ section_submodules = "SUBMODULES"
 add_remote = "Remote toevoegen"
 filter_hint = "(klik of druk op / om te filteren)"
 filter_title = "Filter"
+desktop_filter_hint = "Filteren (/)"
 detached = "(losgekoppeld)"
 worktree_main = "(hoofd)"
 none = "(geen)"
@@ -4804,8 +4861,8 @@ tip_show = "Selecteert de {$stash} in de lijst met {$stashes}. Er verandert niet
 tip_keep = "Stopt met het terugzetten van de wijzigingen: de bestanden van de {$stash} worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/), de {$stash} blijft in de lijst voor later, en deze banner sluit."
 tip_finish = "Houdt de werkmap zoals hij nu is (je wijzigingen, conflicten opgelost) en verwijdert de {$stash}, die nu alleen nog een kopie is. Ongedaan maken haalt de {$stash} terug."
 tip_pop = "Past de {$stash} toe op de werkmap. Hij wordt verwijderd als hij zonder problemen toepast, en bewaard bij conflicten."
-tip_ai_resolve = "Opent de merge-editor met het eerste bestand met conflicten en vraagt de AI om een oplossing. Je bekijkt zelf het voorstel; er wordt niets vanzelf opgeslagen, en de {$stash} blijft bewaard."
-tip_resolve = "Opent de merge-editor met de bestanden met conflicten. Je wijzigingen blijven in de werkmap en de {$stash} blijft bewaard tot je kiest wat ermee gebeurt."
+tip_ai_resolve = "Opent de conflicteditor met het eerste bestand met conflicten en vraagt de AI om een oplossing. Je bekijkt zelf het voorstel; er wordt niets vanzelf opgeslagen, en de {$stash} blijft bewaard."
+tip_resolve = "Opent de conflicteditor met de bestanden met conflicten. Je wijzigingen blijven in de werkmap en de {$stash} blijft bewaard tot je kiest wat ermee gebeurt."
 ai_no_conflicts = "er is geen bestand met conflicten meer - niets op te lossen met AI"
 keep_confirm = { git = "Bewaren als {$stash}? De wijzigingen die de auto-{$stash} terugzette, worden uit zijn bestanden gehaald; die worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/). stash@{{{id}}} blijft in de lijst met {$stashes} om later toe te passen.", local = "Bewaren als {$stash}? De wijzigingen die de auto-{$stash} terugzette, worden uit zijn bestanden gehaald; die worden weer zoals de bewerking ze achterliet (een kopie blijft onder refs/gitpoulpi-backup/). Berging {id} blijft in de lijst met {$stashes} om later toe te passen." }
 keeping = "de auto-{$stash} wordt bewaard als gewone {$stash}..."
@@ -5977,9 +6034,9 @@ diverged_checkout_title = "{local} is uiteengelopen met {name}"
 # context: status line under the choice: both have commits the other lacks
 diverged_checkout_message = "{local} en {name} hebben elk commits die de ander mist - {$merge} of {$rebase}?"
 # context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
-diverged_checkout_merge = "{$Merge} {name} in {local}"
+diverged_checkout_merge = { git = "{name} mergen in {local}", local = "{name} samenvoegen in {local}" }
 # context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
-diverged_checkout_rebase = "{$Rebase} {local} op {name}"
+diverged_checkout_rebase = "{local} rebasen op {name}"
 offer_create = "Geen lokale branch volgt {upstream}.\n{local} maken die hem volgt, en uitchecken?"
 name_taken_other = "{local} bestaat al en volgt {other}, niet {name} - hernoem hem, of check hem direct uit"
 name_taken_none = "{local} bestaat al en volgt niets - check hem direct uit, of hernoem hem eerst"
@@ -6000,7 +6057,7 @@ install_hint = "{error} - installeer git-lfs via {url}"
 config_reread = "config kon niet opnieuw worden gelezen: {error}"
 
 [confirm_button]
-force_push = { git = "Force {$push}", local = "Force {$push}" }
+force_push = { git = "Force {$push}", local = "{$Push} forceren" }
 remove = "Verwijderen"
 delete = "Verwijderen"
 discard = "Verwerpen"
@@ -6030,6 +6087,8 @@ retry = "Druk op r om opnieuw te proberen (of sluit af en start GitPoulpi opnieu
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Globaal zoeken"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Palet"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Nieuw"
 # context: row of the + menu: a new repository tab
@@ -6264,6 +6323,8 @@ relaunch = "Bij dubbelklik opnieuw openen in die terminal"
 relaunch_help = "Windows: als de exe met een dubbelklik in een gewone console wordt gestart, opent GitPoulpi zich opnieuw in de terminal hierboven en sluit het eerste venster."
 reuse = "Geopend venster tonen bij klikken"
 reuse_help = "Een klik op een GitPoulpi-snelkoppeling toont het venster waarin GitPoulpi al open staat, in plaats van een nieuw te starten. Uit: elke klik start een nieuw venster. Het venster komt naar voren waar het bureaublad dat toestaat (Windows, WezTerm, Hyprland); anders start er een nieuw."
+reuse_desktop = "Bestaand venster hergebruiken"
+reuse_desktop_help = "Als je GitPoulpi Desktop opnieuw start terwijl een van zijn vensters open is, opent de map als tabblad in dat venster en komt het venster naar voren. Uit: elke start opent een eigen venster. Een start met --add gebruikt altijd het open venster."
 build = "Launcher-build"
 build_help = "Alleen in dev-modus. Welke build de snelkoppelingen en de opdrachtalias starten: degene die ze maakte, of de laatst gebouwde van target/dist en target/release, bij elke klik opnieuw bepaald."
 build_current = "De build die ze maakte"
@@ -9934,6 +9995,8 @@ sensitive_stage = "gevoelige bestanden zijn niet gestaged: {files}; vraag het de
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limieten"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Vink het vakje voor een getal uit om die invoer volledig te verzenden: geen limiet, geen vraag. Het getal blijft bewaard voor als je het weer aanvinkt."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Grootste conflict om te verzenden (bytes)"
 # context: help under that number
@@ -11023,14 +11086,14 @@ help_esc = "Auteursfilter laten vallen (als niets dichterbij, zoals een selectie
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Systeem (volgt het bureaublad)"
+theme_help = "Kleuren van de hele interface. Door de lijst bladeren toont elk thema meteen; Enter houdt het, Esc gaat terug. Systeem volgt de lichte of donkere modus van het bureaublad en wisselt mee zodra die verandert."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: klaar"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} taak actief", other = "{n} taken actief" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Nog niet beschikbaar in de desktop-app"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - nog niet beschikbaar in de desktop-app"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - alleen in de terminal-app"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Open eerst een repositorytabblad: dit commando werkt op een repository"
 # context: added to the question for closing a tab that has work running
@@ -11073,8 +11136,6 @@ lfs_pattern_needed = "typ een patroon, bijvoorbeeld *.psd"
 worktree_branch_label = "Worktree-branch (een nieuwe naam, een bestaande branch om uit te checken, of leeg)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "De nieuwe worktree openen na het maken"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "{$Push}-URL (leeg: dezelfde als de {$fetch}-URL)"
 # context: refusal when a file command is run with no file selected
 select_file = "selecteer eerst een bestand in de werkwijzigingen of in de bestanden van een {$commit}"
 # context: refusal when the file command needs the file to be on disk
@@ -11099,6 +11160,10 @@ menu_file = "Bestand"
 menu_edit = "Bewerken"
 # context: menu bar heading
 menu_view = "Beeld"
+zoom_menu = "Zoom"
+zoom_in = "Inzoomen"
+zoom_out = "Uitzoomen"
+zoom_reset = "Zoom herstellen"
 # context: menu bar heading
 menu_repository = "Repository"
 # context: menu bar heading
@@ -11162,15 +11227,16 @@ file_views_not_shown = "Geen afbeelding om te tonen"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Dit formaat wordt herkend maar niet getekend."
 # context: the About window's one-line description
-about_tagline = "Een lichtgewicht Git-client voor mensen die liever een desktopomgeving gebruiken."
-logo_color = "Octopuskleur van de desktop"
+about_tagline = "Een lichtgewicht, native Git-client voor het bureaublad."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "De naam van de desktopstarters van deze installatie (programmamenu, Startmenu, Bureaublad-map). Laat leeg voor GitPoulpi Desktop, genummerd als een andere installatie die naam al heeft. Met de versieschakelaar: GitPoulpi Desktop 1.5. Geldt meteen."
 logo_color_help = "De kleur van de octopus van het desktopprogramma: in de titelbalk, het venster Over en op de starters. De terminalinterface houdt haar eigen kleur; geen van beide verandert de andere. Het venster Over wijzigt dezelfde instelling."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 of Enter: kiezen   Esc: sluiten"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Dit {$diff} kan niet in een andere codering worden gelezen: de twee kanten zijn hier niet bekend"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Dit bestand is geen Git LFS-pointer"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: het hele bestand"
 # context: status line after the key that shows the diff as the hunks only
@@ -11207,7 +11273,7 @@ ai_no_result = "Er is geen AI-resultaat om te kopiëren"
 # Settings > Integrations, the git over HTTPS row of a connected code host (integrations_page/git_https.rs).
 [git_https_settings]
 # context: checkbox row of a connected code-host profile; {host} is the host of the profile, e.g. gitlab.example.com; git over HTTPS means fetch, pull and push of an https:// remote
-row = "Gebruik dit account voor git via HTTPS op {host}"
+row = "Dit account gebruiken voor git via HTTPS op {host}"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
 help = "Elke repository met een https-remote op deze host meldt zich aan met het token van dit account in plaats van met de credential helper van het systeem (bijvoorbeeld Git Credential Manager). De eigen authenticatie-instelling van een repository, als die er is, gaat voor. Standaard uit."
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
@@ -11221,17 +11287,17 @@ heading_main = "Hoofdbackend"
 main = "Hoofdbackend"
 main_help = "Voert elke bewerking hieronder uit die op Overnemen staat. libgit2 werkt binnen GitPoulpi en start voor de meeste leesacties geen proces; Systeem-git voert het git-programma uit dat op deze computer is geïnstalleerd. Een wijziging geldt vanaf de volgende bewerking, zonder herstart. Een repository kan op zijn pagina Git & codering een eigen keuze maken."
 reset_main = "Standaard herstellen"
-reset_main_help = "Terug naar het ingebouwde hoofdbackend, libgit2 (de oudere instelling general.default_backend wordt ook gewist)."
+reset_main_help = "Terug naar de ingebouwde hoofdbackend, libgit2 (de oudere instelling general.default_backend wordt ook gewist)."
 commit_count = "Totaal aantal {$commits}"
 commit_count_value = "{method} (pagina Log & grafiek)"
 heading_both = "Bewerkingen die beide backends kunnen"
-both_intro = "Overnemen volgt het hoofdbackend. Een opmerking onder een rij zegt wanneer libgit2 het werk toch aan Systeem-git overlaat omdat het anders fout zou gaan; dat blijft zo wat u ook kiest."
+both_intro = "Overnemen volgt de hoofdbackend. Een opmerking onder een rij zegt wanneer libgit2 het werk toch aan Systeem-git overlaat omdat het anders fout zou gaan; dat blijft zo wat je ook kiest."
 inherit = "Hoofdbackend overnemen"
 reset_all = "Alle bewerkingen herstellen"
 reset_all_help = "Zet alle bewerkingen hierboven terug op Overnemen."
 heading_locked = "Bewerkingen die alleen een git-programma kan"
-locked_intro = "libgit2 kan deze niet, of niet precies zoals git, dus ze gebruiken altijd een git-programma: Systeem-git of Git in WSL. Overnemen gebruikt het hoofdbackend als dat een git-programma is, anders Systeem-git."
-repo_backend_help = "Alleen deze repository. (overgenomen): het hoofdbackend van Instellingen > Git-backend. Een keuze hier gaat ook voor de daar gekozen bewerkingen; wat alleen een git-programma kan, gebruikt altijd Systeem-git of Git in WSL, nooit libgit2, en wat libgit2 fout zou doen, gebruikt nog steeds Systeem-git."
+locked_intro = "libgit2 kan deze niet, of niet precies zoals git, dus ze gebruiken altijd een git-programma: Systeem-git of Git in WSL. Overnemen gebruikt de hoofdbackend als dat een git-programma is, anders Systeem-git."
+repo_backend_help = "Alleen deze repository. (overgenomen): de hoofdbackend van Instellingen > Git-backend. Een keuze hier gaat ook voor de daar gekozen bewerkingen; wat alleen een git-programma kan, gebruikt altijd Systeem-git of Git in WSL, nooit libgit2, en wat libgit2 fout zou doen, gebruikt nog steeds Systeem-git."
 op_repository = "Repository's openen en aanmaken"
 op_status = "Status"
 op_log = "Log en grafiek"

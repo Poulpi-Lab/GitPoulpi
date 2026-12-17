@@ -28,8 +28,8 @@ KI-Agenten](#vorschläge-von-ki-agenten) sagt, was ein Agent hier darf und was n
 |---|---|---|
 | Autoren | Autor ersetzen, Autoren anonymisieren, .mailmap anwenden | [Autoren und die .mailmap](#autoren-und-die-mailmap) |
 | Datum | Datum verschieben, Zeitzone ändern, Auf Uhrzeiten beschränken, Committer-Datum = Autordatum | [Datumsangaben](#datumsangaben) |
-| Nachrichten | In Nachrichten suchen und ersetzen, Nachrichtenzeilen löschen, Trailer hinzufügen oder entfernen, Kodierung der Nachrichten korrigieren | [Nachrichten](#nachrichten) |
-| Dateiinhalte und Pfade | In Dateien suchen und ersetzen, Dateien aus dem Verlauf entfernen, Große Dateien entfernen, Pfade verschieben oder umbenennen, Zeilenenden umwandeln, Ausführbar-Bit entfernen, Dateikodierung umwandeln | [Dateien und Pfade](#dateien-und-pfade) |
+| Nachrichten | In Nachrichten suchen und ersetzen, Nachrichtenzeilen löschen, Trailer hinzufügen oder entfernen, Codierung der Nachrichten korrigieren | [Nachrichten](#nachrichten) |
+| Dateiinhalte und Pfade | In Dateien suchen und ersetzen, Dateien aus dem Verlauf entfernen, Große Dateien entfernen, Pfade verschieben oder umbenennen, Zeilenenden umwandeln, Ausführbar-Bit entfernen, Dateicodierung umwandeln | [Dateien und Pfade](#dateien-und-pfade) |
 | LFS | Dateien zu LFS migrieren, Dateien aus LFS zurückholen | [Dateien nach Git LFS verschieben oder zurückholen](#dateien-nach-git-lfs-verschieben-oder-zurückholen) |
 | Signaturen | Signaturen entfernen (und neu signieren beim Anwenden) | [Signaturen](#signaturen) |
 | Skript | Lua, Shell, Python | [Die Skriptregel](#die-skriptregel) |
@@ -159,7 +159,7 @@ darum ändert eine Datumsregel jeden Commit nach dem ersten, den sie berührt.
 - **In Nachrichten suchen und ersetzen** und **Nachrichtenzeilen löschen** nehmen einen
   literalen Text oder einen regulären Ausdruck (*Regulärer Ausdruck*, *Groß-/Kleinschreibung*);
   ein leerer Ersatz löscht. Eine Nachricht, die kein gültiges UTF-8 ist, wird von ihnen nie
-  angefasst: zuerst **Kodierung der Nachrichten korrigieren** ausführen, wenn sie bearbeitet
+  angefasst: zuerst **Codierung der Nachrichten korrigieren** ausführen, wenn sie bearbeitet
   werden soll.
 - **Trailer.** *Trailer hinzufügen oder entfernen* (*Umschreiben: Trailer hinzufügen oder
   entfernen...* in der Palette, oder `--trailer-add`, `--trailer-remove`, `--trailer-map`)
@@ -184,13 +184,13 @@ darum ändert eine Datumsregel jeden Commit nach dem ersten, den sie berührt.
   Länge gekürzt. Eine, die auf mehrere Commits passt, auf keinen oder auf einen Commit, den das
   Umschreiben erst später erzeugt, bleibt, wie sie ist; die Zusammenfassung sagt, wie viele
   ersetzt wurden und wie viele blieben.
-- **Kodierung der Nachrichten korrigieren** (*Umschreiben: Kodierung der Nachrichten
+- **Codierung der Nachrichten korrigieren** (*Umschreiben: Codierung der Nachrichten
   korrigieren...* oder `--fix-message-encoding [--fix-name-encoding]`) kodiert Nachrichten nach
   UTF-8 um, in zwei Fällen:
   - Ein Commit mit einem `encoding`-Header (`ISO-8859-1`, `Windows-1252`, `Shift_JIS`, alles,
-    was Git und die Kodierungstabellen kennen) wird dekodiert und als UTF-8 geschrieben, und der
+    was Git und die Codierungstabellen kennen) wird dekodiert und als UTF-8 geschrieben, und der
     Header entfällt: Der Text liest sich überall gleich, ohne Umwandlung. Die Namen von Autor
-    und Committer dieses Commits lagen in derselben Kodierung vor und werden mit ihr dekodiert,
+    und Committer dieses Commits lagen in derselben Codierung vor und werden mit ihr dekodiert,
     sodass ein Commit nie halb umgewandelt bleibt.
   - **Mojibake**, also UTF-8, das einmal als Latin-1 oder Windows-1252 gelesen wurde
     (`RÃ©Ã©criture` statt `Réécriture`), wird **nur repariert, wenn die Rückumwandlung exakt
@@ -201,11 +201,11 @@ darum ändert eine Datumsregel jeden Commit nach dem ersten, den sie berührt.
 
   *Auch Namen korrigieren* (`--fix-name-encoding`) repariert zerstörte Namen von Autor und
   Committer auf dieselbe Weise. Was sich nicht entscheiden lässt (ein unbekannter
-  Kodierungsname, Bytes, die in der angegebenen Kodierung ungültig sind, eine Nachricht, die kein
+  Codierungsname, Bytes, die in der angegebenen Codierung ungültig sind, eine Nachricht, die kein
   UTF-8 ist und nichts angibt, Text, der zerstört aussieht, es aber nicht nachweislich ist), wird
   **in Ruhe gelassen und gezählt**: Die Zusammenfassung sagt *n Nachrichten blieben unverändert:
-  ihre Kodierung lässt sich nicht bestimmen*, und `counts.encoding_left` hat die Zahl. Der Tab
-  Commits zeigt jede Korrektur mit alter und neuer Nachricht und einer Zeile *Kodierung*
+  ihre Codierung lässt sich nicht bestimmen*, und `counts.encoding_left` hat die Zahl. Der Tab
+  Commits zeigt jede Korrektur mit alter und neuer Nachricht und einer Zeile *Codierung*
   (`ISO-8859-1` wird zu `UTF-8`).
 
 ### Dateien und Pfade
@@ -260,11 +260,11 @@ darum ändert eine Datumsregel jeden Commit nach dem ersten, den sie berührt.
     Pfadregel sein. Pfadregeln laufen nach den Inhaltsregeln, ein Glob zum Entfernen nennt die
     Pfade also so, wie sie waren.
 
-#### Zeilenenden, Ausführbar-Bit und Dateikodierungen
+#### Zeilenenden, Ausführbar-Bit und Dateicodierungen
 
 Drei Regeln in der Gruppe **Inhalt** des Menüs „Regel hinzufügen“ (oder die Palettenzeilen
 *Umschreiben: Zeilenenden umwandeln...*, *Ausführbar-Bit entfernen...* und *Umschreiben:
-Dateikodierung umwandeln...*). Alle drei nehmen **Dateien** (Globs; ein Muster ohne Schrägstrich
+Dateicodierung umwandeln...*). Alle drei nehmen **Dateien** (Globs; ein Muster ohne Schrägstrich
 passt in jeder Tiefe; leer heißt jede Datei) und **Ausgenommene Dateien**. Sie ändern nur, was die
 Globs nennen, in jedem Commit des Bereichs. Binärdateien (ein NUL-Byte in den ersten 8 KiB)
 bleiben unangetastet: Die Zusammenfassung zählt sie als *unverändert gelassen*.
@@ -281,13 +281,13 @@ bleiben unangetastet: Die Zusammenfassung zählt sie als *unverändert gelassen*
   Dateien gehen vom Modus 100755 auf 100644; ihr Inhalt bleibt unberührt. Mindestens ein
   Dateimuster ist Pflicht: Würde man es allen ausführbaren Dateien nehmen, gingen Ihre Skripte
   kaputt.
-- **Dateikodierung umwandeln** (`--reencode TARGET [--from SOURCE] [--encoding-fallback ENC]
+- **Dateicodierung umwandeln** (`--reencode TARGET [--from SOURCE] [--encoding-fallback ENC]
   --encoding-paths GLOB... [--encoding-exclude GLOB...]`). *Umwandeln in*: UTF-8 (Standard),
   UTF-8 mit BOM, UTF-16 LE oder BE (mit Byte-Order-Mark geschrieben), Windows-1252 oder
-  ISO-8859-1. *Dateien liegen vor in*: Standardmäßig wird die Kodierung jeder Datei erkannt (ein
+  ISO-8859-1. *Dateien liegen vor in*: Standardmäßig wird die Codierung jeder Datei erkannt (ein
   Byte-Order-Mark, sonst gültiges UTF-8, sonst der *Ersatz*, Windows-1252, wenn Sie nichts
-  ändern); wer die Kodierung nennt, erzwingt sie, aber eine falsche Wahl ergibt falschen Text
-  (UTF-8 als Latin-1 gelesen verdoppelt jeden Akzent). Eine Datei, die die Quellkodierung nicht
+  ändern); wer die Codierung nennt, erzwingt sie, aber eine falsche Wahl ergibt falschen Text
+  (UTF-8 als Latin-1 gelesen verdoppelt jeden Akzent). Eine Datei, die die Quellcodierung nicht
   lesen kann oder die ein Zeichen enthält, das das Ziel nicht speichern kann (ein Euro-Zeichen in
   ISO-8859-1), bleibt genau, wie sie ist, und wird in der Zusammenfassung gezählt.
 

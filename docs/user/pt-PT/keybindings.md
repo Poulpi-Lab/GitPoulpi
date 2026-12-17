@@ -25,6 +25,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Ambiente de trabalho.** O [GitPoulpi Desktop](desktop.md) tem as mesmas ações e
+as mesmas teclas predefinidas (exceto as poucas [ações só do terminal](desktop.md#o-que-fica-na-ui-de-terminal)),
+e guarda a sua própria cópia desta tabela em `desktop.toml`: uma tecla
+reatribuída numa interface fica como está na outra. Acrescenta as teclas fixas
+`Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (zoom) e `F10` (barra de menus).
+
 A sintaxe, as regras de conflito e os avisos estão na
 [Referência de configuração](tui-toml.md#keybindings) em `[keybindings]`. Em resumo:
 
@@ -471,7 +477,7 @@ seu grupo.
 
 ### Uma tecla para qualquer comando
 
-Cada linha da paleta termina com um botão de tecla (`[k]`), e `Alt+K` faz o mesmo na linha realçada: abre **Definições > Teclado e rato** filtrado pelo atalho desse comando, pronto a reatribuir. Um comando sem atalho próprio recebe um aqui: aparece em **Comandos da paleta**, sem tecla por predefinição, e a tecla que lhe der executa o comando exatamente como escolhê-lo na paleta (um comando que não pode correr agora diz porquê). A linha passa a mostrar a sua tecla.
+Cada linha da paleta termina com um botão de tecla (`[k]`; um ícone de teclado na janela de ambiente de trabalho), e `Alt+K` faz o mesmo na linha realçada: abre **Definições > Teclado e rato** filtrado pelo atalho desse comando, pronto a reatribuir. Um comando sem atalho próprio recebe um aqui: aparece em **Comandos da paleta**, sem tecla por predefinição, e a tecla que lhe der executa o comando exatamente como escolhê-lo na paleta (um comando que não pode correr agora diz porquê). A linha passa a mostrar a sua tecla.
 
 No `tui.toml` é a tabela `[keybindings.palette]`, com o nome do comando (`toggle_minimap = "Ctrl+Alt+M"`). Uma tecla que colide com outra ação aparece a vermelho, e `c` na linha lista todas as ações com que colide.
 
@@ -488,6 +494,8 @@ A paleta e os seletores (tema, idioma, separador, pesquisa de workspaces) movem-
 Gerada a partir da aplicação (um teste mantém-na atualizada). Os comandos de IA só aparecem
 enquanto a IA está ativa; os restantes ficam a cinzento, com o motivo, quando não se aplicam.
 As teclas são as predefinidas.
+
+As Definições têm linhas próprias que não estão listadas aqui: uma linha `Definições: alternar <definição>` por cada definição de ligar/desligar, `Definições: <definição>...` por cada definição que abre um seletor ou um campo, e `Definições: <definição>: <opção>` por cada opção. São geradas a partir do ecrã das Definições, pelo que a lista corresponde sempre a ele; escreva `definições` na paleta para as ver.
 
 <!-- palette:begin -->
 | Comando | Tecla predefinida |
@@ -765,14 +773,14 @@ As teclas são as predefinidas.
 | git am: saltar este patch |  |
 | git am: abortar |  |
 | Repositório: remover index.lock obsoleto |  |
-| Aviso: Aplicar o auto-stash pendente |  |
-| Aviso: Manter as alterações e eliminar o auto-stash pendente |  |
-| Aviso: Manter o auto-stash pendente como stash |  |
-| ✦ Aviso: Resolver com IA os conflitos do auto-stash pendente... |  |
-| Aviso: Ver o auto-stash pendente |  |
+| Aviso: aplicar o auto-stash pendente |  |
+| Aviso: manter as alterações e eliminar o auto-stash pendente |  |
+| Aviso: manter o auto-stash pendente como stash |  |
+| ✦ Aviso: resolver com IA os conflitos do auto-stash pendente... |  |
+| Aviso: ver o auto-stash pendente |  |
 | Conflitos: mostrar os conflitos previstos |  |
-| Aviso: Eliminar o auto-stash pendente... |  |
-| Aviso: Anular e reaplicar o auto-stash pendente... |  |
+| Aviso: eliminar o auto-stash pendente... |  |
+| Aviso: anular e reaplicar o auto-stash pendente... |  |
 | Git: reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho) |  |
 | Git: reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho) | `Ctrl+G R` |
 | Git: reset da branch para o commit selecionado (hard - descarta tudo)... |  |
@@ -1556,7 +1564,7 @@ roda, e escolha uma linha com `Enter` ou um clique. Consulte
 | `Enter` / `Space` | Expandir ou recolher a secção ativa, ou a pasta selecionada |
 | `h` / `l`, `Left` / `Right` | Mudar de secção |
 | `/` | Filtrar por nome (`Enter` aplica, `Esc` cancela) |
-| `y` | Ligar ou desligar a vista de hierarquia de branches: pastas a partir dos `/` nos nomes das branches (LOCAL e REMOTO) |
+| `y` | Ligar ou desligar a vista de hierarquia de branches: pastas a partir dos `/` nos nomes das branches e tags (LOCAL, REMOTO e TAGS) |
 | `o` | **Solo** da ref selecionada, ou de todas as refs sob a pasta ou o remoto selecionado. Faça solo de várias refs para ver a sua união |
 | `Shift+O` | **Parar solo**: limpar todos os solos |
 | `Shift+H` | **Mostrar tudo**: mostrar de novo todas as refs ocultas |

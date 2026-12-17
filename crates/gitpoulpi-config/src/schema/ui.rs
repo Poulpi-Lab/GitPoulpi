@@ -1043,10 +1043,28 @@ pub enum AvatarPlacement {
     Graph => "graph",
     /// A round picture at the start of the Author column.
     Author => "author",
+    /// Both: inside the commit circle of the image graph and at the start
+    /// of the Author column. On a terminal drawing the graph as text, only
+    /// the Author column holds one.
+    Both => "both",
     /// No avatars and no avatar network traffic at all.
     #[default]
     Off => "off",
 }
+}
+
+impl AvatarPlacement {
+    /// Whether the graph's commit circles hold the authors' pictures
+    /// (`graph` or `both`).
+    pub fn includes_graph(self) -> bool {
+        matches!(self, AvatarPlacement::Graph | AvatarPlacement::Both)
+    }
+
+    /// Whether the Author column starts with the author's picture
+    /// (`author` or `both`).
+    pub fn includes_author(self) -> bool {
+        matches!(self, AvatarPlacement::Author | AvatarPlacement::Both)
+    }
 }
 
 config_enum! {

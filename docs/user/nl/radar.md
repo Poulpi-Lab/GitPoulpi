@@ -157,13 +157,13 @@ naarmate de antwoorden binnenkomen.
 
 ### Kolommen
 
-De repository-chip, de `#` (nummer en vinkjes), de auteur en de leeftijd zijn **instelbare kolommen**. Op automatisch is de repositorykolom zo breed als de langste naam op het scherm (tot 40 cellen, en hooguit een derde van het venster), zodat `owner/name` en de `group/sub/project` van een accountlijst op een gewone terminal niet worden afgekapt. De titel krijgt de rest. Een naam die niet past eindigt op een weglatingsteken (`group/sub...`), en:
+De repository-chip, de branches, de `#` (nummer en vinkjes), de auteur en de leeftijd zijn **instelbare kolommen**. Op automatisch is de repositorykolom zo breed als de langste naam op het scherm (tot 40 cellen, en hooguit een derde van het venster), zodat `owner/name` en de `group/sub/project` van een accountlijst op een gewone terminal niet worden afgekapt. De titel krijgt de rest. Een naam die niet past eindigt op een weglatingsteken (`group/sub...`), en:
 
 - **Houd de aanwijzer stil** op een afgekapte repository, titel, auteur of labellijst en een tooltip toont de hele tekst. Selecteer de rij en de statusbalk onder het filter noemt ook het volledige project en de volledige titel, zodat het toetsenbord hetzelfde ziet.
-- **Sleep het scheidingsteken** (de cel direct na de repositorynaam, na de `#`, of vlak voor de auteur of de leeftijd) om de kolom te vergroten of te verkleinen; **dubbelklik** erop om de kolom weer te laten passen. De lijst heeft een **kopregel** (repository, `#`, titel, auteur, leeftijd) en de scheidingstekens volgen `ui.column_resize` net als in de Log: met `line` (de standaard) staat een gedempte `│` in het scheidingsteken op de kopregel, en zolang de aanwijzer op het scheidingsteken staat (op de kop of op een rij van de lijst), de kolom met de toetsen is gekozen of je sleept, wordt een dunne accentlijn over de hele lijst getekend; slepen vanaf elk punt ervan schaalt de kolom. Zodra je loslaat, verdwijnt de lijn tenzij de aanwijzer nog op het scheidingsteken staat (dan verdwijnt ze met de aanwijzer): een muissleep laat nooit een kolom gekozen. Met `header` is er geen streepje of lijn: de eerste cel na het scheidingsteken, op de kopregel, licht op en is de enige plek om vanaf te slepen. De aanwijzer wordt een formaataanwijzer boven een scheidingsteken in terminals die dat ondersteunen. De statuschip heeft een vaste breedte, en de leeftijd ook (de breedste getoonde leeftijd, tot je haar schaalt; een leeftijd die door een smalle kolom is afgekapt toont de volledige datum in een tooltip), zodat de auteur op elke rij in dezelfde cel begint.
+- **Sleep het scheidingsteken** (de cel direct na de repositorynaam, na de `#`, of vlak voor de auteur of de leeftijd) om de kolom te vergroten of te verkleinen; **dubbelklik** erop om de kolom weer te laten passen. De lijst heeft een **kopregel** (repository, branches, `#`, titel, auteur, leeftijd) en de scheidingstekens volgen `ui.column_resize` net als in de Log: met `line` (de standaard) staat een gedempte `│` in het scheidingsteken op de kopregel, en zolang de aanwijzer op het scheidingsteken staat (op de kop of op een rij van de lijst), de kolom met de toetsen is gekozen of je sleept, wordt een dunne accentlijn over de hele lijst getekend; slepen vanaf elk punt ervan schaalt de kolom. Zodra je loslaat, verdwijnt de lijn tenzij de aanwijzer nog op het scheidingsteken staat (dan verdwijnt ze met de aanwijzer): een muissleep laat nooit een kolom gekozen. Met `header` is er geen streepje of lijn: de eerste cel na het scheidingsteken, op de kopregel, licht op en is de enige plek om vanaf te slepen. De aanwijzer wordt een formaataanwijzer boven een scheidingsteken in terminals die dat ondersteunen. De statuschip heeft een vaste breedte, en de leeftijd ook (de breedste getoonde leeftijd, tot je haar schaalt; een leeftijd die door een smalle kolom is afgekapt toont de volledige datum in een tooltip), zodat de auteur op elke rij in dezelfde cel begint.
 - Of gebruik de toetsen: **`C`** kiest een kolom (nogmaals, of `Tab`, voor de volgende), **`]`** verbreedt hem met twee cellen, **`[`** versmalt hem, **`0`** zet alle kolommen terug op automatisch, `Esc` verlaat. Het palet heeft hetzelfde: `Radar: Kolom kiezen`, `Radar: Kolom verbreden`, `Radar: Kolom versmallen`, `Radar: Kolombreedtes herstellen`.
 
-De breedtes worden bewaard in `radar.toml` (`[columns]`, `repo`, `number`, `author` en `age`, in cellen) en blijven na een herstart behouden. Het zijn dezelfde formaatgebaren als die van de kolommen van de Log.
+De breedtes worden bewaard in `radar.toml` (`[columns]`, `repo`, `branches`, `number`, `author` en `age`, in cellen; een bestand zonder `branches` laadt zoals voorheen, de kolom past zich dan aan zijn inhoud aan tot 28 cellen) en blijven na een herstart behouden. Het zijn dezelfde formaatgebaren als die van de kolommen van de Log.
 
 ### Checks en conflicten
 
@@ -201,17 +201,25 @@ Gesloten en gemergede aanvragen en gesloten issues staan niet in de lijst.
 
 ## Weergaven en filters
 
-Drie keuzelijsten en een tekstveld beperken de lijst. Elke keuze is een keuzelijst: klik erop, of gebruik zijn
+Vier keuzelijsten en een tekstveld beperken de lijst. Elke keuze is een keuzelijst: klik erop, of gebruik zijn
 toets.
 
 - **Weergave** (`v`): Alles, aanvragen, Issues, WIP (werk in uitvoering), Uitgesteld.
 - **Toon** (`f`): Iedereen, Van mij (aanvragen die je schreef, issues die je maakte), Aan mij toegewezen,
   Review gevraagd, Waarin ik word genoemd.
 - **Bereik** (`w`): zie boven.
+- **Profiel** (`P`): Alle profielen, of één integratieprofiel van Instellingen > Integraties (genoemd zoals
+  Instellingen het noemt, met de provider erbij als twee profielen dezelfde naam hebben). Het beperkt elke
+  sectie, de rijen van de repositories en de accountbrede rijen gelijk, tot de rijen van dat profiel (een
+  rij met werk in uitvoering heeft geen profiel, dus een gekozen profiel verbergt haar). Eén profiel
+  tegelijk. De keuze wordt onthouden in `radar.toml`; een profiel dat niet meer bestaat valt terug op
+  Alle profielen. De keuzelijst is er altijd, net als de andere drie, en een smal venster maakt haar
+  korter (en daarna de labels) in plaats van haar weg te laten. Palet: `Radar: Filteren op profiel...`.
+  Als het profiel alles verbergt, zegt de lege lijst dat.
 - **Filtertekst** (`/` of `Ctrl+F`): fuzzy match op repository, nummer, titel, auteur, branch en labels.
   `Enter` geeft de toetsen terug aan de lijst en houdt de tekst, `Esc` wist hem.
 
-`Ctrl+N` toont een badge op het filter, elke keuzelijst, de knoppen Vernieuwen en Terug en elke sectiekop op het scherm. Druk op het teken van een badge: het filter krijgt het toetsenbord, een keuzelijst gaat open, een knop wordt uitgevoerd en een kop krijgt de selectie (`Enter` of `Space` klapt hem dan in). `Esc` annuleert. Zie [Badges](keybindings.md#badges).
+`Ctrl+N` toont een badge op het filter, elk van de vier keuzelijsten, de knoppen Vernieuwen en Terug en elke sectiekop op het scherm. Druk op het teken van een badge: het filter krijgt het toetsenbord, een keuzelijst gaat open, een knop wordt uitgevoerd en een kop krijgt de selectie (`Enter` of `Space` klapt hem dan in). `Esc` annuleert. Zie [Badges](keybindings.md#badges).
 
 ## Acties
 

@@ -40,7 +40,7 @@ banda.
 |---|---|
 | ![El grafo del Log con el tema de color Serie y tinte de fila](../images/theme-serie.png) | ![El grafo del Log con el tema de color Material y tinte de fila](../images/theme-material.png) |
 
-Los *Avatares de autor* (una imagen en el punto del grafo o en la columna Autor)
+Los *Avatares de autor* (una imagen en el punto del grafo, en la columna Autor o en los dos sitios)
 están desactivados por defecto. Al activarlos se envía a Gravatar un hash del
 correo de cada autor, y se consulta a tu proveedor de alojamiento. *Fuentes de
 avatares* y *Avatar de reserva* en la misma página eligen de dónde vienen las
@@ -530,7 +530,7 @@ Otros avisos sobre el Log:
 
 Blame muestra todo el archivo con números de línea y colores de sintaxis, y una columna de anotaciones a la **derecha** del código (`ui.blame_side = "left"` la pasa a la izquierda). Ábrelo desde la barra de un archivo (`Blame`), el menú del archivo, la paleta o desde una fila del Historial del archivo (`b`). Desde el árbol de trabajo, las líneas aún sin commit se muestran aparte (consulta Franjas).
 
-- **Hunks.** Una serie de líneas consecutivas cuyo último cambio es de un mismo commit forma un hunk. Su primera línea muestra el avatar del autor (una imagen si el terminal dibuja imágenes, si no la insignia de iniciales, nada si *Avatares de autor* está desactivado), el autor, hace cuánto y el resumen del commit; las demás líneas solo muestran la barra de color del autor. Una línea fina separa los hunks. Si un hunk empieza por encima de la pantalla, su anotación se repite en la primera fila visible.
+- **Hunks.** Una serie de líneas consecutivas cuyo último cambio es de un mismo commit forma un hunk. Su primera línea muestra el avatar del autor (una imagen si el terminal dibuja imágenes, si no la insignia de iniciales, nada si *Avatares de autor* (`ui.avatars`) está desactivado), el autor, hace cuánto y el resumen del commit; las demás líneas solo muestran la barra de color del autor. Una línea fina separa los hunks. Si un hunk empieza por encima de la pantalla, su anotación se repite en la primera fila visible.
 - **Franjas.** Junto a la anotación, la barra de color del autor y una **franja de calor de antigüedad**: cálida para líneas recientes, fría para antiguas, relativa a la línea más antigua y la más reciente del propio archivo (la leyenda está en el título). Las líneas sin commit van punteadas y dicen «Aún sin confirmar».
 - **Tarjeta.** Deja el puntero un momento sobre una anotación, o pulsa `i`, para ver la tarjeta de detalle del hunk: ID completo del commit, autor y correo, fecha, resumen y sus acciones. El hunk seleccionado se tiñe.
 

@@ -95,7 +95,7 @@ fn the_tab_says_what_it_does_before_anything_was_analysed() {
     v.tab = PreviewTab::Size;
     let (s, hits, _) = paint(&v, W, H, None);
     assert!(s.contains("Size"), "{s}");
-    assert!(s.contains("Nothing analysed yet"), "{s}");
+    assert!(s.contains("Nothing analyzed yet"), "{s}");
     assert!(s.contains("never file content"), "{s}");
     rect_of(&hits, RewriteHit::SizeRun);
     insta::assert_snapshot!("idle", s);
@@ -127,7 +127,7 @@ fn the_analysis_is_a_job_labelled_by_what_it_is_with_a_cancel() {
         },
     )));
     let (s, hits, _) = paint(&v, W, H, None);
-    assert!(s.contains("Analysing: 120 / 500"), "{s}");
+    assert!(s.contains("Analyzing: 120 / 500"), "{s}");
     assert!(!s.contains("Rewriting:"), "the label is the job's\n{s}");
     rect_of(&hits, RewriteHit::Cancel);
     // Esc stops it before it closes the workbench.
@@ -387,9 +387,9 @@ fn the_palette_action_opens_the_tab_and_runs_the_analysis() {
 #[test]
 fn rows_are_stale_after_a_rewrite_or_a_scope_change() {
     let (mut v, _q, _t) = analysed();
-    assert!(!text(&v).contains("analyse again"));
+    assert!(!text(&v).contains("analyze again"));
     v.recipe.scope = Scope::AllLocal;
-    assert!(text(&v).contains("The scope changed since this analysis: analyse again."));
+    assert!(text(&v).contains("The scope changed since this analysis: analyze again."));
     v.recipe.scope = Scope::default();
     v.finish_apply(RewriteOutcome {
         run: RunId("run-1".into()),

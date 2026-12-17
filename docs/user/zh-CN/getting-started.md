@@ -16,6 +16,8 @@ GitPoulpi 会打开包含当前文件夹的仓库。如果不在仓库内，它�
 
 图标需要 Nerd Font 或带 emoji 的字体。如果你看到的是方框，请参见[故障排除](troubleshooting.md)。
 
+**桌面版。** 如果想在 GitPoulpi 自己的窗口中而不是在终端中使用它，请参见 [GitPoulpi Desktop](desktop.md)。本页其余内容同样适用于它。
+
 ![主窗口：左侧是引用侧栏，中间是 Log 图，右侧是工作更改和 commit 表单](../images/hero.png)
 
 ## 2. 学会三个键，其余皆通

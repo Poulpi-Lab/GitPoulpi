@@ -37,14 +37,14 @@ contrário (veja "Deteção do sistema" abaixo); o antigo `default` é o mesmo q
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | O Solarized de Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | tema original do GitPoulpi: crepúsculo índigo com coral e dourado |
-| `terminal` | Terminal (16 colors) | usa apenas as 16 cores do seu próprio terminal |
+| `terminal` | Terminal (16 colors) | usa apenas as 16 cores do seu próprio terminal; só na UI de terminal, a janela de ambiente de trabalho não o oferece |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (o primeiro plano do Day é escurecido para passar nas regras de contraste) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (sem azul nem roxo na paleta: o destaque é pêssego) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | Dark Modern / Light Modern predefinidos do VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, mais as cores predefinidas do VS Code para a seleção de listas e os destaques ANSI/gráficos; o cinzento esbatido do Light é `616161`) |
 
 ### Importados de terminalcolors.com
 
-Importados das paletas de terminal de terminalcolors.com; cada esquema pertence
+Importados das paletas de terminal de [terminalcolors.com](https://terminalcolors.com/) (cada família da tabela leva à sua página lá); cada esquema pertence
 aos seus autores. 90 predefinições são construídas a partir do fundo, do primeiro
 plano, da seleção e das 16 cores ANSI da paleta (accent = azul, success = verde,
 warning = amarelo, danger = vermelho, AI = magenta, muted = preto brilhante),

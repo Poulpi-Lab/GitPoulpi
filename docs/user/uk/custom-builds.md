@@ -76,7 +76,7 @@ build-custom                     # Windows, cmd або PowerShell (scripts/build
 | `--[no-]rewrite-scripts` | Вбудований Lua для правил Script під час переписування. Типово ввімкнено; ігнорується з попередженням, якщо майстерню історії вимкнено. |
 | `--save <name\|file>` | Зберігає визначений вибір як збережений вибір (назва або шлях до файлу). |
 | `--preset <name\|file>` | Починає зі збереженого вибору (назва або шлях до файлу); інші параметри перевизначають його, де б вони не стояли в рядку. |
-| `--list-presets`, `--delete-preset <name>` | Виводить збережені вибори та їхню теку / видаляє один за назвою. |
+| `--list-presets`, `--delete-preset <name>` | Виводить збережені вибори та їхню папку / видаляє один за назвою. |
 | `--last` | Повторно використати `target/custom-build/last-choices.env`; інші параметри його перевизначають. |
 | `--full` | Без вибору взагалі (усе ввімкнено). |
 | `--profile custom\|dist\|release` | Типово `custom` (параметри `dist`, окрема папка результату). |
@@ -111,6 +111,43 @@ GNU). Якщо його немає, збірка лише виводить по�
 злінкувався б двічі). Збірки для Linux і macOS усе це ігнорують, окрім таблиці
 кольорів.
 
+## Настільне вікно
+
+[Настільне вікно](desktop.md) має власний робочий простір Cargo в `desktop/` і
+власні скрипти, з тими самими трьома варіантами, що й термінальні бінарники:
+
+| Скрипт (Linux / macOS, Windows) | Профіль | Результат |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (щоденна збірка, без LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (налаштування `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Ярлики в корені викликають `scripts/build-desktop*.sh` і
+`scripts/build-desktop*.ps1`; у Windows додається `.exe`, а із заданим
+`CARGO_TARGET_DIR` бінарник потрапляє в цю папку замість `desktop/target/`.
+Кожен скрипт виводить розмір бінарника.
+
+Вибірковий скрипт - це скрипт із цієї сторінки в настільному режимі
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, поверх
+`cargo run -p xtask -- build-custom --desktop`). Він пропонує лише те, без чого
+настільна версія може обійтися:
+
+- мови, теми, кольори логотипа й типовий колір, як вище;
+- ШІ, майстерню історії та її скрипти переписування (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Настільна версія завжди містить усі інтеграції та всі інші подання й не
+вбудовує іконку виконуваного файлу: `--integrations`, `--icon-color` та інші
+параметри `--no-...` там лише виводять попередження. Її попередні вибори
+зберігаються окремо від термінальних
+(`target/custom-build/last-choices-desktop.env`, читає `--last`); збережені
+набори спільні. `BUILD-FEATURES.txt` записується поруч із бінарником.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Збережені вибори
 
 Щоб зібрати нову версію, не повторюючи весь вибір заново, збережіть його під назвою й пізніше почніть з нього. Параметри, указані разом із `--preset`, як і раніше, перевизначають збережені значення.
@@ -124,13 +161,13 @@ GNU). Якщо його немає, збірка лише виводить по�
 .\build-custom -Preset no-ai -Save no-ai-v2                    # PowerShell
 ```
 
-Збережені вибори - це звичайні файли `KEY=value` (формат `last-choices.env`, який читає оболонка). Вони лежать у теці `custom-builds` каталогу конфігурації GitPoulpi, поза `target/`, тому `cargo clean` їх не видаляє:
+Збережені вибори - це звичайні файли `KEY=value` (формат `last-choices.env`, який читає оболонка). Вони лежать у папці `custom-builds` каталогу конфігурації GitPoulpi, поза `target/`, тому `cargo clean` їх не видаляє:
 
 - Linux: `$XDG_CONFIG_HOME/gitpoulpi/custom-builds/` (`~/.config/gitpoulpi/custom-builds/` типово)
 - Windows: `%APPDATA%\GitPoulpi\config\custom-builds\`
 - macOS: `~/Library/Application Support/GitPoulpi/custom-builds/`
 
-`GITPOULPI_CONFIG_DIR` переносить цю теку разом із конфігурацією. `--preset` і `--save` приймають також шлях до файлу (значення з `/` або `\` чи таке, що закінчується на `.env`), щоб зберігати вибір у репозиторії dotfiles.
+`GITPOULPI_CONFIG_DIR` переносить цю папку разом із конфігурацією. `--preset` і `--save` приймають також шлях до файлу (значення з `/` або `\` чи таке, що закінчується на `.env`), щоб зберігати вибір у репозиторії dotfiles.
 
 Вибір, записаний іншою версією GitPoulpi, усе одно завантажується. Невідомий ключ, а також мова, інтеграція, тема чи колір, яких більше немає, ігноруються з попередженням. Ключ, якого немає у файлі (функція, додана пізніше), отримує типове значення, а пізніше додана інтеграція включається; про обидва випадки повідомляється у стандартний потік помилок.
 

@@ -6,6 +6,8 @@ GitPoulpi 是一个程序，`gitpoulpi`。不带子命令运行时它会打开�
 
 为了兼容，压缩包里还有三个只负责启动 `gitpoulpi` 的小型中继程序：`gitpoulpi-tui`（打开界面；将在后续版本中移除）、`gitpoulpi-mcp`（启动 MCP 服务器；它在整个 1.x 系列中都会保留，因此现有的代理配置可继续使用）和 `gitpoulpi-launch`（快捷方式用它来显示已打开的 GitPoulpi 窗口，即 `gitpoulpi launch`；在 Windows 上它没有控制台窗口，所以点击时不会闪出窗口）。它们会一起安装、更新和删除。
 
+[GitPoulpi Desktop](desktop.md) 是运行在自己原生窗口中的同一个 GitPoulpi，适合偏好桌面环境的用户。它随同样的发布版本、以同样的版本号、通过同样的通道提供：见下面的 [GitPoulpi Desktop](#gitpoulpi-desktop)。
+
 ## 你需要什么
 
 - `PATH` 中有**系统 `git`**。GitPoulpi 的大多数操作使用 libgit2，其余使用你的 `git`。
@@ -115,6 +117,29 @@ sudo apt update && sudo apt install gitpoulpi
 
 该软件源支持 `amd64` 和 `arm64`，由属于本项目的密钥签名。程序安装到 `/usr/lib/gitpoulpi`，并在 `/usr/bin` 中建立链接。该软件包依赖 `git`，并推荐 `git-lfs`。没有该软件源时，可以用 `sudo apt install ./gitpoulpi_<version>_<arch>.deb` 安装某个发布版本的 `.deb`：此后 GitPoulpi 会告诉你自己去下载下一个 `.deb`，因为只有在 `/etc/apt/sources.list.d/gitpoulpi.*` 中找到该软件源时，它才会提供 `apt` 命令。
 
+## GitPoulpi Desktop
+
+每个发布版本还带有 GitPoulpi Desktop，即原生窗口版，作为一个单独的软件包，名为 `gitpoulpi-desktop`。它为 Windows x86_64、Linux x86_64 和 macOS（Apple silicon 和 Intel）构建；没有 Linux arm64 版本。它的压缩包和每个软件包都包含窗口程序（`gitpoulpi-desktop`）以及终端产品每个程序（`gitpoulpi` 和其他程序）的一份副本，窗口用它们来运行自己的后台进程、启动器和更新。两个产品并排安装：各有自己的文件夹、卸载条目和更新，而且桌面版软件包绝不会把自己的 `gitpoulpi` 放进 PATH，因此你的 shell 运行的仍是终端版安装中的那个。所需条件与[上文](#你需要什么)相同，只是不需要终端和 Nerd Font。
+
+| 通道 | 安装 | 说明 |
+|---|---|---|
+| **发布压缩包** | `gitpoulpi-desktop-<version>-<target>.zip`（Windows）或 `.tar.gz`，附带各自的 `.sha256` 和 `.minisig` | Linux：程序位于顶层，菜单条目和图标位于 `share/` 下。macOS：`GitPoulpi Desktop.app` 应用包。`INSTALL.txt` 给出了步骤。 |
+| **Windows 安装程序** | `gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe` | 与终端版安装程序的选项相同（仅为我或所有用户，`/CURRENTUSER`、`/ALLUSERS`），默认创建开始菜单快捷方式，可选桌面快捷方式和 PATH 条目，不创建别名。安装到 `%LOCALAPPDATA%\Programs` 或 `Program Files` 下的 `GitPoulpi Desktop`。 |
+| **MSI**（Windows，受管理） | `msiexec /i gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.msi /qn` | 所有用户，一个面向所有用户的开始菜单条目，`ADDTOPATH=1` 把文件夹加入 PATH（默认关闭），更新策略属性与终端版 MSI 相同。 |
+| **`install.sh`**（Linux、macOS） | `curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh \| sh -s -- --product desktop` | Linux：`~/.local/opt/gitpoulpi-desktop`、`~/.local/bin/gitpoulpi-desktop` 链接，以及（除非你拒绝）应用程序菜单条目。macOS：`~/Applications/GitPoulpi Desktop.app`。`--product desktop --uninstall` 会将其移除。 |
+| **Chocolatey** | `choco install gitpoulpi-desktop` | 为所有用户运行桌面版安装程序。 |
+| **winget** | `winget install GitPoulpi.GitPoulpiDesktop` | 运行桌面版安装程序。 |
+| **Scoop** | `scoop install gitpoulpi/gitpoulpi-desktop`（先按上文执行 `scoop bucket add gitpoulpi ...`） | 一个开始菜单快捷方式；只有 `gitpoulpi-desktop` 会得到 shim。 |
+| **Homebrew**（macOS） | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | 同一个 tap 中的 cask。该应用没有使用 Developer ID 签名：cask 会替你清除隔离标志。 |
+| **apt**（Debian、Ubuntu，amd64） | 从 [apt 软件源](#aptdebian-和-ubuntu)运行 `sudo apt install gitpoulpi-desktop` | 程序位于 `/usr/lib/gitpoulpi-desktop`，另有 `/usr/bin/gitpoulpi-desktop` 链接、菜单条目和图标。每个发布版本还附带一个 `.deb`。 |
+| **AUR**（Arch） | `yay -S gitpoulpi-desktop-bin` | 来自发布压缩包；布局与 `.deb` 相同。 |
+
+桌面版没有 Docker 镜像：容器没有可以绘制窗口的显示器，而终端产品的[镜像](docker.md)已经在容器中涵盖了 CLI 和 MCP 服务器。
+
+在 macOS 上，手动解压的发布压缩包会像其他下载内容一样被隔离：第一次请右键点按该应用并选择**打开**，或运行 `xattr -dr com.apple.quarantine "/Applications/GitPoulpi Desktop.app"`。
+
+桌面版的标记在通道旁记录 `product=desktop`，因此更新会下载桌面版压缩包（或对 `gitpoulpi-desktop` 运行包管理器），绝不会下载终端版的；见[更新](updates.md)。
+
 ## 从源码安装
 
 你需要较新的稳定版 Rust 工具链（<https://rustup.rs>）。
@@ -147,6 +172,8 @@ cargo run -p xtask -- dist
 ```
 
 这会构建 `dist` 配置，并写出 `target/dist/gitpoulpi-<version>-<target>.zip`（Windows）或 `.tar.gz`（其他系统）。压缩包内含这些可执行文件、`INSTALL.txt`、`README.md`、`LICENSE` 和 `CHANGELOG.md`。旁边还会写出一个 `.sha256` 文件。
+
+接着它会构建 GitPoulpi Desktop（`desktop/` 工作区，相同配置；第一次构建要花很长时间），并写出 `target/dist/gitpoulpi-desktop-<version>-<target>.zip` 或 `.tar.gz`，以及它自己的 `.sha256`。`--only terminal` 或 `--only desktop` 只构建其中一个。在 Linux 上，窗口需要 xcb 和 xkbcommon 的开发文件（Debian 和 Ubuntu：`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`）。
 
 ## 更新
 
@@ -182,12 +209,13 @@ gitpoulpi
 | MSI | 移除时以安装它的用户身份运行。若由其他账户移除，该用户的启动器会保留，并在其他安装的设置中显示为孤立项（**清除**）。 |
 | apt、AUR、Homebrew、cargo、开发版检出 | 不会自动运行任何钩子：请在移除软件包之前运行 `gitpoulpi uninstall --keep-files`。 |
 | 压缩包、`install.sh --uninstall` | 运行 `gitpoulpi uninstall` 或 `install.sh --uninstall`，然后删除文件夹。 |
+| GitPoulpi Desktop | 每个通道都与终端产品相同。它的安装程序和 `install.sh --product desktop --uninstall` 还会移除窗口自己的快捷方式（`gitpoulpi-desktop --shortcut remove`）。 |
 
 GitPoulpi 还会保留以下文件：
 
 | 内容 | 位置 |
 |---|---|
-| 设置（`config.toml` 和 `tui.toml`）和会话 | 你操作系统的配置文件夹。可用 `GITPOULPI_CONFIG_DIR` 更改。 |
+| 设置（`config.toml`、`tui.toml`，以及 [GitPoulpi Desktop](desktop.md) 的 `desktop.toml`）和会话 | 你操作系统的配置文件夹。可用 `GITPOULPI_CONFIG_DIR` 更改。 |
 | 各仓库的状态 | 默认位于仓库 `.git` 文件夹内的 `gitpoulpi/`（`session.per_repo_state_dir` 可把它改到工作区的 `.gitpoulpi/` 或用户数据文件夹）。 |
 | 缓存（头像） | 你操作系统的缓存文件夹。 |
 | 令牌和 API 密钥 | 你的 credential helper。**设置 > SSH 与凭据 > 忘记所有用户名和密码**可将其删除。 |

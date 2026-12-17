@@ -135,7 +135,7 @@ fn merge_into_needs_two_and_asks_which_one_stays() {
         v.identities.pick.is_none(),
         "one identity is nothing to merge"
     );
-    assert!(text(&v).contains("Tick at least two identities to merge."));
+    assert!(text(&v).contains("Check at least two identities to merge."));
 
     key(&mut v, KeyCode::Down);
     key(&mut v, KeyCode::Char(' '));

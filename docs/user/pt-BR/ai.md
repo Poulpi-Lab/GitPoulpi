@@ -663,6 +663,14 @@ pequenas.
 | `hosting_reply_hits_per_term` | 20 | Resultados de busca mantidos por termo (1 a 200) |
 | `hosting_reply_terms` | 8 | Termos de busca consultados (1 a 50) |
 
+**Uma caixa desliga um limite.** Cada número tem uma caixa logo antes dele,
+marcada por padrão. Desmarque-a (Espaço ou um clique) e essa entrada fica sem
+limite: é enviada inteira, sem perguntas e sem cortes, na interface de terminal, no
+desktop, na CLI e no MCP. A caixa do número fica acinzentada e guarda o número,
+então marcar de novo traz o mesmo limite de volta. No `config.toml`, a caixa é a
+chave `<configuração>_enabled` ao lado do número (`diff_bytes_enabled = false`);
+ausente, conta como marcada.
+
 **Nada é cortado em silêncio.** Quando uma entrada passa do limite, a requisição
 espera e *Acima do limite da IA* lista o que passou: qual parte (o diff, um arquivo,
 a descrição, um arquivo de contexto), o tamanho, o limite e a configuração. Uma

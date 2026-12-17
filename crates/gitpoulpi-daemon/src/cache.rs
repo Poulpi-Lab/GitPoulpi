@@ -30,14 +30,21 @@ use gitpoulpi_core::domain::{CommitStat, Oid, OperationKind, RepoId};
 use gitpoulpi_core::paths;
 use serde_json::Value;
 
+pub mod idle;
 #[cfg(test)]
 mod tests;
 
 /// Files modified more recently than this are not trusted as a cache key.
 pub const RACY_WINDOW: Duration = Duration::from_secs(1);
 
+/// How long one [`idle::state_stamp`] answers for: the reads of one poll
+/// arrive together, and each would otherwise walk the refs and list the git
+/// directory again. Dropped by [`ReadCache::invalidate`] and
+/// [`ReadCache::forget_idle`], so a mutation's own changes are never hidden.
+const STAMP_REUSE: Duration = Duration::from_millis(200);
+
 /// Entries kept in all; the cache is cleared when it grows past this.
-const MAX_ENTRIES: usize = 64;
+const MAX_ENTRIES: usize = 128;
 
 /// The answer is kept as its serialized JSON, shared: a hit hands out the
 /// same bytes without cloning a `Value` tree (1.5 MB for a 5,000-commit
@@ -76,6 +83,13 @@ pub struct ReadCache {
     /// dropped by [`ReadCache::invalidate`]: each answer is checked against
     /// the refs themselves.
     pub(crate) log_carry: crate::log_carry::LogCarry,
+    /// The last [`idle::state_stamp`] per repository root and when it was
+    /// taken (see [`STAMP_REUSE`]).
+    stamps: Mutex<HashMap<PathBuf, (std::time::Instant, u64)>>,
+    stamp_reuse: Duration,
+    /// The working-tree directories a status walks, per repository root
+    /// (`gitpoulpi_git2_backend::status_dirs`), as of the last status read.
+    status_dirs: Mutex<HashMap<PathBuf, Arc<Vec<String>>>>,
 }
 
 /// Commit stats kept in all (~40 bytes each); the map is cleared past this.
@@ -97,6 +111,14 @@ impl ReadCache {
             stats: Mutex::new(HashMap::new()),
             search: crate::search::SearchIndexes::default(),
             log_carry: crate::log_carry::LogCarry::default(),
+            stamps: Mutex::new(HashMap::new()),
+            // A test that turns the racy rule off sees every change at once.
+            stamp_reuse: if racy_window.is_zero() {
+                Duration::ZERO
+            } else {
+                STAMP_REUSE
+            },
+            status_dirs: Mutex::new(HashMap::new()),
         }
     }
 
@@ -142,7 +164,116 @@ impl ReadCache {
     /// Drops everything cached for `repo`.
     pub fn invalidate(&self, repo: &RepoId) {
         self.entries.lock().unwrap().retain(|(r, _), _| r != repo);
+        self.forget_stamps(repo);
         self.search.invalidate(repo);
+    }
+
+    /// Drops the idle reads cached for `repo` ([`idle::is_idle_read`]):
+    /// after any mutation, so a staging or a config edit is never answered
+    /// from before it, whatever the file times say.
+    pub fn forget_idle(&self, repo: &RepoId) {
+        self.entries
+            .lock()
+            .unwrap()
+            .retain(|(r, (command, _)), _| r != repo || !idle::is_idle_read(*command));
+        self.forget_stamps(repo);
+    }
+
+    fn forget_stamps(&self, repo: &RepoId) {
+        let root = Path::new(&repo.0);
+        self.stamps.lock().unwrap().remove(root);
+        self.status_dirs.lock().unwrap().remove(root);
+    }
+
+    /// [`idle::state_stamp`], reused for [`STAMP_REUSE`].
+    ///
+    /// The lock is held while the stamp is taken: a poll's reads run at the
+    /// same moment, and the first one takes it for all of them.
+    fn state_stamp(&self, root: &Path) -> Option<u64> {
+        if self.stamp_reuse.is_zero() {
+            return idle::state_stamp(root, self.racy_window);
+        }
+        let mut stamps = self.stamps.lock().unwrap();
+        if let Some((at, stamp)) = stamps.get(root) {
+            if at.elapsed() < self.stamp_reuse {
+                return Some(*stamp);
+            }
+        }
+        let stamp = idle::state_stamp(root, self.racy_window)?;
+        stamps.insert(root.to_path_buf(), (std::time::Instant::now(), stamp));
+        Some(stamp)
+    }
+
+    /// The key of an idle read of `command` on the repository at `root`.
+    /// For `Status`, `fresh_dirs` lists the working tree's directories again
+    /// (a miss: a directory may have appeared or become ignored) instead of
+    /// walking the ones of the last read.
+    fn idle_fingerprint(
+        &self,
+        root: &Path,
+        command: OperationKind,
+        fresh_dirs: bool,
+    ) -> Option<u64> {
+        let state = self.state_stamp(root)?;
+        if command != OperationKind::Status {
+            return Some(state);
+        }
+        // A submodule's own edits are not in the listing.
+        if root.join(".gitmodules").exists() {
+            return None;
+        }
+        let held = if fresh_dirs {
+            None
+        } else {
+            self.status_dirs.lock().unwrap().get(root).cloned()
+        };
+        let dirs = match held {
+            Some(dirs) => dirs,
+            None => {
+                let dirs = Arc::new(gitpoulpi_git2_backend::status_dirs(root)?);
+                self.status_dirs
+                    .lock()
+                    .unwrap()
+                    .insert(root.to_path_buf(), Arc::clone(&dirs));
+                dirs
+            }
+        };
+        let tree = idle::worktree_stamp(root, &dirs, self.racy_window)?;
+        let mut hasher = DefaultHasher::new();
+        (state, tree).hash(&mut hasher);
+        Some(hasher.finish())
+    }
+
+    /// [`Self::get_or_compute_if_none_match`] for an idle read
+    /// ([`idle::is_idle_read`]): keyed by its stamp instead of the ref
+    /// fingerprint alone.
+    pub fn get_or_compute_idle_if_none_match<E>(
+        &self,
+        repo: &RepoId,
+        key: ReadKey,
+        if_none_match: Option<u64>,
+        compute: impl FnOnce() -> Result<Value, E>,
+    ) -> Result<Cached, E> {
+        let root = Path::new(&repo.0);
+        let command = key.0;
+        let held = self.idle_fingerprint(root, command, false);
+        self.lookup_or_compute(
+            repo,
+            key,
+            if_none_match,
+            held,
+            || match command {
+                OperationKind::Status => self.idle_fingerprint(root, command, true),
+                _ => held,
+            },
+            || {
+                compute().map(|value| {
+                    serde_json::to_vec(&value)
+                        .unwrap_or_else(|_| b"null".to_vec())
+                        .into()
+                })
+            },
+        )
     }
 
     /// Returns the cached JSON for `key` when the repo's fingerprint is
@@ -178,8 +309,31 @@ impl ReadCache {
         compute: impl FnOnce() -> Result<Arc<[u8]>, E>,
     ) -> Result<Cached, E> {
         let fingerprint = fingerprint(Path::new(&repo.0), self.racy_window);
+        self.lookup_or_compute(
+            repo,
+            key,
+            if_none_match,
+            fingerprint,
+            || fingerprint,
+            compute,
+        )
+    }
+
+    /// The cached answer for `key` while its entry was stored under
+    /// `held`, else `compute`d and stored under what `to_store` gives (taken
+    /// before computing, so a change made meanwhile is a miss next time).
+    /// `None` is never served from nor stored in the cache.
+    fn lookup_or_compute<E>(
+        &self,
+        repo: &RepoId,
+        key: ReadKey,
+        if_none_match: Option<u64>,
+        held: Option<u64>,
+        to_store: impl FnOnce() -> Option<u64>,
+        compute: impl FnOnce() -> Result<Arc<[u8]>, E>,
+    ) -> Result<Cached, E> {
         let key = (repo.clone(), key);
-        if let Some(fp) = fingerprint {
+        if let Some(fp) = held {
             if let Some(entry) = self.entries.lock().unwrap().get(&key) {
                 if entry.fingerprint == fp {
                     self.hits.fetch_add(1, Ordering::Relaxed);
@@ -191,6 +345,7 @@ impl ReadCache {
             }
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
+        let fingerprint = to_store();
         let json = compute()?;
         let etag = gitpoulpi_ipc::etag::of(&json);
         if let Some(fp) = fingerprint {

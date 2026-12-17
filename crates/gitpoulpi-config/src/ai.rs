@@ -540,61 +540,122 @@ pub const MAX_LIMIT_BYTES: usize = 50_000_000;
 /// window differs per model), so it is a setting: over it, the user is asked
 /// whether to send anyway (a conflict) or to send everything / send it
 /// truncated (every other input).
+///
+/// Every limit has an on/off sibling, `<key>_enabled` (Settings shows it as
+/// the checkbox before the number). Absent means on, so files written before
+/// it keep their limits; `false` means no limit for that input: it is sent
+/// whole, nobody is asked and nothing is cut. The number stays in the file
+/// while the limit is off, so turning it back on restores it. A sibling bool
+/// (not a list of the names that are off) keeps one dotted key per switch,
+/// which `gitpoulpi config set`, the environment variables and a future
+/// per-repository `Option<bool>` twin all address like any other key.
+/// Consumers read the `*_in_force` methods, never the raw numbers.
+///
+/// ```toml
+/// [ai.limits]
+/// diff_bytes = 200000
+/// diff_bytes_enabled = false   # no limit: the diff is sent whole
+/// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AiLimits {
     /// Bytes of one merge conflict (base + ours + theirs) a "Suggest a
     /// resolution" request may carry.
     pub conflict_bytes: usize,
+    /// Whether `conflict_bytes` applies; `false`: no limit, the input is sent whole.
+    pub conflict_bytes_enabled: bool,
     /// Bytes of the diff a commit message, explanation, stash name, pull
     /// request description, commit plan or split plan may carry; also the
     /// total diff of a code review.
     pub diff_bytes: usize,
+    /// Whether `diff_bytes` applies; `false`: no limit, the input is sent whole.
+    pub diff_bytes_enabled: bool,
     /// Bytes of one file's diff in a code review.
     pub review_file_bytes: usize,
+    /// Whether `review_file_bytes` applies; `false`: no limit, the input is sent whole.
+    pub review_file_bytes_enabled: bool,
     /// Bytes of a review's description.
     pub review_text_bytes: usize,
+    /// Whether `review_text_bytes` applies; `false`: no limit, the input is sent whole.
+    pub review_text_bytes_enabled: bool,
     /// Bytes of the existing review comments given to a code review.
     pub review_threads_bytes: usize,
+    /// Whether `review_threads_bytes` applies; `false`: no limit, the input is sent whole.
+    pub review_threads_bytes_enabled: bool,
     /// Bytes of one project context file given to a code review.
     pub review_context_file_bytes: usize,
+    /// Whether `review_context_file_bytes` applies; `false`: no limit, the input is sent whole.
+    pub review_context_file_bytes_enabled: bool,
     /// Bytes of all the project context files given to a code review.
     pub review_context_bytes: usize,
+    /// Whether `review_context_bytes` applies; `false`: no limit, the input is sent whole.
+    pub review_context_bytes_enabled: bool,
     /// Bytes of everything a drafted reply is given besides the user's own
     /// text: the item, the conversation and (once the AI may read it) the
     /// repository.
     pub hosting_reply_context_bytes: usize,
+    /// Whether `hosting_reply_context_bytes` applies; `false`: no limit, the input is sent whole.
+    pub hosting_reply_context_bytes_enabled: bool,
     /// Bytes of one repository file given to a drafted reply.
     pub hosting_reply_file_bytes: usize,
+    /// Whether `hosting_reply_file_bytes` applies; `false`: no limit, the input is sent whole.
+    pub hosting_reply_file_bytes_enabled: bool,
     /// Bytes of the repository map given to a drafted reply.
     pub hosting_reply_map_bytes: usize,
+    /// Whether `hosting_reply_map_bytes` applies; `false`: no limit, the input is sent whole.
+    pub hosting_reply_map_bytes_enabled: bool,
     /// Most search hits kept per search term of a drafted reply.
     pub hosting_reply_hits_per_term: usize,
+    /// Whether `hosting_reply_hits_per_term` applies; `false`: no limit, the input is sent whole.
+    pub hosting_reply_hits_per_term_enabled: bool,
     /// Most search terms a drafted reply looks up.
     pub hosting_reply_terms: usize,
+    /// Whether `hosting_reply_terms` applies; `false`: no limit, the input is sent whole.
+    pub hosting_reply_terms_enabled: bool,
 }
 
 impl Default for AiLimits {
     fn default() -> Self {
         Self {
             conflict_bytes: DEFAULT_CONFLICT_BYTES,
+            conflict_bytes_enabled: true,
             diff_bytes: DEFAULT_DIFF_BYTES,
+            diff_bytes_enabled: true,
             review_file_bytes: DEFAULT_REVIEW_FILE_BYTES,
+            review_file_bytes_enabled: true,
             review_text_bytes: DEFAULT_REVIEW_TEXT_BYTES,
+            review_text_bytes_enabled: true,
             review_threads_bytes: DEFAULT_REVIEW_THREADS_BYTES,
+            review_threads_bytes_enabled: true,
             review_context_file_bytes: DEFAULT_REVIEW_CONTEXT_FILE_BYTES,
+            review_context_file_bytes_enabled: true,
             review_context_bytes: DEFAULT_REVIEW_CONTEXT_BYTES,
+            review_context_bytes_enabled: true,
             hosting_reply_context_bytes: DEFAULT_HOSTING_REPLY_CONTEXT_BYTES,
+            hosting_reply_context_bytes_enabled: true,
             hosting_reply_file_bytes: DEFAULT_HOSTING_REPLY_FILE_BYTES,
+            hosting_reply_file_bytes_enabled: true,
             hosting_reply_map_bytes: DEFAULT_HOSTING_REPLY_MAP_BYTES,
+            hosting_reply_map_bytes_enabled: true,
             hosting_reply_hits_per_term: DEFAULT_HOSTING_REPLY_HITS_PER_TERM,
+            hosting_reply_hits_per_term_enabled: true,
             hosting_reply_terms: DEFAULT_HOSTING_REPLY_TERMS,
+            hosting_reply_terms_enabled: true,
         }
     }
 }
 
 fn clamp_limit(value: usize) -> usize {
     value.clamp(MIN_LIMIT_BYTES, MAX_LIMIT_BYTES)
+}
+
+/// `value` while the limit is on, `usize::MAX` (no limit) while it is off.
+fn in_force(on: bool, value: usize) -> usize {
+    if on {
+        value
+    } else {
+        usize::MAX
+    }
 }
 
 impl AiLimits {
@@ -613,6 +674,172 @@ impl AiLimits {
         "ai.limits.hosting_reply_hits_per_term",
         "ai.limits.hosting_reply_terms",
     ];
+
+    /// The on/off sibling of each of [`Self::KEYS`], in the same order.
+    pub const ENABLED_KEYS: [&'static str; 12] = [
+        "ai.limits.conflict_bytes_enabled",
+        "ai.limits.diff_bytes_enabled",
+        "ai.limits.review_file_bytes_enabled",
+        "ai.limits.review_text_bytes_enabled",
+        "ai.limits.review_threads_bytes_enabled",
+        "ai.limits.review_context_file_bytes_enabled",
+        "ai.limits.review_context_bytes_enabled",
+        "ai.limits.hosting_reply_context_bytes_enabled",
+        "ai.limits.hosting_reply_file_bytes_enabled",
+        "ai.limits.hosting_reply_map_bytes_enabled",
+        "ai.limits.hosting_reply_hits_per_term_enabled",
+        "ai.limits.hosting_reply_terms_enabled",
+    ];
+
+    /// The on/off key of the limit `key` (`ai.limits.diff_bytes` ->
+    /// `ai.limits.diff_bytes_enabled`); `None` for a key that is not a limit.
+    pub fn enabled_key(key: &str) -> Option<&'static str> {
+        let at = Self::KEYS.iter().position(|k| *k == key)?;
+        Some(Self::ENABLED_KEYS[at])
+    }
+
+    /// Whether the limit `key` (`ai.limits.diff_bytes` or `diff_bytes`)
+    /// applies; `true` for a name that is not a limit.
+    pub fn is_enabled(&self, key: &str) -> bool {
+        match key.strip_prefix("ai.limits.").unwrap_or(key) {
+            "conflict_bytes" => self.conflict_bytes_enabled,
+            "diff_bytes" => self.diff_bytes_enabled,
+            "review_file_bytes" => self.review_file_bytes_enabled,
+            "review_text_bytes" => self.review_text_bytes_enabled,
+            "review_threads_bytes" => self.review_threads_bytes_enabled,
+            "review_context_file_bytes" => self.review_context_file_bytes_enabled,
+            "review_context_bytes" => self.review_context_bytes_enabled,
+            "hosting_reply_context_bytes" => self.hosting_reply_context_bytes_enabled,
+            "hosting_reply_file_bytes" => self.hosting_reply_file_bytes_enabled,
+            "hosting_reply_map_bytes" => self.hosting_reply_map_bytes_enabled,
+            "hosting_reply_hits_per_term" => self.hosting_reply_hits_per_term_enabled,
+            "hosting_reply_terms" => self.hosting_reply_terms_enabled,
+            _ => true,
+        }
+    }
+
+    /// Turns the limit `key` on or off; the number is kept either way. Does
+    /// nothing for a name that is not a limit.
+    pub fn set_enabled(&mut self, key: &str, on: bool) {
+        let slot = match key.strip_prefix("ai.limits.").unwrap_or(key) {
+            "conflict_bytes" => &mut self.conflict_bytes_enabled,
+            "diff_bytes" => &mut self.diff_bytes_enabled,
+            "review_file_bytes" => &mut self.review_file_bytes_enabled,
+            "review_text_bytes" => &mut self.review_text_bytes_enabled,
+            "review_threads_bytes" => &mut self.review_threads_bytes_enabled,
+            "review_context_file_bytes" => &mut self.review_context_file_bytes_enabled,
+            "review_context_bytes" => &mut self.review_context_bytes_enabled,
+            "hosting_reply_context_bytes" => &mut self.hosting_reply_context_bytes_enabled,
+            "hosting_reply_file_bytes" => &mut self.hosting_reply_file_bytes_enabled,
+            "hosting_reply_map_bytes" => &mut self.hosting_reply_map_bytes_enabled,
+            "hosting_reply_hits_per_term" => &mut self.hosting_reply_hits_per_term_enabled,
+            "hosting_reply_terms" => &mut self.hosting_reply_terms_enabled,
+            _ => return,
+        };
+        *slot = on;
+    }
+
+    /// `conflict_bytes` as it applies: [`Self::conflict_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `conflict_bytes_enabled` is off.
+    pub fn conflict_bytes_in_force(&self) -> usize {
+        in_force(self.conflict_bytes_enabled, self.conflict_bytes_clamped())
+    }
+
+    /// `diff_bytes` as it applies: [`Self::diff_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `diff_bytes_enabled` is off.
+    pub fn diff_bytes_in_force(&self) -> usize {
+        in_force(self.diff_bytes_enabled, self.diff_bytes_clamped())
+    }
+
+    /// `review_file_bytes` as it applies: [`Self::review_file_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `review_file_bytes_enabled` is off.
+    pub fn review_file_bytes_in_force(&self) -> usize {
+        in_force(
+            self.review_file_bytes_enabled,
+            self.review_file_bytes_clamped(),
+        )
+    }
+
+    /// `review_text_bytes` as it applies: [`Self::review_text_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `review_text_bytes_enabled` is off.
+    pub fn review_text_bytes_in_force(&self) -> usize {
+        in_force(
+            self.review_text_bytes_enabled,
+            self.review_text_bytes_clamped(),
+        )
+    }
+
+    /// `review_threads_bytes` as it applies: [`Self::review_threads_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `review_threads_bytes_enabled` is off.
+    pub fn review_threads_bytes_in_force(&self) -> usize {
+        in_force(
+            self.review_threads_bytes_enabled,
+            self.review_threads_bytes_clamped(),
+        )
+    }
+
+    /// `review_context_file_bytes` as it applies: [`Self::review_context_file_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `review_context_file_bytes_enabled` is off.
+    pub fn review_context_file_bytes_in_force(&self) -> usize {
+        in_force(
+            self.review_context_file_bytes_enabled,
+            self.review_context_file_bytes_clamped(),
+        )
+    }
+
+    /// `review_context_bytes` as it applies: [`Self::review_context_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `review_context_bytes_enabled` is off.
+    pub fn review_context_bytes_in_force(&self) -> usize {
+        in_force(
+            self.review_context_bytes_enabled,
+            self.review_context_bytes_clamped(),
+        )
+    }
+
+    /// `hosting_reply_context_bytes` as it applies: [`Self::hosting_reply_context_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `hosting_reply_context_bytes_enabled` is off.
+    pub fn hosting_reply_context_bytes_in_force(&self) -> usize {
+        in_force(
+            self.hosting_reply_context_bytes_enabled,
+            self.hosting_reply_context_bytes_clamped(),
+        )
+    }
+
+    /// `hosting_reply_file_bytes` as it applies: [`Self::hosting_reply_file_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `hosting_reply_file_bytes_enabled` is off.
+    pub fn hosting_reply_file_bytes_in_force(&self) -> usize {
+        in_force(
+            self.hosting_reply_file_bytes_enabled,
+            self.hosting_reply_file_bytes_clamped(),
+        )
+    }
+
+    /// `hosting_reply_map_bytes` as it applies: [`Self::hosting_reply_map_bytes_clamped`], or `usize::MAX` (no
+    /// limit) while `hosting_reply_map_bytes_enabled` is off.
+    pub fn hosting_reply_map_bytes_in_force(&self) -> usize {
+        in_force(
+            self.hosting_reply_map_bytes_enabled,
+            self.hosting_reply_map_bytes_clamped(),
+        )
+    }
+
+    /// `hosting_reply_hits_per_term` as it applies: [`Self::hosting_reply_hits_per_term_clamped`], or `usize::MAX` (no
+    /// limit) while `hosting_reply_hits_per_term_enabled` is off.
+    pub fn hosting_reply_hits_per_term_in_force(&self) -> usize {
+        in_force(
+            self.hosting_reply_hits_per_term_enabled,
+            self.hosting_reply_hits_per_term_clamped(),
+        )
+    }
+
+    /// `hosting_reply_terms` as it applies: [`Self::hosting_reply_terms_clamped`], or `usize::MAX` (no
+    /// limit) while `hosting_reply_terms_enabled` is off.
+    pub fn hosting_reply_terms_in_force(&self) -> usize {
+        in_force(
+            self.hosting_reply_terms_enabled,
+            self.hosting_reply_terms_clamped(),
+        )
+    }
 
     /// `conflict_bytes` with a hand-edited out-of-range value brought back
     /// into `MIN_CONFLICT_BYTES..=MAX_CONFLICT_BYTES`.
@@ -1835,6 +2062,67 @@ explain_changes = "ghost"
         for key in AiLimits::KEYS {
             assert!(Config::default().get(key).is_ok(), "{key} is a real key");
         }
+    }
+
+    /// A file written before the on/off keys keeps every limit on; turning
+    /// one off keeps its number in the file and lifts only that limit.
+    #[test]
+    fn every_limit_is_on_by_default_and_off_keeps_its_number() {
+        let ai: AiConfig = toml::from_str("[limits]\ndiff_bytes = 90000\n").unwrap();
+        for key in AiLimits::KEYS {
+            assert!(ai.limits.is_enabled(key), "{key}: absent means on");
+        }
+        assert_eq!(ai.limits.diff_bytes_in_force(), 90_000);
+        assert_eq!(ai.limits.conflict_bytes_in_force(), DEFAULT_CONFLICT_BYTES);
+
+        let ai: AiConfig =
+            toml::from_str("[limits]\ndiff_bytes = 90000\ndiff_bytes_enabled = false\n").unwrap();
+        assert!(!ai.limits.diff_bytes_enabled);
+        assert_eq!(ai.limits.diff_bytes, 90_000, "the number is kept");
+        assert_eq!(ai.limits.diff_bytes_clamped(), 90_000);
+        assert_eq!(ai.limits.diff_bytes_in_force(), usize::MAX, "off: no limit");
+        assert_eq!(
+            ai.limits.review_file_bytes_in_force(),
+            DEFAULT_REVIEW_FILE_BYTES,
+            "the others stay on"
+        );
+        let raw = toml::to_string(&ai).unwrap();
+        assert!(raw.contains("diff_bytes = 90000"), "{raw}");
+        assert!(raw.contains("diff_bytes_enabled = false"), "{raw}");
+        assert_eq!(toml::from_str::<AiConfig>(&raw).unwrap().limits, ai.limits);
+
+        // Every limit has its switch, addressable by dotted key.
+        let mut config = Config::default();
+        for (key, switch) in AiLimits::KEYS.iter().zip(AiLimits::ENABLED_KEYS) {
+            assert_eq!(AiLimits::enabled_key(key), Some(switch));
+            assert_eq!(config.get(switch).unwrap(), serde_json::json!(true));
+            config.set(switch, "false").unwrap();
+            assert!(!config.ai.limits.is_enabled(key), "{switch}");
+            assert!(crate::LIVE_KEYS.contains(&switch), "{switch} is live");
+        }
+        let l = config.ai.limits;
+        assert_eq!(
+            [
+                l.conflict_bytes_in_force(),
+                l.diff_bytes_in_force(),
+                l.review_file_bytes_in_force(),
+                l.review_text_bytes_in_force(),
+                l.review_threads_bytes_in_force(),
+                l.review_context_file_bytes_in_force(),
+                l.review_context_bytes_in_force(),
+                l.hosting_reply_context_bytes_in_force(),
+                l.hosting_reply_file_bytes_in_force(),
+                l.hosting_reply_map_bytes_in_force(),
+                l.hosting_reply_hits_per_term_in_force(),
+                l.hosting_reply_terms_in_force(),
+            ],
+            [usize::MAX; 12]
+        );
+        assert_eq!(l.conflict_bytes, DEFAULT_CONFLICT_BYTES, "numbers kept");
+        let mut back = l;
+        back.set_enabled("ai.limits.conflict_bytes", true);
+        assert_eq!(back.conflict_bytes_in_force(), DEFAULT_CONFLICT_BYTES);
+        assert_eq!(AiLimits::enabled_key("ai.enabled"), None);
     }
 
     #[test]

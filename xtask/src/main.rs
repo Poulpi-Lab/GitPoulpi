@@ -25,6 +25,9 @@ Tasks:
                     size-optimised build with only the chosen languages,
                     integrations and features (--help). Interactive front
                     ends: scripts/build-custom.sh / .ps1.
+  docs-parity [--lang <code>]... [--out <dir>]
+                    report where each translated user guide lags behind the
+                    English one (report only, exits 0; --help).
   features [--quick]
                     feature-matrix check of the custom-build graph.
   test [--tier fast|pty|full] [--no-fail-fast] [--failed] [--dry-run]
@@ -70,6 +73,7 @@ fn main() {
         "package-marker" => xtask::dist::package_marker(rest),
         "package-manifests" => xtask::dist::package_manifests(rest),
         "build-custom" => xtask::custom_build::run(rest),
+        "docs-parity" => xtask::docs_parity::run(rest),
         "features" => xtask::features::run(rest),
         "licenses" => xtask::licenses::run(rest),
         "lock-age" => xtask::lock_age::run(rest),

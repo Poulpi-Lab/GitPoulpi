@@ -64,9 +64,74 @@ pub struct InstallCtx {
     /// Which installation each alias name belongs to by the config (name,
     /// installation id): decides who owns an untagged legacy alias file.
     pub alias_claims: Vec<(String, String)>,
+    /// What this writer's shortcuts start ([`App`]).
+    pub app: App,
+    /// The windowed program's launcher names, when the config gave them: its own name (with the version
+    /// when asked) and the name older builds gave it (`<terminal name> Desktop`), which a sync renames away.
+    pub window: Option<WindowNames>,
 }
 
+/// The launcher names of a windowed program ([`InstallCtx::window`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WindowNames {
+    pub name: String,
+    pub legacy: String,
+}
+
+/// The default launcher name of the windowed program.
+pub const WINDOW_NAME: &str = "GitPoulpi Desktop";
+
+/// What a shortcut starts.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum App {
+    /// GitPoulpi in a terminal, through `launch` when there is a helper.
+    #[default]
+    Terminal,
+    /// A windowed program (the desktop build): the shortcut runs
+    /// [`Request::exe`] itself, no terminal and no launch helper.
+    Window,
+}
+
+/// The window class (Linux `StartupWMClass`) of the windowed program, its
+/// `app_id`: a dock groups its windows under its launcher.
+pub const WINDOW_CLASS: &str = "gitpoulpi-desktop";
+
+/// The prefix of a windowed program's owner tag ([`InstallCtx::for_window`]).
+const WINDOW_ID_PREFIX: &str = "d-";
+
 impl InstallCtx {
+    /// The writer of the windowed program of this installation: its own owner
+    /// tag (`d-<id>`), never the primary (so never the legacy names), its own
+    /// names (`gitpoulpi-desktop.desktop`, `<name> Desktop.lnk`), so its
+    /// shortcuts and the terminal ones never touch each other.
+    pub fn for_window(&self) -> InstallCtx {
+        let window_id = |id: &str| format!("{WINDOW_ID_PREFIX}{id}");
+        InstallCtx {
+            id: window_id(&self.id),
+            short: if self.is_primary() {
+                "desktop".to_string()
+            } else {
+                format!("desktop-{}", self.short)
+            },
+            name: match &self.window {
+                Some(w) => w.name.clone(),
+                None => format!("{} Desktop", self.name),
+            },
+            primary: None,
+            known: self
+                .known
+                .iter()
+                .map(|k| KnownInstall {
+                    id: window_id(&k.id),
+                    exists: k.exists,
+                })
+                .collect(),
+            alias_claims: Vec::new(),
+            app: App::Window,
+            window: self.window.clone(),
+        }
+    }
+
     /// Today's behaviour: the running installation is the only one and owns
     /// the legacy names. What the writers still assume until later slices
     /// switch them over.
@@ -78,6 +143,8 @@ impl InstallCtx {
             primary: Some(identity.id.clone()),
             known: Vec::new(),
             alias_claims: Vec::new(),
+            app: Default::default(),
+            window: None,
         }
     }
 
@@ -108,7 +175,7 @@ impl InstallCtx {
         Self {
             id: identity.id.clone(),
             short: identity.short(),
-            name: eff.name,
+            name: eff.name.clone(),
             primary: config.installation.primary.clone(),
             known: config
                 .installation
@@ -120,6 +187,11 @@ impl InstallCtx {
                 })
                 .collect(),
             alias_claims: crate::installation::alias_claims(config),
+            app: Default::default(),
+            window: Some(WindowNames {
+                name: eff.desktop_name.clone(),
+                legacy: format!("{} Desktop", eff.name),
+            }),
         }
     }
 

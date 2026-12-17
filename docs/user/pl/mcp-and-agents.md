@@ -549,13 +549,13 @@ tylko twoim oknem; *propozycja* otwiera okno dialogowe, które potwierdzasz.
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
-| `gitpoulpi hosting integrations trust` | zaakceptowanie zmienionego adresu, konta lub certyfikatu to decyzja użytkownika; agent dostaje informację, że kontrola bezpieczeństwa wymaga użytkownika |
 
-Not exposed as tools:
+Niedostępne jako narzędzia:
 
-| CLI | Why |
+| CLI | Dlaczego |
 |---|---|
-| `gitpoulpi hosting integrations git-https` | to, którego konta tokena używa git przez HTTPS, jest decyzją użytkownika; agent mógłby przełączyć repozytoria na token o szerszych uprawnieniach (narzędzia `hosting_integrations_list` i `repo_auth_show` to zgłaszają) |
+| `gitpoulpi hosting integrations trust` | zaakceptowanie zmienionego adresu, konta lub certyfikatu to decyzja użytkownika; agent dostaje informację, że kontrola bezpieczeństwa wymaga użytkownika |
+| `gitpoulpi hosting integrations git-https` | wybór konta, którego tokenu git używa przez HTTPS, to decyzja użytkownika; agent mógłby przełączyć repozytoria na token o szerszych uprawnieniach (narzędzia `hosting_integrations_list` i `repo_auth_show` to zgłaszają) |
 | `gitpoulpi ai trust` | powiązanie klucza API z innym adresem to decyzja użytkownika |
 | `gitpoulpi mcp serve` | serwer MCP nie może uruchomić ani obsługiwać własnej kopii |
 | `gitpoulpi mcp token` | wypisuje, kopiuje i rotuje klucz chroniący sam ten serwer: agent nie może go odczytać ani zastąpić |

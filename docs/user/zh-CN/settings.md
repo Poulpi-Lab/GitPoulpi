@@ -6,6 +6,8 @@
 
 更改会立即保存：界面设置（主题、布局、列、差异和图片显示、快捷键等）保存到 `tui.toml`，其余保存到 `config.toml`，两者都在你的配置文件夹中（[为什么有两个文件](config-reference.md#两个文件configtoml-和-tuitoml)）。每个键、其默认值及其环境变量在其所属文件的页面中说明：[`config.toml`](config-toml.md) 或 [`tui.toml`](tui-toml.md)。本页描述设置界面。
 
+**桌面版。** [GitPoulpi Desktop](desktop.md) 打开同一个界面，但把它的界面设置写入 [`desktop.toml`](desktop-toml.md) 而不是 `tui.toml`，因此每个界面都保留自己的主题、语言、布局和键位绑定。标注为 *（仅终端界面）* 的行在那里不显示；标注为 *（仅桌面窗口）* 的行只在那里存在。
+
 ![设置界面：左侧是搜索框和页面列表，右侧是“常规”页](../images/settings.png)
 
 ## 使用设置界面
@@ -128,7 +130,7 @@
 | **启用 Radar** | 默认开启（[`general.radar_enabled`](config-toml.md#general)）。关闭后，Radar 标签页、它的面板命令和 `Alt+R` 都会隐藏，后台也不会为它获取任何内容。立即生效。见 [Radar](radar.md#关闭标签页或关闭-radar)。没有 Radar 的构建中不显示。 |
 | **在仓库内启动时的标签页** | 启动所在的文件夹位于仓库内时，打开哪个标签页（[`general.startup_tab_in_repo`](config-toml.md#general)）：**当前仓库**（默认。该仓库的标签页，必要时打开）、**上次的标签页**（上次退出时处于活动状态的标签页）、**主页**、**Radar**。用 `--repo` 指定的仓库总是打开自己的标签页。**上次的标签页**：**记住标签页** 关闭或没有记住任何标签页时为主页；**Radar**：Radar 关闭或构建中没有时为主页。仅在启动时读取；需重启生效。 |
 | **在仓库外启动时的标签页** | 启动所在的文件夹不是仓库（例如用户文件夹）时，打开哪个标签页（[`general.startup_tab_outside_repo`](config-toml.md#general)）：**主页**（默认）、**上次的标签页**、**Radar**。**上次的标签页**：**记住标签页** 关闭或没有记住任何标签页时为主页；**Radar**：Radar 关闭或构建中没有时为主页。仅在启动时读取；需重启生效。 |
-| **从启动器启动时的标签页** | 通过 GitPoulpi 创建的桌面或开始菜单快捷方式（会传入 `--launcher`）启动时，无论文件夹是什么，打开哪个标签页（[`general.startup_tab_launcher`](config-toml.md#general)）：**上次的标签页**（默认）、**主页**、**Radar**。优先于上面两项设置。 **上次的标签页**：**记住标签页** 关闭或没有记住任何标签页时为主页；**Radar**：Radar 关闭或构建中没有时为主页。 旧版本创建的快捷方式会在下次启动时获得该参数。 仅在启动时读取；需重启生效。 在 Windows 上，你固定到任务栏的副本也会在下次启动时被重写；没有 shell 包裹的启动（双击、直接固定的 exe）算作启动器启动。 |
+| **从启动器启动时的标签页** | 通过 GitPoulpi 创建的桌面或开始菜单快捷方式（会传入 `--launcher`）启动时，无论文件夹是什么，打开哪个标签页（[`general.startup_tab_launcher`](config-toml.md#general)）：**上次的标签页**（默认）、**主页**、**Radar**。优先于上面两项设置。**上次的标签页**：**记住标签页** 关闭或没有记住任何标签页时为主页；**Radar**：Radar 关闭或构建中没有时为主页。旧版本创建的快捷方式会在下次启动时获得该参数。仅在启动时读取；需重启生效。在 Windows 上，你固定到任务栏的副本也会在下次启动时被重写；没有 shell 包裹的启动（双击、直接固定的 exe）算作启动器启动。 |
 | **将 worktree 标签页归在一起** | 默认开启（[`general.group_worktree_tabs`](config-toml.md#general)）。仓库已链接的 worktree 的标签页紧跟在该仓库的标签页之后，被拖开的 worktree 标签页会回到那里。关闭后，标签页留在你放的位置。开启会重新归拢已打开的标签页。 |
 | **默认克隆文件夹** | “克隆”对话框的起始位置。为空时：Windows 上为 `%USERPROFILE%\source\repos`，其他系统为 `~/src`。 |
 | **克隆对话框的起始来源** | 克隆对话框打开时所在的来源（[`repos.clone_start_source`](config-toml.md#repossession)）：**上次使用**（默认，即它上次关闭时显示的来源，无论是克隆完成还是取消）、**通过 URL 克隆**，或你已连接的某个集成。来源不再可用时，回退到“通过 URL 克隆”。从 Radar 发起的克隆使用它自己的来源。 |
@@ -152,9 +154,9 @@
 | 行 | 作用 |
 |---|---|
 | **安装** | 只读：此安装的类型、文件夹和环境。页面较窄时，文件夹会从中间截断并以省略号表示；该行下方的帮助行有完整文本。 |
-| **启动器名称** | 此安装的快捷方式和文件夹菜单项所用的名称。若另一个仍然存在的安装已使用该名称，则会被拒绝。更改名称会就地重命名此安装已有的快捷方式（开始菜单、桌面、应用启动器项），并就地更新其文件夹菜单项的标签；不会新建任何项。主安装始终名为 `GitPoulpi`。 |
+| **启动器名称** | 此安装的快捷方式和文件夹菜单项所用的名称。若另一个仍然存在的安装已使用该名称，则会被拒绝。更改名称会就地重命名此安装已有的快捷方式（开始菜单、桌面、应用启动器项），并就地更新其文件夹菜单项的标签；不会新建任何项。主安装始终名为 `GitPoulpi`。在 [GitPoulpi Desktop](desktop.md#启动器条目) 中，这一行改为命名桌面程序自己的启动器（为空：`GitPoulpi Desktop`）。 |
 | **在启动器名称中包含版本号** | 在名称中加入 `<major>.<minor>`（`GitPoulpi 1.2`）；默认关闭，因为每次更新时快捷方式都会被重命名。 |
-| **章鱼颜色** | 此安装的章鱼及其快捷方式的颜色（可选项与“关于”窗口相同）。 |
+| **章鱼颜色** | 此安装的章鱼及其快捷方式的颜色（可选项与“关于”窗口相同）。在 [GitPoulpi Desktop](desktop.md#启动器条目) 中，这一行是桌面程序自己的颜色（`desktop_logo_color`）；两种颜色永远不会互相改变。 |
 | **设为主安装** | 主安装拥有纯名称 `GitPoulpi`、旧版快捷方式以及旧版本读取的 `ui.*` 键；默认没有主安装。若已有其他主安装，会先询问。原来的主安装以自己的名称保留它的启动器（Windows 和 Linux）。更改角色（成为主安装或卸任）时，此安装的快捷方式会原地重命名，因此任何时候都不会出现没有快捷方式的空档，其文件管理器菜单项也会移到新名称下。 |
 | **环境** | 同一环境中的安装共享窗口、守护进程和撤销历史；默认是安装自己独立的环境。更改后需要重新启动此安装已打开的窗口。 |
 | **文件夹菜单子菜单** | 把文件夹菜单项归入同名的子菜单；使用相同名称的安装共用同一个。macOS 上不可用；Nemo 和 Thunar 始终将该项放在根菜单。 |
@@ -165,13 +167,13 @@
 
 | 行 | 作用 |
 |---|---|
-| **快捷方式使用的终端** | [`ui.launch_terminal`](tui-toml.md#tuitoml-中的-ui)：**自动**、**系统默认**，或在本机找到的某个终端（检测方式与 **打开方式** 相同）。自动：Windows 上为 Windows Terminal（否则依次为 WezTerm、Alacritty、普通控制台），Linux 上为 `xdg-terminal-exec`（Omarchy；否则为找到的第一个终端），macOS 上为 Terminal，除非安装了 iTerm2、Ghostty、WezTerm 或 kitty。 |
-| **双击时在该终端中重新打开** | 仅限 Windows（[`ui.relaunch_in_terminal`](tui-toml.md#tuitoml-中的-ui)）。双击 exe 会打开默认控制台，而它无法正确绘制图片：GitPoulpi 会在所选终端中重新打开，并关闭第一个窗口。从终端启动时不会这样做。 |
-| **点击时显示已打开的窗口** | [`ui.reuse_window`](tui-toml.md#tuitoml-中的-ui)（默认开启）。点击 GitPoulpi 快捷方式（`gitpoulpi launch`）时，显示已打开的 GitPoulpi 的窗口，而不是再启动一个。 只有在没有已打开的窗口、此设置关闭，或窗口无法置前时，才会启动新的终端。窗口能置前的环境是 Windows、WezTerm 和 Hyprland；在其他 Linux 桌面上，点击仍会启动新窗口。macOS 不使用此项（Dock 已经这样做）。 若要有意再打开一个窗口，请在点击时按住 **Shift**（Windows），或使用启动器的 **New Window** 操作（Linux）；脚本中可用 `gitpoulpi launch --new-window`。 |
+| **快捷方式使用的终端** *（仅终端界面）* | [`ui.launch_terminal`](tui-toml.md#tuitoml-中的-ui)：**自动**、**系统默认**，或在本机找到的某个终端（检测方式与 **打开方式** 相同）。自动：Windows 上为 Windows Terminal（否则依次为 WezTerm、Alacritty、普通控制台），Linux 上为 `xdg-terminal-exec`（Omarchy；否则为找到的第一个终端），macOS 上为 Terminal，除非安装了 iTerm2、Ghostty、WezTerm 或 kitty。 |
+| **双击时在该终端中重新打开** *（仅终端界面）* | 仅限 Windows（[`ui.relaunch_in_terminal`](tui-toml.md#tuitoml-中的-ui)）。双击 exe 会打开默认控制台，而它无法正确绘制图片：GitPoulpi 会在所选终端中重新打开，并关闭第一个窗口。从终端启动时不会这样做。 |
+| **点击时显示已打开的窗口** | [`ui.reuse_window`](tui-toml.md#tuitoml-中的-ui)（默认开启）。点击 GitPoulpi 快捷方式（`gitpoulpi launch`）时，显示已打开的 GitPoulpi 的窗口，而不是再启动一个。只有在没有已打开的窗口、此设置关闭，或窗口无法置前时，才会启动新的终端。窗口能置前的环境是 Windows、WezTerm 和 Hyprland；在其他 Linux 桌面上，点击仍会启动新窗口。若要有意再打开一个窗口，请在点击时按住 **Shift**（Windows，固定在任务栏上的图标也可以），或使用 Linux 启动器条目的 **New Window** 操作（右键点击图标）；脚本中可用 `gitpoulpi launch --new-window`。macOS 不使用此项（Dock 已经这样做）。 |
 | **命令别名** | [`ui.command_alias`](config-toml.md#configtoml-中的-ui)：下拉列表提供 **无** 和 `gp`，也可以输入任意名称（字母、数字、`-`、`_`、`.`；不能有空格或路径分隔符）。行内的 **创建** 按钮让该名称启动 GitPoulpi（别名存在后它会变成 **移除**，移除 GitPoulpi 创建的所有别名）。当该名称在你的 PATH 中已经运行着别的程序时，行下方会显示警告；在 Windows 上，如果 PowerShell 有同名的内置别名，也会警告（那里的 `gp` 是 `Get-ItemProperty`，它优先于任何文件）。shell 别名或函数在这里看不到：oh-my-zsh 自己就定义了 `gp`，它优先于我们的。每个安装都有自己的名称；只有主安装从共享的 `ui.command_alias` 起步，并且绝不会使用其他安装已在用的名称。 |
 | **新标签页别名** | [`ui.command_alias_add`](config-toml.md#configtoml-中的-ui)：第二个命令，例如 `gpa`，它会把当前文件夹作为新标签页在已运行的 GitPoulpi 中打开（`gitpoulpi --add`），而不是再启动一个；没有正在运行的则照常启动 GitPoulpi，有多个时会询问加入哪一个。下拉列表提供 **无**、`gpa` 以及命令别名加上 `a` 的名称，也可以输入任意名称（规则同上）。同一个 **创建** 按钮会同时创建两个命令，**移除** 会移除 GitPoulpi 创建的所有命令；两者各有自己的状态行。在 Linux 和 macOS 上它是一个两行的脚本，在 Windows 上是一个 `.cmd`。参见 [CLI 参考](cli-reference.md#将文件夹添加到已打开的窗口)。 |
 | **将 GitPoulpi 添加到 PATH** | 把 GitPoulpi 运行所在的文件夹和别名文件夹加入你的 PATH，供新打开的终端使用。该行的按钮显示为 **添加** 或 **移除**，**移除** 只取走当初添加的内容。PATH 中已有的文件夹不会被改动（此时该行显示 **已在 PATH 中**）。 |
-| **应用启动器**（Linux） | 写入 `~/.local/share/applications/gitpoulpi.desktop`（遵循 `XDG_DATA_HOME`），并把图标写入 `~/.local/share/icons/hicolor/256x256/apps`。在 Omarchy 上，该条目与 `omarchy-tui-install` 创建的相同（`xdg-terminal-exec --app-id=TUI.tile -e <exe>`）；对其他终端则使用相应的命令（`kitty`、`wezterm start --`、`alacritty -e`、`ghostty -e`、`foot` 等）。 |
+| **应用启动器**（Linux） | 写入 `~/.local/share/applications/gitpoulpi.desktop`（遵循 `XDG_DATA_HOME`），并把图标写入 `~/.local/share/icons/hicolor/256x256/apps`。在 Omarchy 上，该条目与 `omarchy-tui-install` 创建的相同（`xdg-terminal-exec --app-id=TUI.tile -e <exe>`）；对其他终端则使用相应的命令（`kitty --class gitpoulpi`、`wezterm start --class gitpoulpi --`、`alacritty --class gitpoulpi -e`、`foot --app-id=gitpoulpi` 等）。每个条目都通过 `gitpoulpi launch --` 运行其命令，它会显示已打开的 GitPoulpi（见 **点击时显示已打开的窗口**）。 |
 | **桌面**（Linux） | 在你的桌面文件夹中放置同一个条目（如果该文件夹存在）。 |
 | **开始菜单**（Windows） | 在 `%APPDATA%\Microsoft\Windows\Start Menu\Programs` 中创建 `GitPoulpi.lnk`。固定到任务栏的副本会自动跟随图标和颜色的更改；如果它的图标仍是旧的，请取消固定后再固定一次（右键点击开始菜单中的该项，然后选择 **固定到任务栏**）。 |
 | **桌面**（Windows） | 在桌面上创建 `GitPoulpi.lnk`。 |
@@ -179,7 +181,7 @@
 
 每一行都会显示其状态：**未创建**、**已创建**、**已过期**（exe 已移动或选择了其他终端；GitPoulpi 会在一秒内自行重写，所以你很少会看到它），或 **此处有一个不是 GitPoulpi 创建的文件**（存在同名文件，但不是 GitPoulpi 创建的，因此绝不会改动它）。**移除** 只删除 GitPoulpi 创建的文件（带有 `X-GitPoulpi=1` 标记）。图标是采用你徽标颜色的章鱼（关于 > 颜色）；在 Linux 上每种颜色都有各自的图标名，所以缓存图标的启动器也会显示新颜色。快捷方式创建后会自行保持最新：当你更改颜色、终端或 exe 移动时，GitPoulpi 会在启动时以及运行期间重写它自己创建的快捷方式（不会碰不是它创建的，也绝不会新建）。没有“更新”按钮，只有 **创建**（针对尚不存在的快捷方式）和 **移除**。
 
-**任务栏与 Dock 分组。** GitPoulpi 运行在终端窗口里，因此任务栏通常把它显示在终端的图标下，固定的 GitPoulpi 图标下没有“正在运行”的圆点。Windows：快捷方式带有 AppUserModelID `GitPoulpi.GitPoulpi`，从快捷方式启动的 GitPoulpi 会给自己的终端窗口设置同样的 ID 和自己的图标（它通过暂时给窗口设置唯一标题来找到窗口，随后恢复标题），于是窗口归入固定的 GitPoulpi 图标之下。有多个标签页的终端窗口会作为一个整体：GitPoulpi 在其中运行时，它的所有标签页都归在 GitPoulpi 的图标下。之前创建的快捷方式和任务栏固定项会由同一套同步重写；如果某个固定项仍显示终端的图标，请取消固定后重新固定。Linux：kitty、foot、Alacritty、WezTerm 和 Ghostty 以窗口类 `gitpoulpi` 启动，`.desktop` 条目写明了它（`StartupWMClass`），所以 Dock 会把窗口归在启动器的图标下；其他终端保留自己的图标。macOS：无需操作，Dock 按应用分组。
+**任务栏与 Dock 分组。** GitPoulpi 运行在终端窗口里，因此任务栏通常把它显示在终端的图标下，固定的 GitPoulpi 图标下没有“正在运行”的圆点。Windows：快捷方式带有 AppUserModelID `GitPoulpi.GitPoulpi`，从快捷方式启动的 GitPoulpi 会给自己的终端窗口设置同样的 ID 和图标（它通过运行它的终端程序找到窗口，找不到时暂时给窗口设置一个唯一标题，并把 `GitPoulpi` 保留为窗口标题；各步骤以 `window grouping: ...` 记在活动日志中），于是窗口归入固定的 GitPoulpi 图标之下。点击固定的图标时按住 **Shift** 会打开新窗口，而不是显示已打开的窗口。有多个标签页的终端窗口会作为一个整体：GitPoulpi 在其中运行时，它的所有标签页都归在 GitPoulpi 的图标下。之前创建的快捷方式和任务栏固定项会由同一套同步重写；如果某个固定项仍显示终端的图标，请取消固定后重新固定。图标文件名带有图片的哈希值（本地应用数据的 GitPoulpi 文件夹中的 `gitpoulpi-<hash>.ico`），因此新的徽标颜色也会到达固定的按钮；不再有快捷方式使用的旧文件会被删除。Linux：kitty、foot、Alacritty、WezTerm 和 Ghostty 以窗口类 `gitpoulpi` 启动，`.desktop` 条目写明了它（`StartupWMClass`），所以 Dock 会把窗口归在启动器的图标下；其他终端保留自己的图标。macOS：无需操作，Dock 按应用分组。
 
 ![设置 > 启动器：快捷方式使用的终端、启动器构建、命令别名和新标签页别名、别名状态以及 PATH 检查](../images/settings-launcher.png)
 
@@ -337,7 +339,7 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 | **建议空闲端口** | 在同一主机地址上查找空闲端口，并将其保存为此安装的 MCP 绑定地址（没有覆盖设置的主安装则保存为 [`mcp.bind`](config-toml.md#mcpai-代理可以做什么)）。每个端口只能有一个 MCP HTTP 服务器：第二个安装若使用已被占用的端口会拒绝启动，因此可用此项改选其他端口。命令面板中也有 *MCP：建议空闲端口*。 |
 | **允许 AI 代理控制视图** | 允许代理在此窗口中向你展示 commit、文件或通知（`ui show`）。关闭：没有任何代理能触及窗口。 |
 | **允许 AI 代理提出更改供我确认** | 允许代理打开预填好的改写、commit、分支或 tag 对话框供你确认。默认关闭。参见 [MCP 与代理](mcp-and-agents.md#权限)。 |
-| **为代理打开窗口**、**启动命令（自定义）** | 没有窗口打开时，代理是否可以打开 GitPoulpi 窗口，以及使用哪个终端或多路复用器。默认关闭。 |
+| **为代理打开窗口**、**启动命令（自定义）** *（仅终端界面）* | 没有窗口打开时，代理是否可以打开 GitPoulpi 窗口，以及使用哪个终端或多路复用器。默认关闭。 |
 | **HTTP 身份验证** | 开启（默认）：MCP HTTP 端点只响应带有访问令牌的请求。关闭会显示红色警告：任何能访问该端点的程序都可以运行 MCP 设置允许的每个工具，并且 `--allow-remote` 会被拒绝。保存为 [`mcp.http_auth`](config-toml.md#mcpai-代理可以做什么)。 |
 | **访问令牌** | 令牌，已遮蔽。遮蔽后的值是一个按钮：`Enter`（或点击）会在下一行完整显示它，再按则隐藏。**复制**会把它放进剪贴板，不会在状态栏回显；**更换**在确认后替换它（持有旧令牌的客户端会立即被拒绝，无需重启服务器）；**创建**生成第一个令牌。`Left` / `Right` 在按钮之间移动，`Enter` 按下其中一个。这个令牌就是 `gitpoulpi mcp token`。 |
 | **TLS** | **关闭**（默认）、**自签名**（服务器一次性创建证书并显示其指纹）或**文件**（你的证书和密钥）。服务器自己终结 TLS。保存为 [`mcp.tls`](config-toml.md#mcpai-代理可以做什么)；服务器下次启动时生效。 |
@@ -354,12 +356,12 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 | 选项 | 作用 |
 |---|---|
 | **主题** | **系统（跟随终端）**、某个内置主题，或你自己的某个主题文件。高亮的主题会实时预览：`Enter` 保留，`Esc` 恢复之前的主题。该行下方的 **颜色** 条显示当前生效的颜色。参见[主题](themes.md)。 |
-| **作者头像** | **关闭**（默认，不联网）、**图**（在 commit 圆点中）或 **作者**（在“作者”列中）。开启时，每个作者邮箱的哈希会发送给 Gravatar 和你的托管提供商。 |
+| **作者头像** | **关闭**（默认，不联网）、**图**（在 commit 圆点中）、**作者**（在“作者”列中）或 **图和作者**（两处都显示）。桌面窗口的默认值为 **图**（`desktop.toml` 中的 [`ui.avatars`](desktop-toml.md#desktoptoml-中的-ui)）。开启时，每个作者邮箱的哈希会发送给 Gravatar 和你的托管提供商。 |
 | **头像来源**、**头像回退** | 在何处查找图片，以及按什么顺序。对于没有图片的作者：**identicon**（生成的图案）或 **首字母**。 |
 | **在作者悬停提示中显示头像** | 默认关闭：在 Log 中将指针停在作者上会显示姓名和邮箱。开启后还会显示作者图片（无法绘制图像的终端上显示头像回退）。需要开启**作者头像**。 |
 | **输入框颜色**、**自定义输入框颜色** | 文本字段的背景：**跟随主题**（默认）、固定的深色，或你自己的 `#rrggbb`。 |
-| **文本光标** | [`ui.text_cursor`](tui-toml.md#tuitoml-中的-ui)：**terminal**（默认）把终端自身的光标放在获得焦点的文本框的插入点处，呈竖线（终端的光标设置会生效，输入法的候选窗口也会在插入点处打开）；**drawn** 绘制 GitPoulpi 自己的插入符，并保持终端光标隐藏。立即生效。命令面板：`设置：文本光标…`。 |
-| **色深** | **auto**（默认）、**truecolor**、**256** 或 **16**。参见[主题](themes.md)。 |
+| **文本光标** *（仅终端界面）* | [`ui.text_cursor`](tui-toml.md#tuitoml-中的-ui)：**terminal**（默认）把终端自身的光标放在获得焦点的文本框的插入点处，呈竖线（终端的光标设置会生效，输入法的候选窗口也会在插入点处打开）；**drawn** 绘制 GitPoulpi 自己的插入符，并保持终端光标隐藏。立即生效。命令面板：`设置：文本光标…`。 |
+| **色深** *（仅终端界面）* | **auto**（默认）、**truecolor**、**256** 或 **16**。参见[主题](themes.md)。 |
 | **图配色主题** | **跟随主题**（默认：主题自己的泳道颜色）或任意泳道调色板，包括你自己的主题文件（排在预设之后）。每个调色板显示其若干颜色；已配置但不再存在的名称会标为*未找到*，此时图使用主题的泳道。在设置关闭时生效。命令面板命令 **应用：更改图配色主题…**（`Ctrl+N Shift+T`）可实时预览每个调色板。 |
 | **图泳道背景** | **关闭**（透明）或 **行着色**：图列后方一条淡淡的泳道色带，边缘有一条细条。 |
 | **行着色强度** | 行着色色带的淡化程度：**强**、**中**（默认）或 **弱**。边缘细条保持完整颜色。 |
@@ -369,6 +371,8 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 | **将 pull request 按钮固定在末端** | [`ui.toolbar_pr_pinned`](tui-toml.md#tuitoml-中的-ui)：开启（默认）时，无论对齐方式如何，pull request 按钮都位于工具栏的最末端（右侧，竖排时在底部）。关闭时，它与其他按钮一起排列并随之对齐。立即生效。 |
 | **状态栏位置** | [`ui.statusbar_position`](tui-toml.md#tuitoml-中的-ui)：状态栏（分支、计数、消息、按键提示）的位置：顶部（位于仓库标签页上方）或底部（默认）。主页标签页在底部保留自己的状态栏。立即生效。 |
 | **标签栏位置** | [`ui.tabs_position`](tui-toml.md#tuitoml-中的-ui)：仓库标签页的位置：顶部（默认）、底部或左侧，左侧是窗口左边缘的列表，每行一个标签页。窗口窄于 80 列时改为画在顶部。与竖排工具栏并用时，标签页位于最外侧。立即生效。 |
+| **菜单栏** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.menu_bar`](desktop-toml.md#菜单栏与缩放)：**始终显示**、**按下 Alt 时**（默认：按下 `Alt` 或 `F10` 之前保持隐藏）或 **从不**（从不显示：命令面板仍可使用所有命令）。立即生效。参见 [GitPoulpi Desktop](desktop.md)。 |
+| **缩放（%）** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.zoom_percent`](desktop-toml.md#菜单栏与缩放)：整个窗口的缩放比例，50 到 300（默认 100）。`Ctrl+Plus`、`Ctrl+Minus` 和 `Ctrl+0` 也可以调整它。立即生效。 |
 | **日期/时间区域** | **系统**（默认）：月份和星期名称使用界面语言。**english**：始终使用英文名称。 |
 | **日期格式**、**日期/时间格式**、**日期详细格式** | 文件历史和 Blame 日期列、Log 的日期列，以及 commit 详情的日期模式。每个都显示实时预览。各记号参见[配置参考](tui-toml.md#tuitoml-中的-ui)。 |
 
@@ -395,13 +399,13 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 
 ![在 Quit 上按 c 之后的“键盘和鼠标”页：互相冲突的两个操作 Quit 和 Stage or Unstage the Selected Row 的 q 键都显示为红色](../images/settings-keyboard-conflicts.png)
 
-**常规** 标签页上有三个选项。
+**常规** 标签页上有三个选项。它们都是终端设置，因此桌面窗口一个也没有，而是直接在 **键位绑定** 标签页打开此页面，该标签页保存到 `desktop.toml` 的 [`[keybindings]`](desktop-toml.md#keybindings) 表。
 
 | 选项 | 作用 |
 |---|---|
-| **Kitty 键盘协议** | **auto** 会向终端请求 kitty 键盘协议，这样 `Ctrl+,`、`Ctrl+Enter` 和 `Ctrl+Shift+N` 才能送达。**off** 从不请求；终端行为异常时请使用它。需要重启。 |
-| **启用鼠标** | 关闭则把鼠标和文本选择交给你的终端。需要重启。 |
-| **鼠标滚轮行数** | 滚轮每滚一格在 Log 中移动多少行。需要重启。 |
+| **Kitty 键盘协议** *（仅终端界面）* | **auto** 会向终端请求 kitty 键盘协议，这样 `Ctrl+,`、`Ctrl+Enter` 和 `Ctrl+Shift+N` 才能送达。**off** 从不请求；终端行为异常时请使用它。需要重启。 |
+| **启用鼠标** *（仅终端界面）* | 关闭则把鼠标和文本选择交给你的终端。需要重启。 |
+| **鼠标滚轮行数** *（仅终端界面）* | 滚轮每滚一格在 Log 中移动多少行。需要重启。 |
 
 ### 序列
 
@@ -413,8 +417,8 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 | 选项 | 作用 |
 |---|---|
-| **图渲染器** | **auto** 在终端支持时绘制图片，其他情况绘制字符。**image** 强制使用图片，**text** 强制使用字符。需要重启。 |
-| **图像协议** | 图片送达终端的方式：**auto**、**kitty**、**iterm2**、**sixel** 或 **none**。需要重启。 |
+| **图渲染器** *（仅终端界面）* | **auto** 在终端支持时绘制图片，其他情况绘制字符。**image** 强制使用图片，**text** 强制使用字符。需要重启。 |
+| **图像协议** *（仅终端界面）* | 图片送达终端的方式：**auto**、**kitty**、**iterm2**、**sixel** 或 **none**。需要重启。 |
 | **在图中显示 stash** | Log 中每个 stash 占一行。关闭：stash 只在侧边栏中显示。 |
 | **在悬停的 commit 上显示虚影分支** | 默认开启（[`ui.graph_ghost_ref`](tui-toml.md#tuitoml-中的-ui)）。在 Ref 列有空间时，没有自身 ref 的悬停 commit 会显示一个淡色药丸，内含它所属分支（否则为远程分支）的名称，由历史推断得出。合并后被删除的分支仍会以删除线显示，名称取自 merge commit 标题中的名称（`Merge branch 'x'`、`Merge pull request #N from owner/x`……）；squash merge、rebase 和快进合并不会留下这样的痕迹。tag 绝不显示为虚影。悬停在药丸上会显示其类型。点击它不会有特别的效果；创建分支请使用面板命令 `Git：在所选 commit 处创建分支…`。 |
 | **引用到 commit 的连线** | 从 ref 标签到其 commit 圆点的一条细线。 |
@@ -442,12 +446,12 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **行尾** | 编辑器保存时写入的内容：**自动（保持文件原样）**、**LF** 或 **CRLF**。 |
 | **语法高亮** | 编辑器中的语言配色。 |
 | **行号** | 编辑器和 diff 的行号列。 |
-| **在编辑器中跟随选择** | 编辑器打开时，在右侧窗格中选择其他文件也会在编辑器中打开它，并会先询问是否保存未保存的更改。无法编辑的文件会在其常规视图中打开。仅适用于工作区更改：从某个 commit 中选择的文件会离开编辑器，显示该 commit 的 diff。 |
+| **在编辑器中跟随选择** | 编辑器打开时，在右侧窗格中选择其他文件也会在编辑器中打开它，并会先询问是否保存未保存的更改。无法编辑的文件会在其常规视图中打开。仅适用于工作区更改：从某个 commit 中选择的文件会离开编辑器，显示该 commit 的 diff。默认开启（[`editor.follow_selection`](config-toml.md#editor)）。 |
 | **自动换行** | 对较长的 diff 行换行。 |
 | **高亮变更的词** | 在变更的行中，用更深的背景色标出与它配对的删除行或新增行不同的词，适用于 Diff 视图（内联和分栏）、评审的 diff 以及 commit 的文件。默认开启（[`ui.diff_intraline`](tui-toml.md#tuitoml-中的-ui)）；命令面板中也有 **Diff：切换变更词高亮**。见[变更的词](interface-tour.md#diff-中变更的词)。 |
 | **默认布局**、**仅显示 hunk**、**显示仅空白字符的更改**、**缩略图** | diff 视图的初始状态。diff 视图栏会更改并保存它们。 |
-| **Blame 注释**、**Blame 注释宽度** | Blame 视图中注释列（头像、作者、时间、摘要）所在的一侧：**right**（默认）或 **left**，以及它的宽度（以单元格计，24 到 90）。在 Blame 视图中拖动该列的边框，或按 `>` / `<` 键，会把宽度保存在这里（[`ui.blame_side`](tui-toml.md#tuitoml-中的-ui)、[`ui.blame_width`](tui-toml.md#tuitoml-中的-ui)）。参见 [Blame](log-and-history.md#blame)。 |
-| **merge 编辑器：并排显示起始宽度（列）** | 从此宽度起，merge 编辑器并排显示 A 和 B。默认 100，最小 40，`0` 表示始终并排。低于此宽度时，A 和 B 为标签页。参见[解决 merge 冲突](merge-conflicts.md)。 |
+| **Blame 注释**、**Blame 注释宽度** *（宽度：仅终端界面）* | Blame 视图中注释列（头像、作者、时间、摘要）所在的一侧：**right**（默认）或 **left**，以及它的宽度（以单元格计，24 到 90）。在 Blame 视图中拖动该列的边框，或按 `>` / `<` 键，会把宽度保存在这里（[`ui.blame_side`](tui-toml.md#tuitoml-中的-ui)、[`ui.blame_width`](tui-toml.md#tuitoml-中的-ui)）。参见 [Blame](log-and-history.md#blame)。 |
+| **merge 编辑器：并排显示起始宽度（列）** *（仅终端界面）* | 从此宽度起，merge 编辑器并排显示 A 和 B。默认 100，最小 40，`0` 表示始终并排。低于此宽度时，A 和 B 为标签页。参见[解决 merge 冲突](merge-conflicts.md)。 |
 | **外部编辑器** | 文件的 *在外部编辑器中打开* 项所用的命令。`{file}` 为路径。为空时：已安装则用 VS Code，否则用系统默认程序。 |
 | **外部 diff 工具** | *在外部 diff 工具中打开* 所用的命令。`{local}` 和 `{remote}` 为两个版本。为空时：`git difftool`。 |
 | **外部 merge 工具** | 冲突卡片上 *在 merge 工具中打开* 所用的命令。`{base}`、`{local}`、`{remote}` 和 `{merged}` 为相应文件。为空时：`git mergetool`。 |
@@ -459,7 +463,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 编辑标题栏中 **打开方式** 按钮的列表。**常规**标签页包含 **退出并 cd** 文件夹按钮、**默认条目**和**恢复检测到的默认值**。**条目**标签页是一个[列表](#列表)（各有一个标签和一个命令）：**+ 添加 ▾** 提供预设和**自定义**，默认条目以 `★` 标记。所选条目的字段中有 **可打开 worktree**（默认勾选：该条目会出现在 worktree 行的“打开方式”菜单中，参见 [Worktree](worktrees.md)）和一个**测试**按钮。参见[打开方式](open-in.md)。
 
-第一行 **跟随活动标签页的文件夹** 有两个值：
+第一行 **跟随活动标签页的文件夹** *（仅终端界面）* 有两个值：
 
 - **按钮**（默认）：当活动标签页不是启动 GitPoulpi 时所在的文件夹时，标签行显示 **退出并 cd 到此**。
 - **auto**：没有按钮。每次退出都会把你 shell 的文件夹切换到活动标签页，打开新标签页时会运行默认的“打开方式”条目。
@@ -473,7 +477,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | 选项 | 作用 |
 |---|---|
 | **预览图像** | 在 Diff 视图和文件视图中把图像文件显示为图片。关闭：显示普通的二进制提示。默认开启。 |
-| **无图像协议时** | 在没有内联图像协议的终端上：**半块彩色**（默认）或 **仅信息卡**。 |
+| **无图像协议时** *（仅终端界面）* | 在没有内联图像协议的终端上：**半块彩色**（默认）或 **仅信息卡**。 |
 | **预览大小上限** | 更大的图像不会被解码；改为显示信息卡。一个数字加 MiB 或 GiB，默认 32 MiB，最大 1 GiB（[`ui.image_view_max_mib`](tui-toml.md#图像)、[`ui.image_view_max_unit`](tui-toml.md#图像)）。 |
 | **从此缩放起使用像素化** | `1x`、`2x`（默认）或 `never`：从此缩放起，图片显示为方形像素，而不是平滑后的图片。 |
 | **同步前后缩放与滚动** | 图像 diff 的两个窗格共用同一个缩放和滚动位置。默认开启。 |
@@ -507,6 +511,8 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **启用主动冲突检测** | 默认开启（[`general.conflict_detection`](config-toml.md#general)）。当把当前分支 merge 到它的来源分支会产生冲突时，在你尝试之前就在 Log 上发出警告。仓库可以在自己的 **冲突预防** 页中单独关闭它。参见[解决 merge 冲突](merge-conflicts.md#冲突预防)。关闭设置时生效。 |
 | **默认基础分支** | 在开关下方。仓库自己没有列表时所使用的基础分支模式列表：**内置（`**`）**，即所有分支，或你的某个命名列表（[`conflict_prevention.default_list`](config-toml.md#conflict_prevention基础分支列表)）。关闭设置时应用于已打开的仓库。**恢复内置默认** 会回到 `**`。 |
 | **基础分支列表** | 同在此页：你的基础分支模式命名列表（`[conflict_prevention.lists.<name>]`），每个一块，包括它的 **名称**（重命名时，若它是默认列表则仍保持默认；沿用旧名称的仓库会使用默认列表，直到你重新选择它）、它的 **模式**（每行一个，`Enter` 或点击打开编辑器，`Ctrl+S` 保留）、**设为默认** 和 **删除列表**（会先询问，并说明沿用它的仓库将改用默认列表）。在 **新建列表** 中输入名称并按 `Enter` 即可添加；新列表以 `**` 开头。编辑列表会更改每个沿用它的仓库。 |
+
+![设置 > 冲突预防：全局开关和默认基础分支](../images/settings-conflict-prevention.png)
 
 ### 仓库专属：Git 与编码
 
@@ -610,7 +616,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 它适用于你发起的每一次 merge：分支菜单、拖放、命令面板的 `Merge`，以及 `gitpoulpi merge`（其 `--ff`、`--no-ff` 和 `--ff-only` 标志可对单次 merge 覆盖它）。菜单会说明这次 merge 将做什么：*将 x merge 到 y（merge commit）*、*（fast-forward）* 或 *（仅 fast-forward）*，而单独的 *将 y fast-forward 到 x* 项（及其命令面板命令）在每种选择下都只需一步。merge commit 和 fast-forward 一样是普通的撤销条目。Flow 操作自己选择 merge 策略，会忽略此设置。
 
-你自己的选择优先于 git 的：在 **never** 或 **only** 下，GitPoulpi 发起的 merge 会显式传递该标志，所以仓库 git 配置中的 [`merge.ff`](tui-toml.md#merge) 会被覆盖。只有在 **allowed** 下，git 的 `merge.ff` 才仍然生效，仓库设置了它时，页面会在该行下方显示。（该行只读取仓库自己的 `.git/config`，不读取你的全局 git 配置。）
+你自己的选择优先于 git 的：在 **never** 或 **only** 下，GitPoulpi 发起的 merge 会显式传递该标志，所以仓库 git 配置中的 [`merge.ff`](config-toml.md#gitcredentialsssh) 会被覆盖。只有在 **allowed** 下，git 的 `merge.ff` 才仍然生效，仓库设置了它时，页面会在该行下方显示。（该行只读取仓库自己的 `.git/config`，不读取你的全局 git 配置。）
 
 **Squash**（默认关闭）。开启后，merge 一个本地分支（分支菜单、拖放、命令面板的 `Merge`）会把该分支的更改暂存起来，但不生成 merge commit（`git merge --squash`）：commit 留给你自己完成。commit 表单会带着 git 的 squash 消息（`SQUASH_MSG`，去掉注释行）打开，每次 squash 一次。之后没有任何进行中的操作（没有 `MERGE_HEAD`），所以 **中止** 不适用：要退回，请丢弃已暂存的更改。遇到冲突而停下的 squash，会像任何有冲突的 merge 一样把冲突留在状态窗格中。已暂存的更改不是撤销条目（没有移动任何 ref，所以没有可恢复的内容）；CLI 的 `gitpoulpi merge <branch> --squash` 无论此设置如何都是同样的效果。squash 优先于 **Fast-forward**。
 

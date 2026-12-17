@@ -23,6 +23,10 @@ procházet, klonovat nebo inicializovat repozitář (viz
 Ikony potřebují Nerd Font nebo písmo s emoji. Pokud vidíte čtverečky, viz
 [Řešení potíží](troubleshooting.md).
 
+**Desktop.** Chcete-li GitPoulpi používat ve vlastním okně místo v terminálu,
+viz [GitPoulpi Desktop](desktop.md). Zbytek této stránky pro něj platí beze
+změny.
+
 ![Hlavní okno: vlevo postranní panel Refs, uprostřed graf Logu a vpravo rozpracované změny s formulářem commitu](../images/hero.png)
 
 ## 2. Tři klávesy, které vás naučí vše ostatní

@@ -7,7 +7,9 @@ name: Release
 #   preflight cargo-deny (advisories, bans, sources, licenses) and the minimum age of every crates.io version
 #             added since the previous release tag (xtask lock-age). CI is disabled, so this is where they run.
 #   build     every OS and CPU: `cargo run -p xtask -- dist` (thin LTO), then the installers (Inno Setup and MSI on
-#             Windows, a .deb on Linux), each with a .sha256.
+#             Windows, a .deb on Linux), each with a .sha256. Every row but aarch64 Linux also builds GitPoulpi
+#             Desktop (the desktop/ workspace, same version): its archive, and on Windows and Linux x86_64 its
+#             own Inno Setup installer, MSI and .deb. Both products go to the same release and the same channels.
 #   publish   one GitHub release with every archive, installer, .deb, install.sh, latest.json, security.json, the SBOM,
 #             the .sha256 files and a minisign .minisig for every asset (xtask sign). Runs in the `release`
 #             environment, which holds the signing secrets.
@@ -78,6 +80,12 @@ jobs:
         with:
           command: check
           command-arguments: advisories bans sources licenses
+      # GitPoulpi Desktop: its own workspace, lock file and policy (desktop/deny.toml).
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          manifest-path: desktop/Cargo.toml
+          command: check
+          command-arguments: advisories bans sources licenses
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
@@ -117,18 +125,28 @@ jobs:
           }
           Set-Content -Path "$src\.gitpoulpi-dist" -Value "channel=portable"
           Set-Content -Path "$PWD\marker-msi" -Value "channel=msi"
+          # GitPoulpi Desktop's extra files (the icon is the real one: the MSI embeds it).
+          foreach ($f in 'gitpoulpi-desktop.exe','THIRD-PARTY-LICENSES-DESKTOP.txt','THIRD-PARTY-NOTICES-DESKTOP.md') {
+            Set-Content -Path "$src\$f" -Value "dummy"
+          }
+          Copy-Item assets/logo/gitpoulpi.ico "$src\gitpoulpi-desktop.ico"
+          Set-Content -Path "$PWD\marker-desktop-msi" -Value "channel=msi"
       - name: Inno Setup
         shell: pwsh
         run: |
           choco install innosetup --no-progress -y
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=1.0.0" "/DSourceDir=$PWD\dummy-src" "/DOutputDir=$PWD\dummy-out" packaging/windows/gitpoulpi.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=1.0.0" "/DSourceDir=$PWD\dummy-src" "/DOutputDir=$PWD\dummy-out" packaging/windows/gitpoulpi-desktop.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed (desktop)" }
       - name: MSI (WiX)
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 5.0.2
           wix build packaging/msi/gitpoulpi.wxs -arch x64 -d "Version=1.0.0" -d "SourceDir=$PWD\dummy-src" -d "MarkerFile=$PWD\marker-msi" -o "dummy-out/dummy.msi"
           if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
+          wix build packaging/msi/gitpoulpi-desktop.wxs -arch x64 -d "Version=1.0.0" -d "SourceDir=$PWD\dummy-src" -d "MarkerFile=$PWD\marker-desktop-msi" -o "dummy-out/dummy-desktop.msi"
+          if ($LASTEXITCODE -ne 0) { throw "wix build failed (desktop)" }
 
   installers-linux:
     name: installers (deb, dummy files)
@@ -156,6 +174,27 @@ jobs:
           echo "channel=apt" > target/deb-stage/.gitpoulpi-dist
           echo dummy > target/deb-stage/THIRD-PARTY-LICENSES.txt
           cargo deb -p gitpoulpi-cli --no-build --no-strip -o target/dummy-out/
+      # GitPoulpi Desktop's .deb (the `desktop` variant), from the same kind of dummy files and the real menu
+      # entry and icons.
+      - name: Dummy files and .deb (desktop)
+        shell: bash
+        run: |
+          stage=target/deb-stage-desktop
+          rm -rf "$stage"
+          mkdir -p "$stage/share/applications" "$stage/share/icons/hicolor/256x256/apps" \
+            "$stage/share/icons/hicolor/512x512/apps" "$stage/share/icons/hicolor/scalable/apps"
+          for b in gitpoulpi-desktop gitpoulpi gitpoulpi-tui gitpoulpi-mcp gitpoulpi-launch gitpoulpi-updater; do
+            cp /bin/true "$stage/$b"
+          done
+          printf 'channel=apt\nproduct=desktop\n' > "$stage/.gitpoulpi-dist"
+          for f in THIRD-PARTY-LICENSES.txt THIRD-PARTY-LICENSES-DESKTOP.txt THIRD-PARTY-NOTICES-DESKTOP.md; do
+            echo dummy > "$stage/$f"
+          done
+          cp packaging/linux/gitpoulpi-desktop.desktop "$stage/share/applications/"
+          cp assets/logo/gitpoulpi.png "$stage/share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png"
+          cp assets/logo/gitpoulpi-512.png "$stage/share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png"
+          cp assets/logo/gitpoulpi.svg "$stage/share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg"
+          cargo deb -p gitpoulpi-cli --variant desktop --no-build --no-strip -o target/dummy-out/
 
   build:
     needs: [preflight, installers-windows, installers-linux]
@@ -196,8 +235,19 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           shared-key: release-${{ matrix.target }}
+          # The desktop/ workspace builds into its own folder (xtask dist).
+          workspaces: |
+            . -> target
+            desktop -> target
           # Only main saves (release-cache.yml warms it), so tag caches never eat the repository quota.
           save-if: false
+      # The GitPoulpi Desktop window links xcb and xkbcommon (it loads Wayland, EGL and Vulkan at run time).
+      - name: Desktop build dependencies (Linux)
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libfontconfig-dev
       - name: Build and pack
         run: cargo run -q -p xtask -- dist --target ${{ matrix.target }}
       # Windows only: the Inno Setup installer is compiled from the zip that
@@ -217,6 +267,19 @@ jobs:
           $setup = "$stem-setup.exe"
           $hash = (Get-FileHash "target/dist/$setup" -Algorithm SHA256).Hash.ToLower()
           [System.IO.File]::WriteAllText("$PWD/target/dist/$setup.sha256", "$hash  $setup`n")
+      # The same for GitPoulpi Desktop (packaging/windows/gitpoulpi-desktop.iss), from its own zip.
+      - name: Windows installer (Inno Setup, desktop)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = ($env:TAG -replace '^.*/', '').TrimStart('v')
+          $dstem = "gitpoulpi-desktop-$version-${{ matrix.target }}"
+          Expand-Archive -Path "target/dist/$dstem.zip" -DestinationPath installer-src
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$version" "/DSourceDir=$PWD\installer-src\$dstem" "/DOutputDir=$PWD\target\dist" packaging/windows/gitpoulpi-desktop.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          $setup = "$dstem-setup.exe"
+          $hash = (Get-FileHash "target/dist/$setup" -Algorithm SHA256).Hash.ToLower()
+          [System.IO.File]::WriteAllText("$PWD/target/dist/$setup.sha256", "$hash  $setup`n")
       # The MSI (packaging/msi/gitpoulpi.wxs, WiX v5) for Intune, GPO and SCCM: the same files, a marker with
       # channel=msi. An MSI version has no pre-release part, so a -rc tag builds it from the numeric core.
       - name: Windows installer (MSI, WiX)
@@ -232,6 +295,20 @@ jobs:
           wix build packaging/msi/gitpoulpi.wxs -arch x64 -d "Version=$msiVersion" -d "SourceDir=$PWD\installer-src\$stem" -d "MarkerFile=$PWD\marker-msi" -o "target/dist/$stem.msi"
           if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
           $msi = "$stem.msi"
+          $hash = (Get-FileHash "target/dist/$msi" -Algorithm SHA256).Hash.ToLower()
+          [System.IO.File]::WriteAllText("$PWD/target/dist/$msi.sha256", "$hash  $msi`n")
+      - name: Windows installer (MSI, WiX, desktop)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $version = ($env:TAG -replace '^.*/', '').TrimStart('v')
+          $msiVersion = ($version -split '-')[0]
+          $dstem = "gitpoulpi-desktop-$version-${{ matrix.target }}"
+          cargo run -q -p xtask -- package-marker --channel msi --product desktop --version $version --target ${{ matrix.target }} --out "$PWD/marker-desktop-msi"
+          if ($LASTEXITCODE -ne 0) { throw "package-marker failed" }
+          wix build packaging/msi/gitpoulpi-desktop.wxs -arch x64 -d "Version=$msiVersion" -d "SourceDir=$PWD\installer-src\$dstem" -d "MarkerFile=$PWD\marker-desktop-msi" -o "target/dist/$dstem.msi"
+          if ($LASTEXITCODE -ne 0) { throw "wix build failed" }
+          $msi = "$dstem.msi"
           $hash = (Get-FileHash "target/dist/$msi" -Algorithm SHA256).Hash.ToLower()
           [System.IO.File]::WriteAllText("$PWD/target/dist/$msi.sha256", "$hash  $msi`n")
       # Linux only: the .deb. cargo-deb packs the archive's binaries (staged in target/deb-stage, see
@@ -256,6 +333,17 @@ jobs:
         shell: bash
         run: |
           cargo deb -p gitpoulpi-cli --no-build --no-strip -o target/dist/
+          # GitPoulpi Desktop's .deb (the `desktop` variant), on the row that builds the desktop.
+          version="${TAG##*/}"
+          version="${version#v}"
+          dstem="gitpoulpi-desktop-$version-${{ matrix.target }}"
+          if [ -f "target/dist/$dstem.tar.gz" ]; then
+            rm -rf target/deb-stage-desktop
+            mkdir -p target/deb-stage-desktop
+            tar -xzf "target/dist/$dstem.tar.gz" -C target/deb-stage-desktop --strip-components=1
+            cargo run -q -p xtask -- package-marker --channel apt --product desktop --version "$version" --target ${{ matrix.target }} --out target/deb-stage-desktop/.gitpoulpi-dist
+            cargo deb -p gitpoulpi-cli --variant desktop --no-build --no-strip -o target/dist/
+          fi
           cd target/dist
           for deb in *.deb; do sha256sum "$deb" > "$deb.sha256"; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -351,6 +439,13 @@ jobs:
                  }' crates/gitpoulpi-cli/sbom.json crates/gitpoulpi-updater/sbom.json \
                     crates/gitpoulpi-shim/sbom.json \
             > "dist/gitpoulpi-${version}-sbom.cdx.json"
+          # GitPoulpi Desktop: the window's own (desktop/ workspace), merged with the terminal programs it ships.
+          (cd desktop/crates/gitpoulpi-desktop && cargo cyclonedx --format json --override-filename sbom)
+          jq -s '.[0] * {
+                   components: ([.[].components[]?] | unique_by(."bom-ref")),
+                   dependencies: ([.[].dependencies[]?] | unique_by(.ref))
+                 }' desktop/crates/gitpoulpi-desktop/sbom.json "dist/gitpoulpi-${version}-sbom.cdx.json" \
+            > "dist/gitpoulpi-desktop-${version}-sbom.cdx.json"
       # Optional: a Dependency-Track server. Skipped with a notice when its secrets are absent.
       - name: Upload the SBOM to Dependency-Track
         if: ${{ !inputs.dry_run }}
@@ -454,6 +549,11 @@ jobs:
         shell: bash
         working-directory: filled/chocolatey
         run: choco pack
+      - name: Pack the desktop package
+        if: env.HAS == 'true' || inputs.dry_run
+        shell: bash
+        working-directory: filled/chocolatey-desktop
+        run: choco pack
       - name: Push
         if: env.HAS == 'true'
         shell: bash
@@ -461,6 +561,13 @@ jobs:
         env:
           CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
         run: choco push "gitpoulpi.$VERSION.nupkg" --source https://push.chocolatey.org/ --api-key "$CHOCO_API_KEY"
+      - name: Push the desktop package
+        if: env.HAS == 'true'
+        shell: bash
+        working-directory: filled/chocolatey-desktop
+        env:
+          CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
+        run: choco push "gitpoulpi-desktop.$VERSION.nupkg" --source https://push.chocolatey.org/ --api-key "$CHOCO_API_KEY"
 
   winget:
     # Publish secrets live in the `release` environment, which only `releases/v*` tags may use; a dry run uses `dryrun`.
@@ -471,6 +578,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       HAS: ${{ !inputs.dry_run && (secrets.POULPI_BOT_PRIVATE_KEY != '' && vars.POULPI_BOT_APP_ID != '') }}
+      # GitPoulpi.GitPoulpiDesktop has its own first submission by hand, then PUBLISH_WINGET_DESKTOP = 'true'.
+      HAS_DESKTOP: ${{ !inputs.dry_run && (secrets.POULPI_BOT_PRIVATE_KEY != '' && vars.POULPI_BOT_APP_ID != '' && vars.PUBLISH_WINGET_DESKTOP == 'true') }}
       VERSION: ${{ needs.publish.outputs.version }}
     steps:
       - name: Notice when the bot credentials are missing
@@ -497,6 +606,13 @@ jobs:
         run: |
           url="https://github.com/${{ github.repository }}/releases/download/${TAG}/gitpoulpi-${VERSION}-x86_64-pc-windows-msvc-setup.exe"
           komac update GitPoulpi.GitPoulpi --version "$VERSION" --urls "$url" --submit
+      - name: Submit the desktop update
+        if: env.HAS_DESKTOP == 'true'
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          url="https://github.com/${{ github.repository }}/releases/download/${TAG}/gitpoulpi-desktop-${VERSION}-x86_64-pc-windows-msvc-setup.exe"
+          komac update GitPoulpi.GitPoulpiDesktop --version "$VERSION" --urls "$url" --submit
       # Dry run: the three manifests are rendered and parsed, nothing is submitted.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: inputs.dry_run
@@ -558,6 +674,7 @@ jobs:
         run: |
           sh packaging/fill-templates.sh "$VERSION" dist filled
           jq . filled/scoop/gitpoulpi.json
+          jq . filled/scoop/gitpoulpi-desktop.json
       - name: Push as the bot
         if: env.HAS == 'true'
         env:
@@ -566,11 +683,12 @@ jobs:
         run: |
           mkdir -p target-repo/bucket
           cp filled/scoop/gitpoulpi.json target-repo/bucket/gitpoulpi.json
+          cp filled/scoop/gitpoulpi-desktop.json target-repo/bucket/gitpoulpi-desktop.json
           cd target-repo
           bot_id=$(gh api "/users/${BOT_SLUG}[bot]" --jq .id)
           git config user.name "${BOT_SLUG}[bot]"
           git config user.email "${bot_id}+${BOT_SLUG}[bot]@users.noreply.github.com"
-          git add bucket/gitpoulpi.json
+          git add bucket/gitpoulpi.json bucket/gitpoulpi-desktop.json
           git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
           git commit -m "gitpoulpi ${VERSION}"
           git push
@@ -617,19 +735,22 @@ jobs:
         run: |
           sh packaging/fill-templates.sh "$VERSION" dist filled
           ruby -c filled/homebrew/gitpoulpi.rb
+          ruby -c filled/homebrew/gitpoulpi-desktop.rb
+      # The formula (terminal product) and the GitPoulpi Desktop cask share the tap.
       - name: Push as the bot
         if: env.HAS == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           BOT_SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
-          mkdir -p target-repo/Formula
+          mkdir -p target-repo/Formula target-repo/Casks
           cp filled/homebrew/gitpoulpi.rb target-repo/Formula/gitpoulpi.rb
+          cp filled/homebrew/gitpoulpi-desktop.rb target-repo/Casks/gitpoulpi-desktop.rb
           cd target-repo
           bot_id=$(gh api "/users/${BOT_SLUG}[bot]" --jq .id)
           git config user.name "${BOT_SLUG}[bot]"
           git config user.email "${bot_id}+${BOT_SLUG}[bot]@users.noreply.github.com"
-          git add Formula/gitpoulpi.rb
+          git add Formula/gitpoulpi.rb Casks/gitpoulpi-desktop.rb
           git diff --cached --quiet && { echo "nothing to commit"; exit 0; }
           git commit -m "gitpoulpi ${VERSION}"
           git push
@@ -681,7 +802,7 @@ jobs:
         if: env.HAS == 'true' || inputs.dry_run
         run: |
           useradd -m builder
-          for pkg in gitpoulpi-bin gitpoulpi; do
+          for pkg in gitpoulpi-bin gitpoulpi-desktop-bin gitpoulpi; do
             [ -d "filled/aur/$pkg" ] || continue
             chown -R builder "filled/aur/$pkg"
             su builder -c "cd filled/aur/$pkg && makepkg --printsrcinfo > .SRCINFO"
@@ -699,7 +820,7 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o IdentitiesOnly=yes"
           git config --global user.name "Poulpi-Lab"
           git config --global user.email "noreply@users.noreply.github.com"
-          for pkg in gitpoulpi-bin gitpoulpi; do
+          for pkg in gitpoulpi-bin gitpoulpi-desktop-bin gitpoulpi; do
             [ -d "filled/aur/$pkg" ] || continue
             git clone "ssh://aur@aur.archlinux.org/$pkg.git" "aur-$pkg"
             cp "filled/aur/$pkg/PKGBUILD" "filled/aur/$pkg/.SRCINFO" "aur-$pkg/"

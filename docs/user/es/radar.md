@@ -126,10 +126,12 @@ en ella y las carpetas dentro de las que no son repositorios (`~/src/work/app`).
 nunca se entra en un repositorio y se listan como mucho 200. La búsqueda se hace en segundo plano, nunca en el
 hilo que dibuja, y su resultado se conserva hasta que actualizas: el botón Actualizar, `r`, `F5` (la tecla de actualizar de la ventana, reasignable) o
 `Radar: Actualizar` vuelven a buscar en la carpeta (un repositorio clonado desde entonces aparece).
+
 El host sigue siendo opcional por repositorio: a un repositorio de la carpeta que **no está vinculado** a un host
 nunca se le pregunta. Solo aporta su fila de trabajo en curso, tiene una línea `sin vincular` con **Vincular...**
 en Repositorios (abre la sección de pull requests de ese repositorio, donde eliges el proveedor y el proyecto),
 y la barra de estado los cuenta (`3 sin vincular (solo trabajo en curso)`).
+
 Una carpeta sin definir aparece atenuada en la lista (`Carpeta de exploración por defecto (se configura en Ajustes)`);
 al elegirla se abre su fila de Ajustes (Ajustes > General) y el ámbito queda como estaba. La carpeta de clonado
 cuenta como definida por su valor por defecto de cada sistema operativo (la carpeta con la que empieza el diálogo

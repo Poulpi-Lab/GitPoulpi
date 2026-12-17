@@ -75,7 +75,8 @@ set -g set-clipboard on                # OSC 52
 set -g allow-passthrough on            # tmux 3.3a or later: pointer shapes, forced kitty pictures
 ```
 
-**tmux у WSL.** Не вимірювалося.
+**tmux у WSL.** Не вимірювалося. Це збірка для Linux, тож очікуйте того самого, що
+вище, з Windows Terminal як зовнішнім терміналом.
 
 ## zellij
 
@@ -94,7 +95,7 @@ zellij 0.46 відкриває спливне вікно «Welcome to Zellij» �
 Нічого не проходить: зображення і `OSC 22` друкуються як символи чи відкидаються, `OSC 52`
 ігнорується, а клавіатура застаріла. GitPoulpi малює символами. screen 4.00.03 (версія,
 яку постачає macOS) також спотворює кольори й широкі гліфи в інтерфейсі; screen 5 тестували
-лише в Linux. Для зручного сеансу користуйтеся tmux чи zellij.
+лише в Linux. Для зручної сесії користуйтеся tmux чи zellij.
 
 ## herdr
 

@@ -107,6 +107,45 @@ advertencia y el ejecutable conserva el icono predeterminado. Con la toolchain G
 `gitpoulpi` lleva el icono (el recurso, si no, se enlazaría dos veces). Las compilaciones
 para Linux y macOS ignoran todo esto salvo la tabla de colores.
 
+## La ventana de escritorio
+
+La [ventana de escritorio](desktop.md) tiene su propio workspace de Cargo en
+`desktop/` y sus propios scripts, con las mismas tres variantes que los binarios
+del terminal:
+
+| Script (Linux / macOS, Windows) | Perfil | Salida |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (compilación diaria, sin LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (LTO thin) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (los ajustes de `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Los atajos de la raíz llaman a `scripts/build-desktop*.sh` y
+`scripts/build-desktop*.ps1`; en Windows se añade `.exe`, y con
+`CARGO_TARGET_DIR` definido el binario acaba en esa carpeta en lugar de
+`desktop/target/`. Cada script muestra el tamaño del binario.
+
+El script personalizado es el de esta página en su modo de escritorio
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, sobre
+`cargo run -p xtask -- build-custom --desktop`). Solo ofrece lo que el
+escritorio puede dejar fuera:
+
+- los idiomas, los temas, los colores del logo y el de por defecto, como arriba;
+- la IA, el taller de historial y sus scripts de reescritura (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+El escritorio siempre incluye todas las integraciones y todas las demás vistas,
+y no lleva icono de ejecutable: `--integrations`, `--icon-color` y las demás
+opciones `--no-...` solo muestran una advertencia ahí. Sus elecciones anteriores
+se guardan aparte de las del terminal
+(`target/custom-build/last-choices-desktop.env`, leído por `--last`); las
+selecciones guardadas se comparten. `BUILD-FEATURES.txt` se escribe junto al
+binario.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Selecciones guardadas
 
 Para recompilar una versión nueva sin repetir toda la selección, guárdala con un nombre y parte de ella más adelante. Las opciones que des junto con `--preset` siguen sobrescribiendo los valores guardados.

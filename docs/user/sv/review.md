@@ -127,7 +127,8 @@ och tvärtom):
   tråd på en rad utanför ändringarna under sin rad i stället för i *Kommentarer utanför de visade raderna*.
   Filens text läses i bakgrunden; hunkarna står kvar på skärmen med en rad som säger det tills den kommer (på
   sidan Commits läses upp till 40 filer i en commit på det här sättet).
-- **WS**: visa eller ignorera ändringar som bara skiljer sig i blanksteg.
+- **WS**: visa blanksteg som symboler (`·` mellanslag, `→` tabb, `¬` radslut).
+- Menyn **⋯**, **Ignorera blanksteg** (`I`): dölj ändringar som bara skiljer sig i blanksteg.
 - **Wrap**: bryt långa rader.
 - **Upp- / nedpilar**: föregående och nästa hunk.
 - **Map** (**`M`**): minikartan bredvid rullningslisten, en inställning med Diff-vyns. Klicka eller dra på den för att
@@ -156,7 +157,7 @@ dragning som börjar **i marginalen** (radnumren, märket, `+`) markerar rader, 
 som förut, och ett dubbelklick i marginalen startar fortfarande en kommentar på den raden.
 
 Diff-vyns tangenter `n`, `p`, `m`, `w`, `s` är granskningens egna, så i granskningen är växlarna versaler:
-**`V`** layout, **`H`** hunks eller hela filen, **`S`** blanksteg, **`W`** radbrytning, **`J`** / **`K`** nästa och
+**`V`** layout, **`H`** hunks eller hela filen, **`S`** blankstegssymboler, **`I`** ignorera blanksteg, **`W`** radbrytning, **`J`** / **`K`** nästa och
 föregående hunk, **`E`** teckenkodningen, **`M`** minikartan. Var och en har en palettrad (*Granskning: Växla mellan inline och delad vy*,
 ...).
 
@@ -322,7 +323,8 @@ Att skicka granskningen förbrukar utkastet.
 | Markera filen som visad | `v` | *Granskning: Markera fil som visad* |
 | Inline / Delad | `V` | *Granskning: Växla mellan inline och delad vy* |
 | Hela filen / bara hunkarna | `H` | *Granskning: Växla mellan hela filen och bara hunks* |
-| Ändringar med bara blanksteg | `S` | *Granskning: Växla ändringar med bara blanksteg* |
+| Blankstegssymboler | `S` | *Granskning: Visa eller dölj blanksteg* |
+| Ignorera blankstegsändringar | `I` | *Granskning: Växla Ignorera blanksteg* |
 | Radbrytning | `W` | *Granskning: Växla radbrytning* |
 | Nästa / föregående hunk | `J` / `K` | *Granskning: Nästa hunk*, *Föregående hunk* |
 | Nästa / föregående fil | `]` / `[` | *Granskning: Nästa fil*, *Föregående fil* |

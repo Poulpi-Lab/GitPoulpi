@@ -26,6 +26,10 @@ başvuru sayfalarına atlayın.
 3. **[Arayüz turu](interface-tour.md)**: pencerenin her bölgesinin adı,
    görsellerle.
 
+**[GitPoulpi Desktop](desktop.md)**, kendi yerel penceresindeki aynı GitPoulpi'dir:
+ne eklediği, nasıl derleneceği, ayarlarının nerede durduğu ve dışarıda bıraktığı
+birkaç terminal özelliği.
+
 ## Bir özelliği bulun
 
 | Şunu yapmak istiyorum... | Sayfa | Uygulamada nasıl ulaşılır |
@@ -149,7 +153,7 @@ tarihleri, iletileri ve dosya içeriklerini yeniden yazan yeniden yazma ekranı
 
 ## Başvuru ve yardım
 
-28. **[Yapılandırma başvurusu](config-reference.md)**: her [`config.toml`](config-toml.md) ve [`tui.toml`](tui-toml.md) anahtarı,
+28. **[Yapılandırma başvurusu](config-reference.md)**: her [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) ve [`desktop.toml`](desktop-toml.md) anahtarı,
     varsayılanı ve etkisi, depo başına ayarlar, ortam değişkenleri.
 29. **[Sorun giderme ve SSS](troubleshooting.md)**: simgeler, grafik çizimi,
     ulaşmayan tuşlar, takılı kalmış daemon'lar, hız, LFS işaretçileri.

@@ -354,10 +354,10 @@ pub enum RewriteAction {
     /// it shows with `rewrite preview --remove-paths PATH` or
     /// `--remove-blobs-over BYTES`. Reads only.
     Analyze {
-        /// Analyse every local branch and tag instead of the current branch.
+        /// Analyze every local branch and tag instead of the current branch.
         #[arg(long, conflicts_with = "refs")]
         all_local: bool,
-        /// Analyse only these local branches or tags (repeatable).
+        /// Analyze only these local branches or tags (repeatable).
         #[arg(long = "ref", value_name = "REF")]
         refs: Vec<String>,
         /// With the current branch: only the commits after this revision.

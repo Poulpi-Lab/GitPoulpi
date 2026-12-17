@@ -157,6 +157,8 @@ impl JobMachine {
                     id: old,
                     known,
                     alias_claims: Vec::new(),
+                    window: None,
+                    app: Default::default(),
                 };
                 let _ = desktop::hand_over_shortcuts(&env.dirs, env.os, &old_ctx);
                 let mut old_fe = fe.clone();
@@ -244,6 +246,8 @@ impl JobMachine {
             primary: config.installation.primary.clone(),
             known: Vec::new(),
             alias_claims: Vec::new(),
+            window: None,
+            app: Default::default(),
         };
         for place in env.dirs.places(env.os) {
             let _ = desktop::remove(place, &env.dirs, env.os, &ctx);

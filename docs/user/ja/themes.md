@@ -28,14 +28,14 @@
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonover の Solarized ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | GitPoulpi オリジナルのテーマ：コーラルと金色の藍色の夕暮れ |
-| `terminal` | Terminal (16 colors) | ターミナル自身の 16 色だけを使用 |
+| `terminal` | Terminal (16 colors) | ターミナル自身の 16 色だけを使用。ターミナル UI 専用で、デスクトップのウィンドウには表示されません |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim)（Day の前景色は、コントラスト規則を満たすよう暗くしています） |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper)（パレットに青や紫はなく、アクセントはピーチです） |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Code 既定の Dark Modern / Light Modern, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes)（`dark_modern.json`、`light_modern.json`、およびリスト選択と ANSI/チャートのアクセントに対する VS Code の色の既定値。Light のミュートのグレーは `616161`） |
 
 ### terminalcolors.com からのインポート
 
-terminalcolors.com のターミナルパレットからインポートしたものです。各配色の権利は作者に帰属します。90 個のプリセットは、パレットの背景、前景、選択、16 個の ANSI カラー（アクセント = 青、成功 = 緑、警告 = 黄、危険 = 赤、AI = マゼンタ、ミュート = 明るい黒）から、すべてに共通の 1 つの導出規則で作られます。GitPoulpi のコントラスト規則を満たさない色は、満たすまで明るく、または暗くされます。この表は `scripts/gen-terminalcolors.py` が `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` に生成します。スラッグは `<family>-<variant>` です（`default` は省略）。ラベルは他のものと同じく、コンボ内でアルファベット順に並びます。
+[terminalcolors.com](https://terminalcolors.com/) のターミナルパレット（下の各ファミリーはそこにある自分のページにリンクしています）からインポートしたものです。各配色の権利は作者に帰属します。90 個のプリセットは、パレットの背景、前景、選択、16 個の ANSI カラー（アクセント = 青、成功 = 緑、警告 = 黄、危険 = 赤、AI = マゼンタ、ミュート = 明るい黒）から、すべてに共通の 1 つの導出規則で作られます。GitPoulpi のコントラスト規則を満たさない色は、満たすまで明るく、または暗くされます。この表は `scripts/gen-terminalcolors.py` が `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` に生成します。スラッグは `<family>-<variant>` です（`default` は省略）。ラベルは他のものと同じく、コンボ内でアルファベット順に並びます。
 
 | ファミリー | スラッグ |
 |---|---|

@@ -502,7 +502,6 @@ verplaatst alleen je venster; *propose* opent een dialoogvenster dat jij bevesti
 | `ui_propose_branch` | `gitpoulpi ui propose branch` | propose |
 | `ui_propose_commit_message` | `gitpoulpi ui propose commit-message` | propose |
 | `ui_propose_resolution` | `gitpoulpi ui propose resolution` | propose |
-| `ui_sequence_run` (id) | een banner "✦ Voorgesteld door <agent>: reeks <naam> uitvoeren" met *Uitvoeren* en *Afwijzen*; er draait nog niets | *Uitvoeren* (klik, of `Ctrl+N` en dan `Enter`); *Afwijzen* of `Esc` wijst af. De uitvoering pauzeert dan waar de reeks dat zegt. Geweigerd als de reeks niet bestaat, ongeldig is, of een repositoryreeks is die je niet vertrouwt |
 | `ui_propose_reword` | `gitpoulpi ui propose reword` | propose |
 | `ui_propose_rewrite` | `gitpoulpi ui propose rewrite` | propose |
 | `ui_propose_split` | `gitpoulpi ui propose split` | propose |
@@ -542,9 +541,9 @@ verplaatst alleen je venster; *propose* opent een dialoogvenster dat jij bevesti
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Niet als tools beschikbaar:
 
-| CLI | Why |
+| CLI | Waarom |
 |---|---|
 | `gitpoulpi hosting integrations trust` | een gewijzigd adres, account of certificaat accepteren is de beslissing van de gebruiker; een agent krijgt te horen dat de beveiligingscontrole de gebruiker nodig heeft |
 | `gitpoulpi hosting integrations git-https` | welk account-token git via HTTPS gebruikt, beslist de gebruiker; een agent zou repositories naar een token met meer rechten kunnen overzetten (de tools `hosting_integrations_list` en `repo_auth_show` melden het) |
@@ -669,6 +668,7 @@ bevestigingsknop van dat dialoogvenster drukt; je kunt eerst bewerken of annuler
 | `ui_propose_split` (rev, plan file) | de splitseditor over de commit, ingevuld vanuit het plan | *Splitsen* (`Ctrl+S`); `Esc` wijst af |
 | `ui_propose_rewrite` (recipe file) | de werkbank voor het herschrijven van de geschiedenis met de regels van het recept erin; er wordt niets bekeken of toegepast | je eigen *Voorbeeld* en dan *Toepassen* (`Ctrl+Enter`); `Esc` wijst af. Een recept met een script wordt geweigerd, geheime waarden worden weggelaten |
 | `ui_propose_resolution` (path, pick or content file) | de merge-editor op een conflicterend bestand, met de keuzes (of de hele tekst) al in de Uitvoer | *Opslaan & als opgelost markeren* (`Ctrl+S`); sluiten wijst af |
+| `ui_sequence_run` (id) | een banner "✦ Voorgesteld door <agent>: reeks <naam> uitvoeren" met *Uitvoeren* en *Afwijzen*; er draait nog niets | *Uitvoeren* (klik, of `Ctrl+N` en dan `Enter`); *Afwijzen* of `Esc` wijst af. De uitvoering pauzeert dan waar de reeks dat zegt. Geweigerd als de reeks niet bestaat, ongeldig is, of een repositoryreeks is die je niet vertrouwt |
 
 Eén voorstel tegelijk; een voorstel voor een commit-bericht wordt geweigerd zolang je een eigen
 concept in de composer hebt, en een voorstel voor een oplossing zolang de merge-editor

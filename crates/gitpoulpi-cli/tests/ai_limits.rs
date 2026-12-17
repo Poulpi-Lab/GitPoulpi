@@ -218,5 +218,54 @@ fn a_conflict_over_its_cap_is_refused_unless_send_all() {
     assert_eq!(agent_calls(&agent), 1);
 }
 
+/// `diff_bytes_enabled = false`: no limit, so the diff goes whole without
+/// `--send-all` and nothing is reported, while the number stays in the file.
+#[test]
+fn a_diff_limit_turned_off_sends_the_whole_diff_and_reports_nothing() {
+    let (repo, _tools, config, agent, session) = setup(
+        "off",
+        "[ai.limits]\ndiff_bytes = 1000\ndiff_bytes_enabled = false\n",
+    );
+    let (code, json, stderr) = run(
+        config.path(),
+        repo.root(),
+        &session,
+        &["ai", "commit-message"],
+    );
+    assert_eq!(code, Some(0), "{json} {stderr}");
+    assert!(json.get("truncated").is_none(), "{json}");
+    let prompt = agent_prompt(&agent);
+    assert!(prompt.contains("value_9999"), "the whole diff");
+    assert!(!prompt.contains("diff truncated"), "{prompt}");
+}
+
+/// `conflict_bytes_enabled = false`: a conflict over the number is sent at
+/// once, with no refusal and no `--send-all`.
+#[test]
+fn a_conflict_limit_turned_off_sends_the_conflict_without_the_flag() {
+    let fixture = gitpoulpi_testkit::ConflictFixture::large_text(25_000, "ours");
+    let tools = tempfile::tempdir().unwrap();
+    let config = tempfile::tempdir().unwrap();
+    let agent = write_capturing_fake_agent(tools.path(), &["```", "resolved", "```"]);
+    std::fs::write(
+        config.path().join("config.toml"),
+        format!(
+            "{}\n[ai.limits]\nconflict_bytes_enabled = false\n",
+            ai_config_toml(&agent)
+        ),
+    )
+    .unwrap();
+    let (code, json, stderr) = run(
+        config.path(),
+        fixture.root(),
+        "cli-ailimits-conflict-off",
+        &["ai", "resolve-conflict", "notes.txt"],
+    );
+    assert_eq!(code, Some(0), "{json} {stderr}");
+    assert_eq!(json["resolution"][0], "resolved", "{json}");
+    assert_eq!(agent_calls(&agent), 1);
+    assert!(agent_prompt(&agent).contains("filler line"), "sent");
+}
+
 // No test reads or writes the real config, data dir or credentials of whoever runs it.
 gitpoulpi_testkit::isolate_binary!();

@@ -625,6 +625,14 @@ om verzoeken klein te houden.
 | `hosting_reply_hits_per_term` | 20 | Zoekresultaten die per term worden bewaard (1 tot 200) |
 | `hosting_reply_terms` | 8 | Zoektermen die worden opgezocht (1 tot 50) |
 
+**Een vakje zet een limiet uit.** Elk getal heeft een vakje er vlak voor,
+standaard aangevinkt. Vink het uit (spatie of een klik) en die invoer heeft geen
+limiet meer: hij wordt volledig verzonden, zonder vraag en zonder afkappen, in de
+terminalinterface, de desktop, de CLI en MCP. Het getalvak wordt grijs en houdt zijn
+getal, dus het vakje weer aanvinken brengt dezelfde limiet terug. In `config.toml`
+is het vakje de sleutel `<instelling>_enabled` naast het getal
+(`diff_bytes_enabled = false`); ontbreekt hij, dan telt het als aangevinkt.
+
 **Er wordt niets stilzwijgend afgekapt.** Als een invoer boven zijn limiet zit, wacht het verzoek
 en toont *Boven de AI-limiet* wat er boven zit: welk deel (de diff, een bestand, de
 beschrijving, een contextbestand), de grootte, de limiet en de instelling. Een review somt

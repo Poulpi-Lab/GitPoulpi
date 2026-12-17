@@ -3,7 +3,7 @@
 # MCP ve ajanlar
 
 Bir YZ ajanı (Claude Code, Cursor, Codex, ...) GitPoulpi'yi **MCP sunucusu** veya
-**CLI**'ı üzerinden yönetebilir. İkisi de pencereyle aynı arka plan daemon'ı
+**CLI**'ı üzerinden yönetebilir. İkisi de pencereyle aynı arka plan daemon'u
 üzerinden geçer; bu yüzden ajanın yaptığı, açık GitPoulpi'nizde canlı görünür ve
 ikisi de her komut için tamamen aynı kodu çalıştırır.
 
@@ -548,9 +548,9 @@ onaylayacağınız bir iletişim kutusu açar.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Araç olarak sunulmayan komutlar:
 
-| CLI | Why |
+| CLI | Neden |
 |---|---|
 | `gitpoulpi hosting integrations trust` | değişmiş bir adresi, hesabı veya sertifikayı kabul etmek kullanıcının kararıdır; ajana güvenlik denetiminin kullanıcıyı gerektirdiği söylenir |
 | `gitpoulpi hosting integrations git-https` | git'in HTTPS üzerinden hangi hesabın token'ını kullandığı kullanıcının kararıdır; bir ajan depoları daha yetkili bir token'a geçirebilir (`hosting_integrations_list` ve `repo_auth_show` araçları bunu bildirir) |

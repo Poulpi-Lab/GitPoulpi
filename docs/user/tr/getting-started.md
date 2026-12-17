@@ -23,6 +23,10 @@ depoya göz atabilir, klonlayabilir veya başlatabilirsiniz
 Simgeler bir Nerd Font ya da emoji içeren bir yazı tipi ister. Kutucuklar
 görüyorsanız [Sorun giderme](troubleshooting.md) sayfasına bakın.
 
+**Masaüstü.** GitPoulpi'yi bir terminal yerine kendi penceresinde kullanmak için
+bkz. [GitPoulpi Desktop](desktop.md). Bu sayfanın geri kalanı ona olduğu gibi
+uygulanır.
+
 ![Ana pencere: solda Refs kenar çubuğu, ortada Log grafiği ve sağda commit formuyla çalışma değişiklikleri](../images/hero.png)
 
 ## 2. Geri kalan her şeyi öğrenmek için üç tuş

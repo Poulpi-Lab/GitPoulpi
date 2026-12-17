@@ -404,4 +404,4 @@ e uma linha sob **Repositórios** diz quantas mais existiam, ou porque é que um
   cinco; o Bitbucket e o Gerrit não têm issues.
 - As listas por repositório usam perfis do GitHub, do GitLab (incluindo self-managed), do Gitea, do Forgejo, do Azure DevOps,
   do Bitbucket e do Gerrit; as verificações, os conflitos e as menções só são lidos para os primeiros quatro.
-- As menções do GitLab vêm apenas das tarefas pendentes; as verificações do GitHub são pedidas para 15 pedidos por repositório.
+- As menções do GitLab vêm apenas das tarefas pendentes; as verificações do GitHub, do Gitea e do Forgejo são pedidas para 15 pedidos por repositório.

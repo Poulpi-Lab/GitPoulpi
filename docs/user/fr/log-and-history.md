@@ -42,8 +42,7 @@ une fine barre à son bord. *Force de la teinte* (**Forte**, **Moyenne** (par d�
 |---|---|
 | ![Le graphe du Log dans le thème de couleurs Serie avec teinte de ligne](../images/theme-serie.png) | ![Le graphe du Log dans le thème de couleurs Material avec teinte de ligne](../images/theme-material.png) |
 
-Les *Avatars des auteurs* (une image dans le point du graphe ou dans la colonne
-Auteur) sont désactivés par défaut. Les activer envoie un hash de l'adresse e-mail
+Les *Avatars des auteurs* (une image dans le point du graphe, dans la colonne Auteur, ou aux deux endroits) sont désactivés par défaut. Les activer envoie un hash de l'adresse e-mail
 de chaque auteur à Gravatar, et interroge votre hébergeur. *Sources d'avatars* et
 *Avatar de repli* sur la même page choisissent d'où viennent les images et ce
 qui est dessiné quand il n'y en a pas.
@@ -263,7 +262,7 @@ pointeur et les cibles valides s'allument ; relâchez pour obtenir un menu :
   pull request vers <cible> depuis <source>...* (une merge request sur les hôtes qui
   l'appellent ainsi). La ligne ouvre le même formulaire de création que *Démarrer
   une pull request* du menu de la branche, avec les deux branches remplies, et est
-  grisée avec la raison quand l'hôte n'est pas reconnu ou que la build n'a pas la
+  grisée avec la raison quand l'hôte n'est pas reconnu ou que le build n'a pas la
   prise en charge des hébergeurs. Tout cela fonctionne depuis le panneau Refs et
   depuis les pastilles de ref du graphe du Log.
 
@@ -507,7 +506,7 @@ Autres bandeaux au-dessus du Log :
 
 Le Blame montre tout le fichier avec numéros de ligne et couleurs syntaxiques, et une colonne d'annotation à **droite** du code (`ui.blame_side = "left"` la met à gauche). Ouvrez-le depuis la barre d'un fichier (`Blame`), le menu du fichier, la palette, ou depuis une ligne de l'historique (`b`). Depuis l'arbre de travail, les lignes pas encore commitées sont montrées à part (voir Bandes).
 
-- **Hunks.** Une suite de lignes modifiées en dernier par un même commit forme un hunk. Sa première ligne montre l'avatar de l'auteur (une image si le terminal sait en afficher, sinon le badge d'initiales, rien si *Avatars des auteurs* est désactivé), l'auteur, l'ancienneté et le résumé du commit ; les autres lignes ne montrent que la barre de couleur de l'auteur. Un trait fin sépare les hunks. Quand un hunk commence au-dessus de l'écran, son annotation est répétée sur la première ligne visible.
+- **Hunks.** Une suite de lignes modifiées en dernier par un même commit forme un hunk. Sa première ligne montre l'avatar de l'auteur (une image si le terminal sait en afficher, sinon le badge d'initiales, rien si *Avatars des auteurs* (`ui.avatars`) est désactivé), l'auteur, l'ancienneté et le résumé du commit ; les autres lignes ne montrent que la barre de couleur de l'auteur. Un trait fin sépare les hunks. Quand un hunk commence au-dessus de l'écran, son annotation est répétée sur la première ligne visible.
 - **Bandes.** À côté de l'annotation, la barre de couleur de l'auteur et une **bande de chaleur d'âge** : chaud pour les lignes récentes, froid pour les anciennes, relativement à la ligne la plus ancienne et la plus récente du fichier (la légende est dans le titre). Les lignes pas encore commitées sont pointillées et disent « Not committed yet ».
 - **Fiche.** Laissez le pointeur sur une annotation un instant, ou appuyez sur `i`, pour la fiche de détail du hunk : ID complet du commit, auteur et e-mail, date, résumé et ses actions. Le hunk sélectionné est teinté.
 

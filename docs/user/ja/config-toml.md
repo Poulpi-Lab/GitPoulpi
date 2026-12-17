@@ -20,7 +20,7 @@
 | `general.auto_fetch_interval_minutes` | `5` | N 分ごとにバックグラウンドで Fetch All を実行します（0〜60）。`0` はオフです。**再起動が必要。** |
 | `general.auto_fetch_interval_unit` | `"auto"` | 設定が間隔を表示する単位：`minutes`、`hours`、`auto`。表示専用で、間隔は常に `auto_fetch_interval_minutes` 分です。`auto`（およびこのキーのない設定）は、分数を割り切れる最大の単位を選びます（60 は「1 時間」、45 は「45 分」）。合わない単位は無視されます。設定は両方のキーを書き込みます。古い GitPoulpi は単位を無視し、分数を読みます。 |
 | `general.fetch_on_tab_open` | `true` | タブを開くときに Fetch All を実行します（GitPoulpi がそのリポジトリを 60 秒以内に fetch していた場合はスキップ）。 |
-| `general.auto_prune` | `true` | fetch 時に、すでに存在しないリモート追跡ブランチも prune します。 |
+| `general.auto_prune` | `true` | fetch 時に、すでに存在しないリモート追跡ブランチも prune します。元に戻せません。prune した参照は、ブランチが再び現れれば次の fetch で戻ってきます。残しておくには `false` にします。 |
 | `general.auto_prune_tags` | `false` | fetch 時に、リモートで削除された tag もローカルから削除します（対象はリモートにあった tag だけで、push していない tag は残ります）。Git 2.41 以降。 |
 | `general.hosting_refresh_minutes` | `5` | pull request / Issue の一覧とツールバーのチップの更新間隔です（0〜120）。`0` は要求時とイベント時のみです。 |
 | `general.hosting_refresh_unit` | `"auto"` | 設定が更新間隔を表示する単位：`minutes`、`hours`、`auto`。`general.auto_fetch_interval_unit` と同じように読まれます。表示専用です。 |
@@ -37,7 +37,7 @@
 | `general.group_worktree_tabs` | `true` | リポジトリにひも付いた worktree のタブを、そのリポジトリのタブのすぐ後ろに並べます：worktree を開いたとき、worktree のタブをドラッグして離したとき（グループの隣に戻ります。リポジトリのタブがグループの先頭で、worktree がその後に続きます）、この設定をオンにしたとき。オフの場合、タブは置いた場所のままです。 |
 | `general.undo_depth` | `100` | 元に戻す操作でさかのぼれる操作の数です。`0` は無制限です。 |
 | `general.conflict_detection` | `true` | 競合の事前検出：現在のブランチを派生元のブランチへ merge すると競合する場合に、ログにバッジを表示します。バックグラウンドで計算され（メモリ上の merge：ファイル、インデックス、ref は変わりません）、リポジトリごとにオフにできます（`[preferences] conflict_detection`）。比較するベースブランチには専用の一覧があります：[`[conflict_prevention]`](#conflict_preventionベースブランチの一覧)。[merge の競合を解決する](merge-conflicts.md#競合の予防)を参照してください。 |
-| `general.dev_mode` | なし（自動） | ソースから GitPoulpi をビルドする人向けで、設定には表示されません。なしの場合：実行中の exe が `<checkout>/target/<profile>/` にあるとき（`target` の隣に `Cargo.toml` と `crates/gitpoulpi-tui` があるとき）にオンになります。`true` / `false` で強制できます。開発モードで使えるようになるのは `ui.launcher_build` だけです。 |
+| `general.dev_mode` | なし（自動） | ソースから GitPoulpi をビルドする人向けで、設定には表示されません。なしの場合：実行中の exe が `<checkout>/target/<profile>/` にあるとき（`target` の隣に `Cargo.toml` と `crates/gitpoulpi-tui` があるとき）にオンになります。`true` / `false` で強制できます。開発モードで使えるようになるのは `ui.launcher_build` だけです。チェックアウトのデスクトップ用ワークスペースのビルドも対象です：`<checkout>/desktop/target/<profile>/`。 |
 | `general.journal_outside` | `true` | シェルや AI エージェントがブランチ、tag、stash、HEAD に対して行った操作を、外部のものとして印を付けて元に戻す履歴の項目に記録し、`Ctrl+Z` で取り消せるようにします。ファイルの編集は記録されません。`undo_enabled` が必要です。[元に戻す・やり直す](undo-redo.md#gitpoulpi-の外で行われた変更)を参照してください。 |
 | `general.undo_enabled` | `true` | `false`：元に戻すための記録を一切行わず（最速）、元に戻す履歴は消去され、元に戻す／やり直すボタンは表示されなくなります。[元に戻す・やり直す](undo-redo.md)を参照してください。 |
 | `general.active_profile` | `""` | commit に使う `[[profiles]]` の ID です。空、または名前かメールアドレスが空のプロファイルの場合は、git の `user.name` / `user.email` を使います。 |
@@ -115,7 +115,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `ui.logo_color` | `""` | 「GitPoulpi について」ウィンドウのロゴの配色で、スラッグ（`violet`、`orange`、`teal`、`ocean`、`magenta`、`candy`、`coral`、`green`、`cyan`、`indigo`、`lavender`、`sun`、`mint`、`slate`）で指定します。空または未知の値はビルドの既定（`lavender`）になります。ロゴをクリックするか、「GitPoulpi について」ウィンドウで色を選ぶと書き込まれます。 |
 | `ui.command_alias` | `""` | ターミナルから GitPoulpi を起動するコマンドの名前です（例：`gp`。設定 > ランチャー、`gitpoulpi alias create`）。空：なし。英数字と `-`、`_`、`.` のみ。**作成：コマンドのエイリアス**ボタンが使う名前にすぎず、作成するまで何も存在しません。 |
 | `ui.command_alias_add` | `""` | `gitpoulpi --add` を実行する 2つ目のコマンドの名前です（例：`gpa`）。すでに起動中の GitPoulpi に、現在のフォルダーを新しいタブとして開きます（設定 > ランチャー、`gitpoulpi alias create gpa --add`）。空：なし。名前の規則は同じで、**作成**ボタンで `ui.command_alias` と一緒に作られます。 |
-| `ui.launcher_build` | `"current"` | 開発モードのときだけ有効です（`general.dev_mode` を参照。そのときだけ設定 > ランチャーに表示され、それ以外は無視されます）。`"current"`：ショートカットとコマンドエイリアスは、それらを作成したビルドを起動します。`"newest"`：ソースの `target/dist` と `target/release` のうち最も新しくビルドされたものを、クリックのたびに判定して起動します。どちらのビルドを起動しても、ショートカットは書き換えられません。 |
+| `ui.launcher_build` | `"current"` | 開発モードのときだけ有効です（`general.dev_mode` を参照。そのときだけ設定 > ランチャーに表示され、それ以外は無視されます）。`"current"`：ショートカットとコマンドエイリアスは、それらを作成したビルドを起動します。`"newest"`：ソースの `target/dist` と `target/release` のうち最も新しくビルドされたものを、クリックのたびに判定して起動します。どちらのビルドを起動しても、ショートカットは書き換えられません。デスクトップ版プログラムでは、`"newest"` は `desktop/target/dist` と `desktop/target/release` から選び、ターミナルのビルドは選びません。 |
 
 **アバターの検索**
 
@@ -154,7 +154,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `git.default_encoding` | `"utf-8"` | 有効な UTF-8 **ではない**テキスト（ファイルの内容、blame、diff、`encoding` ヘッダーのない commit メッセージ）のエンコーディングです。任意の WHATWG ラベルを指定できます（`windows-1252`、`shift_jis` など）。表示のみで、ステージ時に再エンコードすることはありません。リポジトリごとに上書きできます。 |
 | `git.lfs_enabled` | `true` | Git LFS を表示して操作します。リポジトリごとに上書きできます。[Git LFS](lfs.md)を参照してください。 |
 | `git.lfs_autofix_filters` | `true` | LFS を使うリポジトリの pull または push の前に、LFS フィルター / pre-push フックがなければインストールします（`git lfs install --local`、このリポジトリのみ）。[Git LFS](lfs.md)を参照してください。 |
-| `git.autocrlf`、`git.eol` | `"unset"`、`"native"` | *未使用*：リポジトリの `core.autocrlf` / `core.eol` は git 自身の設定で、設定 > Git とエンコードで編集します（または `gitpoulpi repo-config`）。 `core.fsmonitor` と `core.untrackedCache` も同様です（このページのスイッチは `true` を書き込むか、キーを削除します）。 |
+| `git.autocrlf`、`git.eol` | `"unset"`、`"native"` | *未使用*：リポジトリの `core.autocrlf` / `core.eol` は git 自身の設定で、設定 > Git とエンコードで編集します（または `gitpoulpi repo-config`）。`core.fsmonitor` と `core.untrackedCache` も同様です（このページのスイッチは `true` を書き込むか、キーを削除します）。 |
 | `credentials.https_mode` | `"credential_helper"` | fetch、pull、push、clone の HTTPS 認証：`credential_helper`（git のもの）、`prompt`（ヘルパーを無視し、git がターミナルで尋ねるため、バックグラウンドのデーモンでは失敗します）、`none`（公開リモートのみ）。古い `encrypted_file` は `credential_helper` として読まれます。 |
 | `ssh.key_type` | `"ed25519"` | *鍵ペアを生成*で作る種類：`ed25519`、`rsa`（4096 ビット）、`ecdsa`（NIST P-256）。ファイルは `gitpoulpi_<type>` になります。SSH 自体は常にお使いの ssh-agent と ssh の設定を使います。 |
 | `ssh.private_key_path`、`ssh.public_key_path` | 未設定 | *鍵ペアを生成*が記録します。`ssh.private_key_path` が設定されていると、fetch、pull、push、clone は `GIT_SSH_COMMAND=ssh -i "<key>" -o IdentitiesOnly=yes` を付けて git を実行します。秘密鍵のパスが空の場合は `ssh.public_key_path` が同じ働きをします（ssh が対応するエージェントの鍵を選びます）。環境の `GIT_SSH_COMMAND` / `GIT_SSH`、または git 設定の `core.sshCommand`（リポジトリごとの固定、`gitpoulpi ssh-command set --key`）が優先されます。転送のたびに読み込まれるため、変更は次の転送から反映されます。 |
@@ -364,11 +364,12 @@ review_mode = "ask"       # ask | clone | api
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 下書きの返信に渡すリポジトリマップの最大バイト数です。AI がリポジトリを読むときに使われます。同じ範囲です。 |
 | `ai.limits.hosting_reply_hits_per_term` | `20` | 下書きの返信の検索語ごとに残す検索ヒットの最大数です。AI がリポジトリを読むときに使われます。1〜200 に収められます。 |
 | `ai.limits.hosting_reply_terms` | `8` | 下書きの返信が検索する検索語の最大数です。AI がリポジトリを読むときに使われます。1〜50 に収められます。 |
+| `ai.limits.<limit>_enabled` | `true` | 同じ名前の上限を適用するかどうか。上の各上限に 1 つずつキーがあります（`conflict_bytes_enabled`、`diff_bytes_enabled`、...、`hosting_reply_terms_enabled`）。設定 > AI > 上限で数値の直前にあるチェックボックスです。`false` はその入力に上限がないことを意味し、確認なしで全体が送信され、切り詰めとして報告されるものもありません（CLI と MCP も同様）。数値はファイルに残るので、`true` に戻せば同じ上限が戻ります。キーがなければ `true` です。 |
 | `ai.hosting_reply.base_prompt` | `""` | 2 つの作成アクション（`hosting_reply`、`issue_body`）のベースプロンプトです。空ならビルトインのものを使い、ここにテキストを入れると置き換えられ、指示のレベルはそのあとに続きます。設定 > AI > ホストでの返信で編集します。 |
 | `ai.hosting_reply.read_repository` | `false` | 「AI にリポジトリを読ませる」にチェックが入った状態で始めるかどうかです。既定はオフで、その用途でチェックを入れたときにだけリポジトリを読みます。ローカルエージェントまたは API プロファイルは、[AI の章](ai.md#リポジトリへのアクセス)の説明どおりに読みます。 |
 | `ai.hosting_reply.reuse_agent_session` | `true` | ハーネスが対応していれば、2 回の返信の間ローカルエージェントのセッションを保持します。AI がリポジトリを読める場合に有効です。 |
 | `ai.hosting_reply.context_ttl_minutes` | `30` | 返信のために作ったリポジトリのコンテキストを再利用する時間です。1〜1440 に収められます。AI がリポジトリを読める場合に有効です。 |
-| `ai.sent_preview.<action>` | `true` | アクションごとに 1 つのキー（`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`hosting_reply`、`issue_body`、`sequence_draft`）：リクエストを送る前に「送信する内容」を表示します。ダイアログの「今後表示しない」が `false` を書き込み、設定 > AI > *送信前に内容を表示...* でオンに戻せます。 |
+| `ai.sent_preview.<action>` | `true` | アクションごとに 1 つのキー（`commit_message`、`explain_changes`、`stash_message`、`pull_request_description`、`commit_composer`、`conflict_resolve`、`code_review`、`split_commit`、`rewrite_script`、`rewrite_rules`、`worktree_name`、`hosting_reply`、`issue_body`、`sequence_draft`）：リクエストを送る前に「送信する内容」を表示します。ダイアログの「今後表示しない」が `false` を書き込み、設定 > AI > *送信前に内容を表示...* でオンに戻せます。`rewrite_script` と `rewrite_rules` は受け付けますが効果はありません。履歴の書き換えダイアログは常に独自のペインを表示します。`worktree_name` も受け付けますが効果はありません。送るのは worktree の作成ダイアログに入力した内容とローカルブランチ名だけです。 |
 
 リポジトリ固有の `[preferences.ai_review]` テーブル（`repo-state.toml` 内、またはクローンしていないリポジトリでは `remote-reviews.toml` のエントリ）にも同じキーを指定でき（すべて省略可能）、加えて `no_extra_file = true` があります。これは `ai.review.extra_file` の内容にかかわらず、そのリポジトリでは追加ファイルを使いません。未設定のキー、未設定の `extra_file`、存在しない `no_extra_file` は全体の値を継承します。`extra_file` にファイルを設定するとスイッチが解除され、逆の場合も同様です。
 
@@ -423,7 +424,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 設定がサイズを表示する単位：`mib`、`gib`（1024 MiB）、`auto`。表示専用で、サイズは常に `max_file_mb` MiB（1〜1024）です。 |
 | `log.timings` | `true` | アクティビティログの「Git 操作」タブに、各操作にかかった時間を表示します（`Push - 123 ms`：リポジトリを開く、更新、fetch、pull、push、commit、checkout、merge、rebase、stash、clone）。時間はウィンドウが計測し、リクエストからデーモンの応答までなので、IPC の往復も含みます。オフにすると、時間と、成功した操作のエントリを非表示にします。失敗は常に一覧に出ます。 |
 | `log.extended` | `false` | 「拡張ログ」：「Git 操作」タブにバックグラウンドの操作（状態をポーリングする定期更新、自動 fetch）も所要時間つきで表示します。これらは常にアプリケーションログへ `debug` レベルで書き込まれます。 |
-| `log.git_timings` | `false` | 「アクティビティログに git の所要時間を表示」：ウィンドウのすべての git 呼び出しを、それを実行したバックエンド（`git2`：libgit2、libgit2 が行わない処理はその背後のシステムの git、`system`：システムの git）、引数と所要時間つきの各 git プロセス、プロセス内の時間、属する操作、往復時間とともに表示します。各呼び出しはアプリケーションログの 1 行です（アクティビティログの「アプリケーション」タブ）。「Git 操作」タブには、操作ごとに 1 件（その呼び出し）と、操作後の更新ごとに 1 件（操作の応答から再描画までの時間を、待ち時間、読み取り、描画に分け、続けて各読み取り）が入ります。プロセスの所要時間は次のプロセスの開始までなので、その出力の読み取りも含みます。すぐに反映されます。 |
+| `log.git_timings` | `false` | 「アクティビティログに git の所要時間を表示」：ウィンドウのすべての git 呼び出しを、それを実行したバックエンド（`git2`：libgit2、libgit2 が行わない処理はその背後のシステムの git、`system`：システムの git、`wsl`：WSL 内の git）、それを実行した git（`system git` または `wsl`）、引数、所要時間つきの各 git プロセス、プロセス内の時間、属する操作、往復時間とともに表示します。各呼び出しはアプリケーションログの 1 行です（アクティビティログの「アプリケーション」タブ）。「Git 操作」タブには、操作ごとに 1 件（その呼び出し）と、操作後の更新ごとに 1 件（操作の応答から再描画までの時間を、待ち時間、読み取り、描画に分け、続けて各読み取り）が入ります。プロセスの所要時間は次のプロセスの開始までなので、その出力の読み取りも含みます。すぐに反映されます。 |
 | `log.commit_count` | `"system-git"` | ステータスバーの `読み込み済み / 総数` の総数を求める方法です。`"system-git"` は `git rev-list --count` を実行します（プロセス 1 つ。通常のマシンでは最速：git が commit-graph ファイルを読みます）。`"libgit2"` は libgit2 の revwalk でプロセス内で数え、何も起動しません：プロセスの起動が遅い環境で選びます。50,000 件の commit で、バックグラウンドで約 200 ms かかります（system-git では 12 ms）が、プロセスは起動しません。`"off"` は数えず、バーには読み込み済みの commit だけを表示します。すぐに反映されます。パスで絞り込んだ件数は、つねにシステムの git を使います。 |
 | `log.use_mailmap` | `true` | Log、blame、ファイル履歴で、各作成者をリポジトリの `.mailmap`（および `mailmap.file`）が指定する名前で表示します。デーモンが git に `%aN`/`%aE` を問い合わせるか（システム git バックエンド）、同じファイルを自分で適用するため（libgit2 バックエンド）、答えは同じです。保存済みの commit は変更されず、何も書き換えられません。Log を作成者で検索すると、表示されている名前に一致します。即時に反映され、Log は 2 秒間隔のポーリングで読み直します。 |
 
@@ -487,7 +488,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | キー | 既定値 | 値と効果 |
 |---|---|---|
 | `installation.primary` | なし | プライマリのインストールの ID。なしの場合、プライマリはありません。 |
-| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`name_with_version`（オフ：名前に `<major>.<minor>` を加えます）、`logo_color`、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、取り消し履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
+| `installation.settings.<id>` | なし | インストールごとに1つのテーブル：`path`（フォルダー。移動すると更新されます）、`kind`（`dev`、`install`、`cargo`、`portable`、`pinned`）、`channel`（参考情報）、`name`（ランチャー名、`GitPoulpi (<label>)`。初回起動時に固定されます）、`desktop_name`（デスクトップ版プログラムのランチャー名。空：`GitPoulpi Desktop`。別のインストールが同じ名前を使っている場合は `GitPoulpi Desktop 2` のように番号が付きます。計算されるだけで保存されません）、`name_with_version`（既定はオフ。オンにすると名前に `<major>.<minor>` を加えます。デスクトップ版では `GitPoulpi Desktop 1.5`）、`logo_color`（ターミナル UI のタコの色）、`desktop_logo_color`（デスクトップ版のタコの色。その「バージョン情報」または設定で選びます。空：ターミナルの色が初めて変わるまでは `logo_color` と同じで、その後は自分の色を保ちます。一方のプログラムでの選択がもう一方の色を変えることはありません）、`command_alias`、`command_alias_add`、`folder_menu_submenu`（空：フォルダーメニューの項目は最上位に置かれます）、`env`（空：自分の ID。名前を共有するインストールは、デーモン、セッション、元に戻す履歴を共有します）、`mcp_bind`（空：`mcp.bind`）。空の値は、プライマリでは `ui.*` に、それ以外ではその種類の既定値にフォールバックします（開発用のチェックアウトは `sun` を使います）。 |
 
 ## `[[sequences]]`
 

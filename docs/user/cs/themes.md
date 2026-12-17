@@ -37,14 +37,14 @@ Seznam palet drah používá stejné pořadí.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized od Ethana Schoonovera ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | původní motiv GitPoulpi: indigový soumrak s korálovou a zlatou |
-| `terminal` | Terminal (16 colors) | používá jen vlastních 16 barev vašeho terminálu |
+| `terminal` | Terminal (16 colors) | používá jen vlastních 16 barev vašeho terminálu; jen v terminálovém UI, desktopové okno ho nenabízí |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (popředí Day je ztmaveno, aby splnilo pravidla kontrastu) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (v paletě není modrá ani fialová: akcent je broskvový) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | výchozí Dark Modern / Light Modern z VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus výchozí barvy VS Code pro výběr v seznamu a akcenty ANSI/grafů; šedá muted u Light je `616161`) |
 
 ### Importováno z terminalcolors.com
 
-Importováno z terminálových palet z terminalcolors.com; každé schéma patří svým autorům. 90 předvoleb je sestaveno z pozadí, popředí, výběru a 16 barev ANSI dané palety (accent = modrá, success = zelená, warning = žlutá, danger = červená, AI = purpurová, muted = jasná černá) jedním odvozením společným pro všechny; barva, která neprojde pravidly kontrastu GitPoulpi, se zesvětlí nebo ztmaví, dokud je nesplní. Tabulku generuje `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugy mají tvar `<rodina>-<varianta>` (`default` se vynechá); popisky jsou v rozbalovacím seznamu seřazeny abecedně jako ostatní.
+Importováno z terminálových palet z [terminalcolors.com](https://terminalcolors.com/) (každá rodina níže odkazuje na svou stránku tam); každé schéma patří svým autorům. 90 předvoleb je sestaveno z pozadí, popředí, výběru a 16 barev ANSI dané palety (accent = modrá, success = zelená, warning = žlutá, danger = červená, AI = purpurová, muted = jasná černá) jedním odvozením společným pro všechny; barva, která neprojde pravidly kontrastu GitPoulpi, se zesvětlí nebo ztmaví, dokud je nesplní. Tabulku generuje `scripts/gen-terminalcolors.py` do `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugy mají tvar `<rodina>-<varianta>` (`default` se vynechá); popisky jsou v rozbalovacím seznamu seřazeny abecedně jako ostatní.
 
 | Rodina | Slugy |
 |---|---|

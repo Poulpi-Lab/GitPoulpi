@@ -271,7 +271,7 @@ auto_fetch_interval_minutes_help = "Výchozí 5. 0 úplně vypne načítání na
 fetch_on_tab_open = { git = "Fetch při otevření karty", local = "Načíst při otevření karty" }
 fetch_on_tab_open_help = { git = "Fetch All na pozadí; přeskočí se, pokud proběhl v poslední minutě.", local = "Načíst vše na pozadí; přeskočí se, pokud proběhlo v poslední minutě." }
 auto_prune = "Auto-Prune"
-auto_prune_help = "Odstraní vzdálené sledovací větve, které už na remote neexistují, při každém {$fetch}i: automatický {$fetch} na pozadí a tlačítka {$Fetch} a {$Fetch} All na panelu nástrojů (ne však kontrola lease v dialogu rozcházejícího se {$push}e). Ve výchozím stavu zapnuto, takže větev smazaná na serveru zmizí ze sekce REMOTE po dalším {$fetch}i. Vypněte to, pokud chcete, aby zastaralé vzdálené sledovací větve zůstaly v seznamu."
+auto_prune_help = "Odstraní vzdálené sledovací větve, které už na remote neexistují, při každém {$fetch}i: automatický {$fetch} na pozadí a tlačítka {$Fetch} a {$Fetch} All na panelu nástrojů (ne však kontrola lease v dialogu rozcházejícího se {$push}e). Ve výchozím stavu zapnuto, takže větev smazaná na serveru zmizí ze sekce VZDÁLENÉ po dalším {$fetch}i. Vypněte to, pokud chcete, aby zastaralé vzdálené sledovací větve zůstaly v seznamu."
 keep_submodules_up_to_date = "Udržovat submoduly aktuální"
 default_branch_name = "Výchozí název větve"
 default_branch_name_help = "Použije se při inicializaci nebo klonování repozitáře."
@@ -345,7 +345,7 @@ log_extended_help = { git = "Vypíše také operace na pozadí (automatický {$f
 log_git_timings = "Zobrazovat časy gitu v protokolu aktivity"
 log_git_timings_help = "Vypíše každé volání gitu s backendem, který ho provedl (libgit2 nebo systémový git), každý proces gitu s jeho argumenty, operaci, ke které patří, a jak dlouho trval, a také čas od odpovědi na akci po překreslení. Každé volání se zapíše i do protokolu aplikace."
 # context: setting: how the status bar counts the total commits (the dropdown choices are in settings_value)
-commit_count = "Celkem {$commits} zjišťovat pomocí"
+commit_count = "Počet {$commit}ů zjišťovat pomocí"
 # context: help of the setting above
 commit_count_help = "Jak stavový řádek zjistí celkový počet v údaji načteno / celkem. Systémový git spustí jeden proces git (obvykle nejrychlejší). libgit2 počítá uvnitř GitPoulpi a žádný proces nespouští: zvolte ho tam, kde je spouštění procesu pomalé. Vypnuto: zobrazí se jen načtené {$commits}. Platí okamžitě."
 auto_stash = { git = "Auto-stash místních změn, které blokují operaci", local = "Automaticky odložit místní změny, které blokují operaci" }
@@ -568,7 +568,7 @@ ref_connector_help = "Tenká čára od každé pilulky ref ve sloupci Ref ke kol
 log_wip_counts_in_message = "Zobrazit počty změn WIP ve zprávě, když je sloupec Změny skrytý"
 log_wip_counts_in_message_help = "Řádek WIP ukazuje, kolik souborů je změněno, přidáno a smazáno. Při viditelném sloupci Změny (pravé tlačítko na záhlaví Logu ho zobrazí) jsou počty vždy v něm, jako u každého commitu. Při skrytém jsou ve zprávě WIP, dokud je toto zapnuto; vypnuto nezobrazí počty vůbec."
 avatars = "Avatary autorů"
-avatars_help = "Obrázky autorů. graf kreslí autora každého commitu do jeho kolečka v grafu (jen obrazový graf; v textovém grafu je ve sloupci Autor místo toho barevná iniciála). autor dá kulatý obrázek na začátek sloupce Autor. Oba ho ukazují i v panelu detailu commitu. Ve výchozím stavu vypnuto: zapnutí posílá hash SHA-256 e-mailové adresy každého autora na gravatar.com přes HTTPS - hash známé nebo uhodnutelné adresy není anonymní - a v repozitáři s remote na github.com se jednou na autora zeptá API GitHubu, který účet vytvořil jeden z jeho commitů (s tokenem vaší integrace GitHub, pokud existuje). Dokud obrázek nedorazí, a když žádný neexistuje, zobrazí se iniciály nebo prosté kolečko. vypnuto neposílá po síti nic."
+avatars_help = "Obrázky autorů. graf kreslí autora každého commitu do jeho kolečka v grafu (jen obrazový graf; v textovém grafu je ve sloupci Autor místo toho barevná iniciála). autor dá kulatý obrázek na začátek sloupce Autor. graf a autor ho dá na obě místa. Každá z těchto voleb ho ukazuje i v panelu detailu commitu. Ve výchozím stavu vypnuto: zapnutí posílá hash SHA-256 e-mailové adresy každého autora na gravatar.com přes HTTPS - hash známé nebo uhodnutelné adresy není anonymní - a v repozitáři s remote na github.com se jednou na autora zeptá API GitHubu, který účet vytvořil jeden z jeho commitů (s tokenem vaší integrace GitHub, pokud existuje). Dokud obrázek nedorazí, a když žádný neexistuje, zobrazí se iniciály nebo prosté kolečko. vypnuto neposílá po síti nic."
 avatar_sources = "Zdroje avatarů"
 avatar_sources_help = "Kde se obrázek autora hledá, v tomto pořadí (noreply adresa GitHubu vždy nejdřív určí svůj účet). hosting_gravatar: připojená integrace GitHub, GitLab nebo Bitbucket, jejíž hostitel odpovídá remote repozitáře (autor commitu či vyhledání uživatele na GitHubu, avatar podle e-mailu či API uživatelů na GitLabu), pak Gravatar; bez odpovídající integrace je první Gravatar a remote na github.com se nakonec ještě zeptá bez přihlášení. gravatar_hosting: obráceně. gravatar nebo hosting: jen ten jeden. Když obrázek nemá žádný, nakreslí se náhradní avatar níže. Platí pro autory, kteří ještě nebyli vyhledáni."
 avatar_fallback = "Náhradní avatar"
@@ -604,7 +604,7 @@ diff_layout_help = { git = "Sjednocené (jeden sloupec) nebo vedle sebe (původn
 diff_hunks_only = "Jen hunky"
 diff_hunks_only_help = "Zapnuto ukáže jen změněné hunky s několika řádky kontextu; vypnuto celý soubor se změnami zvýrazněnými na místě. Pokračuje stejně jako rozvržení."
 diff_whitespace_glyphs = "Zobrazit bílé znaky"
-diff_whitespace_glyphs_help = "Mezeru kreslí jako ·, tabulátor jako → a konec řádku jako ¬ v rozdílech a v zobrazení souboru. Kopírování dál vrací skutečný text."
+diff_whitespace_glyphs_help = "Mezeru kreslí jako ·, tabulátor jako → a konec řádku jako ¬ na řádcích změn a v zobrazení souboru. Kopírování dál vrací skutečný text."
 diff_ignore_whitespace = "Ignorovat bílé znaky"
 diff_ignore_whitespace_help = "Skryje změny, které se liší jen v bílých znacích: takové řádky se zobrazí jako nezměněné."
 input_color = "Barva vstupů"
@@ -628,7 +628,42 @@ log_columns_layout = "Rozložení sloupců"
 log_columns_layout_help = "Jak Log rozkládá své sloupce. fit: každý sloupec se vejde do panelu a pružná je jen Zpráva. scroll: sloupce si drží šířky, i Zpráva, a tabulka se posouvá do stran, když je širší než panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Panel nabídek"
-menu_bar_help = "Auto (výchozí): panel nabídek okna je skrytý, dokud nestisknete Alt nebo F10. Vždy: zůstane viditelný. Platí okamžitě. Jen okno desktopové verze."
+menu_bar_help = "Vždy: panel nabídek zůstane viditelný. Po stisku Alt (výchozí): je skrytý, dokud nestisknete Alt nebo F10. Nikdy: nikdy se nezobrazí, Alt a F10 nedělají nic a paleta příkazů dál nabízí každý příkaz. Projeví se okamžitě. Jen v desktopové aplikaci."
+zoom = "Přiblížení (%)"
+zoom_help = "Přiblížení okna v procentech, 50 až 300 (výchozí 100). Mění ho i Ctrl+Plus, Ctrl+Minus a Ctrl+0. Projeví se okamžitě. Jen v desktopové aplikaci."
+fonts = "Písma"
+font_ui = "Písmo rozhraní"
+font_ui_size = "Velikost písma rozhraní"
+font_ui_weight = "Tloušťka písma rozhraní"
+font_ui_area = "Panel nástrojů, nabídky, karty, dialogy, Nastavení a stavový řádek."
+font_log = "Písmo Logu"
+font_log_size = "Velikost písma Logu"
+font_log_weight = "Tloušťka písma Logu"
+font_log_area = "Řádky Logu (Zpráva, Autor, Datum, SHA) a záhlaví jeho sloupců."
+font_sidebar = "Písmo bočních panelů"
+font_sidebar_size = "Velikost písma bočních panelů"
+font_sidebar_weight = "Tloušťka písma bočních panelů"
+font_sidebar_area = "Panel Refs a seznamy pravého panelu."
+font_details = "Písmo panelu podrobností"
+font_details_size = "Velikost písma panelu podrobností"
+font_details_weight = "Tloušťka písma panelu podrobností"
+font_details_area = "Panel podrobností: záhlaví vybrané položky a její zpráva."
+font_code = "Písmo kódu"
+font_code_size = "Velikost písma kódu"
+font_code_weight = "Tloušťka písma kódu"
+font_code_area = "Obsah souborů, změny a editory (neproporcionální písmo)."
+font_family_help = "Seznam ukazuje písma nainstalovaná v tomto počítači; Výchozí je písmo vestavěné v aplikaci. Písmo, které už není nainstalované, se vykreslí vestavěným písmem. Projeví se okamžitě. Jen v desktopové aplikaci."
+font_size_help = "V pixelech při 100% přiblížení, od {min} do {max} (výchozí {default}). Projeví se okamžitě. Jen v desktopové aplikaci."
+font_weight_help = "Slabé, Normální, Střední, Polotučné nebo Tučné (výchozí Normální). Záměrně tučný text, například nadpis, zůstane tučný. Projeví se okamžitě. Jen v desktopové aplikaci."
+font_default = "Výchozí ({name})"
+log_row_spacing = "Řádkování"
+log_row_spacing_help = "Místo mezi dvěma řádky Logu. Kompaktní (výchozí) je hustý seznam; Pohodlné a Prostorné přidají místo a graf, kroužky i text zůstanou vystředěné. Projeví se okamžitě. Jen v desktopové aplikaci."
+log_node_size = "Velikost kroužků grafu"
+log_node_size_help = "Velikost kroužků v grafu Logu a avatarů v nich: Malá, Normální (výchozí) nebo Velká. Kroužek nikdy nepřeroste svůj řádek. Projeví se okamžitě. Jen v desktopové aplikaci."
+log_node_style = "Vzhled commitů typu {$merge_noun}"
+log_node_style_help = "Jak graf Logu kreslí commit typu {$merge_noun}. Tečka s kroužkem: malá tečka obklopená kroužkem. Plná tečka (výchozí): tečka vyplněná barvou své linie, o něco větší než malé kroužky. Avatar: obrázek autora, jako u ostatních commitů, jen když jsou Avatary autorů nastavené na graph nebo graf a autor; jinak plná tečka. Ostatní commity se tímto nastavením neřídí: zda ukazují obrázek autora, určují jen Avatary autorů. Projeví se okamžitě. Jen v desktopové aplikaci."
+log_commit_style = "Vzhled commitů"
+log_commit_style_help = "Jak graf Logu kreslí commit bez avataru: všechny commity kromě commitů typu {$merge_noun}, dokud nejsou Avatary autorů nastavené na graph ani na graf a autor. Kroužek (výchozí): malý dutý kroužek. Plná tečka: malá tečka vyplněná barvou své linie, stejně široká jako kroužek. Tečka s kroužkem: malá tečka obklopená kroužkem. Když jsou Avatary autorů nastavené na graph nebo graf a autor, ukazují commity místo toho obrázek autora; commity typu {$merge_noun} se řídí nastavením Vzhled commitů typu {$merge_noun}. Projeví se okamžitě. Jen v desktopové aplikaci."
 
 
 [settings_git]
@@ -805,9 +840,27 @@ geometry_never = "Nikdy"
 layout_fit = "Přizpůsobit panelu"
 layout_scroll = "Posouvat do stran"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt nebo F10)"
+menu_bar_auto = "Po stisku Alt"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Vždy viditelný"
+menu_bar_never = "Nikdy"
+weight_light = "Slabé"
+weight_regular = "Normální"
+weight_medium = "Střední"
+weight_semibold = "Polotučné"
+weight_bold = "Tučné"
+spacing_compact = "Kompaktní"
+spacing_comfortable = "Pohodlné"
+spacing_spacious = "Prostorné"
+node_small = "Malá"
+node_normal = "Normální"
+node_large = "Velká"
+merge_node_ringed = "Tečka s kroužkem"
+merge_node_dot = "Plná tečka"
+merge_node_avatar = "Avatar"
+commit_node_ring = "Kroužek"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "graf a autor"
 
 
 [reltime]
@@ -1938,7 +1991,7 @@ view_merged_closed = { git = "Merged / zavřené", local = "Sloučené / zavřen
 view_all = "Všechny"
 view_issue_open = "Otevřené"
 view_issue_all = "Všechny"
-bot_suffix = "App bot"
+bot_suffix = "bot aplikace"
 view_assigned = "Přiřazené mně"
 view_closed = "Zavřené"
 dur_seconds = "{n} s"
@@ -2277,7 +2330,7 @@ tip_pull_all_branches_ff_only = "Jako {$Pull} všechny větve, ale aktuální v�
 tip_pull_all_branches_rebase = "Jako {$Pull} všechny větve, ale aktuální větev se přesune na svůj upstream pomocí {$rebase}."
 # context: status line while "Pull all branches" runs
 pulling_all_branches = "stahování všech větví..."
-menu_title = "remote {name}"
+menu_title = "vzdálený {name}"
 fetch_remote = "{$Fetch} {name}"
 copy_name = "Kopírovat název remote"
 copy_link = "Kopírovat odkaz na remote"
@@ -2334,7 +2387,7 @@ fetch_which = { git = "Fetch kterého remote?", local = "Který remote načíst?
 hide_all_which = "Který remote skrýt v grafu?"
 show_all_which = "Který remote znovu zobrazit v grafu?"
 select_local_branch = "nejdřív vyberte lokální větev, nebo na ni přepněte"
-select_remote_first = "nejdřív vyberte remote v sekci REMOTE (nebo použijte příkaz Remote:)"
+select_remote_first = "nejdřív vyberte remote v sekci VZDÁLENÉ (nebo použijte příkaz Remote:)"
 what_remote_name = "název remote"
 what_remote_link = "odkaz na remote"
 not_web_url = "{url} není webová URL - není na co odkazovat"
@@ -4021,7 +4074,7 @@ global_10 = "otevře kontextovou nabídku, kdekoli níže existuje - klávesy js
 global_11 = "přepne fokus na další / předchozí panel"
 global_12 = "posune výběr (každý panel a seznam)"
 global_13 = "předpona počtu ve stylu vimu pro j/k/Up/Down (a PageUp/PageDown, jako počet obrazovek) - napsané číslice se ve stavovém řádku ukazují jako „4...“, dokud pohyb nedoběhne; Esc nebo jiná klávesa ji zruší a úvodní 0 ji nikdy nezačne (číslice se tak dál normálně píší do composeru, filtru Refs i každého jiného textového pole)"
-global_14 = "Refs: přepne sekci LOKÁLNÍ/REMOTE/{$TAGS}"
+global_14 = "Refs: přepne sekci LOKÁLNÍ/VZDÁLENÉ/{$TAGS}"
 global_15 = "Log: h = zpět ze seznamu / l = do seznamu souborů commitu"
 global_16 = { git = "Stav: skok na Unstaged / Staged", local = "Stav: skok na Mimo index / V indexu" }
 mouse_basics_1 = "vybere a zaostří řádek (každý panel, seznam, nabídku, dialog); kolečko posouvá to, nad čím je ukazatel"
@@ -4092,11 +4145,11 @@ refs_pane_8 = "skrýt/zobrazit vše, solo/zrušit solo pro vše - každý ref po
 refs_pane_9 = "solo pro výběr (ref, nebo celou složku/remote)"
 refs_pane_10 = "Ukončit solo - zruší solo u všech refů najednou"
 refs_pane_11 = "Zobrazit vše - zruší skrytí všech skrytých refs najednou"
-refs_pane_12 = "sekce REMOTE: přidat remote (nebo tlačítko + v záhlaví)"
+refs_pane_12 = "sekce VZDÁLENÉ: přidat remote (nebo tlačítko + v záhlaví)"
 refs_pane_13 = "rozbalí/sbalí aktivní sekci, nebo vybranou složku v hierarchickém zobrazení"
 refs_pane_14 = "přepne, která sekce je aktivní"
 refs_pane_15 = "filtr podle názvu (Enter použije, Esc zruší)"
-refs_pane_16 = "přepne hierarchické zobrazení větví (složky podle `/` v názvu) pro LOCAL/REMOTE - zapamatuje se (`ui.ref_tree`)"
+refs_pane_16 = "přepne hierarchické zobrazení větví (složky podle `/` v názvu) pro LOKÁLNÍ/VZDÁLENÉ - zapamatuje se (`ui.ref_tree`)"
 refs_pane_17 = "myš: najetím na vyhrazený levý okraj se zobrazí značka ⊙ skrytí v grafu (nebo kolečko solo při solo); okraj řádku složky/názvu remote skryje/solo každý ref pod ním najednou. Kliknutím na tlačítko „Ukončit solo“/„Zobrazit vše“ v titulku zrušíte celou množinu"
 refs_pane_18 = "ukáže vybraný ref v Logu: posune se tam, kam ukazuje, a řádek zvýrazní, výběr zůstane"
 refs_pane_19 = "označí vybraný ref jako zdroj přetažení a pustí ho na jiný ref: stejná nabídka jako při tažení ({$merge}, {$rebase}, {$push}...); Esc zruší označení"
@@ -4473,7 +4526,7 @@ changes_7 = { git = "Zpět a znovu|Ctrl+Z / Ctrl+Y nebo tlačítka panelu vrací
 refs_1 = { git = "Větve a tagy|Dvojklik na lokální větev nebo tag provede checkout; pravé tlačítko otevře nabídku (merge, rebase, přejmenování, smazání...). Ctrl+G b a Ctrl+G t vytvoří větev nebo tag na aktuálním commitu.", local = "Větve a značky|Dvojklik na lokální větev nebo značku provede checkout; pravé tlačítko otevře nabídku (sloučení, rebase, přejmenování, smazání...). Ctrl+G b a Ctrl+G t vytvoří větev nebo značku na aktuálním commitu." }
 refs_2 = "Solo a skrytí|Klávesa o ukáže jen commity vybraného refu, Shift+O skončí. Nabídka refu ho skryje v grafu; Shift+H ukáže vše znovu. Jen zobrazení: repozitář se nemění."
 refs_3 = { git = "Fetch, pull, push|Ctrl+G f: fetch všech remote. Ctrl+G p: pull. Ctrl+G Shift+P: push. Šipka u tlačítka vybere jiný způsob nebo jiný vzdálený repozitář.", local = "Načtení, stažení, odeslání|Ctrl+G f: načte všechny remote. Ctrl+G p: stáhne. Ctrl+G Shift+P: odešle. Šipka u tlačítka vybere jiný způsob nebo jiný vzdálený repozitář." }
-refs_4 = "Remote|Plus v nadpisu REMOTE jeden přidá. Pravé tlačítko na remote: {$fetch}, kopírování odkazu, úprava URL nebo odebrání."
+refs_4 = "Remote|Plus v nadpisu VZDÁLENÉ jeden přidá. Pravé tlačítko na remote: {$fetch}, kopírování odkazu, úprava URL nebo odebrání."
 refs_5 = { git = "Stashe a worktrees|Tlačítka Stash a Pop; Ctrl+G m se nejprve zeptá na zprávu. Pravé tlačítko na stashi pro apply nebo drop. „Vytvořit worktree z...“ otevře větev ve vlastní kartě.", local = "Odložené změny a worktrees|Tlačítka Odložit a Pop; Ctrl+G m se nejprve zeptá na zprávu. Pravé tlačítko na odložených změnách pro jejich použití nebo zahození. „Vytvořit worktree z...“ otevře větev ve vlastní kartě." }
 refs_6 = "Submoduly a LFS|Sekce SUBMODULY se objeví, pokud nějaké jsou: dvojklik otevře submodul jako kartu, pravé tlačítko ho aktualizuje. Akce Git LFS: tlačítko LFS nebo Ctrl+G l."
 hosting_1 = "Připojení|Nastavení > Integrace: vložte osobní token pro GitHub nebo GitLab. Účet není potřeba; token jde do systémového správce přihlašovacích údajů."
@@ -4573,11 +4626,14 @@ section_maximize = "Maximalizovat tuto sekci"
 section_restore = "Obnovit sekce"
 section_move_up = "Posunout nahoru"
 section_move_down = "Posunout dolů"
+why_first_section = "už je to první sekce"
+why_last_section = "už je to poslední sekce"
 section_order_reset = "Obnovit pořadí sekcí"
+section_order_reset_done = "Sekce jsou opět ve výchozím pořadí"
 hide_all_local = "Skrýt všechny lokální větve"
 show_all_local = "Zobrazit všechny lokální větve"
-hide_all_remote = "Skrýt všechny remote větve"
-show_all_remote = "Zobrazit všechny remote větve"
+hide_all_remote = "Skrýt všechny vzdálené větve"
+show_all_remote = "Zobrazit všechny vzdálené větve"
 hide_all_tags = "Skrýt všechny {$tags}"
 show_all_tags = "Zobrazit všechny {$tags}"
 why_all_hidden = "všechny už jsou skryté"
@@ -4596,7 +4652,7 @@ sections_reset_done = "Tento repozitář se opět řídí výchozími sekcemi"
 # context: status message: the last visible left pane section cannot be hidden
 sections_last_one = "Alespoň jedna sekce musí zůstat viditelná"
 section_local = "LOKÁLNÍ"
-section_remote = "REMOTE"
+section_remote = "VZDÁLENÉ"
 section_worktrees = "WORKTREES"
 section_stashes = "{$STASHES}"
 section_tags = "{$TAGS}"
@@ -4606,6 +4662,7 @@ section_submodules = "SUBMODULY"
 add_remote = "Přidat remote"
 filter_hint = "(klik nebo / pro filtr)"
 filter_title = "Filtr"
+desktop_filter_hint = "Filtrovat (/)"
 detached = "(odpojený)"
 worktree_main = "(hlavní)"
 none = "(žádné)"
@@ -6003,7 +6060,7 @@ force_push = { git = "Force push", local = "Vynutit odeslání" }
 remove = "Odebrat"
 delete = "Smazat"
 discard = "Zahodit"
-reset = "Obnovit"
+reset = "Resetovat"
 close_tab = "Zavřít kartu"
 close_tabs = "Zavřít karty"
 create_branch = "Vytvořit větev"
@@ -6029,6 +6086,8 @@ retry = "Stiskněte r pro nový pokus (nebo ukončete a znovu spusťte GitPoulpi
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Globální hledání"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Paleta"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Nové"
 # context: row of the + menu: a new repository tab
@@ -6263,6 +6322,8 @@ relaunch = "Po dvojkliku znovu otevřít v tomto terminálu"
 relaunch_help = "Windows: když se exe spustí dvojklikem v běžné konzoli, GitPoulpi se znovu otevře ve výše uvedeném terminálu a první okno se zavře."
 reuse = "Při kliknutí zobrazit otevřené okno"
 reuse_help = "Kliknutí na zástupce GitPoulpi zobrazí okno, v němž je GitPoulpi už otevřený, místo spuštění dalšího. Vypnuto: každé kliknutí spustí nové okno. Okno se přenese do popředí tam, kde to desktop umožňuje (Windows, WezTerm, Hyprland); jinak se spustí nové."
+reuse_desktop = "Použít otevřené okno"
+reuse_desktop_help = "Opětovné spuštění GitPoulpi Desktop, když je jedno z jeho oken otevřené, otevře složku jako kartu v tomto okně a přenese okno do popředí. Vypnuto: každé spuštění otevře vlastní okno. Spuštění s --add vždy použije otevřené okno."
 build = "Build spouštěče"
 build_help = "Pouze v režimu dev. Který build spouštějí zástupci a alias příkazu: ten, který je vytvořil, nebo naposledy sestavený z target/dist a target/release, rozhodnuto při každém kliknutí."
 build_current = "Build, který je vytvořil"
@@ -7482,12 +7543,12 @@ compare_placeholder = "Porovnat s"
 compare_base = "Porovnat: základ"
 compare_item = "Porovnat: patch set {n}"
 loading_compare = "čtení rozdílu od patch setu {n}..."
-submit_button = "Submit"
-abandon_button = "Abandon"
-submit_prompt = "Submit {id} na serveru? GitPoulpi to nemůže vrátit."
-submit_yes = "Submit"
-abandon_prompt = "Abandon {id} na serveru? GitPoulpi to nemůže vrátit (změnu obnovte v Gerritu)."
-abandon_yes = "Abandon"
+submit_button = "Začlenit"
+abandon_button = "Zahodit"
+submit_prompt = "Začlenit {id} na serveru? GitPoulpi to nemůže vrátit."
+submit_yes = "Začlenit"
+abandon_prompt = "Zahodit {id} na serveru? GitPoulpi to nemůže vrátit (změnu obnovte v Gerritu)."
+abandon_yes = "Zahodit"
 change_submitted = "{id}: submit proveden"
 change_abandoned = "{id}: abandon proveden"
 why_cannot_submit = "server neuvádí, že lze tuto změnu nyní submitnout (chybí hlas nebo kontrola, nebo je uzavřená)"
@@ -8579,7 +8640,7 @@ f_script_path = "Soubor skriptu"
 f_script_source = "Skript z"
 f_script_text = "Skript"
 f_secret_values = "Tajné hodnoty"
-f_seed = "Seed"
+f_seed = "Semínko"
 f_set_email = "Nový e-mail"
 f_set_name = "Nové jméno"
 f_shift = "Posunout o"
@@ -8915,9 +8976,9 @@ f_enc_from = "Soubory jsou v kódování"
 o_enc_detect = "Zjistit (BOM, UTF-8, jinak záložní)"
 f_enc_fallback = "Záložní, když to není UTF-8"
 o_enc_utf8 = "UTF-8"
-o_enc_utf8_bom = "UTF-8 with BOM"
-o_enc_utf16le = "UTF-16 LE (with BOM)"
-o_enc_utf16be = "UTF-16 BE (with BOM)"
+o_enc_utf8_bom = "UTF-8 s BOM"
+o_enc_utf16le = "UTF-16 LE (s BOM)"
+o_enc_utf16be = "UTF-16 BE (s BOM)"
 o_enc_cp1252 = "Windows-1252"
 o_enc_latin1 = "ISO-8859-1 (Latin-1)"
 e_enc_same = "Zdrojové a cílové kódování jsou stejné."
@@ -9266,7 +9327,7 @@ res_steps = "Kroky ({n})"
 # context: heading over what the AI proposed but was refused
 res_left_out = "Vynecháno"
 # context: a refused step; {n} its place, {what} its command, {reason} why
-res_left_step = "step {n} `{what}`: {reason}"
+res_left_step = "krok {n} `{what}`: {reason}"
 # context: a refused field; {what} its name, {reason} why
 res_left_item = "{what}: {reason}"
 # context: heading over the AI's remarks
@@ -9694,7 +9755,7 @@ tls_help = "Šifruje HTTP endpoint; server ukončuje TLS sám, takže prosté sp
 # context: TLS choice: no encryption
 tls_off = "Vypnuto"
 # context: TLS choice: the server makes its own certificate
-tls_self_signed = "Self-signed"
+tls_self_signed = "Samopodepsaný"
 # context: TLS choice: the user supplies a certificate and a key file
 tls_files = "Soubory"
 # context: label of a path field in Settings > Agents & MCP: the TLS certificate file
@@ -9930,6 +9991,8 @@ sensitive_stage = "citlivé soubory nebyly {$staged}: {files}; zeptejte se uživ
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limity"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Zrušte zaškrtnutí políčka před číslem a tento vstup se odešle celý: bez limitu a bez dotazu. Číslo zůstane uložené pro případ, že políčko znovu zaškrtnete."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Největší konflikt k odeslání (bajty)"
 # context: help under that number
@@ -11149,14 +11212,14 @@ help_esc = "Zruší filtr autora (když Esc nepotřebuje nic bližšího, třeba
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Systém (podle plochy)"
+theme_help = "Barvy celého rozhraní. Procházení seznamem zobrazuje náhled každého motivu; Enter ho ponechá, Esc se vrátí. Systém se řídí světlým nebo tmavým režimem plochy a přepne se spolu s ním."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: hotovo"
 # context: status line while daemon jobs run
 jobs_running = { one = "Běží {n} úloha", few = "Běží {n} úlohy", other = "Běží {n} úloh" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "V desktopové aplikaci zatím není k dispozici"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - v desktopové aplikaci zatím není k dispozici"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - jen v terminálové aplikaci"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Nejdřív otevřete kartu repozitáře: tento příkaz pracuje s repozitářem"
 # context: added to the question for closing a tab that has work running
@@ -11199,8 +11262,6 @@ lfs_pattern_needed = "zadejte vzor, například *.psd"
 worktree_branch_label = "Větev worktree (nový název, existující větev k přepnutí, nebo prázdné)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Po vytvoření otevřít nový worktree"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "URL pro {$push} (prázdné: stejné jako URL pro {$fetch})", local = "URL pro odesílání (prázdné: stejné jako URL pro načítání)" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "nejdřív vyberte soubor v pracovních změnách nebo v souborech {$commit}u", local = "nejdřív vyberte soubor v pracovních změnách nebo v souborech commitu" }
 # context: refusal when the file command needs the file to be on disk
@@ -11225,6 +11286,10 @@ menu_file = "Soubor"
 menu_edit = "Úpravy"
 # context: menu bar heading
 menu_view = "Zobrazení"
+zoom_menu = "Přiblížení"
+zoom_in = "Přiblížit"
+zoom_out = "Oddálit"
+zoom_reset = "Obnovit přiblížení"
 # context: menu bar heading
 menu_repository = "Repozitář"
 # context: menu bar heading
@@ -11288,15 +11353,16 @@ file_views_not_shown = "Žádný obrázek k zobrazení"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Tento formát je rozpoznán, ale nelze ho vykreslit."
 # context: the About window's one-line description
-about_tagline = "Lehký klient Gitu pro ty, kdo dávají přednost desktopovému prostředí."
-logo_color = "Barva chobotnice pro desktop"
-logo_color_help = "Barva chobotnice desktopového programu: v záhlaví okna, v okně O aplikaci a na jeho spouštěčích. Terminálové rozhraní si ponechává vlastní barvu; žádná nemění tu druhou. Stejné nastavení mění i okno O aplikaci."
+about_tagline = "Lehký nativní klient Gitu pro desktop."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "Název desktopových spouštěčů této instalace (nabídka aplikací, nabídka Start, složka Plocha). Prázdné: GitPoulpi Desktop, s číslem, pokud tento název už má jiná instalace. S přepínačem verze: GitPoulpi Desktop 1.5. Platí okamžitě."
+logo_color_help = "Barva chobotnice desktopového programu: v záhlaví okna, v okně O aplikaci a na jeho spouštěčích. Terminálové rozhraní si ponechává vlastní barvu; jedna nemění druhou. Stejné nastavení mění i okno O aplikaci."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 nebo Enter: vybrat   Esc: zavřít"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Tento {$diff} nelze číst v jiném kódování: jeho dvě strany tu nejsou známy"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Tento soubor není ukazatel Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: celý soubor"
 # context: status line after the key that shows the diff as the hunks only
@@ -11339,7 +11405,7 @@ help = "Každý repozitář s https remotem na tomto hostiteli se přihlašuje t
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
 refused_address = "Adresa tohoto účtu nezačíná na https://: jeho token se pro git přes prosté http nepoužije."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "Účet \"{id}\" je už účtem pro git přes HTTPS na tomto hostiteli: nejdřív ho vypněte."
+refused_taken = "Účet „{id}“ je už účtem pro git přes HTTPS na tomto hostiteli: nejdřív ho vypněte."
 
 [settings_backend]
 section = "Backend gitu"
@@ -11364,7 +11430,7 @@ op_log = "Log a graf"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "Obsah souborů a stromy"
-op_refs = { git = "Seznamy větví, tagů a vzdálených", local = "Seznamy větví, značek a vzdálených" }
+op_refs = { git = "Seznamy větví, tagů a remotů", local = "Seznamy větví, značek a remotů" }
 op_conflicts = "Seznamy a předpověď konfliktů"
 op_stage = { git = "Stage a unstage", local = "Přidávání do indexu a odebírání z něj" }
 op_commit = "{$Commit}"
@@ -11372,7 +11438,7 @@ op_branches = "Vytváření, přejmenování a mazání větví"
 op_tags = { git = "Vytváření a mazání tagů", local = "Vytváření a mazání značek" }
 op_reset = "Reset"
 op_reword = "Úprava zprávy a amend"
-op_config = "Nastavení repozitáře a URL vzdálených"
+op_config = "Nastavení repozitáře a URL remotů"
 op_snapshots = "Snímky pro vrácení"
 note_repository = "Volby pro repozitář tu neplatí: zatím není žádný repozitář."
 note_status = "V repozitáři LFS nebo během {$rebase}: systémový git."
@@ -11383,7 +11449,7 @@ note_stage = "Hunky a řádky a vše v repozitáři LFS: systémový git."
 note_commit = { git = "S hooky commitu nebo při dokončení merge, cherry-picku či revertu: systémový git.", local = "S hooky commitu nebo při dokončení sloučení, cherry-picku či revertu: systémový git." }
 note_branches = "Fast-forward aktuální větve a vše v repozitáři LFS: systémový git."
 note_reset = "Jen soft: mixed a hard vždy používají systémový git."
-note_config = "Nastavení URL vzdáleného, který ji ještě nemá: systémový git."
+note_config = "Nastavení URL remotu, který ji ještě nemá: systémový git."
 note_snapshots = "Historie vrácení pro své vlastní snímky nejprve zkouší libgit2, ať je zde zvoleno cokoli."
 op_network = "Síť: {$fetch_noun}, {$pull_noun}, {$push_noun}, klonování"
 op_checkout = "Checkout"
@@ -11398,7 +11464,7 @@ op_lfs = "Git LFS"
 op_patches = "Patche a částečné zahození"
 op_file_history = "Historie souboru"
 op_patch_ids = "Rovnocennost podle patch-id"
-op_remotes = "Přidání, přejmenování a odebrání vzdálených"
+op_remotes = "Přidání, přejmenování a odebrání remotů"
 op_conflict_resolution = "Řešení konfliktů"
 op_sparse_checkout = "Částečný checkout"
 op_file_edits = "Ignorované soubory, atributy a konce řádků"

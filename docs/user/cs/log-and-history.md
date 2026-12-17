@@ -38,7 +38,7 @@ na jeho okraji. *Síla podbarvení řádku* (**Silné**, **Střední** (výchoz�
 |---|---|
 | ![Graf Logu v barevném motivu Serie s podbarvením řádků](../images/theme-serie.png) | ![Graf Logu v barevném motivu Material s podbarvením řádků](../images/theme-material.png) |
 
-*Avatary autorů* (obrázek v tečce grafu nebo ve sloupci Autor) jsou ve
+*Avatary autorů* (obrázek v tečce grafu, ve sloupci Autor nebo na obou místech) jsou ve
 výchozím stavu vypnuté. Jejich zapnutím se do Gravataru odešle hash e-mailové
 adresy každého autora a dotáže se váš poskytovatel hostingu. *Zdroje avatarů*
 a *Náhradní avatar* na stejné stránce určují, odkud se obrázky berou a co se
@@ -208,7 +208,7 @@ se pole zavřelo.
 
 U commitu bez refu se při najetí na jeho řádek ve sloupci Ref také zobrazí vybledlá pilulka s názvem větve, do které patří (jinak vzdálené větve), odvozeným z historie; tagy se nikdy jako zástupné nezobrazují. Větev smazaná po sloučení se přesto zobrazí přeškrtnutě pod názvem z předmětu slučovacího commitu (`Merge branch 'x'`, `Merge pull request #N from owner/x`...); squash merge, rebase a fast-forward takovou stopu nezanechají. Když předmět žádnou větev neuvádí (`merge: summary`), název se převezme ze záznamu sloučení v místním reflogu `HEAD` (`merge x: Merge made by...`): jen u sloučení provedených v tomto klonu a jen dokud git záznam uchovává (asi 90 dní). Najetí na pilulku ukáže její druh. Nic nevytváří: použijte výše uvedený příkaz pro vytvoření větve. Volba **Zobrazit zástupnou větev u najetého commitu** v Nastavení > Log a graf ji vypíná; tam, kde je sloupec Ref příliš úzký, se nekreslí.
 
-**Remote.** `+` v záhlaví REMOTE jeden přidá; kliknutím pravým tlačítkem na
+**Remote.** `+` v záhlaví VZDÁLENÉ jeden přidá; kliknutím pravým tlačítkem na
 název remote ho můžete fetchnout, zkopírovat jeho webový odkaz, nastavit jako
 výchozí, skrýt ho v grafu, upravit jeho URL nebo odebrat. **Skrytí remote**
 (⊙ na jeho řádku, položka nabídky *Skrýt remote v grafu*, nebo `Remote: Skrýt
@@ -496,7 +496,7 @@ Další bannery nad Logem:
 
 Blame ukazuje celý soubor s čísly řádků a barvami syntaxe a sloupcem anotací **vpravo** od kódu (`ui.blame_side = "left"` ho přesune doleva). Otevřete ho z lišty souboru (`Blame`), z nabídky souboru, z palety nebo z řádku historie (`b`). Z pracovního stromu se řádky, které ještě nejsou v commitu, ukazují zvlášť (viz Pruhy).
 
-- **Hunky.** Řada po sobě jdoucích řádků, které naposledy změnil jeden commit, je hunk. Jeho první řádek ukazuje avatar autora (obrázek tam, kde terminál kreslí obrázky, jinak odznak s iniciálami, nic při vypnutých *Avatarech autorů*), autora, jak dávno a shrnutí commitu; ostatní řádky ukazují jen barevný pruh autora. Hunky odděluje tenká čára. Začíná-li hunk nad obrazovkou, jeho anotace se zopakuje na prvním viditelném řádku.
+- **Hunky.** Řada po sobě jdoucích řádků, které naposledy změnil jeden commit, je hunk. Jeho první řádek ukazuje avatar autora (obrázek tam, kde terminál kreslí obrázky, jinak odznak s iniciálami, nic při vypnutých *Avatarech autorů*, `ui.avatars`), autora, jak dávno a shrnutí commitu; ostatní řádky ukazují jen barevný pruh autora. Hunky odděluje tenká čára. Začíná-li hunk nad obrazovkou, jeho anotace se zopakuje na prvním viditelném řádku.
 - **Pruhy.** Vedle anotace: barevný pruh autora a **pruh teploty stáří**: teplý pro nové řádky, studený pro staré, vztažený k nejstaršímu a nejnovějšímu řádku samotného souboru (legenda je v titulku). Řádky, které ještě nejsou v commitu, jsou tečkované a říkají „Zatím necommitnuto“.
 - **Karta.** Nechte ukazatel chvíli nad anotací, nebo stiskněte `i`, a uvidíte detailní kartu hunku: úplné ID commitu, autora a e-mail, datum, shrnutí a jeho akce. Vybraný hunk je podbarvený.
 

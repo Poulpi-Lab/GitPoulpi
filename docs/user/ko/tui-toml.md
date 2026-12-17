@@ -51,7 +51,7 @@ GitHub/GitLab 계정에도 질의합니다)
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `ui.avatars` | `"off"` | `graph`(그림 그래프의 commit 원 안), `author`(작성자 열 안), `off`. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
+| `ui.avatars` | `"off"` | `graph`(그림 그래프의 commit 원 안), `author`(작성자 열 안), `both`(둘 다: commit 원과 작성자 열), `off`. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`(로컬에서 생성) 또는 `initials`. 그림 프로토콜이 없는 터미널에서는 항상 이니셜 배지를 씁니다. |
 | `ui.author_tooltip_avatar` | `false` | `true`이면 Log의 작성자 셀(및 그래프의 그림) 툴팁에서 이름과 이메일 옆에 작성자 아바타를 표시합니다. 터미널이 이미지를 그릴 수 없으면 대신 아바타 대체 이미지를 표시합니다. `ui.avatars`가 `off`인 동안에는 효과가 없습니다. |
 
@@ -61,7 +61,8 @@ GitHub/GitLab 계정에도 질의합니다)
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` 또는 `split`(diff에서 `m`). |
 | `ui.diff_hunks_only` | `true` | `false`이면 변경 사항이 제자리에 표시된 전체 파일을 보여 줍니다(`H`). |
-| `ui.diff_show_whitespace` | `true` | 공백만 바뀐 변경 사항을 표시합니다(`s`). |
+| `ui.diff_whitespace_glyphs` | `false` | WS(`s`): diff와 파일 보기의 줄에서 공백을 `·`, 탭을 `→`, 줄 끝을 `¬`로 옅은 색으로 그립니다. 복사하면 언제나 실제 텍스트가 됩니다. |
+| `ui.diff_ignore_whitespace` | `false` | 공백 무시(diff 막대의 `⋯` 메뉴, `Shift+S`): 삭제된 줄과 그것이 바뀐 추가된 줄이 공백을 빼면 같을 때 하나의 바뀌지 않은 줄로 보이고, 다른 변경이 없는 hunk는 사라집니다. 꺼져 있으면 공백만 바뀐 변경이 보입니다. |
 | `ui.diff_word_wrap` | `false` | 긴 diff 줄을 줄 바꿈합니다(`w`. 설정 > Diff 및 편집기). |
 | `ui.diff_intraline` | `true` | 변경된 줄에서 바뀐 단어를 더 진한 배경으로 칠합니다(팔레트 `Diff: 변경된 단어 강조 전환`. 설정 > Diff 및 편집기). |
 | `ui.minimap` | `false` | diff와 편집기의 스크롤바 옆에 미니맵을 표시합니다(`M`). |
@@ -93,7 +94,7 @@ commit 상세, 날짜 툴팁, *복사 > 날짜*). 토큰: `YYYY` `YY` `MMMM` `MM
 | `ui.allow_agent_view_control` | `true` | 창이 에이전트의 `ui show` / `ui propose`를 아예 받아들입니다(설정 > 에이전트 및 MCP > *AI 에이전트의 화면 제어 허용*). 끄면 어떤 에이전트도 닿지 못합니다. [MCP와 에이전트](mcp-and-agents.md#사용자에게-보여-주기)를 참고하세요. |
 | `ui.launch` | `"off"` | 열린 창이 없을 때 에이전트가 GitPoulpi 창을 열 수 있는지 여부: `off`, 프리셋(`kitty`, `foot`, `alacritty`, `wezterm`, `wezterm-tab`, `ghostty`, `gnome-terminal`, `xdg-terminal-exec`, `windows-terminal`, `windows-terminal-tab`, `tmux`, `zellij`, `cmux`) 또는 `custom`. |
 | `ui.launch_command` | `""` | `custom` 템플릿: `{repo}`, `{session}`, `{gitpoulpi}`. 인수로 분할되며 셸은 사용되지 않습니다. |
-| `ui.tab_dir_follow` | `"buttons"` | `buttons`(탭 줄이 *종료 후 cd*를 제공) 또는 `auto`(종료할 때마다 셸의 폴더가 바뀌고, 새 탭은 기본 *열기 위치* 항목을 실행). [활성 탭의 폴더 따라가기](following-the-tab-folder.md)를 참고하세요. |
+| `ui.tab_dir_follow` | `"buttons"` | `buttons`(탭 표시줄이 *종료 후 cd*를 제공) 또는 `auto`(종료할 때마다 셸의 폴더가 바뀌고, 새 탭은 기본 *열기 위치* 항목을 실행). [활성 탭의 폴더 따라가기](following-the-tab-folder.md)를 참고하세요. |
 | `ui.launch_terminal` | `"auto"` | 데스크톱 바로 가기(설정 > 런처)와 Windows의 다시 열기가 GitPoulpi를 시작하는 터미널입니다. `auto`는 설치된 것 중에서 고릅니다(Windows: Windows Terminal, 없으면 WezTerm, Alacritty, 일반 콘솔. Linux: `xdg-terminal-exec`, 없으면 처음 찾은 터미널. macOS: iTerm2, Ghostty, WezTerm, kitty가 설치되어 있으면 그것, 없으면 Terminal). `default`는 OS 자체의 기본값이며, `windows-terminal`, `wezterm`, `alacritty`, `console`, `kitty`, `foot`, `ghostty`, `gnome-terminal`, `konsole`, `iterm`, `apple-terminal` 같은 터미널 ID를 지정할 수도 있습니다. |
 | `ui.relaunch_in_terminal` | `true` | Windows 전용: exe가 더블 클릭으로 자체 콘솔에서 시작되면 GitPoulpi가 `ui.launch_terminal`에서 다시 열리고 종료합니다. exe를 직접 실행하는 터미널(`wezterm-gui start -- gitpoulpi.exe`, `wt.exe gitpoulpi.exe`, Rio, Tabby, Alacritty `-e`)도 자체 콘솔이지만 고전적인 콘솔 창이 아니므로 다시 시작되지 않습니다. 끄면 그 콘솔에 그대로 있습니다. |
 | `ui.reuse_window` | `true` | GitPoulpi 바로 가기(`gitpoulpi launch`)를 클릭하면 새로 시작하지 않고 이미 열려 있는 GitPoulpi의 창을 보여 줍니다. 끄면 클릭할 때마다 새 창을 시작합니다. |
@@ -113,6 +114,11 @@ commit 상세, 날짜 툴팁, *복사 > 날짜*). 토큰: `YYYY` `YY` `MMMM` `MM
 `ui.graph_colorization`(설정에서 제거됨. 로드할 때는 여전히
 허용됨), `ui.date_word_format`(설정에서 제거됨. 로드할 때는 여전히 허용됨). 예전 `ui.diff_view_mode`는
 `diff_layout` / `diff_hunks_only`로 한 번 읽힙니다.
+예전 `ui.diff_show_whitespace`("공백만 바뀐 변경을 표시"라는 뜻)는 값이
+`false`이고 파일이 `diff_ignore_whitespace`를 직접 정하지 않았을 때
+`diff_ignore_whitespace = true`로 읽힙니다. 기호를 켜지 않으며 다시 쓰이지도
+않습니다. 그 환경 변수 `GITPOULPI_UI_DIFF_SHOW_WHITESPACE`도 같은 방식으로
+읽힙니다.
 
 ## `[merge]`
 

@@ -179,18 +179,18 @@ Cada perfil é uma entrada `[[integrations]]` em `config.toml`. Consulte a
 
 Um token guardado só é tão seguro quanto o endereço para onde é enviado. O GitPoulpi lembra-se, por isso, de cada integração, daquilo a que estava ligada, e pára quando isso muda:
 
-- **O endereço.** Na primeira vez que uma integração é usada (ou ligada), o seu endereço é registado em `trust.toml`, na pasta de dados privada só do utilizador (`<dados>/private/`), não em `config.toml`: editar a configuração nunca pode alargar o que é de confiança. Se o endereço na configuração deixar de ser o registado, nada lhe é enviado e o token nem sequer é lido. As grafias de um mesmo endereço (`HTTPS://Git.Example.com:443/`) são o mesmo endereço; um anfitrião parecido não é.
-- **A conta.** Depois de ligar um token, e depois cerca de uma vez por dia (e uma vez por execução para um token que vem de `GITPOULPI_TOKEN_*` ou do auxiliar de credenciais), o GitPoulpi pergunta ao anfitrião a quem pertence o token e compara o **id** da conta, não o nome de utilizador. Um token que passou a pertencer a outra pessoa é parado.
-- **O certificado.** Os servidores cujo certificado não se encadeia a uma autoridade conhecida (uma CA privada, um servidor autoassinado) só são aceites para a chave exata que aceitou, e o handshake TLS continua a provar que o servidor possui essa chave. Com a fixação estrita ativa, a chave tem de coincidir mesmo quando o certificado se encadeia a uma raiz pública; o preço é que cada rotação de chave volta a perguntar, razão pela qual é opcional. Os anfitriões públicos (github.com, gitlab.com, codeberg.org, bitbucket.org, dev.azure.com, `*.atlassian.net`, ...) não guardam nenhum registo de certificado.
+- **O endereço.** Na primeira vez que uma integração é usada (ou ligada), o seu endereço é registado em `trust.toml`, na pasta de dados privada só do utilizador (`<dados>/private/`), não em `config.toml`: editar a configuração nunca pode alargar o que é de confiança. Se o endereço na configuração deixar de ser o registado, nada lhe é enviado e o token nem sequer é lido. As grafias de um mesmo endereço (`HTTPS://Git.Example.com:443/`) são o mesmo endereço; um host parecido não é.
+- **A conta.** Depois de ligar um token, e depois cerca de uma vez por dia (e uma vez por execução para um token que vem de `GITPOULPI_TOKEN_*` ou do auxiliar de credenciais), o GitPoulpi pergunta ao host a quem pertence o token e compara o **id** da conta, não o nome de utilizador. Um token que passou a pertencer a outra pessoa é parado.
+- **O certificado.** Os servidores cujo certificado não se encadeia a uma autoridade conhecida (uma CA privada, um servidor autoassinado) só são aceites para a chave exata que aceitou, e o handshake TLS continua a provar que o servidor possui essa chave. Com a fixação estrita ativa, a chave tem de coincidir mesmo quando o certificado se encadeia a uma raiz pública; o preço é que cada rotação de chave volta a perguntar, razão pela qual é opcional. Os hosts públicos (github.com, gitlab.com, codeberg.org, bitbucket.org, dev.azure.com, `*.atlassian.net`, ...) não guardam nenhum registo de certificado.
 - **http simples.** Um endereço `http://` que não seja de loopback é recusado, a menos que o tenha permitido para essa integração.
 
-Cada pedido é também limitado ao endereço da própria integração (e, para um anfitrião público, ao seu anfitrião de API, como `api.github.com`): um pedido para qualquer outro lado é recusado antes de ser enviado, e um redirecionamento para outro endereço não é seguido.
+Cada pedido é também limitado ao endereço da própria integração (e, para um host público, ao seu host de API, como `api.github.com`): um pedido para qualquer outro lado é recusado antes de ser enviado, e um redirecionamento para outro endereço não é seguido.
 
 **As integrações ligadas antes de esta verificação existir** recebem o seu registo em silêncio, a partir da configuração tal como estava, na primeira vez que são usadas depois da atualização: mantêm o nível de confiança de hoje e nada pergunta.
 
 ### A partir da linha de comandos
 
-Um comando parado falha com o código de saída 2 e mostra o que mudou (veja a [referência da CLI](cli-reference.md)). `gitpoulpi hosting integrations trust <id>` mostra o que é de confiança; `--accept-origin <url>`, `--accept-account <id>`, `--accept-certificate <sha256>`, `--strict-tls on|off` e `--allow-insecure-http on|off` aceitam uma coisa cada, indicando o valor exato. Depois de aceitar um novo endereço, escreva o token de novo. Desligar (`hosting logout`) ou remover uma integração elimina o seu token, o seu registo de confiança e o que dela ficou em cache (as listas de repositórios guardadas do diálogo Clonar, as listas de conta do Radar e os rascunhos de revisão remota do seu anfitrião).
+Um comando parado falha com o código de saída 2 e mostra o que mudou (veja a [referência da CLI](cli-reference.md)). `gitpoulpi hosting integrations trust <id>` mostra o que é de confiança; `--accept-origin <url>`, `--accept-account <id>`, `--accept-certificate <sha256>`, `--strict-tls on|off` e `--allow-insecure-http on|off` aceitam uma coisa cada, indicando o valor exato. Depois de aceitar um novo endereço, escreva o token de novo. Desligar (`hosting logout`) ou remover uma integração elimina o seu token, o seu registo de confiança e o que dela ficou em cache (as listas de repositórios guardadas do diálogo Clonar, as listas de conta do Radar e os rascunhos de revisão remota do seu host).
 
 Um agente (MCP) não pode aceitar nada: é-lhe dito que a verificação de segurança precisa de si.
 
@@ -210,7 +210,7 @@ O formulário tem também dois interruptores. **Fixação estrita do certificado
 
 ### O que o token pode fazer, e até quando
 
-Ligar pergunta também ao anfitrião o que o token pode fazer. O GitHub (tokens clássicos), o GitLab e o Bitbucket (quando envia os âmbitos) comunicam os seus âmbitos: o cartão mostra uma linha amarela "Este token tem mais permissões do que o GitPoulpi precisa" com os âmbitos para além do que o GitPoulpi usa, os sensíveis (como `delete_repo`, `admin:org`, `sudo`) a vermelho, com o conselho de preferir um token de permissões granulares com data de expiração. Um token clássico do GitHub (`ghp_...`) recebe esse conselho mesmo quando os seus âmbitos são exatos. Não se podem pedir as permissões a um token granular do GitHub, por isso só se mostra a sua expiração. O cartão mostra a data de expiração quando o anfitrião a indica. Um token sem expiração não mostra nenhum lembrete, e os outros produtos não comunicam âmbitos e não geram nenhum aviso. Os mesmos campos estão no JSON de `hosting integrations login` e `test` (`excess_scopes`, `token_flavor`, `recommend_fine_grained`, `expires_at`). São lidos quando liga, por isso o cartão mostra-os na sessão que ligou.
+Ligar pergunta também ao host o que o token pode fazer. O GitHub (tokens clássicos), o GitLab e o Bitbucket (quando envia os âmbitos) comunicam os seus âmbitos: o cartão mostra uma linha amarela "Este token tem mais permissões do que o GitPoulpi precisa" com os âmbitos para além do que o GitPoulpi usa, os sensíveis (como `delete_repo`, `admin:org`, `sudo`) a vermelho, com o conselho de preferir um token de permissões granulares com data de expiração. Um token clássico do GitHub (`ghp_...`) recebe esse conselho mesmo quando os seus âmbitos são exatos. Não se podem pedir as permissões a um token granular do GitHub, por isso só se mostra a sua expiração. O cartão mostra a data de expiração quando o host a indica. Um token sem expiração não mostra nenhum lembrete, e os outros produtos não comunicam âmbitos e não geram nenhum aviso. Os mesmos campos estão no JSON de `hosting integrations login` e `test` (`excess_scopes`, `token_flavor`, `recommend_fine_grained`, `expires_at`). São lidos quando liga, por isso o cartão mostra-os na sessão que ligou.
 
 ## 4. Ligar um repositório
 
@@ -327,14 +327,14 @@ O ficheiro de chave ou a fixação de um repositório prevalece sobre ela.
 
 ### Git sobre HTTPS com esta conta
 
-Por predefinição, um perfil ligado é usado só para a API do anfitrião, e o git
+Por predefinição, um perfil ligado é usado só para a API do host, e o git
 (fetch, pull, push de um remoto `https://`) pede ao assistente de credenciais do
-sistema (por exemplo o Git Credential Manager). Marque **Usar esta conta para o
-git sobre HTTPS em <anfitrião>** em Definições > Integrações (ou execute
+sistema (por exemplo o Git Credential Manager). Marque **Usar esta conta para
+git sobre HTTPS em <host>** em Definições > Integrações (ou execute
 `gitpoulpi hosting integrations git-https <id> --enabled on`) e todos os
-repositórios com um remoto https nesse anfitrião passam a autenticar-se com o
+repositórios com um remoto https nesse host passam a autenticar-se com o
 token do perfil. A definição `repo-auth` do próprio repositório (Definições >
-Repositório > Autenticação) continua a prevalecer, e só um perfil por anfitrião
+Repositório > Autenticação) continua a prevalecer, e só um perfil por host
 pode ter a caixa marcada. Detalhes e regras de recusa:
 [referência de configuração](config-toml.md#git_https-usar-esta-conta-para-o-git-sobre-https).
 

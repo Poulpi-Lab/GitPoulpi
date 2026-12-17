@@ -54,6 +54,14 @@ Saved selections (KEY=value files, kept outside target/ so cargo clean keeps the
   --preset <name|file>     start from a preset; flags still override it
   --list-presets           print the saved presets and their folder
   --delete-preset <name>   remove a saved preset
+Desktop (the GitPoulpi desktop window, its own cargo workspace in desktop/):
+  --desktop                build gitpoulpi-desktop instead of the terminal
+                           binaries; output in desktop/target/<profile>/.
+                           It takes the languages, themes, logo colors and
+                           logo default, and --[no-]ai, --[no-]history-rewrite,
+                           --[no-]rewrite-scripts; every other choice is always
+                           built into it (turning one off only warns).
+                           --last reads target/custom-build/last-choices-desktop.env
 Other:
   --last                   start from target/custom-build/last-choices.env
   --full                   no feature selection at all (the normal build)
@@ -65,6 +73,9 @@ Other:
                            the table default is marked `*`
   --print-choices          print the resolved choices as KEY=value and stop
   - <cargo args>         passed to cargo build (for example --target ...)";
+
+/// The desktop window's package, in the `desktop/` workspace.
+pub const DESKTOP_PACKAGE: &str = "gitpoulpi-desktop";
 
 /// Hosting providers the script can offer.
 pub const INTEGRATIONS: [&str; 12] = [
@@ -298,6 +309,125 @@ impl Choices {
         }
         a.extend(extra.iter().cloned());
         a
+    }
+
+    /// The desktop's `--features`: `gitpoulpi-desktop` is the only package, with the terminal UI's
+    /// feature names for what it can leave out (the languages, AI, the history workbench and its Lua).
+    pub fn desktop_features(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.langs.iter().map(|l| format!("lang-{l}")).collect();
+        if self.ai {
+            out.push("ai".into());
+        }
+        if self.history_rewrite {
+            out.push("history-rewrite".into());
+            if self.rewrite_scripts {
+                out.push("rewrite-scripts".into());
+            }
+        }
+        out
+    }
+
+    /// Arguments after `cargo` for the desktop, run in `desktop/` (its own workspace).
+    pub fn desktop_cargo_args(&self, profile: &str, full: bool, extra: &[String]) -> Vec<String> {
+        let mut a: Vec<String> = [
+            "build",
+            "--profile",
+            profile,
+            "--locked",
+            "-p",
+            DESKTOP_PACKAGE,
+        ]
+        .map(String::from)
+        .to_vec();
+        if !full {
+            a.push("--no-default-features".into());
+            let f = self.desktop_features();
+            if !f.is_empty() {
+                a.push("--features".into());
+                a.push(f.join(","));
+            }
+        }
+        a.extend(extra.iter().cloned());
+        a
+    }
+
+    /// The build-script variables of a desktop build: the themes and logo colors (the desktop embeds no
+    /// executable icon, so no icon color).
+    pub fn desktop_env(&self) -> Vec<(&'static str, String)> {
+        self.env()
+            .into_iter()
+            .filter(|(k, _)| *k != logo_build::ICON_ENV)
+            .collect()
+    }
+
+    /// The choices turned off that the desktop always builds in (its integrations and views are not
+    /// optional yet): a desktop build warns about each.
+    pub fn desktop_ignored(&self) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        if self.integrations.len() != INTEGRATIONS.len() {
+            out.push("--integrations");
+        }
+        for (on, name) in [
+            (self.mcp, "--no-mcp"),
+            (self.lfs, "--no-lfs"),
+            (self.worktree, "--no-worktree"),
+            (self.submodules, "--no-submodules"),
+            (self.avatar_fetch, "--no-avatar-fetch"),
+            (self.image_view, "--no-image-view"),
+            (self.radar, "--no-radar"),
+            (self.mermaid, "--no-mermaid"),
+            (self.board, "--no-board"),
+            (self.review, "--no-review"),
+            (self.conversation, "--no-conversation"),
+            (self.global_search, "--no-global-search"),
+            (self.workspaces, "--no-workspaces"),
+        ] {
+            if !on {
+                out.push(name);
+            }
+        }
+        if self.icon_color.is_some() {
+            out.push("--icon-color");
+        }
+        out
+    }
+
+    /// `BUILD-FEATURES.txt` of a desktop build.
+    pub fn desktop_summary(&self) -> String {
+        let mut langs = vec!["en".to_string()];
+        langs.extend(self.langs.iter().cloned());
+        let themes = match &self.themes {
+            None => "all".to_string(),
+            Some(l) => ["dark", "light", "terminal"]
+                .into_iter()
+                .chain(l.iter().map(String::as_str))
+                .collect::<Vec<_>>()
+                .join(" "),
+        };
+        let (colors, default, _) = self.resolved_logo();
+        let mut feats: Vec<&str> = Vec::new();
+        for (on, n) in [
+            (self.ai, "ai"),
+            (self.history_rewrite, "history-rewrite"),
+            (
+                self.history_rewrite && self.rewrite_scripts,
+                "rewrite-scripts",
+            ),
+        ] {
+            if on {
+                feats.push(n);
+            }
+        }
+        format!(
+            "app: desktop\nlanguages: {}\nthemes: {themes}\nlogo: {} (default {default})\nfeatures: {} (integrations and every other view always built)\n",
+            langs.join(" "),
+            colors.join(" "),
+            if feats.is_empty() {
+                "(none)".into()
+            } else {
+                feats.join(" ")
+            }
+        )
     }
 
     /// `last-choices.env` content: plain `KEY=value`, readable by sh.
@@ -871,6 +1001,8 @@ pub fn delete_preset(name: &str, dir: Option<&Path>) -> Result<PathBuf, String> 
 #[derive(Debug)]
 struct Options {
     choices: Choices,
+    /// `--desktop`: the desktop window instead of the terminal binaries.
+    desktop: bool,
     profile: String,
     full: bool,
     dry_run: bool,
@@ -890,7 +1022,8 @@ fn parse_args(
     families: &[String],
     presets: Option<&Path>,
 ) -> Result<Options, String> {
-    let env_path = root.join("target/custom-build/last-choices.env");
+    let desktop = args.iter().any(|a| a == "--desktop");
+    let env_path = last_choices_file(root, desktop);
     let mut choices = Choices::all(available);
     let mut notes = Vec::new();
     // The base is the last `--last` / `--preset` given; every other flag then
@@ -918,6 +1051,7 @@ fn parse_args(
     let mut explicit_scripts = false;
     let mut o = Options {
         choices,
+        desktop,
         profile: "custom".into(),
         full: false,
         dry_run: false,
@@ -938,7 +1072,7 @@ fn parse_args(
             "--" => {
                 o.extra = it.by_ref().cloned().collect();
             }
-            "--last" => {}
+            "--last" | "--desktop" => {}
             "--preset" | "--delete-preset" => {
                 // Handled up front (`--preset`) or in `run` (`--delete-preset`).
                 value(a)?;
@@ -1005,6 +1139,13 @@ fn parse_args(
         }
     }
     o.choices.validate_logo()?;
+    if desktop {
+        for flag in o.choices.desktop_ignored() {
+            o.notes.push(format!(
+                "warning: {flag} does not apply to the desktop build (it always has every integration and view, and no executable icon)"
+            ));
+        }
+    }
     if explicit_scripts && !o.choices.history_rewrite {
         o.notes.push(
             "warning: --[no-]rewrite-scripts has no effect while history rewrite is off".into(),
@@ -1013,8 +1154,33 @@ fn parse_args(
     Ok(o)
 }
 
+/// The previous choices of a terminal build, or of a desktop build (each keeps its own).
+fn last_choices_file(root: &Path, desktop: bool) -> PathBuf {
+    root.join(if desktop {
+        "target/custom-build/last-choices-desktop.env"
+    } else {
+        "target/custom-build/last-choices.env"
+    })
+}
+
+/// Where cargo writes the desktop for this profile / `--target`: the `desktop/` workspace's own target
+/// folder, or `CARGO_TARGET_DIR`.
+fn desktop_out_dir(
+    root: &Path,
+    target_dir: Option<PathBuf>,
+    profile: &str,
+    extra: &[String],
+) -> PathBuf {
+    let base = target_dir.unwrap_or_else(|| root.join("desktop/target"));
+    out_dir_in(base, profile, extra)
+}
+
 /// Directory cargo writes the binaries to for this profile / `--target`.
 fn out_dir(root: &Path, profile: &str, extra: &[String]) -> PathBuf {
+    out_dir_in(root.join("target"), profile, extra)
+}
+
+fn out_dir_in(base: PathBuf, profile: &str, extra: &[String]) -> PathBuf {
     let mut target = None;
     let mut it = extra.iter();
     while let Some(a) = it.next() {
@@ -1025,7 +1191,7 @@ fn out_dir(root: &Path, profile: &str, extra: &[String]) -> PathBuf {
         }
     }
     let dir = if profile == "dev" { "debug" } else { profile };
-    let mut p = root.join("target");
+    let mut p = base;
     if let Some(t) = target {
         p.push(t);
     }
@@ -1090,6 +1256,9 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         print!("{}", o.choices.to_env());
         return Ok(0);
     }
+    if o.desktop {
+        return run_desktop(&root, &o);
+    }
     let cargo_args = o.choices.cargo_args(&o.profile, o.full, &o.extra);
     println!("{}", o.choices.summary().trim_end());
     let env = if o.full { vec![] } else { o.choices.env() };
@@ -1144,6 +1313,60 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         if let Ok(d) = std::fs::metadata(root.join("target/dist").join(format!("{bin}{exe}"))) {
             let delta = mb(meta.len()) - mb(d.len());
             let _ = write!(line, "  ({delta:+.1} MB vs target/dist)");
+        }
+        println!("{line}");
+    }
+    Ok(0)
+}
+
+/// `--desktop`: builds `gitpoulpi-desktop` in the `desktop/` workspace with the choices it takes.
+fn run_desktop(root: &Path, o: &Options) -> Result<i32, String> {
+    let cargo_args = o.choices.desktop_cargo_args(&o.profile, o.full, &o.extra);
+    println!("{}", o.choices.desktop_summary().trim_end());
+    let env = if o.full {
+        vec![]
+    } else {
+        o.choices.desktop_env()
+    };
+    let env_text: String = env.iter().map(|(k, v)| format!("{k}={v} ")).collect();
+    println!(
+        "(in desktop/) {env_text}RUSTC_WRAPPER= cargo {}",
+        cargo_args.join(" ")
+    );
+    if o.dry_run {
+        return Ok(0);
+    }
+    let file = last_choices_file(root, true);
+    if let Some(dir) = file.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(&file, o.choices.to_env()).map_err(|e| e.to_string())?;
+    // sccache cannot cache LTO'd final links; same as build-desktop-opti.
+    let status = Command::new("cargo")
+        .args(&cargo_args)
+        .current_dir(root.join("desktop"))
+        .env("RUSTC_WRAPPER", "")
+        .envs(env)
+        .status()
+        .map_err(|e| format!("running cargo: {e}"))?;
+    if !status.success() {
+        return Ok(status.code().unwrap_or(1));
+    }
+    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    let out = desktop_out_dir(root, target_dir.clone(), &o.profile, &o.extra);
+    let _ = std::fs::write(out.join("BUILD-FEATURES.txt"), o.choices.desktop_summary());
+    let exe = std::env::consts::EXE_SUFFIX;
+    let bin = format!("{DESKTOP_PACKAGE}{exe}");
+    println!("\nCustom desktop ({}):", out.display());
+    if let Ok(meta) = std::fs::metadata(out.join(&bin)) {
+        let mb = |n: u64| n as f64 / 1_048_576.0;
+        let mut line = format!("  {DESKTOP_PACKAGE:<17} {:6.1} MB", mb(meta.len()));
+        let dist = desktop_out_dir(root, target_dir, "dist", &o.extra).join(&bin);
+        if let Ok(d) = std::fs::metadata(dist) {
+            let delta = mb(meta.len()) - mb(d.len());
+            let _ = write!(line, "  ({delta:+.1} MB vs the dist build)");
         }
         println!("{line}");
     }
@@ -1399,6 +1622,95 @@ mod tests {
             vec![("GITPOULPI_THEMES", "none".to_string())]
         );
         assert!(Choices::all(&avail()).summary().contains("themes: all\n"));
+    }
+
+    #[test]
+    fn the_desktop_build_maps_languages_ai_and_the_workbench_onto_its_own_package() {
+        let mut c = Choices::all(&avail());
+        c.langs = s(&["de", "fr"]);
+        let a = c.desktop_cargo_args("custom", false, &[]);
+        assert_eq!(
+            &a[..6],
+            [
+                "build",
+                "--profile",
+                "custom",
+                "--locked",
+                "-p",
+                DESKTOP_PACKAGE
+            ]
+        );
+        assert!(a.contains(&"--no-default-features".to_string()));
+        let f = a.last().unwrap();
+        assert_eq!(f, "lang-de,lang-fr,ai,history-rewrite,rewrite-scripts");
+        assert!(c.desktop_ignored().is_empty());
+        // Lua needs the workbench; English only and everything off leaves no feature at all.
+        let none = Choices::none();
+        let a = none.desktop_cargo_args("custom", false, &[]);
+        assert!(!a.contains(&"--features".to_string()), "{a:?}");
+        // The full build keeps the defaults.
+        let a = c.desktop_cargo_args("dist", true, &s(&["--target", "x"]));
+        assert!(!a.contains(&"--no-default-features".to_string()));
+        assert_eq!(&a[a.len() - 2..], ["--target", "x"]);
+    }
+
+    #[test]
+    fn a_desktop_build_warns_about_the_choices_it_always_builds_in() {
+        let o = parse(&[
+            "--desktop",
+            "--no-mcp",
+            "--integrations",
+            "github",
+            "--no-ai",
+        ])
+        .unwrap();
+        assert!(o.desktop);
+        assert!(!o.choices.ai);
+        let warned = o.notes.join("\n");
+        assert!(warned.contains("--no-mcp does not apply"), "{warned}");
+        assert!(warned.contains("--integrations does not apply"), "{warned}");
+        assert!(
+            !warned.contains("--no-ai"),
+            "AI is the desktop's own choice: {warned}"
+        );
+        // The icon color is the terminal executable's; the desktop gets no icon variable.
+        let o = parse(&[
+            "--desktop",
+            "--icon-color",
+            "sun",
+            "--logo-colors",
+            "violet",
+        ])
+        .unwrap();
+        let env = o.choices.desktop_env();
+        assert!(
+            env.iter().all(|(k, _)| *k != logo_build::ICON_ENV),
+            "{env:?}"
+        );
+        assert!(env.iter().any(|(k, _)| *k == logo_build::COLORS_ENV));
+        assert!(o.notes.join(" ").contains("--icon-color does not apply"));
+    }
+
+    #[test]
+    fn the_desktop_keeps_its_own_previous_choices_and_output_folder() {
+        let root = Path::new("/r");
+        assert_ne!(
+            last_choices_file(root, true),
+            last_choices_file(root, false)
+        );
+        assert_eq!(
+            desktop_out_dir(root, None, "custom", &[]),
+            PathBuf::from("/r/desktop/target/custom")
+        );
+        assert_eq!(
+            desktop_out_dir(
+                root,
+                Some(PathBuf::from("/t")),
+                "dist",
+                &s(&["--target", "x"])
+            ),
+            PathBuf::from("/t/x/dist")
+        );
     }
 
     fn parse(a: &[&str]) -> Result<Options, String> {

@@ -241,6 +241,32 @@ fn column_widths_per_repository_fall_back_to_the_default_and_reset() {
     assert!(!text.contains("repos"), "{text}");
 }
 
+/// Message's `scroll` width: stored only once sized (`0`, automatic, writes nothing), kept inside its limits.
+#[test]
+fn the_message_scroll_width_is_written_only_once_sized_and_kept_in_its_limits() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    DesktopConfig::set_column_widths(&paths, Some("/work/a"), DesktopColumnWidths::default())
+        .unwrap();
+    let text = std::fs::read_to_string(paths.desktop_file()).unwrap();
+    assert!(!text.contains("message_w"), "{text}");
+    let sized = DesktopColumnWidths {
+        message_w: 99_999,
+        ..Default::default()
+    };
+    DesktopConfig::set_column_widths(&paths, Some("/work/a"), sized).unwrap();
+    let c = DesktopConfig::load(&paths).unwrap();
+    assert_eq!(
+        c.column_widths_for("/work/a").message_w,
+        DesktopColumnWidths::MESSAGE_MAX
+    );
+    assert_eq!(
+        DesktopColumnWidths::clamp_message(3),
+        DesktopColumnWidths::MESSAGE_MIN
+    );
+    assert_eq!(DesktopColumnWidths::clamp_message(0), 0);
+}
+
 #[test]
 fn the_generic_writer_refuses_bad_values_and_leaves_the_file_alone() {
     let dir = tempfile::tempdir().unwrap();
@@ -486,10 +512,79 @@ fn the_menu_bar_key_round_trips_and_refuses() {
     let c = DesktopConfig::load(&paths).unwrap();
     assert_eq!(c.ui.menu_bar, MenuBarPref::Always);
     assert_eq!(c.get("ui.menu_bar").unwrap(), "always");
+    DesktopConfig::set_in_file(&paths, "ui.menu_bar", "never").unwrap();
+    assert_eq!(
+        DesktopConfig::load(&paths).unwrap().ui.menu_bar,
+        MenuBarPref::Never
+    );
     assert!(DesktopConfig::set_in_file(&paths, "ui.menu_bar", "sometimes").is_err());
     assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
         "desktop.ui.menu_bar"
     ));
+}
+
+#[test]
+fn the_font_keys_round_trip_and_a_missing_key_is_the_default() {
+    use gitpoulpi_config::{FontArea, FontWeightPref};
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    let d = DesktopConfig::default();
+    assert_eq!(d.ui.area_font(FontArea::Log).size, 13);
+    assert_eq!(
+        d.ui.area_font(FontArea::Log).weight,
+        FontWeightPref::Regular
+    );
+    assert_eq!(d.ui.area_font(FontArea::Code).family, "");
+    DesktopConfig::set_in_file(&paths, "ui.font_log_family", "JetBrains Mono").unwrap();
+    DesktopConfig::set_in_file(&paths, "ui.font_log_size", "15").unwrap();
+    DesktopConfig::set_in_file(&paths, "ui.font_log_weight", "semibold").unwrap();
+    let raw = std::fs::read_to_string(paths.desktop_file()).unwrap();
+    assert!(raw.contains("font_log_size = 15"), "{raw}");
+    assert!(
+        !raw.contains("font_code"),
+        "only the keys written are stored: {raw}"
+    );
+    let c = DesktopConfig::load(&paths).unwrap();
+    let log = c.ui.area_font(FontArea::Log);
+    assert_eq!(
+        (log.family.as_str(), log.size, log.weight),
+        ("JetBrains Mono", 15, FontWeightPref::Semibold)
+    );
+    assert_eq!(c.get("ui.font_log_weight").unwrap(), "semibold");
+    assert_eq!(
+        c.ui.area_font(FontArea::Code),
+        d.ui.area_font(FontArea::Code)
+    );
+    assert!(gitpoulpi_config::desktop_ui_file::key_is_implemented(
+        "desktop.ui.font_code_size"
+    ));
+}
+
+#[test]
+fn bad_font_values_fall_back_to_the_default_on_load_and_are_refused_by_the_writer() {
+    use gitpoulpi_config::{FontArea, FontWeightPref};
+    let c = DesktopConfig::from_toml_str(
+        "[ui]\nzoom_percent = 120\nfont_log_size = 99\nfont_log_weight = \"heavy\"\n\
+         font_log_family = \"   \"\nfont_code_size = \"big\"\nfont_details_weight = 7\n\
+         font_sidebar_family = \"Line\\nBreak\"\n",
+    )
+    .expect("bad font values never break the file");
+    assert_eq!(c.ui.zoom_percent, 120, "the rest of the file is kept");
+    let log = c.ui.area_font(FontArea::Log);
+    assert_eq!((log.size, log.weight), (13, FontWeightPref::Regular));
+    assert_eq!(log.family, "");
+    assert_eq!(c.ui.area_font(FontArea::Code).size, 12);
+    assert_eq!(
+        c.ui.area_font(FontArea::Details).weight,
+        FontWeightPref::Regular
+    );
+    assert_eq!(c.ui.area_font(FontArea::Sidebar).family, "");
+    let dir = tempfile::tempdir().unwrap();
+    let paths = ConfigPaths::for_dir(dir.path());
+    assert!(DesktopConfig::set_in_file(&paths, "ui.font_log_size", "99").is_err());
+    assert!(DesktopConfig::set_in_file(&paths, "ui.font_log_size", "big").is_err());
+    assert!(DesktopConfig::set_in_file(&paths, "ui.font_log_weight", "heavy").is_err());
+    assert!(!paths.desktop_file().exists(), "nothing was written");
 }
 
 #[test]
@@ -511,10 +606,28 @@ fn the_desktop_defaults_avatars_to_the_graph_and_the_terminal_stays_off() {
     for (text, want) in [
         ("off", AvatarPlacement::Off),
         ("author", AvatarPlacement::Author),
+        ("both", AvatarPlacement::Both),
     ] {
         let c: DesktopConfig = toml::from_str(&format!("[ui]\navatars = \"{text}\"\n")).unwrap();
         assert_eq!(c.ui.avatars, Some(want));
     }
+}
+
+/// The desktop has no "Column resizing" setting any more (it always draws the line): a `desktop.toml` an
+/// older build wrote with the key still loads, the value is ignored and never written back, and the key is
+/// the terminal UI's alone.
+#[test]
+fn an_old_desktop_toml_with_column_resizing_still_loads_and_the_key_is_terminal_only() {
+    let raw = "[ui]\ntheme = \"dusk\"\ncolumn_resize = \"header\"\n";
+    let config = DesktopConfig::from_toml_str(raw).expect("an old file still loads");
+    assert_eq!(config.ui.theme, "dusk");
+    let written = toml::to_string(&config).unwrap();
+    assert!(!written.contains("column_resize"), "{written}");
+    assert!(!json_keys(&DesktopUiConfig::default()).contains(&"column_resize".to_string()));
+    assert_eq!(
+        KEY_HOME.iter().find(|(k, _)| *k == "ui.column_resize"),
+        Some(&("ui.column_resize", Home::Tui))
+    );
 }
 
 /// The desktop's `desktop.toml` migrates the old WS meaning like the

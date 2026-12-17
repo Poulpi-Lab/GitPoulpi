@@ -94,6 +94,8 @@ mod tests {
             name: "GitPoulpi (dev)".into(),
             primary: primary.map(str::to_string),
             alias_claims: Vec::new(),
+            window: None,
+            app: Default::default(),
             known: vec![
                 KnownInstall {
                     id: "aaaa".into(),

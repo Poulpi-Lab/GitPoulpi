@@ -670,7 +670,8 @@ pub enum CachedReply {
 }
 
 /// [`dispatch`], answering `Log`, `Refs`, `Reflog` and `Workflow` from `cache` while the
-/// refs are unchanged (see `cache.rs`). Everything else goes straight through.
+/// refs are unchanged (see `cache.rs`), and the idle poll's other reads while nothing they
+/// depend on changed (`cache/idle.rs`). Everything else goes straight through.
 pub fn dispatch_cached_reply(
     cache: &crate::cache::ReadCache,
     backend: &dyn GitBackend,
@@ -681,9 +682,10 @@ pub fn dispatch_cached_reply(
             cache, backend, request, repo,
         )));
     }
+    let idle = crate::cache::idle::is_idle_read(request.command);
     let (Some(repo), true) = (
         &request.repo,
-        matches!(
+        idle || matches!(
             request.command,
             OperationKind::Log
                 | OperationKind::CountCommits
@@ -740,7 +742,7 @@ pub fn dispatch_cached_reply(
             }
         })
     } else {
-        cache.get_or_compute_if_none_match(repo, key, if_none_match, || {
+        let compute = || {
             computed = true;
             let dispatched = dispatch(backend, request);
             pending = (
@@ -751,7 +753,13 @@ pub fn dispatch_cached_reply(
                 Ok(value) => Ok(value),
                 Err(e) => Err(failure.insert(e).message.clone()),
             }
-        })
+        };
+        if idle {
+            // The status, stashes, config... of the idle poll (`cache/idle.rs`).
+            cache.get_or_compute_idle_if_none_match(repo, key, if_none_match, compute)
+        } else {
+            cache.get_or_compute_if_none_match(repo, key, if_none_match, compute)
+        }
     };
     match cached {
         Ok(crate::cache::Cached::Json(json)) => CachedReply::Json {

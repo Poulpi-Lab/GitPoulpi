@@ -8,7 +8,7 @@ GitPoulpi controleert of er nieuwere releases zijn en vervangt, afhankelijk van 
 
 De titelbalk toont de draaiende versie (`v1.0.0`) tussen de appnaam en het pad van de repository. Zodra een nieuwere release bekend is, verandert de chip in `v0.2.0 beschikbaar` in de accentkleur.
 
-Druk op `Ctrl+N` en dan `u`, voer **Updates: Updatepaneel tonen** uit in het opdrachtpalet (`Ctrl+P`), of klik op de chip terwijl die `beschikbaar` meldt (of terwijl een update bezig is): het updatepaneel opent. Zonder nieuwere release opent een klik op de chip in plaats daarvan het tabblad Releasenotes. Het is een venster boven de app: `Esc`, `q`, het sluitkruisje of een klik buiten het venster sluit het. Het toont:
+Druk op `Ctrl+N` en dan `u`, voer **Updates: Updatepaneel tonen** uit in het opdrachtenpalet (`Ctrl+P`), of klik op de chip terwijl die `beschikbaar` meldt (of terwijl een update bezig is): het updatepaneel opent. Zonder nieuwere release opent een klik op de chip in plaats daarvan het tabblad Releasenotes. Het is een venster boven de app: `Esc`, `q`, het sluitkruisje of een klik buiten het venster sluit het. Het toont:
 
 - de draaiende versie en **Geïnstalleerd via**: hoe GitPoulpi op deze computer is gekomen (dat bepaalt alles hieronder);
 - hoe de update ervoor staat (controleren, downloaden met een percentage, klaar, mislukt);
@@ -48,6 +48,15 @@ Een opdracht die niet van toepassing is op deze installatie is in het palet grij
 | Een Docker-image | GitHub-releases | Niets uit te voeren: een image wordt vervangen. Het paneel toont `docker pull poulpilab/gitpoulpi:<versie>` en `:latest`. Zie [GitPoulpi in Docker draaien](docker.md). | Het paneel toont `docker pull poulpilab/gitpoulpi:<vorige>`. |
 | Een releasearchief in een map waar je niet naar kunt schrijven | GitHub-releases | Het paneel zegt dat GitPoulpi zichzelf daar niet kan vervangen en wijst naar **Downloaden**. | Niet beschikbaar. |
 | Een ontwikkelbuild (`cargo build`) | geen | Werkt nooit bij. De chip toont de versie en verder niets; het paneel zegt dat er geen installatiegegevens zijn. | Niet beschikbaar. |
+
+**GitPoulpi Desktop** werkt op dezelfde manier bij, via het kanaal waarmee het is geïnstalleerd, met een eigen pakket: de
+markering zegt `product=desktop`, dus een installatie via archief of Windows-installatieprogramma downloadt het archief
+`gitpoulpi-desktop-<version>-<target>` en verwisselt het venster samen met zijn `gitpoulpi` (het venster
+sluit en opent opnieuw, op Windows zonder terminal), en de pakketbeheerders werken op `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew biedt geen weg terug voor een cask. Een terminalinstallatie en een
+desktopinstallatie op dezelfde computer worden los van elkaar bijgewerkt.
 
 Rijen die alleen iets "tonen" voeren zelf nooit iets uit. **In terminal openen** opent je terminal met de opdracht al ingetypt, en jij drukt op Enter.
 

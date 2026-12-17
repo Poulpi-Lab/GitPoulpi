@@ -237,6 +237,8 @@ pub(super) async fn link_loop_with_port(
         );
         first.generation = first_generation;
         first.summary = summary.observe(&first);
+        // What moved while no link watched is not known: the kept File History pages are read again.
+        crate::file_history_cache::forget_repo(&conn.repo.root);
         outcome_tx.send_notify(first);
     }
 
@@ -306,6 +308,7 @@ pub(super) async fn link_loop_with_port(
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
                         .clear();
+                    crate::file_history_cache::forget_repo(&conn.repo.root);
                     continue;
                 }
                 // Back in sight: everything is read again at once, the Log included.

@@ -910,6 +910,20 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
         )
         .unwrap();
     }
+    // GitPoulpi Desktop's assets of the same release (no aarch64 Linux build).
+    for t in [
+        "x86_64-pc-windows-msvc-setup.exe",
+        "x86_64-pc-windows-msvc.zip",
+        "aarch64-apple-darwin.tar.gz",
+        "x86_64-apple-darwin.tar.gz",
+        "x86_64-unknown-linux-gnu.tar.gz",
+    ] {
+        std::fs::write(
+            dist.join(format!("gitpoulpi-desktop-{v}-{t}.sha256")),
+            format!("{} file\n", "ef".repeat(32)),
+        )
+        .unwrap();
+    }
     let sha = "0123456789abcdef0123456789abcdef01234567";
     let run = |commit: &str| {
         std::process::Command::new("sh")
@@ -937,6 +951,41 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
     assert!(!script.contains("TEMPLATE, NOT PUBLISHED"), "{script}");
     assert!(!script.contains("@SHA256_WINDOWS_SETUP@"), "{script}");
     assert!(script.starts_with("# Chocolatey runs elevated"), "{script}");
+    // The desktop packages are filled from the desktop assets, never the terminal ones.
+    let out = dir.join("out");
+    let desktop_sha = "ef".repeat(32);
+    let terminal_sha = "ab".repeat(32);
+    for file in [
+        "chocolatey-desktop/tools/chocolateyinstall.ps1",
+        "winget/GitPoulpi.GitPoulpiDesktop.installer.yaml",
+        "scoop/gitpoulpi-desktop.json",
+        "homebrew/gitpoulpi-desktop.rb",
+        "aur/gitpoulpi-desktop-bin/PKGBUILD",
+    ] {
+        let text = std::fs::read_to_string(out.join(file)).unwrap();
+        assert!(text.contains(&desktop_sha), "{file}");
+        assert!(!text.contains(&terminal_sha), "{file}");
+        assert!(text.contains("gitpoulpi-desktop-"), "{file}");
+    }
+    for file in [
+        "chocolatey/tools/chocolateyinstall.ps1",
+        "scoop/gitpoulpi.json",
+        "homebrew/gitpoulpi.rb",
+        "aur/gitpoulpi-bin/PKGBUILD",
+    ] {
+        let text = std::fs::read_to_string(out.join(file)).unwrap();
+        assert!(!text.contains(&desktop_sha), "{file}");
+    }
+    let desktop_nuspec =
+        std::fs::read_to_string(out.join("chocolatey-desktop/gitpoulpi-desktop.nuspec")).unwrap();
+    assert!(desktop_nuspec.contains(&format!("GitPoulpi@{sha}/assets/logo/")));
+    let desktop_script =
+        std::fs::read_to_string(out.join("chocolatey-desktop/tools/chocolateyinstall.ps1"))
+            .unwrap();
+    assert!(
+        desktop_script.starts_with("# Chocolatey runs elevated"),
+        "{desktop_script}"
+    );
     // A COMMIT that is not a full sha fails clearly.
     let bad = run("main");
     assert!(!bad.status.success());
@@ -1112,4 +1161,302 @@ fn no_installer_entry_point_starts_gitpoulpi_tui() {
     }
     assert!(!read("packaging/docker/entrypoint.sh").contains("gitpoulpi-tui"));
     assert!(!read("packaging/install.sh").contains("exec gitpoulpi-tui"));
+}
+
+// --- GitPoulpi Desktop -----------------------------------------------------
+
+use gitpoulpi_config::release::{Product, DESKTOP_BINARIES, DESKTOP_BINARY};
+use xtask::dist::{archive_name_for, installer_name_for};
+
+const DESKTOP_FILES: [&str; 13] = [
+    "packaging/windows/gitpoulpi-desktop.iss",
+    "packaging/msi/gitpoulpi-desktop.wxs",
+    "packaging/scoop/gitpoulpi-desktop.json",
+    "packaging/chocolatey/gitpoulpi-desktop/gitpoulpi-desktop.nuspec",
+    "packaging/chocolatey/gitpoulpi-desktop/tools/chocolateyinstall.ps1",
+    "packaging/winget/GitPoulpi.GitPoulpiDesktop.installer.yaml",
+    "packaging/winget/GitPoulpi.GitPoulpiDesktop.locale.en-US.yaml",
+    "packaging/winget/GitPoulpi.GitPoulpiDesktop.yaml",
+    "packaging/homebrew/gitpoulpi-desktop.rb",
+    "packaging/aur/gitpoulpi-desktop-bin/PKGBUILD",
+    "packaging/apt/desktop-scripts/postinst",
+    "packaging/apt/desktop-scripts/postrm",
+    "packaging/linux/gitpoulpi-desktop.desktop",
+];
+
+/// The desktop's Inno script installs every program of the desktop archive beside the window, under its own
+/// AppId and folder (never over the terminal product), writes `product=desktop` into the marker, and makes the
+/// window's shortcuts through the window itself.
+#[test]
+fn the_desktop_inno_script_installs_the_desktop_archive_beside_the_terminal_product() {
+    let iss = read("packaging/windows/gitpoulpi-desktop.iss");
+    for bin in DESKTOP_BINARIES {
+        let exe = exe_name(bin, WINDOWS);
+        assert!(iss.contains(&format!("{{#SourceDir}}\\{exe}")), "{exe}");
+    }
+    for doc in [
+        "THIRD-PARTY-LICENSES.txt",
+        "THIRD-PARTY-LICENSES-DESKTOP.txt",
+        "THIRD-PARTY-NOTICES-DESKTOP.md",
+        "gitpoulpi-desktop.ico",
+    ] {
+        assert!(iss.contains(&format!("{{#SourceDir}}\\{doc}")), "{doc}");
+    }
+    let expected = installer_name_for(Product::Desktop, "{#AppVersion}", WINDOWS);
+    let base = expected.strip_suffix(".exe").unwrap();
+    assert!(
+        iss.contains(&format!("OutputBaseFilename={base}")),
+        "{base}"
+    );
+    // Its own uninstall entry: the AppId the updater writes DisplayVersion under, and winget's ProductCode.
+    let app_id = "5E2B7C41-9D3A-4F68-B1E5-2A7C90D4F613";
+    assert!(iss.contains(&format!("AppId={{{{{app_id}}}")));
+    assert!(!iss.contains("8C1D3E5A-6B7F-4A29-9E0C-47A1B2C3D4E5"));
+    let winget = read("packaging/winget/GitPoulpi.GitPoulpiDesktop.installer.yaml");
+    assert!(winget.contains(&format!("ProductCode: \"{{{app_id}}}_is1\"")));
+    assert!(iss.contains("DefaultDirName={autopf}\\GitPoulpi Desktop"));
+    assert!(iss.contains("UninstallDisplayName=GitPoulpi Desktop"));
+    // The marker: the channel as in the terminal script, and the product, before any [Run] entry.
+    assert!(iss.contains("'channel=' + GetChannel"));
+    assert!(iss.contains("'product=desktop'"));
+    assert!(iss.contains("CurStep = ssInstall"));
+    let (head, _) = iss.split_once("\n[Code]").unwrap();
+    let files = head.split("\n[Files]").nth(1).unwrap();
+    assert!(!files
+        .split("\n[")
+        .next()
+        .unwrap()
+        .contains(".gitpoulpi-dist"));
+    for command in [
+        "--shortcut install startmenu",
+        "--shortcut install desktop",
+        "--shortcut remove startmenu",
+        "--shortcut remove desktop",
+        "uninstall --keep-files",
+        "path add",
+    ] {
+        assert!(iss.contains(command), "`{command}`");
+    }
+    // The shortcuts are the window's (gitpoulpi-desktop.exe), never the terminal CLI's.
+    assert!(!iss.contains("desktop shortcut install"));
+    for line in iss
+        .lines()
+        .filter(|l| !l.starts_with(';') && l.contains("--shortcut"))
+    {
+        assert!(line.contains("gitpoulpi-desktop.exe"), "{line}");
+    }
+    // The early installer check and the release build compile it.
+    let yml = read(".github/workflows/release.yml");
+    assert!(job(&yml, "installers-windows").contains("packaging/windows/gitpoulpi-desktop.iss"));
+    assert!(job(&yml, "build").contains("packaging/windows/gitpoulpi-desktop.iss"));
+}
+
+#[test]
+fn the_desktop_msi_ships_the_desktop_archive_with_a_start_menu_entry() {
+    let wxs = read("packaging/msi/gitpoulpi-desktop.wxs");
+    for bin in DESKTOP_BINARIES {
+        assert!(wxs.contains(&exe_name(bin, WINDOWS)), "{bin}");
+    }
+    assert!(wxs.contains("Name=\".gitpoulpi-dist\" Source=\"$(MarkerFile)\""));
+    assert!(wxs.contains("MajorUpgrade"));
+    let code = |text: &str| {
+        text.split("UpgradeCode=\"")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap()
+            .to_string()
+    };
+    assert_ne!(
+        code(&wxs),
+        code(&read("packaging/msi/gitpoulpi.wxs")),
+        "the two products upgrade separately"
+    );
+    assert!(wxs.contains("Directory=\"ProgramMenuFolder\""));
+    assert!(wxs.contains("Arguments=\"--launcher\""));
+    assert!(wxs.contains("uninstall --keep-files"));
+    for part in wxs.split("<!--").skip(1) {
+        let body = part.split("-->").next().unwrap_or_default();
+        assert!(!body.contains("--") && !body.ends_with('-'), "{body}");
+    }
+    let yml = read(".github/workflows/release.yml");
+    assert!(yml.contains("wix build packaging/msi/gitpoulpi-desktop.wxs -arch x64"));
+    assert!(yml.contains("--product desktop"));
+}
+
+/// Every package-manager template of the desktop downloads the desktop assets of the shared release, records
+/// `product=desktop` (or runs the desktop installer, which writes it) and never links the terminal programs.
+#[test]
+fn the_desktop_package_templates_name_the_desktop_assets_and_record_the_product() {
+    const DOWNLOAD: &str = "https://github.com/Poulpi-Lab/GitPoulpi/releases/download/releases/v";
+    const LINUX: &str = "x86_64-unknown-linux-gnu";
+    for file in DESKTOP_FILES {
+        assert!(!read(file).contains('\u{2014}'), "{file}: em dash");
+    }
+    let cases: [(&str, &str, &[&str]); 3] = [
+        (
+            "packaging/aur/gitpoulpi-desktop-bin/PKGBUILD",
+            "${pkgver}",
+            &[LINUX],
+        ),
+        (
+            "packaging/scoop/gitpoulpi-desktop.json",
+            "@VERSION@",
+            &[WINDOWS],
+        ),
+        (
+            "packaging/scoop/gitpoulpi-desktop.json",
+            "$version",
+            &[WINDOWS],
+        ),
+    ];
+    for (file, v, targets) in cases {
+        let text = read(file);
+        assert!(text.contains("TEMPLATE, NOT PUBLISHED"), "{file}");
+        for target in targets {
+            let asset = archive_name_for(Product::Desktop, v, target);
+            assert!(
+                text.contains(&format!("{DOWNLOAD}{v}/{asset}")),
+                "{file}: {asset}"
+            );
+        }
+    }
+    // The cask names the macOS archives through its `arch` stanza.
+    let cask = read("packaging/homebrew/gitpoulpi-desktop.rb");
+    assert!(cask.contains(&format!(
+        "{DOWNLOAD}#{{version}}/gitpoulpi-desktop-#{{version}}-#{{arch}}-apple-darwin.tar.gz"
+    )));
+    assert!(cask.contains("arch arm: \"aarch64\", intel: \"x86_64\""));
+    assert_eq!(
+        archive_name_for(Product::Desktop, "1", "aarch64-apple-darwin"),
+        "gitpoulpi-desktop-1-aarch64-apple-darwin.tar.gz"
+    );
+    assert!(cask.contains(&format!(
+        "app \"gitpoulpi-desktop-#{{version}}-#{{arch}}-apple-darwin/{}\"",
+        gitpoulpi_config::release::MACOS_APP
+    )));
+    let setup = installer_name_for(Product::Desktop, "@VERSION@", WINDOWS);
+    for file in [
+        "packaging/winget/GitPoulpi.GitPoulpiDesktop.installer.yaml",
+        "packaging/chocolatey/gitpoulpi-desktop/tools/chocolateyinstall.ps1",
+    ] {
+        let text = read(file);
+        assert!(
+            text.contains(&format!("{DOWNLOAD}@VERSION@/{setup}")),
+            "{file}"
+        );
+        assert!(text.contains("/CHANNEL="), "{file}");
+    }
+    // The marker each package writes itself: its channel and the product.
+    for (file, channel) in [
+        ("packaging/aur/gitpoulpi-desktop-bin/PKGBUILD", "aur"),
+        ("packaging/homebrew/gitpoulpi-desktop.rb", "homebrew"),
+        ("packaging/scoop/gitpoulpi-desktop.json", "scoop"),
+    ] {
+        assert_channel(channel);
+        let code: String = read(file)
+            .lines()
+            .filter(|l| !l.trim_start().starts_with('#'))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(code.contains(&format!("channel={channel}")), "{file}");
+        assert!(code.contains("product=desktop"), "{file}");
+    }
+    // The AUR package ships every program of the desktop archive and links only the window.
+    let pkgbuild = read("packaging/aur/gitpoulpi-desktop-bin/PKGBUILD");
+    for bin in DESKTOP_BINARIES {
+        assert!(pkgbuild.contains(bin), "{bin}");
+    }
+    assert!(pkgbuild.contains("ln -s /usr/lib/gitpoulpi-desktop/gitpoulpi-desktop \"${pkgdir}/usr/bin/gitpoulpi-desktop\""));
+    assert!(!pkgbuild.contains("usr/bin/gitpoulpi\""));
+    assert!(
+        pkgbuild.contains("arch=('x86_64')"),
+        "no aarch64 desktop build"
+    );
+    // Scoop: only the window gets a shim, so the terminal product's gitpoulpi is never shadowed.
+    let scoop = read("packaging/scoop/gitpoulpi-desktop.json");
+    let bins = scoop
+        .split("\"bin\"")
+        .nth(1)
+        .unwrap()
+        .split(']')
+        .next()
+        .unwrap();
+    assert!(bins.contains("gitpoulpi-desktop.exe") && !bins.contains("\"gitpoulpi.exe\""));
+    assert!(scoop.contains("$cmd -eq 'uninstall'"));
+    // The .deb variant and its scripts: everything in /usr/lib/gitpoulpi-desktop, only the window linked.
+    let cli = read("crates/gitpoulpi-cli/Cargo.toml");
+    let variant = cli
+        .split("[package.metadata.deb.variants.desktop]")
+        .nth(1)
+        .unwrap()
+        .split("\n[")
+        .next()
+        .unwrap();
+    assert!(variant.contains(&format!("name = \"{}\"", Product::Desktop.package())));
+    for bin in DESKTOP_BINARIES {
+        assert!(
+            variant.contains(&format!("\"usr/lib/gitpoulpi-desktop/{bin}\"")),
+            "deb: {bin}"
+        );
+    }
+    assert!(variant.contains("usr/share/applications/gitpoulpi-desktop.desktop"));
+    assert!(read("packaging/apt/desktop-scripts/postinst").contains(
+        "ln -sf /usr/lib/gitpoulpi-desktop/gitpoulpi-desktop /usr/bin/gitpoulpi-desktop"
+    ));
+    let yml = read(".github/workflows/release.yml");
+    assert!(yml.contains("cargo deb -p gitpoulpi-cli --variant desktop --no-build"));
+    // The menu entry starts the window as a launcher would, under the icon the archive installs.
+    let entry = read("packaging/linux/gitpoulpi-desktop.desktop");
+    assert!(entry.contains(&format!("Exec={DESKTOP_BINARY} --launcher")));
+    assert!(entry.contains("Icon=gitpoulpi-desktop"));
+}
+
+#[test]
+fn install_sh_installs_the_desktop_product_beside_the_terminal_one() {
+    let sh = read("packaging/install.sh");
+    assert!(sh.contains("--product"));
+    assert!(sh.contains("gitpoulpi-desktop-$VERSION-$target.tar.gz"));
+    assert_eq!(
+        archive_name_for(Product::Desktop, "1.2.3", "x86_64-unknown-linux-gnu"),
+        "gitpoulpi-desktop-1.2.3-x86_64-unknown-linux-gnu.tar.gz"
+    );
+    assert!(sh.contains(gitpoulpi_config::release::MACOS_APP));
+    assert!(sh.contains(".local/opt/gitpoulpi-desktop"));
+    assert!(sh.contains("--shortcut install launcher"));
+    assert!(sh.contains("--shortcut remove launcher"));
+    assert!(sh.contains("product=desktop"));
+    assert!(sh.contains("$BIN_DIR/gitpoulpi-desktop"));
+}
+
+/// The desktop is built on the rows that ship it: the Linux runner gets the window's build dependencies, and the
+/// dummy-file checks build the desktop installers too.
+#[test]
+fn the_release_workflow_builds_and_packs_the_desktop() {
+    let yml = read(".github/workflows/release.yml");
+    let build = job(&yml, "build");
+    assert!(build.contains("libxkbcommon-x11-dev"));
+    assert!(
+        build.contains("desktop -> target"),
+        "the desktop build is cached"
+    );
+    let warm = read(".github/workflows/release-cache.yml");
+    assert!(warm.contains("desktop -> target"));
+    assert!(warm.contains("-p gitpoulpi-desktop"));
+    let linux = job(&yml, "installers-linux");
+    assert!(linux.contains("cargo deb -p gitpoulpi-cli --variant desktop --no-build"));
+    let windows = job(&yml, "installers-windows");
+    assert!(windows.contains("wix build packaging/msi/gitpoulpi-desktop.wxs -arch x64"));
+    // The desktop's own supply-chain check and SBOM.
+    let preflight = job(&yml, "preflight");
+    assert!(preflight.contains("manifest-path: desktop/Cargo.toml"));
+    assert!(root().join("desktop/deny.toml").exists());
+    assert!(job(&yml, "publish").contains("gitpoulpi-desktop-${version}-sbom.cdx.json"));
+    // Every channel job publishes the desktop package next to the terminal one.
+    assert!(job(&yml, "chocolatey").contains("gitpoulpi-desktop.$VERSION.nupkg"));
+    assert!(job(&yml, "winget").contains("komac update GitPoulpi.GitPoulpiDesktop"));
+    assert!(job(&yml, "scoop").contains("bucket/gitpoulpi-desktop.json"));
+    assert!(job(&yml, "homebrew").contains("Casks/gitpoulpi-desktop.rb"));
+    assert!(job(&yml, "aur").contains("gitpoulpi-desktop-bin"));
 }

@@ -135,7 +135,12 @@ La barra sopra cambia la vista:
   (`m` cicla i layout).
 - **Hunk** (`Shift+H`) mostra solo gli hunk modificati con una riga di contesto.
   Disattivalo per vedere l'intero file.
-- **WS** (`s`) nasconde le modifiche che differiscono solo negli spazi bianchi.
+- **WS** (`s`) mostra gli spazi bianchi: `·` per uno spazio, `→` per una
+  tabulazione, `¬` a fine riga (disattivato per impostazione predefinita; una
+  copia dà sempre il testo reale).
+- **Ignora gli spazi** (`Shift+S`, nel menu `⋯` della barra) nasconde le
+  modifiche che differiscono solo negli spazi bianchi, compresa la
+  reindentazione (disattivato per impostazione predefinita).
 - **A capo** (`w`) manda a capo le righe lunghe invece di troncarle.
 - **Mappa** (`Shift+M`) mostra una minimappa dell'intero file accanto alla barra di scorrimento.
   Fai clic per saltare. Le altre occorrenze di una parola selezionata vengono evidenziate e segnate

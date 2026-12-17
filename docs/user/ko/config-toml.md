@@ -21,7 +21,7 @@
 | `general.auto_fetch_interval_minutes` | `5` | N분마다 백그라운드 Fetch All, 0~60. `0` = 끔. **다시 시작.** |
 | `general.auto_fetch_interval_unit` | `"auto"` | 설정이 간격을 표시하는 단위: `minutes`, `hours`, `auto`. 표시 전용이며 간격은 항상 `auto_fetch_interval_minutes`분입니다. `auto`(와 이 키가 없는 설정)는 분을 나누어떨어지게 하는 가장 큰 단위를 고릅니다 (60은 "1시간", 45는 "45분"). 맞지 않는 단위는 무시됩니다. 설정은 두 키를 모두 쓰며, 이전 GitPoulpi는 단위를 무시하고 분만 읽습니다. |
 | `general.fetch_on_tab_open` | `true` | 탭이 열릴 때 Fetch All(GitPoulpi가 60초 이내에 그 저장소를 fetch했다면 건너뜀). |
-| `general.auto_prune` | `true` | fetch가 사라진 remote-tracking 브랜치도 정리(prune)합니다. |
+| `general.auto_prune` | `true` | fetch가 사라진 remote-tracking 브랜치도 정리(prune)합니다. 실행 취소할 수 없습니다: 정리된 ref는 브랜치가 다시 나타나면 다음 fetch 때 돌아옵니다. 남겨 두려면 `false`로 설정하세요. |
 | `general.auto_prune_tags` | `false` | fetch가 리모트에서 삭제된 로컬 tag도 삭제합니다 (리모트에 있었던 tag만 대상이며, push한 적 없는 tag는 유지). Git 2.41 이상. |
 | `general.hosting_refresh_minutes` | `5` | pull request / 이슈 목록과 도구 모음 칩의 새로 고침 주기, 0~120. `0` = 요청 시와 이벤트 때만. |
 | `general.hosting_refresh_unit` | `"auto"` | 설정이 새로 고침 주기를 표시하는 단위: `minutes`, `hours`, `auto`이며 `general.auto_fetch_interval_unit`처럼 읽습니다. 표시 전용입니다. |
@@ -29,7 +29,7 @@
 | `general.keep_submodules_up_to_date` | `false` | 체크아웃이나 pull 후 서브모듈이 어긋나 있으면 `git submodule update --init --recursive`를 실행합니다. [서브모듈](submodules.md)을 참고하세요. |
 | `general.default_branch_name` | `"main"` | Init으로 만든 저장소의 첫 브랜치. 비워 두면 git이 정합니다. 기존 브랜치의 이름은 바꾸지 않습니다. |
 | `general.delete_orig_files_after_merge` | `false` | merge가 완료된 후 `*.orig` 백업 파일을 삭제합니다. |
-| `general.optimistic_display` | `false` | "ref 변경을 바로 표시": 브랜치 삭제, 이름 변경, 생성, fast-forward와 태그 생성, 이동, 삭제가 실제 ref가 도착할 때까지 예상 결과를 바로 보여 줍니다(필이 사라지거나 옮겨지거나 추가되며, 대기 중으로 기울임꼴). 실패한 작업은 되돌려지고 상태 표시줄이 그렇게 알려 줍니다. 그때까지 대기 중인 ref에 대한 작업은 이유와 함께 거부됩니다. 즉시 적용됩니다. |
+| `general.optimistic_display` | `false` | "ref 변경을 바로 표시": 브랜치 삭제, 이름 변경, 생성, fast-forward와 tag 생성, 이동, 삭제가 실제 ref가 도착할 때까지 예상 결과를 바로 보여 줍니다(ref 필이 사라지거나 옮겨지거나 추가되며, 대기 중으로 기울임꼴). 실패한 작업은 되돌려지고 상태 표시줄이 그렇게 알려 줍니다. 그때까지 대기 중인 ref에 대한 작업은 이유와 함께 거부됩니다. 즉시 적용됩니다. |
 | `general.remember_tabs` | `true` | 지난 세션의 탭을 다시 엽니다. 끄면 시작할 때 해당 저장소만 엽니다(저장소 밖에서는 저장소 탭 없이 홈만). **다시 시작.** |
 | `general.radar_enabled` | `true` | [Radar](radar.md): 탭, 팔레트 명령, `Alt+R`, 백그라운드 가져오기. 끄면 모두 숨겨지고 Radar를 위해 아무것도 가져오지 않습니다. 즉시 적용되며 `radar` 기능이 없는 빌드에는 표시되지 않습니다. |
 | `general.startup_tab_in_repo` | `"current-repo"` | 시작한 폴더가 저장소 안에 있을 때 처음 여는 탭: `"current-repo"` (그 저장소의 탭, 없으면 새로 엽니다), `"last"` (마지막 종료 때 활성이던 탭), `"home"` 또는 `"radar"`. `--repo`로 지정한 저장소는 항상 자기 탭을 엽니다. `"last"`: `remember_tabs`가 꺼져 있거나 기억된 탭이 없으면 홈으로 열립니다. `"radar"`: Radar가 꺼져 있거나 빌드에 없으면 홈으로 열립니다. 시작할 때 한 번 읽으며, 적용하려면 재시작이 필요합니다. |
@@ -38,7 +38,7 @@
 | `general.group_worktree_tabs` | `true` | 저장소에 연결된 worktree의 탭을 그 저장소 탭 바로 뒤에 둡니다. worktree를 열 때, worktree 탭을 멀리 끌어 놓았을 때(그룹 옆으로 다시 붙습니다. 저장소 탭이 그룹의 머리이고 worktree가 그 뒤를 따릅니다), 이 설정을 켤 때 적용됩니다. 끄면 탭이 놓은 자리에 그대로 남습니다. |
 | `general.undo_depth` | `100` | 실행 취소가 되돌릴 수 있는 작업 수. `0` = 무제한. |
 | `general.conflict_detection` | `true` | 사전 충돌 감지: 현재 브랜치를 갈라져 나온 브랜치로 merge하면 충돌이 생길 때 Log에 배지를 표시합니다. 백그라운드에서 계산하며(메모리 안의 merge이므로 파일, 인덱스, ref는 바뀌지 않습니다) 저장소마다 끌 수 있습니다(`[preferences] conflict_detection`). 비교하는 기준 브랜치에는 자체 목록이 있습니다: [`[conflict_prevention]`](#conflict_prevention-기준-브랜치-목록). [merge 충돌 해결](merge-conflicts.md#충돌-방지)을 참조하세요. |
-| `general.dev_mode` | 없음(자동) | 체크아웃에서 GitPoulpi를 빌드하는 사람을 위한 것이며 설정에는 표시되지 않습니다. 없으면 실행 중인 exe가 `<checkout>/target/<profile>/`에 있을 때 켜집니다(`target` 옆에 `Cargo.toml`과 `crates/gitpoulpi-tui`가 있음). `true` / `false`로 강제할 수 있습니다. 개발 모드는 `ui.launcher_build`만 사용할 수 있게 합니다. |
+| `general.dev_mode` | 없음(자동) | 체크아웃에서 GitPoulpi를 빌드하는 사람을 위한 것이며 설정에는 표시되지 않습니다. 없으면 실행 중인 exe가 `<checkout>/target/<profile>/`에 있을 때 켜집니다(`target` 옆에 `Cargo.toml`과 `crates/gitpoulpi-tui`가 있음). `true` / `false`로 강제할 수 있습니다. 개발 모드는 `ui.launcher_build`만 사용할 수 있게 합니다. 체크아웃의 데스크톱 워크스페이스 빌드도 해당됩니다: `<checkout>/desktop/target/<profile>/`. |
 | `general.journal_outside` | `true` | 셸이나 AI 에이전트가 브랜치, tag, stash, HEAD에 한 작업을 실행 취소 기록의 항목으로 기록하고 외부 작업으로 표시하여 `Ctrl+Z`로 되돌릴 수 있게 합니다. 파일 편집은 기록하지 않습니다. `undo_enabled`가 필요합니다. [실행 취소와 다시 실행](undo-redo.md#gitpoulpi-밖에서-한-변경)을 참고하세요. |
 | `general.undo_enabled` | `true` | `false`: 실행 취소 기록을 아예 하지 않고(가장 빠름), 실행 취소 기록이 지워지며, 실행 취소/다시 버튼이 사라집니다. [실행 취소와 다시 실행](undo-redo.md)을 참고하세요. |
 | `general.active_profile` | `""` | commit을 만들 때 사용하는 `[[profiles]]` 신원의 ID. 비어 있거나 이름이나 이메일이 빈 프로필이면 git의 `user.name` / `user.email`을 사용합니다. |
@@ -117,7 +117,7 @@ command = "\"C:\\Program Files\\paint.net\\paintdotnet.exe\" ${file}"
 | `ui.logo_color` | `""` | 정보 창의 로고 색 구성, 슬러그(`violet`, `orange`, `teal`, `ocean`, `magenta`, `candy`, `coral`, `green`, `cyan`, `indigo`, `lavender`, `sun`, `mint`, `slate`). 비어 있거나 알 수 없는 값이면 빌드의 기본값(`lavender`). 정보에서 로고를 클릭하거나 색을 고르면 기록됩니다. |
 | `ui.command_alias` | `""` | 터미널에서 GitPoulpi를 시작하는 명령의 이름, 예를 들어 `gp`(설정 > 런처, `gitpoulpi alias create`). 비어 있으면 없음입니다. 영문자, 숫자, `-`, `_`, `.`만 쓸 수 있습니다. **만들기: 명령 별칭** 버튼이 쓰는 이름일 뿐이며 만들기 전에는 아무것도 생기지 않습니다. |
 | `ui.command_alias_add` | `""` | `gitpoulpi --add`를 실행하는 두 번째 명령의 이름, 예를 들어 `gpa`. 현재 폴더를 이미 실행 중인 GitPoulpi의 새 탭으로 엽니다(설정 > 런처, `gitpoulpi alias create gpa --add`). 비어 있으면 없음입니다. 이름 규칙은 같으며, **만들기** 버튼이 `ui.command_alias`와 함께 만듭니다. |
-| `ui.launcher_build` | `"current"` | 개발 모드 전용(`general.dev_mode` 참고. 그때만 설정 > 런처에 표시되며 그 밖에는 무시됨). `"current"`: 바로 가기와 명령 별칭이 자신을 만든 빌드를 시작합니다. `"newest"`: 체크아웃의 `target/dist`와 `target/release` 중 가장 최근에 빌드된 것을 클릭할 때마다 판단해 시작하며, 어느 빌드를 시작해도 바로 가기를 다시 쓰지 않습니다. |
+| `ui.launcher_build` | `"current"` | 개발 모드 전용(`general.dev_mode` 참고. 그때만 설정 > 런처에 표시되며 그 밖에는 무시됨). `"current"`: 바로 가기와 명령 별칭이 자신을 만든 빌드를 시작합니다. `"newest"`: 체크아웃의 `target/dist`와 `target/release` 중 가장 최근에 빌드된 것을 클릭할 때마다 판단해 시작하며, 어느 빌드를 시작해도 바로 가기를 다시 쓰지 않습니다. 데스크톱 프로그램에서는 `"newest"`가 `desktop/target/dist`와 `desktop/target/release` 중에서 고르며, 터미널 빌드는 고르지 않습니다. |
 
 **아바타 조회**
 
@@ -187,7 +187,7 @@ status = "libgit2"            # 없음 또는 "inherit": 기본 백엔드
 | `git_backend.operations.files` | `"inherit"` | 파일 내용, 트리 목록, 트리 검색, LFS 포인터 목록. |
 | `git_backend.operations.refs` | `"inherit"` | 브랜치, 태그, 리모트, stash, worktree, 서브모듈 목록. 리비전 조회, merge base, ahead/behind. |
 | `git_backend.operations.conflicts` | `"inherit"` | 충돌 목록과 단계, 충돌 예측. 충돌이 생긴 뒤의 목록 표시와 파일의 3-way merge에는 `git`을 씁니다. |
-| `git_backend.operations.stage` | `"inherit"` | 스테이징, 스테이징 해제, 폐기. hunk와 줄, 그리고 LFS 저장소의 모든 것에는 `git`을 씁니다. |
+| `git_backend.operations.stage` | `"inherit"` | 스테이징, 스테이징 해제, 버리기. hunk와 줄, 그리고 LFS 저장소의 모든 것에는 `git`을 씁니다. |
 | `git_backend.operations.commit` | `"inherit"` | commit. commit 훅이 있거나 merge, cherry-pick, revert를 마무리할 때는 libgit2가 commit을 `git`에 넘깁니다. |
 | `git_backend.operations.branches` | `"inherit"` | 만들기, 이름 변경, 삭제, upstream 설정, fast-forward. 체크아웃된 브랜치의 fast-forward와 LFS 저장소의 모든 것에는 `git`을 씁니다. |
 | `git_backend.operations.tags` | `"inherit"` | 태그 만들기, 삭제, 주석 달기, 이동. |
@@ -212,7 +212,7 @@ git 프로그램만 하는 계열은 `inherit`, `system-git` 또는 `wsl`(Window
 | `git_backend.operations.submodules` | `"inherit"` | 서브모듈. |
 | `git_backend.operations.rewrite` | `"inherit"` | 기록 다시 쓰기, commit 분할, mailmap 편집. |
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
-| `git_backend.operations.patches` | `"inherit"` | 패치 파일, `git am`, hunk 폐기. |
+| `git_backend.operations.patches` | `"inherit"` | 패치 파일, `git am`, hunk 버리기. |
 | `git_backend.operations.file_history` | `"inherit"` | 파일 기록. |
 | `git_backend.operations.patch_ids` | `"inherit"` | patch-id 동등성(`git cherry`). |
 | `git_backend.operations.remotes` | `"inherit"` | 리모트 추가, 이름 변경, 제거. |
@@ -397,13 +397,14 @@ review_mode = "ask"       # ask | clone | api
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 초안 답글에 주는 저장소 맵의 최대 바이트 수. AI가 저장소를 읽을 때 사용됩니다. 같은 범위입니다. |
 | `ai.limits.hosting_reply_hits_per_term` | `20` | 초안 답글의 검색어마다 남기는 최대 검색 결과 수. AI가 저장소를 읽을 때 사용됩니다. 1에서 200 사이로 유지됩니다. |
 | `ai.limits.hosting_reply_terms` | `8` | 초안 답글이 찾아보는 최대 검색어 수. AI가 저장소를 읽을 때 사용됩니다. 1에서 50 사이로 유지됩니다. |
+| `ai.limits.<limit>_enabled` | `true` | 같은 이름의 한도를 적용할지 여부로, 위의 한도마다 키가 하나씩 있습니다(`conflict_bytes_enabled`, `diff_bytes_enabled`, ..., `hosting_reply_terms_enabled`). 설정 > AI > 한도에서 숫자 바로 앞의 체크박스입니다. `false`는 그 입력에 한도가 없다는 뜻으로, 확인 없이 전부 보내며 잘린 것으로 보고되는 것도 없습니다(CLI와 MCP 포함). 숫자는 파일에 남으므로 `true`로 되돌리면 같은 한도가 돌아옵니다. 키가 없으면 `true`입니다. |
 | `ai.hosting_reply.base_prompt` | `""` | 두 가지 작성 동작(`hosting_reply`, `issue_body`)의 기본 프롬프트. 비어 있으면 내장 프롬프트를 쓰고, 여기에 적은 텍스트는 그것을 대체하며 지시문 단계는 그 뒤에 계속 이어집니다. 설정 > AI > 호스트의 답글에서 편집합니다. |
 | `ai.hosting_reply.read_repository` | `false` | "AI가 저장소를 읽도록 허용"이 체크된 상태로 시작할지 여부. 기본값은 꺼짐: 그 사용에서 직접 체크할 때만 저장소를 읽습니다. 그러면 로컬 에이전트나 API 프로필이 [AI 장](ai.md#저장소-접근)에 설명된 대로 읽습니다. |
 | `ai.hosting_reply.reuse_agent_session` | `true` | 하니스가 지원하면 두 답글 사이에 로컬 에이전트의 세션을 유지합니다. AI가 저장소를 읽을 수 있을 때 적용됩니다. |
 | `ai.hosting_reply.context_ttl_minutes` | `30` | 답글을 위해 만든 저장소 컨텍스트를 재사용하는 시간. 1에서 1440 사이로 유지됩니다. AI가 저장소를 읽을 수 있을 때 적용됩니다. |
 | `ai.privacy.redact_secrets` | `true` | 스캐너가 인식하는 모든 비밀 정보(토큰, 개인 키 블록, URL 안의 비밀번호, 값이 무작위로 보이는 `password = ...`)를 요청이 나가기 전에 `[REDACTED:<rule>]`로 대체합니다. 꺼져 있는 동안 설정 > AI에 빨간 경고가 표시됩니다. |
 | `ai.privacy.exclude_sensitive_files` | `true` | `privacy.sensitive_patterns`에 일치하는 모든 파일의 diff를 전송 내용에서 제외합니다. 저장소 폴더에서 작업하는 로컬 에이전트는 여전히 파일을 직접 읽을 수 있습니다: [AI > 개인정보](ai.md#개인정보)를 참고하세요. |
-| `ai.sent_preview.<action>` | `true` | 동작마다 키 하나(`commit_message`, `explain_changes`, `stash_message`, `pull_request_description`, `commit_composer`, `conflict_resolve`, `code_review`, `split_commit`, `rewrite_script`, `rewrite_rules`, `worktree_name`, `hosting_reply`, `issue_body`, `sequence_draft`): 요청이 나가기 전에 "보내는 내용"을 표시합니다. 대화상자의 "다시 표시하지 않기"는 `false`를 기록하고, 설정 > AI > *보내기 전에 전송 내용 표시...*가 다시 켭니다. `worktree_name`도 받아들여지지만 효과가 없습니다: 워크트리 만들기 대화상자에 입력한 내용과 로컬 브랜치 이름만 보내기 때문입니다. |
+| `ai.sent_preview.<action>` | `true` | 동작마다 키 하나(`commit_message`, `explain_changes`, `stash_message`, `pull_request_description`, `commit_composer`, `conflict_resolve`, `code_review`, `split_commit`, `rewrite_script`, `rewrite_rules`, `worktree_name`, `hosting_reply`, `issue_body`, `sequence_draft`): 요청이 나가기 전에 "보내는 내용"을 표시합니다. 대화상자의 "다시 표시하지 않기"는 `false`를 기록하고, 설정 > AI > *보내기 전에 전송 내용 표시...*가 다시 켭니다. `rewrite_script`와 `rewrite_rules`는 받아들여지지만 효과가 없습니다: 기록 다시 쓰기 대화상자는 항상 자체 창을 보여 줍니다. `worktree_name`도 받아들여지지만 효과가 없습니다: 워크트리 만들기 대화상자에 입력한 내용과 로컬 브랜치 이름만 보내기 때문입니다. |
 
 저장소 고유의 `[preferences.ai_review]` 테이블(`repo-state.toml`에 있으며, 클론되지 않은 저장소의 항목은 `remote-reviews.toml`에 있음)은 같은 키를 모두 선택 사항으로 받고, 추가로 `no_extra_file = true`를 받습니다. 이는 `ai.review.extra_file`이 무엇이든 그 저장소에는 추가 파일이 없다는 뜻입니다. 설정하지 않은 키, 설정하지 않은 `extra_file`, 없는 `no_extra_file`은 전역 값을 상속하며, `extra_file`을 파일로 설정하면 스위치가 지워지고 그 반대도 마찬가지입니다.
 
@@ -464,7 +465,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | `log.max_file_unit` | `"auto"` | 설정이 크기를 표시하는 단위: `mib`, `gib`(1024 MiB), `auto`. 표시 전용이며 크기는 항상 `max_file_mb` MiB(1에서 1024)입니다. |
 | `log.timings` | `true` | 활동 로그의 "Git 작업" 탭에 각 작업이 걸린 시간을 표시합니다(`Push - 123 ms`: 저장소 열기, 새로 고침, fetch, pull, push, commit, checkout, merge, rebase, stash, clone). 시간은 창이 측정하며 요청부터 데몬의 응답까지이므로 IPC 왕복을 포함합니다. 끄면 시간과 성공한 작업의 항목을 숨깁니다. 실패는 항상 표시됩니다. |
 | `log.extended` | `false` | "확장 로깅": "Git 작업" 탭에 백그라운드 작업(상태를 폴링하는 주기적 새로 고침, 자동 fetch)도 소요 시간과 함께 표시합니다. 이 작업들은 항상 애플리케이션 로그에 `debug` 수준으로 기록됩니다. |
-| `log.git_timings` | `false` | "활동 로그에 git 소요 시간 표시": 창의 모든 git 호출을, 그것을 실행한 백엔드(`git2`: libgit2, libgit2가 하지 않는 일은 그 뒤의 시스템 git. `system`: 시스템 git), 인수와 소요 시간이 붙은 각 git 프로세스, 프로세스 안에서 쓴 시간, 속한 작업, 왕복 시간과 함께 나열합니다. 각 호출은 애플리케이션 로그의 한 줄입니다(활동 로그의 "애플리케이션" 탭). "Git 작업" 탭에는 작업마다 항목 하나(그 호출들)와 작업 후 새로 고침마다 항목 하나(작업의 응답부터 다시 그리기까지의 시간을 대기, 읽기, 그리기로 나누고, 이어서 각 읽기)가 들어갑니다. 프로세스의 소요 시간은 다음 프로세스가 시작될 때까지이므로 출력을 읽는 시간도 포함합니다. 즉시 적용됩니다. |
+| `log.git_timings` | `false` | "활동 로그에 git 소요 시간 표시": 창의 모든 git 호출을, 그것을 실행한 백엔드(`git2`: libgit2, libgit2가 하지 않는 일은 그 뒤의 시스템 git. `system`: 시스템 git. `wsl`: WSL 안의 git), 그것을 실행한 git(`system git` 또는 `wsl`)과 인수, 소요 시간이 붙은 각 git 프로세스, 프로세스 안에서 쓴 시간, 속한 작업, 왕복 시간과 함께 나열합니다. 각 호출은 애플리케이션 로그의 한 줄입니다(활동 로그의 "애플리케이션" 탭). "Git 작업" 탭에는 작업마다 항목 하나(그 호출들)와 작업 후 새로 고침마다 항목 하나(작업의 응답부터 다시 그리기까지의 시간을 대기, 읽기, 그리기로 나누고, 이어서 각 읽기)가 들어갑니다. 프로세스의 소요 시간은 다음 프로세스가 시작될 때까지이므로 출력을 읽는 시간도 포함합니다. 즉시 적용됩니다. |
 | `log.commit_count` | `"system-git"` | 상태 표시줄의 `불러온 수 / 전체`가 전체 수를 구하는 방법. `"system-git"`은 `git rev-list --count`를 실행합니다(프로세스 하나, 보통의 컴퓨터에서 가장 빠름. git이 commit-graph 파일을 읽습니다). `"libgit2"`는 libgit2 revwalk로 프로세스 안에서 세며 프로세스를 시작하지 않습니다. 프로세스 시작이 느린 곳에서 고르세요. commit 50,000개에서 12 ms 대신 백그라운드에서 약 200 ms가 걸리지만 프로세스는 시작되지 않습니다. `"off"`는 세지 않으며 바에는 불러온 commit만 표시됩니다. 즉시 적용됩니다. 경로로 걸러서 세는 경우는 항상 시스템 git을 씁니다. |
 | `log.use_mailmap` | `true` | Log, blame, 파일 기록에서 각 작성자를 저장소의 `.mailmap`(과 `mailmap.file`)에 적힌 이름으로 표시합니다. 데몬이 git에 `%aN`/`%aE`를 요청하거나(시스템 백엔드) 같은 파일을 직접 적용하므로(libgit2 백엔드) 답은 같습니다. 저장된 commit은 바뀌지 않고 아무것도 다시 쓰이지 않습니다. 작성자로 Log를 검색하면 표시되는 이름에 일치합니다. 즉시 적용되며, Log는 2초 폴링 안에 다시 읽습니다. |
 
@@ -484,7 +485,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
-| `rewrite.protected_branches` | `["main", "master", "develop", "release/*"]` | 이미 push된 경우 다시 쓰기가 건드리지 않는 브랜치(이름 또는 `*`가 아무 텍스트와 일치하는 패턴). 실행에서 직접 지정하면(`--include-protected BRANCH`, push에는 `--include-all-protected`, 워크벤치에서는 브랜치별 체크박스) 포함됩니다. 저장소의 `workflow.toml`이 `protected`로 표시한 기준 브랜치에 더해집니다. 다시 쓰기의 push도 같은 방식으로 건너뜁니다. 이것은 GitPoulpi 자체의 보호 장치이며, force push를 받아들일지는 여전히 호스트의 브랜치 보호가 정합니다. 즉시 반영되며, 다음 미리보기에 적용됩니다. |
+| `rewrite.protected_branches` | `["main", "master", "develop", "release/*"]` | 이미 push된 경우 다시 쓰기가 건드리지 않는 브랜치(이름 또는 `*`가 아무 텍스트와 일치하는 패턴). 실행에서 직접 지정하면(`--include-protected BRANCH`, push에는 `--include-all-protected`, 워크벤치에서는 브랜치별 체크박스) 포함됩니다. 저장소의 `workflow.toml`이 `protected`로 표시한 기준 브랜치에 더해집니다. 다시 쓰기의 push도 같은 방식으로 건너뜁니다. 이것은 GitPoulpi 자체의 보호 장치이며, force push를 받아들일지는 여전히 호스트의 브랜치 보호가 정합니다. 즉시 반영되며, 다음 미리 보기에 적용됩니다. |
 | `rewrite.external_scripts` | `["shell"]` | 스크립트 규칙이 쓸 수 있는 외부 스크립트 언어: `"shell"`(bash 또는 sh. PowerShell 스크립트는 pwsh 또는 powershell), `"python"`, `"lua"`(설치된 Lua. 내장 Lua는 항상 켜져 있으며 항목이 필요 없음) 중 원하는 것. **외부 스크립트는 샌드박스가 없습니다. 내 권한으로 실행됩니다.** 목록에 없는 언어는 워크벤치에서 회색이 되고 CLI, MCP, 데몬이 거부합니다(`scripts_disabled`). 목록에 있어도 저장소나 공유 레시피에서 온 외부 스크립트는 신뢰한 뒤에만 실행됩니다(`gitpoulpi rewrite script trust FILE` 또는 워크벤치의 질문). 신뢰는 스크립트의 내용 해시를 기준으로 하므로 스크립트가 바뀌면 다시 묻습니다. Python을 켜려면 `config.toml`을 직접 편집합니다(목록은 `config set`으로 설정할 수 없음): `[rewrite]` 아래에 `external_scripts = ["shell", "python"]`. 즉시 반영됩니다. |
 | `rewrite.script_timeout_ms` | `5000` | 외부 스크립트가 commit 하나에 답하는 데 주어지는 시간. 초과하면 프로세스 트리 전체가 종료되고 다시 쓰기가 실패합니다(`script_failed`, commit 이름 포함). 아무것도 옮겨지지 않은 상태입니다. `0`은 기본값으로 읽습니다. 즉시 반영됩니다. |
 | `rewrite.script_timeout_unit` | `"auto"` | 설정이 제한 시간을 표시하는 단위: `milliseconds`, `seconds`, `auto`. 표시 전용이며 제한은 항상 `script_timeout_ms`밀리초입니다. 설정은 1에서 600000(10분)을 받으며 `0`은 여전히 기본값으로 읽습니다. 즉시 반영됩니다. |
@@ -528,7 +529,7 @@ ANTHROPIC_API_KEY = "${env:ANTHROPIC_API_KEY}"   # ${env:NAME} = one of GitPoulp
 | 키 | 기본값 | 값과 효과 |
 |---|---|---|
 | `installation.primary` | 없음 | 주 설치의 id. 없으면 주 설치가 없습니다. |
-| `installation.settings.<id>` | 없음 | 설치마다 테이블 하나: `path`(설치 폴더, 이동하면 갱신됨), `kind`(`dev`, `install`, `cargo`, `portable`, `pinned`), `channel`(참고용), `name`(런처 이름, `GitPoulpi (<label>)`, 첫 실행 때 고정됨), `name_with_version`(꺼짐: 이름에 `<major>.<minor>`를 붙임), `logo_color`, `command_alias`, `command_alias_add`, `folder_menu_submenu`(비어 있으면 폴더 메뉴 항목이 최상위에 놓임), `env`(비어 있으면 자기 id. 이름이 같은 설치끼리 데몬, 세션, 실행 취소 기록을 공유함), `mcp_bind`(비어 있으면 `mcp.bind`). 빈 값은 주 설치라면 `ui.*`로, 아니면 종류별 기본값으로 대체됩니다(개발 체크아웃은 `sun`). |
+| `installation.settings.<id>` | 없음 | 설치마다 테이블 하나: `path`(설치 폴더, 이동하면 갱신됨), `kind`(`dev`, `install`, `cargo`, `portable`, `pinned`), `channel`(참고용), `name`(런처 이름, `GitPoulpi (<label>)`, 첫 실행 때 고정됨), `desktop_name`(데스크톱 프로그램의 런처 이름; 비어 있으면 `GitPoulpi Desktop`, 다른 설치가 이미 그 이름을 쓰면 `GitPoulpi Desktop 2`처럼 번호가 붙음, 계산될 뿐 저장되지 않음), `name_with_version`(기본값은 꺼짐; 켜면 이름에 `<major>.<minor>`를 붙임, 데스크톱 프로그램은 `GitPoulpi Desktop 1.5`), `logo_color`(터미널 UI의 문어 색), `desktop_logo_color`(데스크톱 프로그램의 문어 색, 그 정보 창이나 설정에서 고름; 비어 있으면 터미널 색이 처음 바뀔 때까지 `logo_color`를 따르고 그 뒤로는 자기 색을 유지함: 한 프로그램에서 고른 색이 다른 프로그램의 색을 바꾸지 않음), `command_alias`, `command_alias_add`, `folder_menu_submenu`(비어 있으면 폴더 메뉴 항목이 최상위에 놓임), `env`(비어 있으면 자기 id. 이름이 같은 설치끼리 데몬, 세션, 실행 취소 기록을 공유함), `mcp_bind`(비어 있으면 `mcp.bind`). 빈 값은 주 설치라면 `ui.*`로, 아니면 종류별 기본값으로 대체됩니다(개발 체크아웃은 `sun`). |
 
 ## `[[sequences]]`
 

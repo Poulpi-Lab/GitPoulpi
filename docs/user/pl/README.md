@@ -26,6 +26,10 @@ przechodź wtedy, gdy będą potrzebne.
 3. **[Przewodnik po interfejsie](interface-tour.md)**: nazwa każdego obszaru
    okna, z obrazkami.
 
+**[GitPoulpi Desktop](desktop.md)** to ten sam GitPoulpi we własnym natywnym
+oknie: co dodaje, jak go zbudować, gdzie są jego ustawienia i których
+nielicznych funkcji terminala nie ma.
+
 ## Znajdź funkcję
 
 | Chcę... | Strona | Jak do niej dojść w aplikacji |
@@ -151,7 +155,7 @@ skryptami Lua i jednym cofnięciem.
 
 ## Dokumentacja referencyjna i pomoc
 
-28. **[Opis konfiguracji](config-reference.md)**: każdy klucz [`config.toml`](config-toml.md) i [`tui.toml`](tui-toml.md),
+28. **[Opis konfiguracji](config-reference.md)**: każdy klucz [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) i [`desktop.toml`](desktop-toml.md),
     jego wartość domyślna i działanie, ustawienia poszczególnych repozytoriów,
     zmienne środowiskowe.
 29. **[Rozwiązywanie problemów i FAQ](troubleshooting.md)**: ikony,

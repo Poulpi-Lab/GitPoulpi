@@ -48,6 +48,7 @@ pub fn mcp_rows(cx: &PoolCtx) -> Vec<Row> {
             value: i64::from(port.unwrap_or(gitpoulpi_config::MCP_DEFAULT_PORT)),
             min: 1,
             max: 65_535,
+            switch: None,
         },
     )
     .with_help(msg::settings_general::MCP_PORT_HELP.get())
@@ -120,6 +121,7 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: i64::from(g.initial_commits_in_graph),
                 min: i64::from(MIN_INITIAL_COMMITS_IN_GRAPH),
                 max: 1_000_000,
+                switch: None,
             },
         )
         .with_help(msg::settings_general::INITIAL_COMMITS_IN_GRAPH_HELP.get())
@@ -137,6 +139,7 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: i64::from(g.commits_per_lazy_page),
                 min: i64::from(MIN_COMMITS_PER_LAZY_PAGE),
                 max: 100_000,
+                switch: None,
             },
         )
         .with_help(msg::settings_general::COMMITS_PER_LAZY_PAGE_HELP.get()),
@@ -147,6 +150,7 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: i64::from(g.max_commits_in_graph),
                 min: 0,
                 max: 10_000_000,
+                switch: None,
             },
         )
         .with_help(msg::settings_general::MAX_COMMITS_IN_GRAPH_HELP.get())
@@ -165,6 +169,7 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
                     value: i64::from(g.undo_depth),
                     min: 0,
                     max: 1000,
+                    switch: None,
                 },
             )
             .with_help(msg::settings_general::UNDO_DEPTH_HELP.get());
@@ -556,6 +561,7 @@ pub fn editor_rows(cx: &PoolCtx) -> Vec<Row> {
                 value: i64::from(cx.config.merge.side_by_side_min_width),
                 min: 0,
                 max: i64::from(gitpoulpi_config::MAX_MERGE_SIDE_BY_SIDE_MIN_WIDTH),
+                switch: None,
             },
         )
         .with_help(msg::settings_editor::MERGE_SIDE_BY_SIDE_MIN_WIDTH_HELP.get()),

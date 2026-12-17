@@ -37,14 +37,14 @@ terminalinizi izler: açık renkli bir terminal arka planında Light, aksi halde
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonover'ın Solarized'ı ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | özgün GitPoulpi teması: mercan ve altınla çivit mavisi alacakaranlık |
-| `terminal` | Terminal (16 colors) | yalnızca terminalinizin kendi 16 rengini kullanır |
+| `terminal` | Terminal (16 colors) | yalnızca terminalinizin kendi 16 rengini kullanır; yalnızca terminal arayüzünde, masaüstü penceresi sunmaz |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (Day'in ön plan rengi, karşıtlık kurallarını geçmesi için koyulaştırılmıştır) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (paletinde mavi ya da mor yok: vurgu rengi şeftalidir) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Code'un varsayılan Dark Modern / Light Modern temaları, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, ayrıca liste seçimi ile ANSI/grafik vurguları için VS Code'un varsayılan renkleri; Light'ın soluk grisi `616161`) |
 
 ### terminalcolors.com'dan içe aktarılanlar
 
-terminalcolors.com terminal paletlerinden içe aktarılmıştır; her şema kendi yazarlarına aittir. 90 hazır ayar, paletin arka planından, ön planından, seçiminden ve 16 ANSI renginden oluşturulur (vurgu = mavi, başarı = yeşil, uyarı = sarı, tehlike = kırmızı, YZ = macenta, soluk = parlak siyah); hepsi için ortak tek bir türetme kullanılır; GitPoulpi'nin karşıtlık kurallarını geçemeyen bir renk, geçene kadar açılır ya da koyulaştırılır. Tablo, `scripts/gen-terminalcolors.py` tarafından `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` dosyasına üretilir. Slug'lar `<aile>-<varyant>` biçimindedir (`default` düşer); etiketler, diğerleri gibi açılır listede alfabetik sıralıdır.
+[terminalcolors.com](https://terminalcolors.com/) terminal paletlerinden içe aktarılmıştır (aşağıdaki her aile oradaki sayfasına bağlanır); her şema kendi yazarlarına aittir. 90 hazır ayar, paletin arka planından, ön planından, seçiminden ve 16 ANSI renginden oluşturulur (vurgu = mavi, başarı = yeşil, uyarı = sarı, tehlike = kırmızı, YZ = macenta, soluk = parlak siyah); hepsi için ortak tek bir türetme kullanılır; GitPoulpi'nin karşıtlık kurallarını geçemeyen bir renk, geçene kadar açılır ya da koyulaştırılır. Tablo, `scripts/gen-terminalcolors.py` tarafından `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs` dosyasına üretilir. Slug'lar `<aile>-<varyant>` biçimindedir (`default` düşer); etiketler, diğerleri gibi açılır listede alfabetik sıralıdır.
 
 | Aile | Slug'lar |
 |---|---|
@@ -272,7 +272,7 @@ veya `diff.del_bg` ayarlayıp eşleşen vurguyu ayarlamayan bir tema dosyası, o
 alır (o tarafın metin rengine doğru yolun %30'u), böylece özel bir arka plan asla temel temanın
 vurgusuyla bitmez. `default` değeri (Terminal hazır ayarı) ya da renk derinliği iki arka planı
 aynı çizecek bir terminal, sözcükleri bunun yerine kalın ve altı çizili işaretler. Bkz.
-[Bir diff'te değişen sözcükler](interface-tour.md#bir-difftte-değişen-sözcükler).
+[Bir diff'te değişen sözcükler](interface-tour.md#bir-diffte-değişen-sözcükler).
 
 Renkler `"#rrggbb"`, `"ansi:N"` (terminal paletinin N. girdisi) ya da `"default"`
 (terminalin kendi rengi) olarak yazılır. Grup ve anahtarlar `gitpoulpi theme export <slug>`

@@ -28,6 +28,10 @@ vous en avez besoin.
 3. **[Visite de l'interface](interface-tour.md)** : le nom de chaque zone de la
    fenêtre, avec des images.
 
+**[GitPoulpi Desktop](desktop.md)** est le même GitPoulpi dans sa propre fenêtre
+native : ce qu'il ajoute, comment le compiler, où vivent ses paramètres et les
+quelques fonctionnalités du terminal qu'il laisse de côté.
+
 ## Trouver une fonctionnalité
 
 | Je veux... | Page | Comment l'atteindre dans l'application |
@@ -159,7 +163,7 @@ nombreux commits, avec aperçu, scripts Lua et une seule annulation.
 ## Référence et aide
 
 28. **[Référence de configuration](config-reference.md)** : chaque clé de
-    [`config.toml`](config-toml.md) et [`tui.toml`](tui-toml.md), sa valeur par défaut et son effet, les paramètres par dépôt,
+    [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) et [`desktop.toml`](desktop-toml.md), sa valeur par défaut et son effet, les paramètres par dépôt,
     les variables d'environnement.
 29. **[Dépannage et FAQ](troubleshooting.md)** : icônes, rendu du graphe,
     touches qui n'arrivent pas, démons bloqués, vitesse, pointeurs LFS.

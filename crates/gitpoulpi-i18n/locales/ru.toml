@@ -570,7 +570,7 @@ ref_connector_help = { git = "Тонкая линия от каждой плаш
 log_wip_counts_in_message = "Показывать счётчики WIP в сообщении, когда колонка «Изменения» скрыта"
 log_wip_counts_in_message_help = { git = "Строка WIP показывает, сколько файлов изменено, добавлено и удалено. Когда колонка «Изменения» видна (правый щелчок по заголовку Log, чтобы показать её), счётчики всегда в ней, как у каждого commit'а. Когда она скрыта, при включении счётчики идут в сообщении WIP; при выключении счётчиков нет вообще.", local = "Строка WIP показывает, сколько файлов изменено, добавлено и удалено. Когда колонка «Изменения» видна (правый щелчок по заголовку Log, чтобы показать её), счётчики всегда в ней, как у каждого коммита. Когда она скрыта, при включении счётчики идут в сообщении WIP; при выключении счётчиков нет вообще." }
 avatars = "Аватары авторов"
-avatars_help = { git = "Картинки авторов. граф рисует автора каждого commit'а внутри его кружка в графе (только граф-изображение; в текстовом графе вместо этого в колонке «Автор» цветные инициалы). автор ставит круглую картинку в начало колонки «Автор». Оба режима также показывают её в панели сведений о commit'е. По умолчанию выкл.: включение отправляет хэш SHA-256 email каждого автора на gravatar.com по HTTPS (хэш известного или угадываемого адреса не анонимен), а в репозитории с remote на github.com один раз на автора спрашивает GitHub API, какой аккаунт сделал один из его commit'ов (с токеном вашей интеграции GitHub, если он есть). Пока картинка не пришла или её нет, показываются инициалы или простой кружок. выкл. ничего не отправляет по сети.", local = "Картинки авторов. граф рисует автора каждого коммита внутри его кружка в графе (только граф-изображение; в текстовом графе вместо этого в колонке «Автор» цветные инициалы). автор ставит круглую картинку в начало колонки «Автор». Оба режима также показывают её в панели сведений о коммите. По умолчанию выкл.: включение отправляет хэш SHA-256 email каждого автора на gravatar.com по HTTPS (хэш известного или угадываемого адреса не анонимен), а в репозитории с remote на github.com один раз на автора спрашивает GitHub API, какой аккаунт сделал один из его коммитов (с токеном вашей интеграции GitHub, если он есть). Пока картинка не пришла или её нет, показываются инициалы или простой кружок. выкл. ничего не отправляет по сети." }
+avatars_help = { git = "Картинки авторов. граф рисует автора каждого commit'а внутри его кружка в графе (только граф-изображение; в текстовом графе вместо этого в колонке «Автор» цветные инициалы). автор ставит круглую картинку в начало колонки «Автор». граф и автор ставит её в оба места. Все эти режимы также показывают её в панели сведений о commit'е. По умолчанию выкл.: включение отправляет хэш SHA-256 email каждого автора на gravatar.com по HTTPS (хэш известного или угадываемого адреса не анонимен), а в репозитории с remote на github.com один раз на автора спрашивает GitHub API, какой аккаунт сделал один из его commit'ов (с токеном вашей интеграции GitHub, если он есть). Пока картинка не пришла или её нет, показываются инициалы или простой кружок. выкл. ничего не отправляет по сети.", local = "Картинки авторов. граф рисует автора каждого коммита внутри его кружка в графе (только граф-изображение; в текстовом графе вместо этого в колонке «Автор» цветные инициалы). автор ставит круглую картинку в начало колонки «Автор». граф и автор ставит её в оба места. Все эти режимы также показывают её в панели сведений о коммите. По умолчанию выкл.: включение отправляет хэш SHA-256 email каждого автора на gravatar.com по HTTPS (хэш известного или угадываемого адреса не анонимен), а в репозитории с remote на github.com один раз на автора спрашивает GitHub API, какой аккаунт сделал один из его коммитов (с токеном вашей интеграции GitHub, если он есть). Пока картинка не пришла или её нет, показываются инициалы или простой кружок. выкл. ничего не отправляет по сети." }
 avatar_sources = "Источники аватаров"
 avatar_sources_help = { git = "Где по порядку искать картинку автора (адрес GitHub noreply всегда сначала называет свой аккаунт). hosting_gravatar: подключённая интеграция GitHub, GitLab или Bitbucket, хост которой совпадает с remote репозитория (автор commit'а или поиск пользователя GitHub, аватар по email или API users GitLab), затем Gravatar; если подходящая интеграция не подключена, первым идёт Gravatar, а remote на github.com всё равно опрашивается последним без аутентификации. gravatar_hosting: наоборот. gravatar или hosting: только этот источник. Если картинки нет нигде, рисуется запасной аватар ниже. Применяется к авторам, которых ещё не искали.", local = "Где по порядку искать картинку автора (адрес GitHub noreply всегда сначала называет свой аккаунт). hosting_gravatar: подключённая интеграция GitHub, GitLab или Bitbucket, хост которой совпадает с remote репозитория (автор коммита или поиск пользователя GitHub, аватар по email или API users GitLab), затем Gravatar; если подходящая интеграция не подключена, первым идёт Gravatar, а remote на github.com всё равно опрашивается последним без аутентификации. gravatar_hosting: наоборот. gravatar или hosting: только этот источник. Если картинки нет нигде, рисуется запасной аватар ниже. Применяется к авторам, которых ещё не искали." }
 avatar_fallback = "Запасной аватар"
@@ -630,7 +630,42 @@ log_columns_layout = "Раскладка колонок"
 log_columns_layout_help = "Как Log раскладывает колонки. fit: каждая колонка умещается в панель, гибкая только Message. scroll: колонки сохраняют ширину, Message тоже, и таблица прокручивается вбок, если шире панели."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Строка меню"
-menu_bar_help = "Авто (по умолчанию): строка меню окна скрыта, пока вы не нажмёте Alt или F10. Всегда: она остаётся видимой. Применяется сразу. Только для окна рабочего стола."
+menu_bar_help = "Всегда: строка меню остаётся видимой. При нажатии Alt (по умолчанию): она скрыта, пока вы не нажмёте Alt или F10. Никогда: она не появляется, Alt и F10 ничего не делают, а палитра команд по-прежнему даёт доступ к любой команде. Применяется сразу. Только в настольном приложении."
+zoom = "Масштаб (%)"
+zoom_help = "Масштаб окна в процентах, от 50 до 300 (по умолчанию 100). Его также меняют Ctrl+Плюс, Ctrl+Минус и Ctrl+0. Применяется сразу. Только в настольном приложении."
+fonts = "Шрифты"
+font_ui = "Шрифт интерфейса"
+font_ui_size = "Размер шрифта интерфейса"
+font_ui_weight = "Насыщенность шрифта интерфейса"
+font_ui_area = "Панель инструментов, меню, вкладки, диалоги, Настройки и строка состояния."
+font_log = "Шрифт Log"
+font_log_size = "Размер шрифта Log"
+font_log_weight = "Насыщенность шрифта Log"
+font_log_area = "Строки Log (Сообщение, Автор, Дата, SHA) и заголовки его столбцов."
+font_sidebar = "Шрифт боковых панелей"
+font_sidebar_size = "Размер шрифта боковых панелей"
+font_sidebar_weight = "Насыщенность шрифта боковых панелей"
+font_sidebar_area = "Панель Refs и списки правой панели."
+font_details = "Шрифт панели сведений"
+font_details_size = "Размер шрифта панели сведений"
+font_details_weight = "Насыщенность шрифта панели сведений"
+font_details_area = "Панель сведений: заголовок выбранного элемента и его сообщение."
+font_code = "Шрифт кода"
+font_code_size = "Размер шрифта кода"
+font_code_weight = "Насыщенность шрифта кода"
+font_code_area = "Содержимое файлов, изменения и редакторы (моноширинный шрифт)."
+font_family_help = "В списке шрифты, установленные на этом компьютере; «По умолчанию» означает шрифт, встроенный в приложение. Шрифт, который больше не установлен, отображается встроенным. Применяется сразу. Только в настольном приложении."
+font_size_help = "В пикселях при масштабе 100%, от {min} до {max} (по умолчанию {default}). Применяется сразу. Только в настольном приложении."
+font_weight_help = "Тонкий, Обычный, Средний, Полужирный или Жирный (по умолчанию Обычный). Текст, который жирный намеренно (например, заголовок), остаётся жирным. Применяется сразу. Только в настольном приложении."
+font_default = "По умолчанию ({name})"
+log_row_spacing = "Межстрочный интервал"
+log_row_spacing_help = "Расстояние между двумя строками Log. Компактный (по умолчанию) даёт плотный список; Удобный и Просторный добавляют места, а граф, кружки и текст остаются по центру. Применяется сразу. Только в настольном приложении."
+log_node_size = "Размер кружков графа"
+log_node_size_help = "Размер кружков графа в Log и аватаров в них: Маленький, Обычный (по умолчанию) или Большой. Кружок никогда не выходит за пределы своей строки. Применяется сразу. Только в настольном приложении."
+log_node_style = { git = "Вид merge-commit'ов", local = "Вид коммитов слияния" }
+log_node_style_help = { git = "Как граф Log рисует merge-commit. Точка с кольцом: маленькая точка, окружённая кольцом. Залитая точка (по умолчанию): точка, залитая цветом своей линии, чуть больше маленьких кружков. Аватар: изображение автора, как у остальных commit'ов, только если у Аватаров авторов выбрано graph или «граф и автор»; иначе залитая точка. Остальные commit'ы этой настройке не следуют: показывать ли изображение автора, решают только Аватары авторов. Применяется сразу. Только в настольном приложении.", local = "Как граф Log рисует коммит слияния. Точка с кольцом: маленькая точка, окружённая кольцом. Залитая точка (по умолчанию): точка, залитая цветом своей линии, чуть больше маленьких кружков. Аватар: изображение автора, как у остальных коммитов, только если у Аватаров авторов выбрано graph или «граф и автор»; иначе залитая точка. Остальные коммиты этой настройке не следуют: показывать ли изображение автора, решают только Аватары авторов. Применяется сразу. Только в настольном приложении." }
+log_commit_style = { git = "Вид commit'ов", local = "Вид коммитов" }
+log_commit_style_help = { git = "Как граф Log рисует commit без аватара: все commit'ы, кроме merge-commit'ов, пока у Аватаров авторов не выбрано ни graph, ни «граф и автор». Кольцо (по умолчанию): маленькое полое кольцо. Залитая точка: маленькая точка, залитая цветом своей линии, шириной с кольцо. Точка с кольцом: маленькая точка, окружённая кольцом. Если у Аватаров авторов выбрано graph или «граф и автор», commit'ы вместо этого показывают изображение автора; merge-commit'ы следуют настройке Вид merge-commit'ов. Применяется сразу. Только в настольном приложении.", local = "Как граф Log рисует коммит без аватара: все коммиты, кроме коммитов слияния, пока у Аватаров авторов не выбрано ни graph, ни «граф и автор». Кольцо (по умолчанию): маленькое полое кольцо. Залитая точка: маленькая точка, залитая цветом своей линии, шириной с кольцо. Точка с кольцом: маленькая точка, окружённая кольцом. Если у Аватаров авторов выбрано graph или «граф и автор», коммиты вместо этого показывают изображение автора; коммиты слияния следуют настройке Вид коммитов слияния. Применяется сразу. Только в настольном приложении." }
 
 
 [settings_git]
@@ -807,9 +842,27 @@ geometry_never = "Никогда"
 layout_fit = "По размеру панели"
 layout_scroll = "Прокрутка вбок"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Авто (Alt или F10)"
+menu_bar_auto = "При нажатии Alt"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Всегда видна"
+menu_bar_never = "Никогда"
+weight_light = "Тонкий"
+weight_regular = "Обычный"
+weight_medium = "Средний"
+weight_semibold = "Полужирный"
+weight_bold = "Жирный"
+spacing_compact = "Компактный"
+spacing_comfortable = "Удобный"
+spacing_spacious = "Просторный"
+node_small = "Маленький"
+node_normal = "Обычный"
+node_large = "Большой"
+merge_node_ringed = "Точка с кольцом"
+merge_node_dot = "Залитая точка"
+merge_node_avatar = "Аватар"
+commit_node_ring = "Кольцо"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "граф и автор"
 
 
 [reltime]
@@ -2269,7 +2322,7 @@ tip_pull_all_branches_ff_only = "Как «{$Pull} все ветки», но те
 tip_pull_all_branches_rebase = "Как «{$Pull} все ветки», но текущая ветка переносится на свой upstream через {$rebase}."
 # context: status line while "Pull all branches" runs
 pulling_all_branches = { git = "pull всех веток...", local = "получение изменений всех веток..." }
-menu_title = "remote {name}"
+menu_title = "удалённый репозиторий {name}"
 fetch_remote = { git = "Fetch {name}", local = "Загрузить {name}" }
 copy_name = "Копировать имя remote"
 copy_link = "Копировать ссылку на remote"
@@ -4567,7 +4620,10 @@ section_maximize = "Развернуть этот раздел"
 section_restore = "Вернуть разделы"
 section_move_up = "Переместить вверх"
 section_move_down = "Переместить вниз"
+why_first_section = "уже первый раздел"
+why_last_section = "уже последний раздел"
 section_order_reset = "Восстановить порядок разделов"
+section_order_reset_done = "Разделы снова в порядке по умолчанию"
 hide_all_local = "Скрыть все локальные ветки"
 show_all_local = "Показать все локальные ветки"
 hide_all_remote = "Скрыть все удалённые ветки"
@@ -4600,6 +4656,7 @@ section_submodules = "ПОДМОДУЛИ"
 add_remote = "Добавить remote"
 filter_hint = "(щёлкните или нажмите / для фильтра)"
 filter_title = "Фильтр"
+desktop_filter_hint = "Фильтр (/)"
 detached = "(отсоединён)"
 worktree_main = "(основной)"
 none = "(нет)"
@@ -6025,6 +6082,8 @@ retry = "Нажмите r для повтора (или выйдите и пер
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Глобальный поиск"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Палитра"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Создать"
 # context: row of the + menu: a new repository tab
@@ -6260,6 +6319,8 @@ relaunch = "Открывать заново в этом терминале пр�
 relaunch_help = "Windows: если exe запущен двойным щелчком в обычной консоли, GitPoulpi открывается заново в терминале выше, а первое окно закрывается."
 reuse = "Показывать открытое окно по щелчку"
 reuse_help = "Щелчок по ярлыку GitPoulpi показывает окно, в котором GitPoulpi уже открыт, вместо запуска ещё одного. Выкл.: каждый щелчок запускает новое окно. Окно выходит на передний план там, где это позволяет рабочий стол (Windows, WezTerm, Hyprland); иначе запускается новое."
+reuse_desktop = "Использовать открытое окно"
+reuse_desktop_help = "Повторный запуск GitPoulpi Desktop, когда одно из его окон уже открыто, открывает папку во вкладке этого окна и выводит окно на передний план. Выключено: каждый запуск открывает отдельное окно. Запуск с --add всегда использует открытое окно."
 build = "Сборка запуска"
 build_help = "Только в режиме dev. Какую сборку запускают ярлыки и псевдоним команды: ту, что их создала, или последнюю собранную из target/dist и target/release; выбирается при каждом щелчке."
 build_current = "Сборка, создавшая их"
@@ -9089,7 +9150,7 @@ intro = "Безвозвратно удаляет из этого клона ст
 rotate_first = "Отправленный секрет считается скомпрометированным: сначала перевыпустите его. Очистка не затрагивает ни один remote."
 undo_lost = "Отменить эти операции станет невозможно:"
 objects_lost = { git = "Из этого клона удаляются: старых commit'ов - {old}, старых версий файлов - {blobs}.", local = "Из этого клона удаляются: старых коммитов - {old}, старых версий файлов - {blobs}." }
-reflog_lost = { git = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список stashes не затрагивается.", local = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список стэшей не затрагивается." }
+reflog_lost = { git = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список stash'ей не затрагивается.", local = "Удаляются записи reflog: {entries} (в {reflogs} reflog). Список стэшей не затрагивается." }
 no_stop = "После запуска её нельзя остановить, и она необратима."
 blockers_title = "Старую историю всё ещё удерживают (ничего не изменено):"
 blocker_branch = "Ветка {name}: перепишите и её или удалите"
@@ -9486,7 +9547,7 @@ keys_hint = "Вверх/Вниз: прокрутка  Влево/Вправо: �
 # context: title of the commit column border; the word for commits in the active vocabulary
 title = "{$Commits}"
 # context: last row of the commit column while the next page of commits loads
-loading_more = { git = "Загрузка новых commits...", local = "Загрузка новых коммитов..." }
+loading_more = { git = "Загрузка новых commit'ов...", local = "Загрузка новых коммитов..." }
 # context: commit column with no commit to list
 empty = "Нечего показывать."
 # context: status line when the commit column is wanted but the central pane has no room for it
@@ -9941,6 +10002,8 @@ sensitive_stage = "конфиденциальные файлы не {$staged}: {
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Лимиты"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Снимите флажок перед числом, чтобы отправлять эти данные целиком: без лимита и без вопросов. Число сохраняется на случай, если вы снова поставите флажок."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Наибольший конфликт для отправки (байт)"
 # context: help under that number
@@ -10280,7 +10343,7 @@ loading = "Чтение настроек входа..."
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS; {account} is the account id
 identity_token = "Вход как: {account} (токен)"
 # context: line saying which GitPoulpi account this repository signs in as over HTTPS when no repository setting chose it: the account's "use this account for git over HTTPS" setting in Settings > Integrations covers the remote's host; {account} is the account id
-identity_token_default = "Вход как: {account} (токен, учётная запись интеграции по умолчанию)"
+identity_token_default = "Вход как: {account} (токен, по умолчанию для интеграции)"
 # context: line saying which git user name this repository signs in as over HTTPS
 identity_user = "Вход как: {user}"
 # context: line saying HTTPS sign-in uses a credential helper chosen for this repository
@@ -11160,14 +11223,14 @@ help_esc = "Сбросить фильтр по автору (если Esc не �
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Системная (как на рабочем столе)"
+theme_help = "Цвета всего интерфейса. При перемещении по списку каждая тема показывается сразу; Enter сохраняет, Esc возвращает назад. «Системная» следует светлому или тёмному оформлению рабочего стола и переключается вместе с ним."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: готово"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} задача выполняется", few = "{n} задачи выполняются", many = "{n} задач выполняется", other = "{n} задач выполняется" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Пока недоступно в настольном приложении"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - пока недоступно в настольном приложении"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - только в терминальном приложении"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Сначала откройте вкладку репозитория: эта команда работает с репозиторием"
 # context: added to the question for closing a tab that has work running
@@ -11210,8 +11273,6 @@ lfs_pattern_needed = "введите шаблон, например *.psd"
 worktree_branch_label = "Ветка рабочего дерева (новое имя, существующая ветка для переключения или пусто)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Открыть новое рабочее дерево после создания"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "URL для push (пусто: как URL для fetch)", local = "URL отправки (пусто: как URL загрузки)" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "сначала выберите файл среди рабочих изменений или среди файлов commit'а", local = "сначала выберите файл среди рабочих изменений или среди файлов коммита" }
 # context: refusal when the file command needs the file to be on disk
@@ -11236,6 +11297,10 @@ menu_file = "Файл"
 menu_edit = "Правка"
 # context: menu bar heading
 menu_view = "Вид"
+zoom_menu = "Масштаб"
+zoom_in = "Увеличить"
+zoom_out = "Уменьшить"
+zoom_reset = "Сбросить масштаб"
 # context: menu bar heading
 menu_repository = "Репозиторий"
 # context: menu bar heading
@@ -11299,15 +11364,16 @@ file_views_not_shown = "Нет изображения для показа"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Формат распознан, но не отображается."
 # context: the About window's one-line description
-about_tagline = "Лёгкий Git-клиент для тех, кто предпочитает настольные приложения."
-logo_color = "Цвет осьминога для рабочего стола"
+about_tagline = "Лёгкий нативный Git-клиент для рабочего стола."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "Название ярлыков этой установки для рабочего стола (меню приложений, меню Пуск, папка Рабочий стол). Оставьте пустым для GitPoulpi Desktop, с номером, если другая установка уже носит это название. С переключателем версии: GitPoulpi Desktop 1.5. Применяется сразу."
 logo_color_help = "Цвет осьминога настольной программы: в строке заголовка, в окне «О программе» и на её ярлыках. Терминальный интерфейс сохраняет свой цвет; ни один не меняет другой. Окно «О программе» меняет ту же настройку."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 или Enter: выбрать   Esc: закрыть"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "Этот diff нельзя прочитать в другой кодировке: здесь неизвестны обе его стороны", local = "Эти различия нельзя прочитать в другой кодировке: здесь неизвестны обе их стороны" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Этот файл не является указателем Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: весь файл"
 # context: status line after the key that shows the diff as the hunks only
@@ -11350,7 +11416,7 @@ help = "Каждый репозиторий с https remote на этом хос
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
 refused_address = "Адрес этого аккаунта не https://: его токен не используется для git по обычному http."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "Аккаунт \"{id}\" уже является аккаунтом git по HTTPS для этого хоста: сначала отключите его."
+refused_taken = "Аккаунт «{id}» уже является аккаунтом git по HTTPS для этого хоста: сначала отключите его."
 
 [settings_backend]
 section = "Бэкенд git"
@@ -11359,7 +11425,7 @@ main = "Основной бэкенд"
 main_help = "Выполняет все операции ниже, оставленные на «Наследовать». libgit2 работает внутри GitPoulpi и для большинства чтений не запускает процесс; системный git запускает программу git, установленную на этом компьютере. Изменение действует со следующей операции, без перезапуска. Репозиторий может выбрать свой на своей странице «Git и кодировка»."
 reset_main = "Сбросить по умолчанию"
 reset_main_help = "Возврат к встроенному основному бэкенду libgit2 (старая настройка general.default_backend тоже удаляется)."
-commit_count = { git = "Общее число commits", local = "Общее число коммитов" }
+commit_count = { git = "Общее число commit'ов", local = "Общее число коммитов" }
 commit_count_value = "{method} (страница «Журнал и граф»)"
 heading_both = "Операции, которые умеют оба бэкенда"
 both_intro = "«Наследовать» следует основному бэкенду. Заметка под строкой говорит, когда libgit2 всё равно передаёт работу системному git, потому что сделал бы её неправильно; это так при любом вашем выборе."
@@ -11375,12 +11441,12 @@ op_log = "Журнал и граф"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "Содержимое файлов и деревья"
-op_refs = { git = "Списки веток, tags и удалённых", local = "Списки веток, тегов и удалённых" }
+op_refs = { git = "Списки веток, tag'ов и удалённых", local = "Списки веток, тегов и удалённых" }
 op_conflicts = "Списки и прогноз конфликтов"
 op_stage = { git = "Stage и unstage", local = "Добавление в индекс и удаление из индекса" }
 op_commit = "{$Commit}"
 op_branches = "Создание, переименование и удаление веток"
-op_tags = { git = "Создание и удаление tags", local = "Создание и удаление тегов" }
+op_tags = { git = "Создание и удаление tag'ов", local = "Создание и удаление тегов" }
 op_reset = "Reset"
 op_reword = "Изменение сообщения и amend"
 op_config = "Настройки репозитория и URL удалённых"
@@ -11391,7 +11457,7 @@ note_log = "С фильтром по файлу: системный git."
 note_diff = "{$Diff} рабочего дерева и индекса в репозитории LFS: системный git."
 note_conflicts = { git = "Когда есть конфликты, их список и трёхсторонний merge файла: системный git.", local = "Когда есть конфликты, их список и трёхстороннее слияние файла: системный git." }
 note_stage = "Hunk'и и строки, а также всё в репозитории LFS: системный git."
-note_commit = { git = "С хуками commit или при завершении merge, cherry-pick или revert: системный git.", local = "С хуками коммита или при завершении слияния, cherry-pick или revert: системный git." }
+note_commit = { git = "С хуками commit'а или при завершении merge, cherry-pick или revert: системный git.", local = "С хуками коммита или при завершении слияния, cherry-pick или revert: системный git." }
 note_branches = "Fast-forward текущей ветки, а также всё в репозитории LFS: системный git."
 note_reset = "Только soft: mixed и hard всегда используют системный git."
 note_config = "Задание URL удалённого, у которого его ещё нет: системный git."
@@ -11404,7 +11470,7 @@ op_cherry_pick_revert = "{$Cherry_pick} и revert"
 op_stash = "{$Stash}"
 op_worktrees = "Worktree"
 op_submodules = "Подмодули"
-op_rewrite = { git = "Переписывание истории и разделение commit", local = "Переписывание истории и разделение коммитов" }
+op_rewrite = { git = "Переписывание истории и разделение commit'ов", local = "Переписывание истории и разделение коммитов" }
 op_lfs = "Git LFS"
 op_patches = "Патчи и частичная отмена"
 op_file_history = "История файла"
@@ -11427,7 +11493,7 @@ why_lfs = "Запускает программу git-lfs."
 why_patches = "git apply и format-patch определяют точные байты патча."
 why_file_history = "libgit2 не умеет следить за переименованиями (--follow)."
 why_patch_ids = "В libgit2 нет patch-id."
-why_remotes = { git = "Одна реализация поддерживает в актуальном виде копию удалённых tags в GitPoulpi.", local = "Одна реализация поддерживает в актуальном виде копию удалённых тегов в GitPoulpi." }
+why_remotes = { git = "Одна реализация поддерживает в актуальном виде копию удалённых tag'ов в GitPoulpi.", local = "Одна реализация поддерживает в актуальном виде копию удалённых тегов в GitPoulpi." }
 why_conflict_resolution = "Одна реализация пишет файлы и возвращает записи индекса."
 why_sparse_checkout = "В libgit2 нет частичного checkout."
 why_file_edits = "Одна реализация пишет файлы и спрашивает git check-attr."

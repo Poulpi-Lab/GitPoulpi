@@ -36,7 +36,7 @@
 | `ui.log_column_widths_scroll` | 空 | 旧設定：ログの列幅はリポジトリごとになり、その `repo-state.toml`（`[log_columns]`、`fit` と `scroll` のマップ、名前 -> セル数。`scroll` は `message` を持てますが、`fit` は持ちません）に保存されます。保存された幅のないリポジトリは、あれば旧設定の `ui.log_column_widths` / `ui.log_column_widths_scroll` を使い、なければ初回に開いたとき内容に合わせて調整されます。 |
 | `ui.log_columns_hidden`、`ui.log_columns_order` | 空 | 表示するログの列（`ref`、`graph`、`message`、`author`、`date`、`sha`、`changes`）とその順序です。列を非表示にしたりドラッグしたりすると書き込まれ、すべてのリポジトリで共有されます。`message` は非表示にできません。`ui.log_column_widths` は旧設定です（上を参照）。 |
 | `ui.commit_column_columns_visible`、`ui.commit_column_columns_order`、`ui.commit_column_columns_widths` | 空 | diff の横にある [commit 列](interface-tour.md#commit列)の欄で、ログの欄とは別に持ちます。表示する欄を名前で（`ref`、`graph`、`message`、`author`、`date`、`changes`、`sha`。空ならレーン、メッセージ、作成者、日付）、同じ名前で指定する左から右への順序（空なら今挙げた順。省いた名前はその順で後ろに続きます）、ドラッグした幅を欄ごとのセル数で（省略した欄は自動）保存します。欄を選んだり、移動したり、幅を変えたりすると書き込まれます。`message` は非表示にできません。これらのキーができる前に書かれたセッションファイルは、一度だけここに読み込まれます。 |
-| `ui.sidebar_sections_hidden` | 空 | 非表示にした左ペインのセクション（`local`、`remote`、`worktrees`、`stashes`、`tags`、`pull_requests`、`issues`、`submodules`）で、ペインの右クリックメニューまたはパレットから書き込まれます。存在するセクションが少なくとも 1 つは必ず表示されます。 これは既定値です。各リポジトリは独自にセクションを非表示にでき（そのリポジトリの状態ファイルに保存）、このキーは独自の選択がないリポジトリに適用されます。*すべてのリポジトリに使う*がこのキーを書き込みます。 |
+| `ui.sidebar_sections_hidden` | 空 | 非表示にした左ペインのセクション（`local`、`remote`、`worktrees`、`stashes`、`tags`、`pull_requests`、`issues`、`submodules`）で、ペインの右クリックメニューまたはパレットから書き込まれます。存在するセクションが少なくとも 1 つは必ず表示されます。これは既定値です。各リポジトリは独自にセクションを非表示にでき（そのリポジトリの状態ファイルに保存）、このキーは独自の選択がないリポジトリに適用されます。*すべてのリポジトリに使う*がこのキーを書き込みます。 |
 | `ui.sidebar_sections_scope` | `"repository"` | 左ペインのセクションを誰の設定にするか：`repository`（各リポジトリが独自の設定を持ち、`ui.sidebar_sections_hidden` が既定値になります）または `global`（すべてのリポジトリが `ui.sidebar_sections_hidden` を使い、変更もそこに書き込まれます）。切り替えても、どちらの設定も失われません。`global` の間も、リポジトリごとの設定は状態ファイルに残ります。設定：*左ペインのセクション*。 |
 | `ui.language` | `"auto"` | インターフェースの言語：`auto`（システムのロケール、なければ英語）、`en`、`fr`、`es`、`pt-BR`、`pt-PT`、`it`、`de`、`zh-CN`、`ja`、`ko`、`ru`、`uk`、`pl`、`cs`、`nl`、`sv`、`tr`。**即時反映。** `GITPOULPI_LANG` が優先されます。このビルドに含まれていない言語は英語で表示されます。**アプリ: 言語を変更...**（`Ctrl+N l`）でも、ライブプレビュー付きで設定できます。CLI と MCP の出力は英語のままです。 |
 | `ui.translate_git_terms` | `false` | `false`：commit、push、pull、stash、tag... はどの言語でも英語のままです。`true`：選んだ言語の git 用語を使います（日本語ではコミット、プッシュ、スタッシュなど）。**即時反映。** |
@@ -50,7 +50,7 @@
 
 | キー | 既定値 | 値と効果 |
 |---|---|---|
-| `ui.avatars` | `"off"` | `graph`（画像グラフの commit の円の中）、`author`（作成者列）、`off`。古い `ui.show_avatars`（`true`）は、`ui.avatars` がない間は `author` として読まれます。 |
+| `ui.avatars` | `"off"` | `graph`（画像グラフの commit の円の中）、`author`（作成者列）、`both`（両方：commit の円と作成者列）、`off`。古い `ui.show_avatars`（`true`）は、`ui.avatars` がない間は `author` として読まれます。 |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`（ローカルで生成）または `initials`。画像プロトコルのないターミナルでは、常にイニシャルのバッジが使われます。 |
 | `ui.author_tooltip_avatar` | `false` | `true` にすると、Log の作成者セル（およびグラフ内の画像）のツールチップで、名前とメールアドレスの横に作成者のアバターを表示します。画像を描画できないターミナルでは、代わりにアバターのフォールバックを表示します。`ui.avatars` が `off` の間は効果がありません。 |
 
@@ -60,7 +60,8 @@
 |---|---|---|
 | `ui.diff_layout` | `"inline"` | `inline` または `split`（diff 内の `m`）。 |
 | `ui.diff_hunks_only` | `true` | `false` にすると、ファイル全体を変更箇所付きで表示します（`H`）。 |
-| `ui.diff_show_whitespace` | `true` | 空白のみの変更を表示します（`s`）。 |
+| `ui.diff_whitespace_glyphs` | `false` | WS（`s`）：diff とファイルビューの行で、スペースを `·`、タブを `→`、行末を `¬` として淡い色で描きます。コピーすると常に実際のテキストになります。 |
+| `ui.diff_ignore_whitespace` | `false` | 空白を無視（diff バーの `⋯` メニュー、`Shift+S`）：削除された行と、それが変わった追加行が、空白を除けば同じとき、1 つの変更のない行として表示し、ほかの変更のない hunk は消えます。オフでは空白だけの変更が表示されます。 |
 | `ui.diff_word_wrap` | `false` | 長い diff の行を折り返します（`w`。設定 > diffとエディター）。 |
 | `ui.diff_intraline` | `true` | 変更された行の変更された単語を、より濃い背景色で塗ります（パレットの `Diff: 変更された単語のハイライトを切り替え`。設定 > diffとエディター）。 |
 | `ui.minimap` | `false` | diffとエディターのスクロールバーの横にミニマップを表示します（`M`）。 |
@@ -87,7 +88,7 @@ diff の中で切り替えたトグルはここにすぐ保存され、その後
 | `ui.tab_dir_follow` | `"buttons"` | `buttons`（タブバーに*終了して cd*を表示）または `auto`（終了のたびにシェルのフォルダーを変更し、新しいタブでは既定の*開く場所*のエントリを実行）。[タブのフォルダーを追従する](following-the-tab-folder.md)を参照してください。 |
 | `ui.launch_terminal` | `"auto"` | デスクトップのショートカット（設定 > ランチャー）と、Windows での開き直しが GitPoulpi を起動するターミナルです。`auto` はインストール済みのものから選びます（Windows：Windows Terminal、なければ WezTerm、Alacritty、通常のコンソール。Linux：`xdg-terminal-exec`、なければ最初に見つかったターミナル。macOS：iTerm2、Ghostty、WezTerm、kitty のいずれかがあればそれ、なければ Terminal）。`default` は OS 自身の既定です。`windows-terminal`、`wezterm`、`alacritty`、`console`、`kitty`、`foot`、`ghostty`、`gnome-terminal`、`konsole`、`iterm`、`apple-terminal` のようなターミナル ID も指定できます。 |
 | `ui.relaunch_in_terminal` | `true` | Windows のみ：exe がダブルクリックで専用のコンソールに起動された場合、GitPoulpi は `ui.launch_terminal` で開き直して終了します。exe を直接実行するターミナル（`wezterm-gui start -- gitpoulpi.exe`、`wt.exe gitpoulpi.exe`、Rio、Tabby、Alacritty の `-e`）も専用のコンソールですが、従来のコンソールウィンドウではないため、開き直されることはありません。オフの場合はそのコンソールにとどまります。 |
-| `ui.reuse_window` | `true` | GitPoulpi のショートカット（`gitpoulpi launch`）をクリックすると、新しく起動せず、すでに開いている GitPoulpi のウィンドウを表示します。 オフ：クリックのたびに新しいウィンドウを起動します。 |
+| `ui.reuse_window` | `true` | GitPoulpi のショートカット（`gitpoulpi launch`）をクリックすると、新しく起動せず、すでに開いている GitPoulpi のウィンドウを表示します。オフ：クリックのたびに新しいウィンドウを起動します。 |
 
 ### 画像
 
@@ -101,12 +102,13 @@ diff の中で切り替えたトグルはここにすぐ保存され、その後
 | `ui.image_view_sync` | `true` | 変更前と変更後のペインで、ズームとスクロール位置を共有します。 |
 
 **まだ使われていません**（受け付けられ、保存されますが、何も読み取りません）：`ui.graph_colorization`（設定から削除済みで、読み込み時には受け付けます）、`ui.date_word_format`（設定から削除済みで、読み込み時には受け付けます）。古い `ui.diff_view_mode` は一度だけ読まれ、`diff_layout` / `diff_hunks_only` になります。
+古い `ui.diff_show_whitespace`（「空白だけの変更を表示する」という意味でした）は、値が `false` でファイル自体が `diff_ignore_whitespace` を設定していないとき、`diff_ignore_whitespace = true` として読まれます。記号をオンにすることはなく、書き直されることもありません。環境変数 `GITPOULPI_UI_DIFF_SHOW_WHITESPACE` も同じように読まれます。
 
 ## `[merge]`
 
 ファイル：`tui.toml`。
 
-merge 競合エディター（[merge の競合を解決する](merge-conflicts.md)）の設定です。設定 > diffとエディターに表示されます。
+merge エディター（[merge の競合を解決する](merge-conflicts.md)）の設定です。設定 > diffとエディターに表示されます。
 
 | キー | 既定値 | 意味 |
 |---|---|---|

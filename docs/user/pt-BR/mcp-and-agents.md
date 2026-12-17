@@ -547,9 +547,9 @@ confirma.
 | `worktree_list` | `gitpoulpi worktree list` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Comandos não expostos como ferramentas:
 
-| CLI | Why |
+| CLI | Motivo |
 |---|---|
 | `gitpoulpi hosting integrations trust` | aceitar um endereço, uma conta ou um certificado que mudou é decisão do usuário; o agente é avisado de que a verificação de segurança precisa do usuário |
 | `gitpoulpi hosting integrations git-https` | qual conta tem o token usado pelo git por HTTPS é decisão do usuário; um agente poderia passar repositórios para um token com mais privilégios (as ferramentas `hosting_integrations_list` e `repo_auth_show` informam isso) |

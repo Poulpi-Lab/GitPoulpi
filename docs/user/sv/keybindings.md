@@ -25,6 +25,13 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Skrivbord.** [GitPoulpi Desktop](desktop.md) har samma åtgärder och samma
+standardtangenter (utom de få [åtgärderna bara för terminalen](desktop.md#det-som-stannar-i-terminalgränssnittet)),
+och håller en egen kopia av den här tabellen i `desktop.toml`: en tangent som
+mappas om i ett gränssnitt förblir som den är i det andra. Det lägger till de
+fasta tangenterna `Ctrl+Plus`, `Ctrl+Minus` och `Ctrl+0` (zoom) och `F10`
+(menyrad).
+
 Syntaxen, konfliktreglerna och varningarna finns i
 [konfigurationsreferensen](tui-toml.md#keybindings) under `[keybindings]`. I korthet:
 
@@ -475,7 +482,7 @@ under listan. Etiketterna börjar med en kategori, som `Navigering:`, `Refs:`,
 
 ### En tangent för vilket kommando som helst
 
-Varje rad i paletten slutar med en tangentknapp (`[k]`), och `Alt+K` gör detsamma på den markerade raden: den öppnar **Inställningar > Tangentbord & mus** filtrerat på kommandots genväg, redo att ändras. Ett kommando utan egen genväg får en här: det står under **Palettkommandon**, utan tangent som standard, och en tangent du ger det kör kommandot precis som när du väljer det i paletten (ett kommando som inte kan köras nu anger varför). Raden visar sedan din tangent.
+Varje rad i paletten slutar med en tangentknapp (`[k]`; en tangentbordsikon i skrivbordsfönstret), och `Alt+K` gör detsamma på den markerade raden: den öppnar **Inställningar > Tangentbord & mus** filtrerat på kommandots genväg, redo att ändras. Ett kommando utan egen genväg får en här: det står under **Palettkommandon**, utan tangent som standard, och en tangent du ger det kör kommandot precis som när du väljer det i paletten (ett kommando som inte kan köras nu anger varför). Raden visar sedan din tangent.
 
 I `tui.toml` är det tabellen `[keybindings.palette]`, uppkallad efter kommandot (`toggle_minimap = "Ctrl+Alt+M"`). En tangent som kolliderar med en annan åtgärd visas i rött, och `c` på dess rad listar alla åtgärder den kolliderar med.
 
@@ -492,6 +499,8 @@ Paletten och väljarna (tema, språk, flik, arbetsytesökning) flyttas och ändr
 Genereras från appen (ett test håller den aktuell). AI-kommandon visas bara
 när AI är på; de andra är nedtonade, med orsaken, när de inte gäller.
 Tangenterna är standardvärdena.
+
+Inställningar har egna rader som inte listas här: en rad `Inställningar: Växla <inställning>` per på/av-inställning, `Inställningar: <inställning>...` per inställning som öppnar en väljare eller ett fält, och `Inställningar: <inställning>: <val>` per val. De skapas från inställningsskärmen, så listan stämmer alltid med den; skriv `inställningar` i paletten för att se dem.
 
 <!-- palette:begin -->
 | Kommando | Standardtangent |
@@ -514,7 +523,7 @@ Tangenterna är standardvärdena.
 | Refs: Dölj alla i avsnittet |  |
 | Refs: Visa alla i avsnittet |  |
 | Sidopanel: Återställ avsnitten till standard |  |
-| Sidopanelen: Använd dessa avsnitt för alla repositories |  |
+| Sidopanel: Använd dessa avsnitt för alla repositories |  |
 | Sidopanel: Visa/dölj lokala grenar |  |
 | Sidopanel: Visa/dölj remotes |  |
 | Sidopanel: Visa/dölj worktrees |  |

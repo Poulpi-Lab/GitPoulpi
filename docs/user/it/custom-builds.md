@@ -109,6 +109,44 @@ la build stampa solo un avviso e l'eseguibile mantiene l'icona predefinita. Con 
 altrimenti verrebbe collegata due volte). Le build per Linux e macOS ignorano tutto questo
 tranne la tabella dei colori.
 
+## La finestra desktop
+
+La [finestra desktop](desktop.md) ha un proprio workspace Cargo in `desktop/` e
+propri script, con le stesse tre varianti dei binari del terminale:
+
+| Script (Linux / macOS, Windows) | Profilo | Output |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (build quotidiana, senza LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (LTO thin) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (le impostazioni di `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Le scorciatoie della radice chiamano `scripts/build-desktop*.sh` e
+`scripts/build-desktop*.ps1`; su Windows si aggiunge `.exe`, e con
+`CARGO_TARGET_DIR` impostato il binario finisce in quella cartella invece che in
+`desktop/target/`. Ogni script mostra la dimensione del binario.
+
+Lo script personalizzato è quello di questa pagina in modalità desktop
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, sopra
+`cargo run -p xtask -- build-custom --desktop`). Propone solo ciò che il desktop
+può lasciare fuori:
+
+- le lingue, i temi, i colori del logo e quello predefinito, come sopra;
+- l'IA, l'officina della cronologia e i suoi script di riscrittura (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Il desktop include sempre tutte le integrazioni e tutte le altre viste, e non
+incorpora un'icona dell'eseguibile: `--integrations`, `--icon-color` e le altre
+opzioni `--no-...` lì mostrano solo un avviso. Le sue scelte precedenti sono
+tenute separate da quelle del terminale
+(`target/custom-build/last-choices-desktop.env`, letto da `--last`); le
+selezioni salvate sono condivise. `BUILD-FEATURES.txt` viene scritto accanto al
+binario.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Selezioni salvate
 
 Per ricompilare una nuova versione senza rifare tutta la selezione, salvala con un nome e riparti da lì in seguito. Le opzioni date insieme a `--preset` continuano a sovrascrivere i valori salvati.

@@ -40,7 +40,7 @@ belirler.
 |---|---|
 | ![Serie renk temasında satır tonlu Log grafiği](../images/theme-serie.png) | ![Material renk temasında satır tonlu Log grafiği](../images/theme-material.png) |
 
-*Yazar avatarları* (grafik noktasında veya Yazar sütununda bir resim)
+*Yazar avatarları* (grafik noktasında, Yazar sütununda ya da her ikisinde bir resim)
 varsayılan olarak kapalıdır. Açmak, her yazarın e-posta adresinin bir hash'ini
 Gravatar'a gönderir ve barındırma sağlayıcınıza sorar. Aynı sayfadaki *Avatar
 kaynakları* ve *Avatar yedeği*, resimlerin nereden geleceğini ve hiçbiri
@@ -186,7 +186,7 @@ CLI: `gitpoulpi tag delete <name> [--local | --remote <r> | --both [--remote <r>
 izleme davranışı geçerli kalır: yalnızca burada silinen bir tag yeniden fetch edilir. Birinin **uzak depoda
 sildiği** bir tag, herhangi bir fetch sonrasında işaretin uzak taraftan kaybolur, ama git varsayılan olarak
 tag'leri prune etmediği için burada yerel tag'iniz olarak (artık *yalnızca burada*) kalır. **Ayarlar >
-Eşitleme > Tag'ler otomatik temizleme** (varsayılan olarak kapalı; `gitpoulpi fetch --prune-tags`) böyle bir
+Eşitleme > Tag'leri otomatik temizle** (varsayılan olarak kapalı; `gitpoulpi fetch --prune-tags`) böyle bir
 yerel tag'i de siler, ama yalnızca uzak depoda bulunmuş olanı: hiç push etmediğiniz ya da taşıdığınız bir
 tag'e asla dokunulmaz. Neyin temizlendiğini öğrenmek için git 2.41 veya daha yenisi gerekir.
 
@@ -523,7 +523,7 @@ Log'un üstündeki diğer bannerlar:
 
 Blame, dosyanın tamamını satır numaraları ve sözdizimi renkleriyle, kodun **sağında** da bir ek açıklama sütunuyla gösterir (`ui.blame_side = "left"` onu sola alır). Bir dosyanın çubuğundan (`Blame`), dosya menüsünden, paletten ya da bir geçmiş satırından (`b`) açın. Çalışma ağacından açıldığında henüz commit edilmemiş satırlar ayrı gösterilir (bkz. Şeritler).
 
-- **Hunk'lar.** En son aynı commit tarafından değiştirilmiş ardışık satırlar bir hunk'tır. İlk satırı yazarın avatarını (terminalin resim çizebildiği yerde resim, aksi halde baş harf rozeti, *Yazar avatarları* kapalıysa hiçbir şey), yazarı, ne kadar önce olduğunu ve commit özetini gösterir; diğer satırlar yalnızca yazarın renk çubuğunu gösterir. İnce bir çizgi hunk'ları ayırır. Bir hunk ekranın üstünde başlıyorsa ek açıklaması ilk görünen satırda yinelenir.
+- **Hunk'lar.** En son aynı commit tarafından değiştirilmiş ardışık satırlar bir hunk'tır. İlk satırı yazarın avatarını (terminalin resim çizebildiği yerde resim, aksi halde baş harf rozeti, *Yazar avatarları*, yani `ui.avatars` kapalıysa hiçbir şey), yazarı, ne kadar önce olduğunu ve commit özetini gösterir; diğer satırlar yalnızca yazarın renk çubuğunu gösterir. İnce bir çizgi hunk'ları ayırır. Bir hunk ekranın üstünde başlıyorsa ek açıklaması ilk görünen satırda yinelenir.
 - **Şeritler.** Ek açıklamanın yanında: yazarın renk çubuğu ve bir **yaş ısı şeridi**: yeni satırlar için sıcak, eskiler için soğuk; dosyanın kendi en eski ve en yeni satırına göredir (açıklama başlıktadır). Henüz commit edilmemiş satırlar noktalıdır ve "Not committed yet" der.
 - **Kart.** İşaretçiyi bir ek açıklamanın üzerinde bir an bekletin ya da `i` tuşuna basın; hunk'ın ayrıntı kartı açılır: tam commit kimliği, yazar ve e-posta, tarih, özet ve eylemleri. Seçili hunk renklendirilir.
 

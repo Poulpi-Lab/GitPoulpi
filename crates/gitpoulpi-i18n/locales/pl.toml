@@ -568,13 +568,13 @@ ref_connector_help = { git = "Cienka linia od każdej plakietki ref w kolumnie R
 log_wip_counts_in_message = "Pokaż liczniki zmian WIP w opisie, gdy kolumna Zmiany jest ukryta"
 log_wip_counts_in_message_help = { git = "Wiersz WIP pokazuje, ile plików zmodyfikowano, dodano i usunięto. Gdy kolumna Zmiany jest widoczna (prawy przycisk myszy nagłówka Log, by ją pokazać), liczniki zawsze trafiają do niej, jak dla każdego commita. Gdy jest ukryta, jadą w opisie WIP, dopóki to włączone; wyłączone nie pokazuje liczników wcale.", local = "Wiersz WIP pokazuje, ile plików zmodyfikowano, dodano i usunięto. Gdy kolumna Zmiany jest widoczna (prawy przycisk myszy nagłówka Log, by ją pokazać), liczniki zawsze trafiają do niej, jak przy każdym commicie. Gdy jest ukryta, jadą w opisie WIP, dopóki to włączone; wyłączone nie pokazuje liczników wcale." }
 avatars = "Awatary autorów"
-avatars_help = { git = "Obrazy autorów. graf rysuje autora każdego commita w jego kółku w grafie (tylko graf obrazkowy; w grafie tekstowym kolorowy inicjał trafia do kolumny Autor). autor umieszcza okrągły obraz na początku kolumny Autor. Oba pokazują go też w panelu szczegółów commita. Domyślnie wyłączone: włączenie wysyła hasz SHA-256 adresu e-mail każdego autora do gravatar.com przez HTTPS - hasz znanego lub łatwego do odgadnięcia adresu nie jest anonimowy - a w repozytorium ze zdalnym github.com pyta raz na autora API GitHuba, które konto stworzyło jeden z jego commitów (z tokenem integracji GitHub, jeśli jest). Dopóki obraz nie dotrze lub gdy go nie ma, pokazywane są inicjały lub zwykłe kółko. wył. nic nie wysyła przez sieć.", local = "Obrazy autorów. graf rysuje autora każdego zatwierdzenia w jego kółku w grafie (tylko graf obrazkowy; w grafie tekstowym kolorowy inicjał trafia do kolumny Autor). autor umieszcza okrągły obraz na początku kolumny Autor. Oba pokazują go też w panelu szczegółów zatwierdzenia. Domyślnie wyłączone: włączenie wysyła hasz SHA-256 adresu e-mail każdego autora do gravatar.com przez HTTPS - hasz znanego lub łatwego do odgadnięcia adresu nie jest anonimowy - a w repozytorium ze zdalnym github.com pyta raz na autora API GitHuba, które konto stworzyło jeden z jego zatwierdzeń (z tokenem integracji GitHub, jeśli jest). Dopóki obraz nie dotrze lub gdy go nie ma, pokazywane są inicjały lub zwykłe kółko. wył. nic nie wysyła przez sieć." }
+avatars_help = { git = "Obrazy autorów. graf rysuje autora każdego commita w jego kółku w grafie (tylko graf obrazkowy; w grafie tekstowym kolorowy inicjał trafia do kolumny Autor). autor umieszcza okrągły obraz na początku kolumny Autor. graf i autor umieszcza go w obu miejscach. Każda z tych opcji pokazuje go też w panelu szczegółów commita. Domyślnie wyłączone: włączenie wysyła hasz SHA-256 adresu e-mail każdego autora do gravatar.com przez HTTPS - hasz znanego lub łatwego do odgadnięcia adresu nie jest anonimowy - a w repozytorium ze zdalnym github.com pyta raz na autora API GitHuba, które konto stworzyło jeden z jego commitów (z tokenem integracji GitHub, jeśli jest). Dopóki obraz nie dotrze lub gdy go nie ma, pokazywane są inicjały lub zwykłe kółko. wył. nic nie wysyła przez sieć.", local = "Obrazy autorów. graf rysuje autora każdego zatwierdzenia w jego kółku w grafie (tylko graf obrazkowy; w grafie tekstowym kolorowy inicjał trafia do kolumny Autor). autor umieszcza okrągły obraz na początku kolumny Autor. graf i autor umieszcza go w obu miejscach. Każda z tych opcji pokazuje go też w panelu szczegółów zatwierdzenia. Domyślnie wyłączone: włączenie wysyła hasz SHA-256 adresu e-mail każdego autora do gravatar.com przez HTTPS - hasz znanego lub łatwego do odgadnięcia adresu nie jest anonimowy - a w repozytorium ze zdalnym github.com pyta raz na autora API GitHuba, które konto stworzyło jeden z jego zatwierdzeń (z tokenem integracji GitHub, jeśli jest). Dopóki obraz nie dotrze lub gdy go nie ma, pokazywane są inicjały lub zwykłe kółko. wył. nic nie wysyła przez sieć." }
 avatar_sources = "Źródła awatarów"
 avatar_sources_help = { git = "Gdzie szukany jest obraz autora, w kolejności (adres noreply GitHuba zawsze najpierw wskazuje swoje konto). hosting_gravatar: połączona integracja GitHub, GitLab lub Bitbucket, której host pasuje do zdalnego repozytorium (autor commita GitHub lub wyszukiwanie użytkownika, awatar GitLab po e-mailu lub API users), potem Gravatar; bez pasującej integracji Gravatar jest pierwszy, a zdalny github.com jest nadal pytany na końcu, bez uwierzytelnienia. gravatar_hosting: odwrotnie. gravatar lub hosting: tylko to jedno. Gdy żadne nie ma obrazu, rysowany jest zapasowy awatar poniżej. Dotyczy autorów jeszcze nie sprawdzonych.", local = "Gdzie szukany jest obraz autora, w kolejności (adres noreply GitHuba zawsze najpierw wskazuje swoje konto). hosting_gravatar: połączona integracja GitHub, GitLab lub Bitbucket, której host pasuje do zdalnego repozytorium (autor zatwierdzenia GitHub lub wyszukiwanie użytkownika, awatar GitLab po e-mailu lub API users), potem Gravatar; bez pasującej integracji Gravatar jest pierwszy, a zdalny github.com jest nadal pytany na końcu, bez uwierzytelnienia. gravatar_hosting: odwrotnie. gravatar lub hosting: tylko to jedno. Gdy żadne nie ma obrazu, rysowany jest zapasowy awatar poniżej. Dotyczy autorów jeszcze nie sprawdzonych." }
 avatar_fallback = "Awatar zapasowy"
 avatar_fallback_help = "Co dostaje autor bez obrazu. identicon: wzór 5x5 lustrzany w stylu GitHub w kolorze wyprowadzonym z jego e-maila, generowany lokalnie (bez sieci), jako obraz w terminalu obrazkowym i znaki blokowe gdzie indziej. inicjały: kolorowa plakietka z inicjałami."
-author_tooltip_avatar = "Pokazuj awatar w tooltipie autora"
-author_tooltip_avatar_help = "Zatrzymanie wskaźnika na autorze w kolumnie Autor (lub na jego obrazie w grafie) pokazuje jego nazwę i e-mail. Włączone: tooltip pokazuje też jego obraz. Domyślnie wyłączone. Wymaga włączonych awatarów autorów (gdy są wyłączone, żaden obraz nie jest wyszukiwany). Terminal, który nie potrafi rysować obrazów, pokazuje zamiast tego awatar zapasowy."
+author_tooltip_avatar = "Pokazuj awatar w podpowiedzi autora"
+author_tooltip_avatar_help = "Zatrzymanie wskaźnika na autorze w kolumnie Autor (lub na jego obrazie w grafie) pokazuje jego nazwę i e-mail. Włączone: podpowiedź pokazuje też jego obraz. Domyślnie wyłączone. Wymaga włączonych awatarów autorów (gdy są wyłączone, żaden obraz nie jest wyszukiwany). Terminal, który nie potrafi rysować obrazów, pokazuje zamiast tego awatar zapasowy."
 composer_files = "Propozycje kompozytora"
 composer_files_help = { git = "Jak otwiera się przegląd kompozytora commitów AI. rozwinięte: każdy proponowany commit wylicza swoje pliki. zwinięte: tylko wiersze commitów; Right/Left (lub kliknięcie strzałki) otwiera jeden.", local = "Jak otwiera się przegląd kompozytora zatwierdzeń AI. rozwinięte: każde proponowane zatwierdzenie wylicza swoje pliki. zwinięte: tylko wiersze zatwierdzeń; Right/Left (lub kliknięcie strzałki) otwiera jeden." }
 blame_side = "Adnotacje Blame"
@@ -618,7 +618,7 @@ date_format_help = "Kolumna daty Blame / Historii pliku."
 date_time_format = "Format daty/czasu"
 date_time_format_help = "Sama kolumna Date w Log."
 date_verbose_format = "Format daty rozszerzony"
-date_verbose_format_help = { git = "Linia Date w panelu szczegółów commita, tooltip kolumny Data po najechaniu i Copy > Date.", local = "Linia Date w panelu szczegółów zatwierdzenia, tooltip kolumny Data po najechaniu i Copy > Date." }
+date_verbose_format_help = { git = "Linia „napisano:” w panelu szczegółów commita, podpowiedź kolumny Data po najechaniu i Kopiuj > data.", local = "Linia „napisano:” w panelu szczegółów zatwierdzenia, podpowiedź kolumny Data po najechaniu i Kopiuj > data." }
 preview = "podgląd"
 sidebar_sections_scope = "Sekcje panelu bocznego"
 sidebar_sections_scope_help = "Od czego zależy, które sekcje panelu bocznego są pokazane lub ukryte. repository: każde repozytorium ma własny zestaw (globalny jest jego punktem wyjścia). global: jeden zestaw dla wszystkich repozytoriów. Przełączanie nie traci żadnego z zestawów."
@@ -628,7 +628,42 @@ log_columns_layout = "Układ kolumn"
 log_columns_layout_help = "Jak Log układa swoje kolumny. fit: każda kolumna mieści się w panelu i tylko Opis się rozciąga. scroll: kolumny zachowują swoje szerokości, Opis też, a tabela przewija się w poziomie, gdy jest szersza niż panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Pasek menu"
-menu_bar_help = "Auto (domyślnie): pasek menu okna jest ukryty, dopóki nie naciśniesz Alt lub F10. Zawsze: pozostaje widoczny. Działa od razu. Tylko okno desktopowe."
+menu_bar_help = "Zawsze: pasek menu pozostaje widoczny. Po naciśnięciu Alt (domyślnie): jest ukryty, dopóki nie naciśniesz Alt lub F10. Nigdy: nigdy się nie pokazuje, Alt i F10 nic nie robią, a paleta poleceń nadal sięga do każdego polecenia. Działa od razu. Tylko w aplikacji desktopowej."
+zoom = "Powiększenie (%)"
+zoom_help = "Powiększenie okna w procentach, od 50 do 300 (domyślnie 100). Zmieniają je też Ctrl+Plus, Ctrl+Minus i Ctrl+0. Działa od razu. Tylko w aplikacji desktopowej."
+fonts = "Czcionki"
+font_ui = "Czcionka interfejsu"
+font_ui_size = "Rozmiar czcionki interfejsu"
+font_ui_weight = "Grubość czcionki interfejsu"
+font_ui_area = "Pasek narzędzi, menu, karty, okna dialogowe, Ustawienia i wiersz stanu."
+font_log = "Czcionka Logu"
+font_log_size = "Rozmiar czcionki Logu"
+font_log_weight = "Grubość czcionki Logu"
+font_log_area = "Wiersze Logu (Opis, Autor, Data, SHA) i nagłówki jego kolumn."
+font_sidebar = "Czcionka paneli bocznych"
+font_sidebar_size = "Rozmiar czcionki paneli bocznych"
+font_sidebar_weight = "Grubość czcionki paneli bocznych"
+font_sidebar_area = "Panel Refs i listy prawego panelu."
+font_details = "Czcionka panelu szczegółów"
+font_details_size = "Rozmiar czcionki panelu szczegółów"
+font_details_weight = "Grubość czcionki panelu szczegółów"
+font_details_area = "Panel szczegółów: nagłówek zaznaczonego elementu i jego wiadomość."
+font_code = "Czcionka kodu"
+font_code_size = "Rozmiar czcionki kodu"
+font_code_weight = "Grubość czcionki kodu"
+font_code_area = "Zawartość plików, zmiany i edytory (czcionka o stałej szerokości)."
+font_family_help = "Lista pokazuje czcionki zainstalowane na tym komputerze; Domyślna to czcionka wbudowana w aplikację. Czcionka, która nie jest już zainstalowana, jest rysowana czcionką wbudowaną. Działa od razu. Tylko w aplikacji desktopowej."
+font_size_help = "W pikselach przy powiększeniu 100%, od {min} do {max} (domyślnie {default}). Działa od razu. Tylko w aplikacji desktopowej."
+font_weight_help = "Lekka, Zwykła, Średnia, Półgruba lub Gruba (domyślnie Zwykła). Tekst pogrubiony celowo, na przykład nagłówek, pozostaje pogrubiony. Działa od razu. Tylko w aplikacji desktopowej."
+font_default = "Domyślna ({name})"
+log_row_spacing = "Odstęp między wierszami"
+log_row_spacing_help = "Odstęp między dwoma wierszami Logu. Zwarty (domyślny) to gęsta lista; Wygodny i Przestronny dodają miejsca, a graf, kółka i tekst pozostają wyśrodkowane. Działa od razu. Tylko w aplikacji desktopowej."
+log_node_size = "Rozmiar kółek grafu"
+log_node_size_help = "Rozmiar kółek w grafie Logu i rysowanych w nich awatarów: Mały, Normalny (domyślny) lub Duży. Kółko nigdy nie wychodzi poza swój wiersz. Działa od razu. Tylko w aplikacji desktopowej."
+log_node_style = { git = "Wygląd commitów merge", local = "Wygląd zatwierdzeń scalających" }
+log_node_style_help = { git = "Jak graf Logu rysuje commit merge. Kropka z obwódką: mała kropka otoczona pierścieniem. Pełna kropka (domyślnie): kropka wypełniona kolorem jej linii, nieco większa od małych kółek. Awatar: obraz autora, jak na pozostałych commitach, tylko gdy Awatary autorów są ustawione na graph lub graf i autor; w przeciwnym razie pełna kropka. Pozostałe commity nie stosują się do tego ustawienia: o tym, czy pokazują obraz autora, decydują wyłącznie Awatary autorów. Działa od razu. Tylko w aplikacji desktopowej.", local = "Jak graf Logu rysuje zatwierdzenie scalające. Kropka z obwódką: mała kropka otoczona pierścieniem. Pełna kropka (domyślnie): kropka wypełniona kolorem jej linii, nieco większa od małych kółek. Awatar: obraz autora, jak na pozostałych zatwierdzeniach, tylko gdy Awatary autorów są ustawione na graph lub graf i autor; w przeciwnym razie pełna kropka. Pozostałe zatwierdzenia nie stosują się do tego ustawienia: o tym, czy pokazują obraz autora, decydują wyłącznie Awatary autorów. Działa od razu. Tylko w aplikacji desktopowej." }
+log_commit_style = { git = "Wygląd commitów", local = "Wygląd zatwierdzeń" }
+log_commit_style_help = { git = "Jak graf Logu rysuje commit bez awatara: wszystkie commity poza commitami merge, dopóki Awatary autorów nie są ustawione na graph ani na graf i autor. Pierścień (domyślnie): mały pusty pierścień. Pełna kropka: mała kropka wypełniona kolorem jej linii, tak szeroka jak pierścień. Kropka z obwódką: mała kropka otoczona pierścieniem. Gdy Awatary autorów są ustawione na graph lub graf i autor, commity pokazują zamiast tego obraz autora; commity merge stosują się do ustawienia Wygląd commitów merge. Działa od razu. Tylko w aplikacji desktopowej.", local = "Jak graf Logu rysuje zatwierdzenie bez awatara: wszystkie zatwierdzenia poza zatwierdzeniami scalającymi, dopóki Awatary autorów nie są ustawione na graph ani na graf i autor. Pierścień (domyślnie): mały pusty pierścień. Pełna kropka: mała kropka wypełniona kolorem jej linii, tak szeroka jak pierścień. Kropka z obwódką: mała kropka otoczona pierścieniem. Gdy Awatary autorów są ustawione na graph lub graf i autor, zatwierdzenia pokazują zamiast tego obraz autora; zatwierdzenia scalające stosują się do ustawienia Wygląd zatwierdzeń scalających. Działa od razu. Tylko w aplikacji desktopowej." }
 
 
 [settings_git]
@@ -805,9 +840,27 @@ geometry_never = "Nigdy"
 layout_fit = "Dopasuj do panelu"
 layout_scroll = "Przewijaj w poziomie"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt lub F10)"
+menu_bar_auto = "Po naciśnięciu Alt"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Zawsze widoczny"
+menu_bar_never = "Nigdy"
+weight_light = "Lekka"
+weight_regular = "Zwykła"
+weight_medium = "Średnia"
+weight_semibold = "Półgruba"
+weight_bold = "Gruba"
+spacing_compact = "Zwarty"
+spacing_comfortable = "Wygodny"
+spacing_spacious = "Przestronny"
+node_small = "Mały"
+node_normal = "Normalny"
+node_large = "Duży"
+merge_node_ringed = "Kropka z obwódką"
+merge_node_dot = "Pełna kropka"
+merge_node_avatar = "Awatar"
+commit_node_ring = "Pierścień"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "graf i autor"
 
 
 [reltime]
@@ -1692,7 +1745,7 @@ via_apt = "apt"
 # context: after "Installed with:": an MSI package deployed by an administrator
 via_msi = "pakiet MSI"
 # context: after "Installed with:": the Arch User Repository; keep the name
-via_aur = "the AUR"
+via_aur = "AUR"
 # context: after "Installed with:": a Docker image
 via_docker = "obraz Docker"
 # context: after "Installed with:": cargo, the Rust package manager; keep the name
@@ -4572,7 +4625,10 @@ section_maximize = "Maksymalizuj tę sekcję"
 section_restore = "Przywróć sekcje"
 section_move_up = "Przesuń w górę"
 section_move_down = "Przesuń w dół"
+why_first_section = "to już pierwsza sekcja"
+why_last_section = "to już ostatnia sekcja"
 section_order_reset = "Przywróć kolejność sekcji"
+section_order_reset_done = "Sekcje wróciły do domyślnej kolejności"
 hide_all_local = "Ukryj wszystkie gałęzie lokalne"
 show_all_local = "Pokaż wszystkie gałęzie lokalne"
 hide_all_remote = "Ukryj wszystkie gałęzie zdalne"
@@ -4580,7 +4636,7 @@ show_all_remote = "Pokaż wszystkie gałęzie zdalne"
 hide_all_tags = "Ukryj wszystkie {$tags}"
 show_all_tags = "Pokaż wszystkie {$tags}"
 why_all_hidden = "wszystkie są już ukryte"
-why_none_hidden = "żadna nie jest ukryta"
+why_none_hidden = "nic nie jest ukryte"
 section_no_refs = "Ta sekcja nie ma refów do ukrycia ani pokazania"
 # context: caption of the left pane's section checklist
 sections_menu_title = "Sekcje (kliknij, by przełączyć, kliknij obok, by zamknąć)"
@@ -4605,6 +4661,7 @@ section_submodules = "SUBMODUŁY"
 add_remote = "Dodaj zdalne"
 filter_hint = "(kliknij lub naciśnij / by filtrować)"
 filter_title = "Filtr"
+desktop_filter_hint = "Filtruj (/)"
 detached = "(odłączony)"
 worktree_main = "(główny)"
 none = "(brak)"
@@ -5492,7 +5549,7 @@ upstream_cleared = "{branch} niczego nie śledzi"
 fast_forwarded = "fast-forward {branch} do {target} ({from} -> {to})"
 already_contains = "{branch} już zawiera {target}"
 # context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
-checked_out_fast_forwarded = { one = "checkout {branch} i fast-forward do {target} ({n} commit)", few = "checkout {branch} i fast-forward do {target} ({n} commity)", many = "checkout {branch} i fast-forward do {target} ({n} commitów)", other = "checkout {branch} i fast-forward do {target} ({n} commitu)" }
+checked_out_fast_forwarded = { one = "checkout {branch} i fast-forward do {target} ({n} {$commit})", few = "checkout {branch} i fast-forward do {target} ({n} {$commits})", many = { git = "checkout {branch} i fast-forward do {target} ({n} commitów)", local = "checkout {branch} i fast-forward do {target} ({n} zatwierdzeń)" }, other = "checkout {branch} i fast-forward do {target} ({n} {$commits})" }
 # context: status line after a double click on a remote branch whose local branch already contains it
 checked_out_up_to_date = "checkout {branch}, która już zawiera {target}"
 worktree_added = "dodano worktree {path} ({branch})"
@@ -5777,7 +5834,7 @@ tag_placeholder = "opis"
 # context: the primary button of the dialog that annotates an existing tag
 tag_annotate_button = "Opisz"
 # context: the primary button of the dialog that creates an annotated tag
-tag_create_button = "Create {$tag}"
+tag_create_button = "Utwórz {$tag}"
 # context: hint under the multi-line message field of the tag dialog; {key} is the key that applies
 keys_hint = "Enter: nowy wiersz, {key}: zastosuj, Esc: anuluj"
 # context: title of the dialog that sets the upstream (the remote branch it tracks) of a local branch; {branch} is the local branch
@@ -5978,7 +6035,7 @@ checking_out_fast_forward = "checkout {local} i fast-forward do {name}..."
 # context: title of the choice shown after checking out a branch that has diverged from its remote branch
 diverged_checkout_title = "{local} rozeszła się z {name}"
 # context: status line under the choice: both have commits the other lacks
-diverged_checkout_message = "{local} i {name} mają każda commity, których brakuje drugiej - merge czy rebase?"
+diverged_checkout_message = "Każda z gałęzi {local} i {name} ma commity, których brakuje drugiej - merge czy rebase?"
 # context: row of the choice for a diverged branch: merge the remote branch into the checked-out one
 diverged_checkout_merge = "Merge {name} do {local}"
 # context: row of the choice for a diverged branch: rebase the checked-out branch onto the remote one
@@ -6033,6 +6090,8 @@ retry = "Naciśnij r, by spróbować ponownie (lub zakończ i uruchom GitPoulpi 
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Szukaj wszędzie"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Paleta"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Nowe"
 # context: row of the + menu: a new repository tab
@@ -6267,6 +6326,8 @@ relaunch = "Otwórz ponownie w tym terminalu po dwukrotnym kliknięciu"
 relaunch_help = "Windows: gdy plik exe zostanie uruchomiony dwukrotnym kliknięciem w zwykłej konsoli, GitPoulpi otwiera się ponownie w powyższym terminalu, a pierwsze okno się zamyka."
 reuse = "Pokaż otwarte okno po kliknięciu"
 reuse_help = "Kliknięcie skrótu GitPoulpi pokazuje okno, w którym GitPoulpi jest już otwarty, zamiast uruchamiać kolejne. Wyłączone: każde kliknięcie uruchamia nowe okno. Okno trafia na wierzch tam, gdzie pozwala na to pulpit (Windows, WezTerm, Hyprland); w przeciwnym razie uruchamia się nowe."
+reuse_desktop = "Używaj otwartego okna"
+reuse_desktop_help = "Ponowne uruchomienie GitPoulpi Desktop, gdy jedno z jego okien jest otwarte, otwiera folder jako kartę w tym oknie i przenosi okno na wierzch. Wyłączone: każde uruchomienie otwiera osobne okno. Uruchomienie z --add zawsze korzysta z otwartego okna."
 build = "Build programu uruchamiającego"
 build_help = "Tylko w trybie dev. Który build uruchamiają skróty i alias polecenia: ten, który je utworzył, albo ostatnio zbudowany z target/dist i target/release, wybierany przy każdym kliknięciu."
 build_current = "Build, który je utworzył"
@@ -9923,6 +9984,8 @@ sensitive_stage = { git = "wrażliwe pliki nie zostały staged: {files}; zapytaj
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limity"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Odznacz pole przed liczbą, aby wysłać te dane w całości: bez limitu i bez pytania. Liczba zostaje zachowana na wypadek ponownego zaznaczenia."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Największy konflikt do wysłania (bajty)"
 # context: help under that number
@@ -11012,14 +11075,14 @@ help_esc = "Porzuć filtr autora (gdy nic bliższego, jak zaznaczenie, nie potrz
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "System (zgodny z pulpitem)"
+theme_help = "Kolory całego interfejsu. Przesuwanie po liście pokazuje podgląd każdego motywu; Enter go zachowuje, Esc cofa. System podąża za jasnym lub ciemnym trybem pulpitu i przełącza się razem z nim."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: gotowe"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} zadanie w toku", few = "{n} zadania w toku", many = "{n} zadań w toku", other = "{n} zadania w toku" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Jeszcze niedostępne w aplikacji desktopowej"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - jeszcze niedostępne w aplikacji desktopowej"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - tylko w aplikacji terminalowej"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Najpierw otwórz kartę repozytorium: to polecenie działa na repozytorium"
 # context: added to the question for closing a tab that has work running
@@ -11062,8 +11125,6 @@ lfs_pattern_needed = "wpisz wzorzec, na przykład *.psd"
 worktree_branch_label = "Gałąź worktree (nowa nazwa, istniejąca gałąź do checkoutu lub puste)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Otwórz nowy worktree po utworzeniu"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "URL push (puste: taki sam jak URL fetch)", local = "URL wypychania (puste: taki sam jak URL pobierania)" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "najpierw zaznacz plik w zmianach roboczych lub w plikach commita", local = "najpierw zaznacz plik w zmianach roboczych lub w plikach zatwierdzenia" }
 # context: refusal when the file command needs the file to be on disk
@@ -11088,6 +11149,10 @@ menu_file = "Plik"
 menu_edit = "Edycja"
 # context: menu bar heading
 menu_view = "Widok"
+zoom_menu = "Powiększenie"
+zoom_in = "Powiększ"
+zoom_out = "Pomniejsz"
+zoom_reset = "Resetuj powiększenie"
 # context: menu bar heading
 menu_repository = "Repozytorium"
 # context: menu bar heading
@@ -11151,15 +11216,16 @@ file_views_not_shown = "Brak obrazu do pokazania"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Ten format jest rozpoznawany, ale nie jest rysowany."
 # context: the About window's one-line description
-about_tagline = "Lekki klient Git dla osób, które wolą środowisko graficzne."
-logo_color = "Kolor ośmiornicy wersji desktopowej"
+about_tagline = "Lekki, natywny klient Git na pulpit."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "Nazwa skrótów desktopowych tej instalacji (menu aplikacji, menu Start, folder Pulpit). Zostaw puste dla GitPoulpi Desktop, z numerem, jeśli inna instalacja ma już tę nazwę. Z przełącznikiem wersji: GitPoulpi Desktop 1.5. Działa od razu."
 logo_color_help = "Kolor ośmiornicy programu desktopowego: na pasku tytułu, w oknie O programie i na jego skrótach. Interfejs terminalowy ma własny kolor; żaden nie zmienia drugiego. Okno O programie zmienia to samo ustawienie."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 lub Enter: wybierz   Esc: zamknij"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "Ten diff nie może być odczytany w innym kodowaniu: jego dwie strony nie są tu znane", local = "Te różnice nie mogą być odczytane w innym kodowaniu: ich dwie strony nie są tu znane" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Ten plik nie jest wskaźnikiem Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: cały plik"
 # context: status line after the key that shows the diff as the hunks only

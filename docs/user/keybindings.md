@@ -25,6 +25,11 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) has the same actions and default keys
+(except the few [terminal-only ones](desktop.md#what-stays-in-the-terminal-ui)), and keeps its own copy of this table in `desktop.toml`: a key rebound in one interface
+stays as it was in the other. It adds the fixed keys `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0` (zoom)
+and `F10` (menu bar).
+
 The syntax, the conflict rules and the warnings are in
 [Configuration reference](tui-toml.md#keybindings) under `[keybindings]`. In short:
 
@@ -386,7 +391,7 @@ Keys after a prefix are shown with the prefix (`Ctrl+G s`).
 | `rewrite` | `protected_all` | Include All Protected Branches | `Alt+A` |
 | `rewrite` | `protected_none` | Leave Out All Protected Branches | `Alt+U` |
 | `rewrite` | `check_tools` | Check the Tools Again | `F6` |
-| `rewrite` | `analyze` | Analyse the History Sizes | `F7` |
+| `rewrite` | `analyze` | Analyze the History Sizes | `F7` |
 | `rewrite` | `host_howto` | Explain the Host's Branch Protection | `Alt+H` |
 | `rewrite` | `ai_rules` | Create Rewrite Rules with AI | `Alt+I` |
 | `reword` | `apply` | Apply the New Message | `Ctrl+Enter`, `Ctrl+S` |
@@ -471,7 +476,7 @@ group.
 
 ### A key for any command
 
-Every palette row ends with a key button (`[k]`), and `Alt+K` does the same on the highlighted row: it opens **Settings > Keyboard & mouse** filtered on that command's shortcut, ready to rebind. A command that has no shortcut of its own gets one here: it is listed under **Palette commands**, unbound by default, and a key you give it runs the command exactly as choosing it in the palette does (a command that cannot run now says why). The row then shows your key.
+Every palette row ends with a key button (`[k]`; a keyboard icon in the desktop window), and `Alt+K` does the same on the highlighted row: it opens **Settings > Keyboard & mouse** filtered on that command's shortcut, ready to rebind. A command that has no shortcut of its own gets one here: it is listed under **Palette commands**, unbound by default, and a key you give it runs the command exactly as choosing it in the palette does (a command that cannot run now says why). The row then shows your key.
 
 In `tui.toml` these are the `[keybindings.palette]` table, named after the command (`toggle_minimap = "Ctrl+Alt+M"`). A key that clashes with another action is shown in red, and `c` on its row lists every action it clashes with.
 
@@ -1466,7 +1471,7 @@ In the Browse folder picker and the Clone, Init, Create worktree, Workspace, Spa
 
 In the Amend (and Edit commit message) dialog, the badges are the summary, the description, the author's name, email and date, **Modify History Deeper...**, **Cancel**, **Apply** and the close cross; in the history rewrite workbench they are the scope box, its checkboxes and refs button, the recipe name, each rule, its checkbox and buttons, the **+ Add rule** button, the fields of the selected rule, the preview tabs, the filter box, the protected-branch rows and their Check all / Uncheck all, and the Preview, Apply, Cancel, Save, Load and Create Rules with AI buttons (the Secrets, Identities, Size and result pages add their own buttons and rows; the Commits tab's rows, being a list, have none). A badge does what a click does. Nothing is badged while a dropdown, a question, a field being typed into, the folder picker, the purge screen, the script editor, the AI dialogs, the blob diff or the host how-to is open, nor while the Amend dialog asks "discard?"; `Esc` takes the badges away without closing anything.
 
-In Settings, the badges are the search box, the page list (one badge, on the current page), the sub-tabs, the list and its buttons, each field of the page that is on screen and the close cross. A badge does what a click on that control does: a text field opens for editing, a checkbox is ticked, a dropdown opens, a button runs. `Ctrl+N` keeps its own meaning while a field is being typed into or a dropdown, an editor or the search is open.
+In Settings, the badges are the search box, the page list (one badge, on the current page), the sub-tabs, the list and its buttons, each field of the page that is on screen and the close cross. A badge does what a click on that control does: a text field opens for editing, a checkbox is checked, a dropdown opens, a button runs. `Ctrl+N` keeps its own meaning while a field is being typed into or a dropdown, an editor or the search is open.
 
 The palette has the same actions, for example
 `Navigation: Focus Refs > Local` or `Navigation: Focus Status > Staged`.
@@ -1596,7 +1601,7 @@ below is also a palette command (**Board: ...**).
 
 | Key | Action |
 |---|---|
-| Arrows | Select a card (`Up`, `Down`) or the neighbouring column (`Left`, `Right`); `Home`, `End`, `PageUp`, `PageDown` jump in the column |
+| Arrows | Select a card (`Up`, `Down`) or the neighboring column (`Left`, `Right`); `Home`, `End`, `PageUp`, `PageDown` jump in the column |
 | `Shift+Left`, `Shift+Right` | Move the selected card to the previous or next column |
 | `m` | **Move Card To...**: a dropdown of the columns |
 | `Enter` | Open the issue's [conversation](conversations.md) (the host's page where the host has none to read) |

@@ -58,6 +58,14 @@ pub const TERMINAL_ONLY_SETTINGS: &[(&str, &str)] = &[
         "ui.relaunch_in_terminal",
         "Restarting the terminal UI inside another terminal window.",
     ),
+    (
+        "ui.column_resize",
+        "How a column boundary is grabbed in a terminal's character grid; a desktop window always draws a line in the gap.",
+    ),
+    (
+        "ui.tab_dir_follow",
+        "Following the active tab's folder is the shell wrapper's cd on quit and a terminal pane; a desktop window has neither.",
+    ),
 ];
 
 /// The surface of the generated Settings row for `key`.
@@ -70,15 +78,11 @@ pub fn settings_surface(key: &str) -> Surface {
 
 const SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; the desktop truncates text and resizes panes instead.";
-const ARRANGE_REASON: &str =
-    "Terminal dialogs are moved and resized by hand; desktop dialogs are modal and centred.";
 const PANE_SCROLL_REASON: &str =
     "The terminal scrolls panes sideways; desktop panes ellipsize and resize instead.";
-const FOLDER_PICKER_REASON: &str =
-    "The terminal's own folder picker; the desktop uses the native folder dialog.";
 
 /// The surface of a registered key action, by its config id. Most are `Any`;
-/// the pane-scrolling keys and the folder picker's exist only for the terminal.
+/// the pane-scrolling keys exist only for the terminal.
 pub const fn action_surface(id: &str) -> Surface {
     match id.as_bytes() {
         b"log.details_scroll_left"
@@ -88,12 +92,6 @@ pub const fn action_surface(id: &str) -> Surface {
         // The desktop scrolls a Refs section sideways as the terminal does (its horizontal scrollbar, Alt+Left /
         // Alt+Right): `refs.scroll_left` / `refs.scroll_right` are for both.
         b"status.scroll_left" | b"status.scroll_right" => Surface::TerminalOnly(PANE_SCROLL_REASON),
-        b"nav_prefix.arrange_dialog" | b"palette.arrange" => Surface::TerminalOnly(ARRANGE_REASON),
-        b"folder_picker.choose"
-        | b"folder_picker.new_folder"
-        | b"folder_picker.filter"
-        | b"folder_picker.toggle_siblings"
-        | b"folder_picker.toggle_hidden" => Surface::TerminalOnly(FOLDER_PICKER_REASON),
         _ => Surface::Any,
     }
 }
@@ -101,10 +99,6 @@ pub const fn action_surface(id: &str) -> Surface {
 /// The reason the commit message's scroll palette commands are terminal-only.
 pub const MESSAGE_SCROLL_REASON: &str =
     "The desktop shows the whole message in a resizable pane instead of scrolling it.";
-
-/// The reason the dialog arrange / pane palette commands are terminal-only.
-pub const DIALOG_REASON: &str =
-    "Desktop dialogs are modal and centred and their panes do not move, so there is nothing to arrange.";
 
 /// The reason `Quit and cd here` is terminal-only.
 pub const QUIT_CD_REASON: &str =

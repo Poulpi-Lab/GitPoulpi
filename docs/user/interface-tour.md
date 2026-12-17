@@ -6,6 +6,9 @@ This page names every area of the GitPoulpi window, from top to bottom. The
 other pages use the same names. The pictures use a small demo repository with
 made-up authors.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) has the same areas with the same names,
+plus a menu bar above the tabs (hidden until `Alt` or `F10` by default).
+
 ![The main window with its areas: tab bar, toolbar, Refs sidebar, Log, working changes pane, commit form and status line](images/hero.png)
 
 ## The frame
@@ -42,6 +45,11 @@ The top edge of the window reads
 - **⌕ Global search** (a magnifier and its label), just left of the gear, opens the [global search](search.md) (`Ctrl+Alt+F`). It is the first thing to give way when the title bar is too narrow: the label goes first (the magnifier stays), then the button.
 - The **gear** (`⚙`), just left of the **×**, opens the **Settings** (`Ctrl+,`).
 - **×** at the right end quits, like `q`.
+
+**Desktop.** In [GitPoulpi Desktop](desktop.md) the title bar also holds the
+window's minimize, maximize and close buttons, and a **Palette** button just
+left of Global search opens the command palette (`Ctrl+P`); the tab row has no
+`⌘` button there.
 
 ![The About window over the main window: the pixel octopus, version, license, build features, links and the crate count](images/about.png)
 
@@ -466,6 +474,10 @@ Refs sidebar, the Log and the right pane, the height of each Refs section,
 the commit message block, the Log column widths, the merge editor panes, and
 the folder picker divider. Sizes are stored as parts of the window, so a
 layout made on a wide terminal also fits a narrow one.
+
+**Desktop.** [GitPoulpi Desktop](desktop.md) also remembers the window's size and
+position, and keeps the pane and column sizes in pixels in `desktop.toml`; the Log
+column widths can be kept per repository.
 
 To reset all sizes, run the palette command `Navigation: Reset Layout`. Some
 sizes also have their own reset: `Navigation: Reset Refs Section Sizes`,

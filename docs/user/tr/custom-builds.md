@@ -83,6 +83,43 @@ Logo seçimleri `GITPOULPI_LOGO_COLORS` (`all` ya da virgülle ayrılmış slug 
 
 Hedef Windows olduğunda `gitpoulpi` çalıştırılabilir dosyası simge olarak ahtapotu alır; seçilen simge renginde, 16 ila 128 px boyutlarında, derleme zamanında üretilir (Python ya da ImageMagick gerekmez). `winresource` crate'iyle gömülür ve platformun kaynak derleyicisini ister (MSVC'de Windows SDK'dan `rc.exe`, GNU'da `windres`). Eksikse derleme yalnızca bir uyarı yazdırır ve çalıştırılabilir dosya varsayılan simgesini korur. GNU araç zincirinde yalnızca `gitpoulpi` simgeyi taşır (kaynak aksi halde iki kez bağlanırdı). Linux ve macOS derlemeleri, renk tablosu dışında bunların hepsini yok sayar.
 
+## Masaüstü penceresi
+
+[Masaüstü penceresinin](desktop.md) `desktop/` içinde kendi Cargo çalışma alanı
+ve kendi betikleri vardır; terminal ikili dosyalarıyla aynı üç çeşidi sunar:
+
+| Betik (Linux / macOS, Windows) | Profil | Çıktı |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (günlük derleme, LTO yok) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (`dist` ayarları) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Kökteki kısayollar `scripts/build-desktop*.sh` ve `scripts/build-desktop*.ps1`
+betiklerini çağırır; Windows'ta `.exe` eklenir ve `CARGO_TARGET_DIR`
+ayarlandığında ikili dosya `desktop/target/` yerine o klasöre yazılır. Her betik
+ikili dosyanın boyutunu yazdırır.
+
+Özel betik, bu sayfadaki betiğin masaüstü kipidir
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`,
+`cargo run -p xtask -- build-custom --desktop` üzerinde). Yalnızca masaüstünün
+dışarıda bırakabileceklerini sunar:
+
+- diller, temalar, logo renkleri ve varsayılan renk, yukarıdaki gibi;
+- yapay zekâ, geçmiş atölyesi ve onun yeniden yazma betikleri (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Masaüstü her zaman tüm entegrasyonları ve diğer tüm görünümleri içerir ve bir
+çalıştırılabilir dosya simgesi gömmez: `--integrations`, `--icon-color` ve diğer
+`--no-...` seçenekleri orada yalnızca bir uyarı yazdırır. Önceki seçimleri
+terminalinkilerden ayrı saklanır (`target/custom-build/last-choices-desktop.env`,
+`--last` tarafından okunur); kaydedilmiş seçimler ortaktır. `BUILD-FEATURES.txt`
+ikili dosyanın yanına yazılır.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Kayıtlı seçimler
 
 Tüm seçimi baştan yapmadan yeni bir sürüm derlemek için seçimi bir adla kaydedin ve sonra ondan başlayın. `--preset` ile birlikte verilen seçenekler kayıtlı değerleri yine de geçersiz kılar.

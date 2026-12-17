@@ -276,14 +276,12 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::COMMIT_DETAILS_SCROLL_MESSAGE_DOWN,
         "",
         PaletteCommand::ScrollCommitMessageDown,
-    )
-    .terminal_only(crate::surface::MESSAGE_SCROLL_REASON),
+    ),
     entry(
         msg::palette::COMMIT_DETAILS_SCROLL_MESSAGE_UP,
         "",
         PaletteCommand::ScrollCommitMessageUp,
-    )
-    .terminal_only(crate::surface::MESSAGE_SCROLL_REASON),
+    ),
     entry(
         msg::palette::COMMIT_DETAILS_OPEN_LINK,
         "",
@@ -3201,32 +3199,27 @@ pub const PALETTE_COMMANDS: &[PaletteEntry] = &[
         msg::palette::SAFETY_NEXT_PANE,
         "Tab",
         PaletteCommand::Safety(SafetyCmd::NextPane),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::SAFETY_PATH_TREE,
         "v",
         PaletteCommand::Safety(SafetyCmd::PathTree),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::SAFETY_RESET_PANES,
         "",
         PaletteCommand::Safety(SafetyCmd::ResetPanes),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::DIALOG_MOVE_RESIZE,
         "Ctrl+N m",
         PaletteCommand::Safety(SafetyCmd::ArrangeDialog),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     entry(
         msg::palette::DIALOG_RESET_GEOMETRY,
         "",
         PaletteCommand::Safety(SafetyCmd::ResetDialog),
-    )
-    .terminal_only(crate::surface::DIALOG_REASON),
+    ),
     // -- View ------------------------------------------------------
     entry(msg::palette::VIEW_REFRESH, "r", PaletteCommand::Refresh),
     entry(

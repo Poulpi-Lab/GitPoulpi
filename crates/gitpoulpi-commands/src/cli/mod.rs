@@ -1217,7 +1217,7 @@ pub enum Commands {
         #[command(subcommand)]
         action: AliasAction,
     },
-    /// Which GitPoulpi installation this is, and its own settings (colour,
+    /// Which GitPoulpi installation this is, and its own settings (color,
     /// name, aliases, environment). Several installations can live side by
     /// side on one machine.
     Installation {

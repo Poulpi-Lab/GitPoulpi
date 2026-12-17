@@ -130,7 +130,12 @@ La barre au-dessus change la vue :
   l'un à côté de l'autre (`m` fait défiler les dispositions).
 - **Hunks** (`Shift+H`) ne montre que les hunks modifiés avec une ligne de
   contexte. Désactivez-le pour voir tout le fichier.
-- **Esp.** (`s`) masque les modifications qui ne diffèrent que par les espaces.
+- **Esp.** (`s`) affiche les espaces : `·` pour un espace, `→` pour une
+  tabulation, `¬` en fin de ligne (désactivé par défaut ; une copie donne
+  toujours le vrai texte).
+- **Ignorer les espaces** (`Shift+S`, dans le menu `⋯` de la barre) masque les
+  modifications qui ne diffèrent que par des espaces, réindentation comprise
+  (désactivé par défaut).
 - **Retour** (`w`) replie les longues lignes au lieu de les tronquer.
 - **Carte** (`Shift+M`) montre une minimap de tout le fichier à côté de la barre de
   défilement. Cliquez dessus pour sauter. Les autres occurrences d'un mot

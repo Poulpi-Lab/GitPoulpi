@@ -105,6 +105,118 @@ impl Env {
     pub fn resolve(&self, setting: &str) -> Option<&'static str> {
         terminals::resolve(setting, self.os, &*self.has)
     }
+
+    /// The terminal the shortcuts are written for: the resolved one, or none
+    /// needed (`""`) when they start a windowed program ([`Env::windowed`]).
+    fn shortcut_terminal(&self, setting: &str) -> Option<&'static str> {
+        match self.ctx.app {
+            desktop::App::Window => Some(""),
+            desktop::App::Terminal => self.resolve(setting),
+        }
+    }
+
+    /// This environment for the shortcuts of the windowed program `exe` (the
+    /// desktop build): they start `exe` itself, with no terminal and no launch
+    /// helper, under that program's own names and owner tag
+    /// ([`InstallCtx::for_window`]), so the terminal shortcuts stay untouched.
+    /// `newest` is kept: in dev mode the desktop's `dist` and `release` builds
+    /// (`desktop/target/<profile>/`) are one launcher, the shortcut names the
+    /// newest and the program hands a start over to the newest build itself.
+    pub fn windowed(mut self, exe: PathBuf) -> Env {
+        self.ctx = self.ctx.for_window();
+        self.exe = exe;
+        self.launch_exe = None;
+        self
+    }
+
+    /// This environment for the terminal program's shortcuts of the
+    /// installation the windowed program `window_exe` belongs to
+    /// ([`terminal_exe_beside`]), drawn with `icons`: what the desktop
+    /// program uses to bring the terminal launchers' icons to the colour
+    /// picked in its About window ([`refresh_icons`] only, never a rewrite of
+    /// their command line).
+    pub fn terminal_beside(
+        mut self,
+        window_exe: &std::path::Path,
+        icons: fn(&str) -> IconSet,
+    ) -> Env {
+        self.exe = terminal_exe_beside(window_exe);
+        self.launch_exe = terminals::launch_helper(self.os, &self.exe, &|p| p.is_file());
+        self.icons = icons;
+        self
+    }
+}
+
+/// The terminal program's icon: the pixel octopus in colorway `slug` (the
+/// sprite of `logo_colors`, each sprite pixel scaled up, transparent around
+/// it), as the icon set its shortcuts use. Shared so the desktop program can
+/// rewrite the terminal launchers' icons when its About pick changes the
+/// installation's colour: both must draw the same bytes, or each start of
+/// the other would read the icon as stale.
+pub fn terminal_icon_set(slug: &str) -> IconSet {
+    use crate::logo_colors as colors;
+    /// Side of the frame the sprite is drawn at before scaling down.
+    const FRAME: u32 = 128;
+    let way = &colors::ways()[colors::index_of(slug)];
+    let sprite = colors::sprite_rgba(way, FRAME, 1.0, false, 0.0, (0, 0));
+    let mut pngs = Vec::new();
+    for side in [16u32, 32, 48, 256] {
+        let mut data = vec![0u8; (side * side * 4) as usize];
+        for y in 0..side {
+            for x in 0..side {
+                let (sx, sy) = (x * FRAME / side, y * FRAME / side);
+                let at = ((sy * FRAME + sx) * 4) as usize;
+                if sprite[at + 3] > 0 {
+                    let to = ((y * side + x) * 4) as usize;
+                    data[to..to + 3].copy_from_slice(&sprite[at..at + 3]);
+                    data[to + 3] = 255;
+                }
+            }
+        }
+        if let Some(png) = rgba_png(side, &data) {
+            pngs.push((side, png));
+        }
+    }
+    IconSet { pngs }
+}
+
+/// `side` x `side` RGBA pixels as PNG bytes (the cheap compression level: a
+/// few flat colours).
+fn rgba_png(side: u32, data: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut out, side, side);
+        encoder.set_color(png::ColorType::Rgba);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::Fast);
+        let mut writer = encoder.write_header().ok()?;
+        writer.write_image_data(data).ok()?;
+    }
+    Some(out)
+}
+
+/// The terminal program of the installation the windowed program
+/// `window_exe` belongs to: `gitpoulpi` beside it (an installation), else, for
+/// a build of a checkout's desktop workspace (`<checkout>/desktop/target/<profile>/`),
+/// the same profile's build of the checkout (`<checkout>/target/<profile>/`).
+/// Both are the checkout's one dev installation, so they wear one colour.
+pub fn terminal_exe_beside(window_exe: &std::path::Path) -> PathBuf {
+    let beside = gitpoulpi_config::desktop::alias::tui_exe(window_exe);
+    if beside != window_exe {
+        return beside;
+    }
+    let name = format!("gitpoulpi{}", std::env::consts::EXE_SUFFIX);
+    let profile = window_exe.parent().and_then(|d| d.file_name());
+    match (
+        gitpoulpi_config::dev_mode::build_root(window_exe),
+        gitpoulpi_config::dev_mode::checkout_root(window_exe),
+        profile,
+    ) {
+        (Some(build), Some(checkout), Some(profile)) if build != checkout => {
+            checkout.join("target").join(profile).join(name)
+        }
+        _ => window_exe.with_file_name(name),
+    }
 }
 
 fn mac_app_exists(app: &str, home: &std::path::Path) -> bool {
@@ -183,6 +295,14 @@ pub fn ctx_in(
     });
     ctx.name =
         gitpoulpi_config::installation::launcher_name(&eff.name, eff.name_with_version, VERSION);
+    if let Some(w) = ctx.window.as_mut() {
+        w.name = gitpoulpi_config::installation::desktop_launcher_name(
+            &eff.desktop_name,
+            eff.name_with_version,
+            VERSION,
+        );
+        w.legacy = format!("{} Desktop", ctx.name);
+    }
     ctx
 }
 
@@ -270,7 +390,7 @@ pub fn snapshot_with(env: &Env, setting: &str, logo: &str, heal: bool) -> Snapsh
     let icons = (env.icons)(logo);
     let mut rows = Vec::new();
     for place in env.dirs.places(env.os) {
-        let status = match resolved {
+        let status = match env.shortcut_terminal(setting) {
             Some(terminal) => {
                 let terminal_exe = terminal_exe(env, terminal);
                 let req = request(env, terminal, terminal_exe.as_deref(), &icons);
@@ -327,7 +447,24 @@ pub fn refresh_icons(env: &Env, setting: &str, logo: &str) -> bool {
 /// creates. Blocking.
 pub fn sync_shortcuts(env: &Env, setting: &str, logo: &str) -> bool {
     let mut changed = false;
-    if let Some(terminal) = env.resolve(setting) {
+    // Launchers an older build named `<terminal name> Desktop` move to the desktop's own name, once.
+    if env.ctx.app == desktop::App::Window {
+        if let Some(w) = env.ctx.window.as_ref() {
+            // Only where the new name's file is missing (Windows and macOS name the file after the launcher);
+            // Linux's one file is rewritten in place by the loop below.
+            let missing = snapshot(env, setting, logo)
+                .rows
+                .iter()
+                .any(|r| r.status.state == desktop::State::NotInstalled);
+            if missing && w.legacy != env.ctx.name {
+                let mut old = env.ctx.clone();
+                old.name = w.legacy.clone();
+                let fe = folder_menu_env(env, Some(logo));
+                changed |= rename_launchers(env, &fe, setting, logo, &old, &env.ctx);
+            }
+        }
+    }
+    if let Some(terminal) = env.shortcut_terminal(setting) {
         let terminal_exe = terminal_exe(env, terminal);
         let icons = (env.icons)(logo);
         let req = request(env, terminal, terminal_exe.as_deref(), &icons);
@@ -545,7 +682,7 @@ pub fn run(env: &Env, setting: &str, logo: &str, op: Op) -> Done {
             Err(e) => Done::Failed(e),
         },
         Op::Install(place) => {
-            let Some(terminal) = env.resolve(setting) else {
+            let Some(terminal) = env.shortcut_terminal(setting) else {
                 return Done::NoTerminal;
             };
             let icons = (env.icons)(logo);
@@ -597,4 +734,232 @@ pub fn run_job(
     let done = op.map(|op| run(&env, setting, logo, op));
     sync_shortcuts(&env, setting, logo);
     (snapshot(&env, setting, logo), done)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_env(root: &std::path::Path, has: fn(&str) -> bool) -> Env {
+        Env {
+            os: Os::Linux,
+            dirs: Dirs {
+                applications: root.join("applications"),
+                icon_root: root.join("icons/hicolor"),
+                desktop: None,
+                ..Dirs::default()
+            },
+            exe: root.join("bin/gitpoulpi"),
+            launch_exe: Some(root.join("bin/gitpoulpi")),
+            newest: false,
+            has: Arc::new(has),
+            which: Arc::new(|_| None),
+            refresh_icon_cache: false,
+            ctx: InstallCtx::legacy(),
+            submenu: String::new(),
+            icons: |_| IconSet {
+                pngs: vec![(256, vec![1, 2, 3])],
+            },
+        }
+    }
+
+    /// `<root>` as a GitPoulpi checkout with its desktop workspace, and the
+    /// desktop program's `dist` and `release` builds (`release` newer).
+    fn desktop_builds(root: &std::path::Path) -> (PathBuf, PathBuf) {
+        std::fs::write(root.join("Cargo.toml"), "[workspace]\n").unwrap();
+        std::fs::create_dir_all(root.join("crates/gitpoulpi-tui")).unwrap();
+        let ws = root.join("desktop");
+        let mut out = Vec::new();
+        for (profile, age) in [("dist", 100), ("release", 10)] {
+            let dir = ws.join("target").join(profile);
+            std::fs::create_dir_all(&dir).unwrap();
+            let exe = dir.join("gitpoulpi-desktop");
+            let file = std::fs::File::create(&exe).unwrap();
+            file.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(age))
+                .unwrap();
+            out.push(exe);
+        }
+        std::fs::write(ws.join("Cargo.toml"), "[workspace]\n").unwrap();
+        (out[0].clone(), out[1].clone())
+    }
+
+    #[test]
+    fn a_windowed_env_keeps_newest_mode() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut env = temp_env(tmp.path(), |_| false);
+        env.newest = true;
+        let env = env.windowed(tmp.path().join("bin/gitpoulpi-desktop"));
+        assert!(env.newest);
+    }
+
+    #[test]
+    fn the_terminal_program_of_a_desktop_build_is_its_installations() {
+        let tmp = tempfile::tempdir().unwrap();
+        let exe = |p: &str| {
+            tmp.path()
+                .join(p)
+                .with_extension(std::env::consts::EXE_EXTENSION)
+        };
+        // An installation: `gitpoulpi` beside the desktop program.
+        std::fs::create_dir_all(tmp.path().join("app")).unwrap();
+        std::fs::write(exe("app/gitpoulpi"), b"").unwrap();
+        assert_eq!(
+            terminal_exe_beside(&exe("app/gitpoulpi-desktop")),
+            exe("app/gitpoulpi")
+        );
+        // A build of a checkout's desktop workspace: the checkout's build of the same profile.
+        let co = tmp.path().join("co");
+        std::fs::create_dir_all(&co).unwrap();
+        let (dist, release) = desktop_builds(&co);
+        assert_eq!(terminal_exe_beside(&dist), exe("co/target/dist/gitpoulpi"));
+        assert_eq!(
+            terminal_exe_beside(&release),
+            exe("co/target/release/gitpoulpi")
+        );
+        let env = temp_env(tmp.path(), |_| false).terminal_beside(&release, terminal_icon_set);
+        assert_eq!(env.exe, exe("co/target/release/gitpoulpi"));
+        assert_eq!(env.ctx.app, desktop::App::Terminal);
+    }
+
+    #[test]
+    fn the_terminal_icon_is_one_picture_per_colourway() {
+        let ways = crate::logo_colors::ways();
+        let a = terminal_icon_set(&ways[0].slug);
+        let sides: Vec<u32> = a.pngs.iter().map(|(s, _)| *s).collect();
+        assert_eq!(sides, [16, 32, 48, 256]);
+        assert_eq!(
+            a.pngs,
+            terminal_icon_set(&ways[0].slug).pngs,
+            "stable bytes"
+        );
+        if let Some(b) = ways.get(1) {
+            assert_ne!(a.pngs, terminal_icon_set(&b.slug).pngs);
+        }
+    }
+
+    #[test]
+    fn in_newest_mode_a_desktop_launcher_names_the_newest_build_and_either_build_keeps_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (dist, release) = desktop_builds(tmp.path());
+        let mut config = gitpoulpi_config::Config::default();
+        config.ui.launcher_build = gitpoulpi_config::LauncherBuild::Newest;
+        // The `dist` build is the one running Settings.
+        let env = temp_env(tmp.path(), |_| false).windowed(dist.clone());
+        let (snap, done) = run_job(
+            env.clone(),
+            &config,
+            "auto",
+            "violet",
+            Some(Op::Install(Place::Launcher)),
+        );
+        assert_eq!(done, Some(Done::Installed(Place::Launcher)));
+        assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+        let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
+        let text = std::fs::read_to_string(&entry).unwrap();
+        assert!(
+            text.contains(&format!("\nExec={} --launcher\n", release.display())),
+            "{text}"
+        );
+        // Either build starting reads it as up to date: no rewrite.
+        for exe in [&dist, &release] {
+            let env = temp_env(tmp.path(), |_| false).windowed(exe.clone());
+            let (snap, _) = run_job(env, &config, "auto", "violet", None);
+            assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+            assert_eq!(std::fs::read_to_string(&entry).unwrap(), text);
+        }
+        // Without newest the other build reads it as outdated.
+        let env = temp_env(tmp.path(), |_| false).windowed(dist.clone());
+        let snap = snapshot(&env, "auto", "violet");
+        assert_eq!(snap.rows[0].status.state, desktop::State::Outdated);
+    }
+
+    #[test]
+    fn a_windowed_env_writes_the_programs_own_launcher_with_no_terminal_installed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let gui = tmp.path().join("bin/gitpoulpi-desktop");
+        // No terminal at all: the terminal launcher cannot be made.
+        let tui = temp_env(tmp.path(), |_| false);
+        assert!(matches!(
+            run(&tui, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::NoTerminal
+        ));
+        let env = temp_env(tmp.path(), |_| false).windowed(gui.clone());
+        assert!(matches!(
+            run(&env, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::Installed(Place::Launcher)
+        ));
+        let text =
+            std::fs::read_to_string(tmp.path().join("applications/gitpoulpi-desktop.desktop"))
+                .unwrap();
+        assert!(
+            text.contains(&format!("\nExec={} --launcher\n", gui.display())),
+            "{text}"
+        );
+        assert!(
+            text.contains("\nStartupWMClass=gitpoulpi-desktop\n"),
+            "{text}"
+        );
+        assert!(!tmp.path().join("applications/gitpoulpi.desktop").exists());
+        let snap = snapshot(&env, "auto", "violet");
+        assert_eq!(snap.rows[0].status.state, desktop::State::Installed);
+    }
+
+    #[test]
+    fn the_sync_gives_a_windowed_launcher_of_an_older_version_the_launcher_flag() {
+        let tmp = tempfile::tempdir().unwrap();
+        let gui = tmp.path().join("bin/gitpoulpi-desktop");
+        let env = temp_env(tmp.path(), |_| false).windowed(gui.clone());
+        assert!(matches!(
+            run(&env, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::Installed(Place::Launcher)
+        ));
+        let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
+        let current = std::fs::read_to_string(&entry).unwrap();
+        // What an older version wrote: the same entry with no `--launcher`.
+        let old = current.replace(" --launcher\n", "\n");
+        assert_ne!(old, current);
+        std::fs::write(&entry, &old).unwrap();
+        assert!(sync_shortcuts(&env, "auto", "violet"), "rewritten");
+        assert_eq!(std::fs::read_to_string(&entry).unwrap(), current);
+        assert!(
+            !sync_shortcuts(&env, "auto", "violet"),
+            "nothing left to do"
+        );
+    }
+
+    #[test]
+    fn a_desktop_launcher_an_older_build_named_after_the_terminal_one_takes_the_desktops_own_name()
+    {
+        let tmp = tempfile::tempdir().unwrap();
+        let gui = tmp.path().join("bin/gitpoulpi-desktop");
+        // What an older build wrote: `<terminal name> Desktop`.
+        let mut terminal = temp_env(tmp.path(), |_| false);
+        terminal.ctx.name = "GitPoulpi (portable)".to_string();
+        let old_env = terminal.windowed(gui.clone());
+        assert!(matches!(
+            run(&old_env, "auto", "violet", Op::Install(Place::Launcher)),
+            Done::Installed(Place::Launcher)
+        ));
+        let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
+        let before = std::fs::read_to_string(&entry).unwrap();
+        let legacy = old_env.ctx.name.clone();
+        assert!(before.contains(&format!("\nName={legacy}\n")), "{before}");
+        // The config now gives the desktop its own name.
+        let mut env = old_env.clone();
+        env.ctx.name = "GitPoulpi Desktop".to_string();
+        env.ctx.window = Some(desktop::WindowNames {
+            name: "GitPoulpi Desktop".to_string(),
+            legacy: legacy.clone(),
+        });
+        assert!(sync_shortcuts(&env, "auto", "violet"), "renamed");
+        let after = std::fs::read_to_string(&entry).unwrap();
+        assert!(after.contains("\nName=GitPoulpi Desktop\n"), "{after}");
+        assert!(!after.contains(&format!("Name={legacy}\n")), "{after}");
+        let entries: Vec<_> = std::fs::read_dir(tmp.path().join("applications"))
+            .unwrap()
+            .flatten()
+            .collect();
+        assert_eq!(entries.len(), 1, "no orphan entry: {entries:?}");
+        assert!(!sync_shortcuts(&env, "auto", "violet"), "settled");
+    }
 }

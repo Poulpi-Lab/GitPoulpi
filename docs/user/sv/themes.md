@@ -39,14 +39,14 @@ ordning.
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonovers Solarized ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | originaltema från GitPoulpi: indigoblå skymning med korall och guld |
-| `terminal` | Terminal (16 färger) | använder bara terminalens egna 16 färger |
+| `terminal` | Terminal (16 färger) | använder bara terminalens egna 16 färger; bara i terminalgränssnittet, skrivbordsfönstret erbjuder det inte |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (förgrunden i Day är mörkare gjord för att klara kontrastreglerna) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (inget blått eller lila i paletten: accenten är persika) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Codes standard Dark Modern / Light Modern, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus VS Codes färgstandarder för listmarkeringen och ANSI-/diagramaccenterna; Lights dämpade grå är `616161`) |
 
 ### Importerade från terminalcolors.com
 
-Importerade från terminalpaletterna på terminalcolors.com; varje schema tillhör sina upphovspersoner. 90 förinställningar byggs från paletten bakgrund, förgrund, markering och 16 ANSI-färger (accent = blå, success = grön, warning = gul, danger = röd, AI = magenta, muted = ljusare svart), med en och samma härledning för alla; en färg som inte klarar GitPoulpis kontrastregler görs ljusare eller mörkare tills den gör det. Tabellen genereras av `scripts/gen-terminalcolors.py` till `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs är `<familj>-<variant>` (`default` utelämnas); etiketterna är alfabetiska i kombolistan som de andra.
+Importerade från terminalpaletterna på [terminalcolors.com](https://terminalcolors.com/) (varje familj nedan länkar till sin sida där); varje schema tillhör sina upphovspersoner. 90 förinställningar byggs från paletten bakgrund, förgrund, markering och 16 ANSI-färger (accent = blå, success = grön, warning = gul, danger = röd, AI = magenta, muted = ljusare svart), med en och samma härledning för alla; en färg som inte klarar GitPoulpis kontrastregler görs ljusare eller mörkare tills den gör det. Tabellen genereras av `scripts/gen-terminalcolors.py` till `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slugs är `<familj>-<variant>` (`default` utelämnas); etiketterna är alfabetiska i kombolistan som de andra.
 
 | Familj | Slugs |
 |---|---|

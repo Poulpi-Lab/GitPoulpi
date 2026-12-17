@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Masaüstü.** [GitPoulpi Desktop](desktop.md) aynı eylemlere ve aynı varsayılan
+tuşlara sahiptir (birkaç [yalnızca terminale özgü eylem](desktop.md#terminal-arayüzünde-kalanlar) dışında)
+ve bu tablonun kendi kopyasını `desktop.toml` içinde tutar: bir arayüzde yeniden
+atanan bir tuş diğerinde olduğu gibi kalır. `Ctrl+Plus`, `Ctrl+Minus` ve `Ctrl+0`
+(yakınlaştırma) ile `F10` (menü çubuğu) sabit tuşlarını ekler.
+
 Sözdizimi, çakışma kuralları ve uyarılar
 [Yapılandırma başvurusu](tui-toml.md#keybindings) içinde `[keybindings]` başlığı
 altındadır. Kısaca:
@@ -472,7 +478,7 @@ Etiketler bir kategoriyle başlar; örneğin `Gezinme:`, `Refs:`, `Git:`,
 
 ### Her komut için bir tuş
 
-Paletin her satırı bir tuş düğmesiyle (`[k]`) biter ve `Alt+K` vurgulu satırda aynı işi yapar: o komutun kısayoluna göre süzülmüş **Ayarlar > Klavye ve fare** sayfasını açar, yeniden atamaya hazırdır. Kendi kısayolu olmayan bir komut burada bir tane alır: **Palet komutları** altında listelenir, varsayılan olarak atanmamıştır ve ona verdiğiniz tuş, komutu palette seçmekle aynı şekilde çalıştırır (şu an çalıştırılamayan bir komut nedenini söyler). Satır bundan sonra tuşunuzu gösterir.
+Paletin her satırı bir tuş düğmesiyle (`[k]`; masaüstü penceresinde bir klavye simgesi) biter ve `Alt+K` vurgulu satırda aynı işi yapar: o komutun kısayoluna göre süzülmüş **Ayarlar > Klavye ve fare** sayfasını açar, yeniden atamaya hazırdır. Kendi kısayolu olmayan bir komut burada bir tane alır: **Palet komutları** altında listelenir, varsayılan olarak atanmamıştır ve ona verdiğiniz tuş, komutu palette seçmekle aynı şekilde çalıştırır (şu an çalıştırılamayan bir komut nedenini söyler). Satır bundan sonra tuşunuzu gösterir.
 
 `tui.toml` içinde bu, komutun adını taşıyan `[keybindings.palette]` tablosudur (`toggle_minimap = "Ctrl+Alt+M"`). Başka bir eylemle çakışan tuş kırmızı gösterilir ve satırında `c` tuşu, çakıştığı tüm eylemleri listeler.
 
@@ -490,6 +496,8 @@ Uygulamadan üretilir (bir test onu güncel tutar). YZ komutları yalnızca YZ
 açıkken görünür; diğerleri geçerli olmadıklarında nedenleriyle birlikte gri olur.
 Tuşlar varsayılanlardır.
 
+Ayarlar'ın burada listelenmeyen kendi satırları vardır: her açık/kapalı ayar için bir `Ayarlar: <ayar> Aç/Kapat` satırı, seçici ya da alan açan her ayar için `Ayarlar: <ayar>...` ve her seçenek için `Ayarlar: <ayar>: <seçenek>`. Ayarlar ekranından üretildikleri için liste her zaman onunla eşleşir; görmek için palete `settings` (ya da `ayarlar`) yazın.
+
 <!-- palette:begin -->
 | Komut | Varsayılan tuş |
 |---|---|
@@ -504,12 +512,12 @@ Tuşlar varsayılanlardır.
 | Gezinme: Refs > Stash'lere Odaklan | `Ctrl+N <badge>` |
 | Gezinme: Refs > Tag'lere Odaklan | `Ctrl+N <badge>` |
 | Sol panel: Bölümleri Göster/Gizle... |  |
-| Ref'ler: Bölümü Büyüt |  |
-| Ref'ler: Bölümü Yukarı Taşı | `Ctrl+N Shift+Up` |
-| Ref'ler: Bölümü Aşağı Taşı | `Ctrl+N Shift+Down` |
-| Ref'ler: Bölüm Sırasını Sıfırla |  |
-| Ref'ler: Bölümdekilerin Tümünü Gizle |  |
-| Ref'ler: Bölümdekilerin Tümünü Göster |  |
+| Refs: Bölümü Büyüt |  |
+| Refs: Bölümü Yukarı Taşı | `Ctrl+N Shift+Up` |
+| Refs: Bölümü Aşağı Taşı | `Ctrl+N Shift+Down` |
+| Refs: Bölüm Sırasını Sıfırla |  |
+| Refs: Bölümdekilerin Tümünü Gizle |  |
+| Refs: Bölümdekilerin Tümünü Göster |  |
 | Sol panel: Bölümleri Varsayılana Sıfırla |  |
 | Sol panel: Bu Bölümleri Tüm Depolar İçin Kullan |  |
 | Sol panel: Yerel Dallar Bölümünü Göster/Gizle |  |

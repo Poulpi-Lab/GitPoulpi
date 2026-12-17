@@ -296,7 +296,7 @@ journal_outside_help = "Ativado, o que uma shell ou um agente de IA faz às bran
 remember_tabs = "Lembrar separadores"
 remember_tabs_help = "Ativado, os separadores abertos quando uma sessão foi encerrada são reabertos no próximo arranque. Desativado, o arranque começa num separador - o repositório indicado. Lido uma vez no arranque; exige reinício para ter efeito."
 optimistic_display = "Mostrar de imediato as alterações de refs"
-optimistic_display_help = "Eliminar, mudar o nome, criar ou avançar (fast-forward) um branch, e criar, mover ou eliminar {$tags}, mostra o resultado antes de terminar, marcado como pendente (itálico) até chegar o resultado real. Se a ação falhar, a vista volta ao estado real e a linha de estado indica-o. Entretanto, uma ação sobre uma ref pendente é recusada com o motivo."
+optimistic_display_help = "Eliminar, mudar o nome, criar ou avançar (fast-forward) uma branch, e criar, mover ou eliminar {$tags}, mostra o resultado antes de terminar, marcado como pendente (itálico) até chegar o resultado real. Se a ação falhar, a vista volta ao estado real e a barra de estado indica-o. Entretanto, uma ação sobre uma ref pendente é recusada com o motivo."
 radar_enabled = "Ativar o Radar"
 radar_enabled_help = "Desativado, o separador Radar, os seus comandos e o seu atalho ficam ocultos e nada é obtido para ele em segundo plano. Aplica-se de imediato."
 startup_tab_in_repo = "Separador inicial dentro de um repositório"
@@ -347,7 +347,7 @@ log_git_timings_help = "Lista cada chamada git com o backend que a executou (lib
 # context: setting: how the status line counts the total commits (the dropdown choices are in settings_value)
 commit_count = "Contar o total de {$commits} com"
 # context: help of the setting above
-commit_count_help = "Como a barra de estado obtém o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). O libgit2 conta dentro do GitPoulpi e não inicia nenhum processo: escolha-o onde iniciar um processo é lento. Desativado, mostra só os {$commits} carregados. Aplica-se de imediato."
+commit_count_help = "Como a barra de estado obtém o total em carregados / total. O git do sistema executa um processo git (normalmente o mais rápido). A libgit2 conta dentro do GitPoulpi e não inicia nenhum processo: escolha-o onde iniciar um processo é lento. Desativado, mostra só os {$commits} carregados. Aplica-se de imediato."
 auto_stash = "Auto-{$stash} das alterações locais que bloqueiam uma operação"
 auto_stash_help = { git = "O que fazer quando alterações locais bloqueiam uma operação, como um checkout, {$pull}, {$merge} ou {$rebase}. perguntar: uma caixa de diálogo oferece fazer stash delas, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz.", local = "O que fazer quando alterações locais bloqueiam uma operação, como um checkout, puxada, integração ou {$rebase}. perguntar: uma caixa de diálogo oferece guardá-las, executar a operação e restaurá-las; sempre: faz isso sem perguntar; nunca: recusa, como o git faz." }
 include_untracked_in_autostash = "Incluir ficheiros não acompanhados no auto-stash"
@@ -568,7 +568,7 @@ ref_connector_help = "Uma linha fina de cada pílula de ref na coluna Ref até a
 log_wip_counts_in_message = "Mostrar contagens de alterações do WIP na mensagem quando a coluna Alterações está oculta"
 log_wip_counts_in_message_help = "A linha WIP mostra quantos ficheiros foram modificados, adicionados e eliminados. Com a coluna Alterações visível (clique com o botão direito no cabeçalho do Log para mostrá-la), as contagens vão sempre para essa coluna, como as de qualquer commit. Com ela oculta, vão na mensagem do WIP enquanto isto estiver ativado; desativado, não mostra contagem alguma."
 avatars = "Avatares dos autores"
-avatars_help = "Imagens de autor. graph desenha o autor de cada commit dentro do seu círculo no grafo (só no grafo de imagem; no grafo de texto, uma inicial colorida vai na coluna Autor). author coloca uma imagem redonda no início da coluna Autor. Ambos também a mostram no painel de detalhes do commit. Desativado por predefinição: ativar isto envia um hash SHA-256 do e-mail de cada autor ao gravatar.com por HTTPS - o hash de um endereço conhecido ou previsível não é anónimo - e, num repositório com remoto github.com, consulta a API do GitHub uma vez por autor para saber que conta fez um dos seus commits (usando o token da sua integração com o GitHub, quando houver). Até a imagem chegar, e quando não existe, mostram-se as iniciais ou o círculo simples. off não envia nada pela rede."
+avatars_help = "Imagens de autor. graph desenha o autor de cada commit dentro do seu círculo no grafo (só no grafo de imagem; no grafo de texto, uma inicial colorida vai na coluna Autor). author coloca uma imagem redonda no início da coluna Autor. grafo e autor coloca-a nos dois sítios. Todas estas opções também a mostram no painel de detalhes do commit. Desativado por predefinição: ativar isto envia um hash SHA-256 do e-mail de cada autor ao gravatar.com por HTTPS - o hash de um endereço conhecido ou previsível não é anónimo - e, num repositório com remoto github.com, consulta a API do GitHub uma vez por autor para saber que conta fez um dos seus commits (usando o token da sua integração com o GitHub, quando houver). Até a imagem chegar, e quando não existe, mostram-se as iniciais ou o círculo simples. off não envia nada pela rede."
 avatar_sources = "Fontes de avatar"
 avatar_sources_help = "Onde a imagem de um autor é procurada, por ordem (um endereço noreply do GitHub indica sempre primeiro a sua conta). hosting_gravatar: a integração GitHub, GitLab ou Bitbucket ligada cujo host corresponde ao remoto do repositório (autor de commit ou pesquisa de utilizador no GitHub, avatar por e-mail ou API de utilizadores no GitLab), depois o Gravatar; sem integração correspondente ligada, o Gravatar vem primeiro e um remoto github.com ainda é consultado por último, sem autenticação. gravatar_hosting: o inverso. gravatar ou hosting: só essa. Quando nenhuma tem imagem, desenha-se o avatar alternativo abaixo. Vale para autores ainda não consultados."
 avatar_fallback = "Avatar alternativo"
@@ -628,7 +628,42 @@ log_columns_layout = "Disposição das colunas"
 log_columns_layout_help = "Como o Log dispõe as suas colunas. fit: cada coluna cabe no painel e só Mensagem se adapta. scroll: as colunas mantêm a largura, Mensagem também, e a tabela desloca-se lateralmente quando é mais larga do que o painel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Barra de menus"
-menu_bar_help = "Auto (predefinição): a barra de menus da janela fica oculta até premir Alt ou F10. Sempre: fica visível. Aplica-se de imediato. Só na janela de ambiente de trabalho."
+menu_bar_help = "Sempre: a barra de menus fica visível. Ao premir Alt (predefinição): fica oculta até premir Alt ou F10. Nunca: nunca aparece, Alt e F10 não fazem nada, e a paleta de comandos continua a chegar a todos os comandos. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+zoom = "Zoom (%)"
+zoom_help = "O zoom da janela em percentagem, de 50 a 300 (predefinição 100). Ctrl+Mais, Ctrl+Menos e Ctrl+0 também o alteram. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+fonts = "Tipos de letra"
+font_ui = "Tipo de letra da interface"
+font_ui_size = "Tamanho do tipo de letra da interface"
+font_ui_weight = "Espessura do tipo de letra da interface"
+font_ui_area = "A barra de ferramentas, os menus, os separadores, as caixas de diálogo, as Definições e a barra de estado."
+font_log = "Tipo de letra do Log"
+font_log_size = "Tamanho do tipo de letra do Log"
+font_log_weight = "Espessura do tipo de letra do Log"
+font_log_area = "As linhas do Log (Mensagem, Autor, Data, SHA) e os cabeçalhos das colunas."
+font_sidebar = "Tipo de letra dos painéis laterais"
+font_sidebar_size = "Tamanho do tipo de letra dos painéis laterais"
+font_sidebar_weight = "Espessura do tipo de letra dos painéis laterais"
+font_sidebar_area = "O painel Refs e as listas do painel direito."
+font_details = "Tipo de letra do painel de detalhes"
+font_details_size = "Tamanho do tipo de letra do painel de detalhes"
+font_details_weight = "Espessura do tipo de letra do painel de detalhes"
+font_details_area = "O painel de detalhes: o cabeçalho do item selecionado e a respetiva mensagem."
+font_code = "Tipo de letra do código"
+font_code_size = "Tamanho do tipo de letra do código"
+font_code_weight = "Espessura do tipo de letra do código"
+font_code_area = "O conteúdo dos ficheiros, as alterações e os editores (monoespaçado)."
+font_family_help = "A lista mostra os tipos de letra instalados neste computador; Predefinido é o tipo de letra incluído na aplicação. Um tipo de letra que já não esteja instalado é mostrado com o incluído. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+font_size_help = "Em píxeis com zoom de 100%, de {min} a {max} (predefinição {default}). Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+font_weight_help = "Fino, Normal, Médio, Seminegrito ou Negrito (predefinição Normal). O texto em negrito de propósito, como um título, continua em negrito. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+font_default = "Predefinido ({name})"
+log_row_spacing = "Espaçamento das linhas"
+log_row_spacing_help = "O espaço entre duas linhas do Log. Compacto (predefinição) é a lista densa; Confortável e Espaçoso acrescentam espaço, e o grafo, os círculos e o texto ficam centrados. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+log_node_size = "Tamanho dos círculos do grafo"
+log_node_size_help = "O tamanho dos círculos do grafo do Log e dos avatares desenhados neles: Pequeno, Normal (predefinição) ou Grande. Um círculo nunca fica maior do que a linha. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+log_node_style = "Aspeto dos {$commits} de {$merge}"
+log_node_style_help = "Como o grafo do Log desenha um {$commit} de {$merge}. Ponto com anel: um ponto pequeno rodeado por um anel. Ponto preenchido (predefinição): um ponto preenchido com a cor da sua linha, um pouco maior do que os círculos pequenos. Avatar: a imagem do autor, como nos outros {$commits}, só quando Avatares dos autores está em graph ou grafo e autor; caso contrário, o ponto preenchido. Os outros {$commits} não seguem esta definição: só Avatares dos autores decide se mostram a imagem do autor. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+log_commit_style = "Aspeto dos {$commits}"
+log_commit_style_help = "Como o grafo do Log desenha um {$commit} sem avatar: todos os {$commits}, exceto os de {$merge}, enquanto Avatares dos autores não está em graph nem em grafo e autor. Anel (predefinição): um anel pequeno e oco. Ponto preenchido: um ponto pequeno preenchido com a cor da sua linha, com a mesma largura do anel. Ponto com anel: um ponto pequeno rodeado por um anel. Com Avatares dos autores em graph ou grafo e autor, os {$commits} mostram antes a imagem do autor; os {$commits} de {$merge} seguem Aspeto dos {$commits} de {$merge}. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
 
 
 [settings_git]
@@ -661,13 +696,13 @@ default_push_targets = "Destinos de {$push_noun} adicionais para novas branches"
 default_push_targets_help = "Apenas este repositório. Marque os remotos para os quais uma nova branch também faz {$push_noun}, além do seu upstream. São copiados para a branch quando esta recebe um upstream pela primeira vez (um primeiro {$push_noun} que o define, ou uma branch criada a partir de uma branch remota). As branches já existentes não são alteradas: altere-as no diálogo Remotos da branch."
 default_push_targets_none = "(nenhum remoto configurado)"
 commit_graph_maintenance = "Manter o ficheiro commit-graph atualizado"
-commit_graph_maintenance_help = "Grava o ficheiro commit-graph do git (objects/info/commit-graph) de cada repositório aberto quando falta ou está atrasado em relação aos ramos, incluindo depois de um {$fetch_noun}: em segundo plano, alguns segundos depois de o GitPoulpi ler o repositório, com prioridade baixa, um repositório de cada vez. O grafo, o total de {$commits} e o histórico de um ficheiro de um repositório grande passam a ler este ficheiro em vez de cada {$commit}. Um repositório com core.commitGraph = false não é tocado. Desligado: o GitPoulpi nunca grava o ficheiro (o gc do git ainda o pode fazer)."
+commit_graph_maintenance_help = "Grava o ficheiro commit-graph do git (objects/info/commit-graph) de cada repositório aberto quando falta ou está atrasado em relação às branches, incluindo depois de um {$fetch_noun}: em segundo plano, alguns segundos depois de o GitPoulpi ler o repositório, com prioridade baixa, um repositório de cada vez. O grafo, o total de {$commits} e o histórico de um ficheiro de um repositório grande passam a ler este ficheiro em vez de cada {$commit}. Um repositório com core.commitGraph = false não é tocado. Desligado: o GitPoulpi nunca grava o ficheiro (o gc do git ainda o pode fazer)."
 fsmonitor = "Monitor do sistema de ficheiros (core.fsmonitor)"
-fsmonitor_help = "Gravado na configuração git deste repositório: core.fsmonitor = true inicia o monitor do sistema de ficheiros integrado no git, um pequeno processo em segundo plano que indica ao git que ficheiros mudaram, para que o git status não tenha de percorrer toda a árvore de trabalho. Compensa num repositório grande. Desligado: a chave é removida (volta a aplicar-se a sua configuração git global). O GitPoulpi para o monitor antes de remover um worktree. Pode ser anulado. O libgit2 não usa esta opção: só ajuda onde o git do sistema lê o estado ({page} > {operation})."
+fsmonitor_help = "Gravado na configuração git deste repositório: core.fsmonitor = true inicia o monitor do sistema de ficheiros integrado no git, um pequeno processo em segundo plano que indica ao git que ficheiros mudaram, para que o git status não tenha de percorrer toda a árvore de trabalho. Compensa num repositório grande. Desligado: a chave é removida (volta a aplicar-se a sua configuração git global). O GitPoulpi para o monitor antes de remover um worktree. Pode ser anulado. A libgit2 não usa esta opção: só ajuda onde o git do sistema lê o estado ({page} > {operation})."
 fsmonitor_unavailable = "(indisponível com este git)"
 fsmonitor_unavailable_help = "Este git não tem monitor do sistema de ficheiros integrado: é preciso o git 2.36 ou posterior no Windows e no macOS, ou uma versão Linux que o inclua (git version --build-options mostra feature: fsmonitor--daemon)."
 untracked_cache = "Cache de ficheiros não seguidos (core.untrackedCache)"
-untracked_cache_help = "Gravado na configuração git deste repositório: core.untrackedCache = true permite ao git status lembrar-se das pastas que não tinham ficheiros novos, para não as percorrer outra vez. Funciona com ou sem o monitor do sistema de ficheiros. Desligado: a chave é removida (volta a aplicar-se a sua configuração git global). Pode ser anulado. O libgit2 não usa esta opção: só ajuda onde o git do sistema lê o estado ({page} > {operation})."
+untracked_cache_help = "Gravado na configuração git deste repositório: core.untrackedCache = true permite ao git status lembrar-se das pastas que não tinham ficheiros novos, para não as percorrer outra vez. Funciona com ou sem o monitor do sistema de ficheiros. Desligado: a chave é removida (volta a aplicar-se a sua configuração git global). Pode ser anulado. A libgit2 não usa esta opção: só ajuda onde o git do sistema lê o estado ({page} > {operation})."
 tuning_hint = { one = "Este repositório segue {n} ficheiro: o monitor do sistema de ficheiros e a cache de ficheiros não seguidos abaixo podem tornar o git status mais rápido.", other = "Este repositório segue {n} ficheiros: o monitor do sistema de ficheiros e a cache de ficheiros não seguidos abaixo podem tornar o git status mais rápido." }
 
 [settings_screen]
@@ -805,9 +840,27 @@ geometry_never = "Nunca"
 layout_fit = "Ajustar ao painel"
 layout_scroll = "Deslocamento lateral"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt ou F10)"
+menu_bar_auto = "Ao premir Alt"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Sempre visível"
+menu_bar_never = "Nunca"
+weight_light = "Fino"
+weight_regular = "Normal"
+weight_medium = "Médio"
+weight_semibold = "Seminegrito"
+weight_bold = "Negrito"
+spacing_compact = "Compacto"
+spacing_comfortable = "Confortável"
+spacing_spacious = "Espaçoso"
+node_small = "Pequeno"
+node_normal = "Normal"
+node_large = "Grande"
+merge_node_ringed = "Ponto com anel"
+merge_node_dot = "Ponto preenchido"
+merge_node_avatar = "Avatar"
+commit_node_ring = "Anel"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "grafo e autor"
 
 
 [reltime]
@@ -3419,13 +3472,13 @@ git_interactively_rebase_from_selected_commit = "Git: rebase interativo a partir
 rebase_continue = "{$Rebase}: continuar"
 rebase_skip = "{$Rebase}: saltar"
 rebase_abort = "{$Rebase}: abortar"
-banner_pop_pending_auto_stash = "Aviso: Aplicar o auto-{$stash} pendente"
-banner_finish_pending_auto_stash = "Aviso: Manter as alterações e eliminar o auto-{$stash} pendente"
-banner_ai_resolve_pending_auto_stash = "Aviso: Resolver com IA os conflitos do auto-{$stash} pendente..."
-banner_keep_pending_auto_stash = "Aviso: Manter o auto-{$stash} pendente como {$stash}"
-banner_show_pending_auto_stash = "Aviso: Ver o auto-{$stash} pendente"
-banner_drop_pending_auto_stash = "Aviso: Eliminar o auto-{$stash} pendente..."
-banner_start_over_pending_auto_stash = "Aviso: Anular e reaplicar o auto-{$stash} pendente..."
+banner_pop_pending_auto_stash = "Aviso: aplicar o auto-{$stash} pendente"
+banner_finish_pending_auto_stash = "Aviso: manter as alterações e eliminar o auto-{$stash} pendente"
+banner_ai_resolve_pending_auto_stash = "Aviso: resolver com IA os conflitos do auto-{$stash} pendente..."
+banner_keep_pending_auto_stash = "Aviso: manter o auto-{$stash} pendente como {$stash}"
+banner_show_pending_auto_stash = "Aviso: ver o auto-{$stash} pendente"
+banner_drop_pending_auto_stash = "Aviso: eliminar o auto-{$stash} pendente..."
+banner_start_over_pending_auto_stash = "Aviso: anular e reaplicar o auto-{$stash} pendente..."
 git_reset_branch_to_selected_commit_soft_keep_index_and = "Git: reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho)"
 git_reset_branch_to_selected_commit_mixed_keep_working_tree = "Git: reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho)"
 git_reset_branch_to_selected_commit_hard_discard_everything = "Git: reset da branch para o commit selecionado (hard - descarta tudo)..."
@@ -4572,7 +4625,10 @@ section_maximize = "Maximizar esta secção"
 section_restore = "Restaurar as secções"
 section_move_up = "Mover para cima"
 section_move_down = "Mover para baixo"
+why_first_section = "já é a primeira secção"
+why_last_section = "já é a última secção"
 section_order_reset = "Repor a ordem das secções"
+section_order_reset_done = "As secções voltaram à ordem predefinida"
 hide_all_local = "Ocultar todas as branches locais"
 show_all_local = "Mostrar todas as branches locais"
 hide_all_remote = "Ocultar todas as branches remotas"
@@ -4605,6 +4661,7 @@ section_submodules = "SUBMÓDULOS"
 add_remote = "Adicionar remoto"
 filter_hint = "(clique ou prima / para filtrar)"
 filter_title = "Filtro"
+desktop_filter_hint = "Filtrar (/)"
 detached = "(desanexado)"
 worktree_main = "(principal)"
 none = "(nenhum)"
@@ -4791,7 +4848,7 @@ reason_merge = { git = "do {$merge_noun}", local = "da {$merge_noun}" }
 reason_rebase = "do {$rebase_noun}"
 reason_pull = { git = "do {$pull_noun}", local = "da {$pull_noun}" }
 reason_operation = "da operação"
-banner_conflicted = "Auto-{$stash} pendente: as suas alterações de antes {word} estão em stash@{{{id}}} - a repô-las com conflitos"
+banner_conflicted = "Auto-{$stash} pendente: as suas alterações de antes {word} estão em stash@{{{id}}} - ao repô-las houve conflitos"
 banner_applied = "Auto-{$stash} pendente: as suas alterações de antes {word} estão em stash@{{{id}}} e ainda não foram restauradas"
 banner_pop_failed = "Auto-{$stash} pendente: as suas alterações de antes {word} estão em stash@{{{id}}} - repô-las falhou, nada foi restaurado"
 pop_now = "Aplicar {$stash}"
@@ -4799,10 +4856,10 @@ retry_pop = "Tentar aplicar outra vez"
 tip_drop = "Elimina o {$stash}. Se as suas alterações não estiverem na árvore de trabalho, é a única cópia delas e vão com ele (Anular trá-lo de volta). Pergunta antes."
 tip_start_over = "Anula a operação que pôs as suas alterações de lado e aplica o {$stash} onde foi criado. Antes, as alterações dos ficheiros dele na árvore de trabalho são descartadas (fica uma cópia em refs/gitpoulpi-backup/). Pergunta antes."
 tip_show = "Seleciona o {$stash} na lista de {$stashes}. Nada muda."
-tip_keep = "Deixa de repor as alterações: os ficheiros do {$stash} voltam a ficar como a operação os deixou (fica uma cópia em refs/gitpoulpi-backup/), o {$stash} continua na lista para mais tarde, e este aviso fecha-se."
+tip_keep = "Deixa de repor as alterações: os ficheiros do {$stash} voltam a ficar como a operação os deixou (fica uma cópia em refs/gitpoulpi-backup/), o {$stash} continua na lista de {$stashes} para ser aplicado mais tarde, e este aviso fecha-se."
 tip_finish = "Mantém a árvore de trabalho como está (as suas alterações, conflitos resolvidos) e elimina o {$stash}, que agora é apenas uma cópia. Anular traz o {$stash} de volta."
 tip_pop = "Aplica o {$stash} à árvore de trabalho. É eliminado se se aplicar sem problemas e mantido se houver conflitos."
-tip_ai_resolve = "Abre o editor de merge no primeiro ficheiro em conflito e pede uma resolução à IA. É o utilizador que revê a sugestão; nada é guardado sozinho, e o {$stash} é mantido."
+tip_ai_resolve = "Abre o editor de merge no primeiro ficheiro em conflito e pede uma resolução à IA. A sugestão é revista por si; nada é guardado automaticamente, e o {$stash} é mantido."
 tip_resolve = "Abre o editor de merge nos ficheiros em conflito. As suas alterações ficam na árvore de trabalho e o {$stash} é mantido até decidir o que fazer com ele."
 ai_no_conflicts = "já não há nenhum ficheiro em conflito - nada para resolver com IA"
 keep_confirm = "Manter como {$stash}? As alterações que o auto-{$stash} repôs são retiradas dos ficheiros dele, que voltam a ficar como a operação os deixou (fica uma cópia em refs/gitpoulpi-backup/). stash@{{{id}}} continua na lista de {$stashes} para o aplicar mais tarde."
@@ -4816,7 +4873,7 @@ banner_resolved = "Auto-{$stash} pendente: as suas alterações de antes {word} 
 start_over = "Anular e reaplicar"
 finish = "Manter alterações, eliminar {$stash}"
 finish_conflicts_left = "resolva primeiro os ficheiros em conflito (faltam {n} - Resolver conflitos) e depois Manter alterações"
-finishing = "as suas alterações voltaram à árvore de trabalho - a eliminar a cópia agora inútil ({$stash})..."
+finishing = "as suas alterações voltaram à árvore de trabalho - a eliminar o {$stash}, que agora é uma cópia inútil..."
 not_back_yet = "as suas alterações ainda não voltaram - Aplicar {$stash} repõe-nas"
 stray_conflicts = "há ficheiros em conflito na árvore de trabalho sem {$merge} nem {$rebase} em curso - estão no painel da direita"
 show_stash = "Ver {$stash}"
@@ -5489,7 +5546,7 @@ already_contains = "{branch} já contém {target}"
 # context: status line after a double click on a remote branch whose local branch was behind; {branch} is the local branch, {target} the remote branch, {n} the commits it moved
 checked_out_fast_forwarded = { one = "checkout de {branch} feito e fast-forward até {target} ({n} {$commit})", other = "checkout de {branch} feito e fast-forward até {target} ({n} {$commits})" }
 # context: status line after a double click on a remote branch whose local branch already contains it
-checked_out_up_to_date = "checkout de {branch} feito, que já contém {target}"
+checked_out_up_to_date = "checkout de {branch} feito; já contém {target}"
 worktree_added = "worktree {path} adicionado ({branch})"
 detached_head = "{$head} desanexado"
 patch_written = { one = "{n} commit gravado em {path}", other = "{n} commits gravados em {path}" }
@@ -6028,6 +6085,8 @@ retry = "Prima r para tentar de novo (ou saia e reabra o GitPoulpi)"
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Pesquisa global"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Paleta"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Novo"
 # context: row of the + menu: a new repository tab
@@ -6262,6 +6321,8 @@ relaunch = "Reabrir nesse terminal com clique duplo"
 relaunch_help = "Windows: quando o exe é aberto com clique duplo numa consola simples, o GitPoulpi reabre-se no terminal acima e a primeira janela fecha."
 reuse = "Mostrar a janela aberta ao clicar"
 reuse_help = "Um clique num atalho do GitPoulpi mostra a janela em que o GitPoulpi já está aberto, em vez de iniciar outra. Desativado: cada clique abre uma nova janela. A janela passa para primeiro plano onde o ambiente de trabalho o permite (Windows, WezTerm, Hyprland); caso contrário, abre-se uma nova."
+reuse_desktop = "Reutilizar a janela aberta"
+reuse_desktop_help = "Abrir novamente o GitPoulpi Desktop com uma das suas janelas aberta abre a pasta num separador dessa janela e coloca a janela em primeiro plano. Desativado: cada abertura cria a sua própria janela. Abrir com --add usa sempre a janela aberta."
 build = "Build do lançador"
 build_help = "Apenas no modo dev. Qual build os atalhos e o alias de comando iniciam: o que os criou, ou o mais recente entre target/dist e target/release, decidido a cada clique."
 build_current = "O build que os criou"
@@ -8914,9 +8975,9 @@ f_enc_from = "Os ficheiros estão em"
 o_enc_detect = "Detetar (marca, UTF-8, senão a alternativa)"
 f_enc_fallback = "Alternativa se não for UTF-8"
 o_enc_utf8 = "UTF-8"
-o_enc_utf8_bom = "UTF-8 with BOM"
-o_enc_utf16le = "UTF-16 LE (with BOM)"
-o_enc_utf16be = "UTF-16 BE (with BOM)"
+o_enc_utf8_bom = "UTF-8 com BOM"
+o_enc_utf16le = "UTF-16 LE (com BOM)"
+o_enc_utf16be = "UTF-16 BE (com BOM)"
 o_enc_cp1252 = "Windows-1252"
 o_enc_latin1 = "ISO-8859-1 (Latin-1)"
 e_enc_same = "A origem e o destino são iguais."
@@ -9929,6 +9990,8 @@ sensitive_stage = "os ficheiros sensíveis não foram {$staged}: {files}; pergun
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limites"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Desmarque a caixa antes de um número para enviar essa entrada completa: sem limite e sem perguntas. O número fica guardado para quando a voltar a marcar."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Maior conflito a enviar (bytes)"
 # context: help under that number
@@ -11148,14 +11211,14 @@ help_esc = "Largar o filtro de autor (quando nada mais próximo, como uma seleç
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Sistema (segue o ambiente de trabalho)"
+theme_help = "Cores de toda a interface. Percorrer a lista pré-visualiza cada tema; Enter mantém-no, Esc volta atrás. Sistema segue o aspeto claro ou escuro do ambiente de trabalho e acompanha-o sempre que muda."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: concluído"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} tarefa em curso", other = "{n} tarefas em curso" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Ainda não disponível na aplicação de ambiente de trabalho"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - ainda não disponível na aplicação de ambiente de trabalho"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - apenas na aplicação de terminal"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Abra primeiro um separador de repositório: este comando atua sobre um repositório"
 # context: added to the question for closing a tab that has work running
@@ -11198,8 +11261,6 @@ lfs_pattern_needed = "escreva um padrão, por exemplo *.psd"
 worktree_branch_label = "Branch do worktree (um nome novo, uma branch existente para fazer checkout, ou vazio)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Abrir o novo worktree depois de o criar"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "URL de {$push_noun} (vazio: igual ao URL de {$fetch_noun})"
 # context: refusal when a file command is run with no file selected
 select_file = "selecione primeiro um ficheiro nas alterações de trabalho ou nos ficheiros de um {$commit}"
 # context: refusal when the file command needs the file to be on disk
@@ -11224,6 +11285,10 @@ menu_file = "Ficheiro"
 menu_edit = "Editar"
 # context: menu bar heading
 menu_view = "Ver"
+zoom_menu = "Zoom"
+zoom_in = "Ampliar"
+zoom_out = "Reduzir"
+zoom_reset = "Repor zoom"
 # context: menu bar heading
 menu_repository = "Repositório"
 # context: menu bar heading
@@ -11287,15 +11352,16 @@ file_views_not_shown = "Nenhuma imagem para mostrar"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Este formato é reconhecido mas não é desenhado."
 # context: the About window's one-line description
-about_tagline = "Um cliente Git leve para quem prefere um ambiente de trabalho gráfico."
-logo_color = "Cor do polvo (ambiente de trabalho)"
+about_tagline = "Um cliente Git leve e nativo para o ambiente de trabalho."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "O nome dos atalhos desta instalação para o ambiente de trabalho (menu de aplicações, menu Iniciar, pasta do ambiente de trabalho). Deixe vazio para GitPoulpi Desktop, numerado se outra instalação já tiver esse nome. Com o interruptor de versão: GitPoulpi Desktop 1.5. Aplica-se de imediato."
 logo_color_help = "A cor do polvo da aplicação de ambiente de trabalho: na barra de título, na janela Acerca de e nos respetivos atalhos. A interface de terminal mantém a sua própria cor; nenhuma altera a outra. A janela Acerca de altera a mesma definição."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 ou Enter: escolher   Esc: fechar"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Este {$diff} não pode ser lido noutra codificação: os dois lados não são conhecidos aqui"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Este ficheiro não é um ponteiro do Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: o ficheiro inteiro"
 # context: status line after the key that shows the diff as the hunks only
@@ -11370,7 +11436,7 @@ op_commit = "{$Commit}"
 op_branches = "Criar, mudar o nome e eliminar branches"
 op_tags = "Criar e eliminar {$tags}"
 op_reset = "Reset"
-op_reword = "Reformular e emendar"
+op_reword = "Reformular e alterar (amend)"
 op_config = "Definições do repositório e URLs dos remotos"
 op_snapshots = "Instantâneos de anulação"
 note_repository = "As escolhas por repositório não se aplicam aqui: ainda não há repositório."
@@ -11380,7 +11446,7 @@ note_diff = "{$Diff} da árvore de trabalho e do índice num repositório LFS: g
 note_conflicts = { git = "Quando há conflitos, a respetiva lista e o merge de 3 vias de um ficheiro: git do sistema.", local = "Quando há conflitos, a respetiva lista e a integração de 3 vias de um ficheiro: git do sistema." }
 note_stage = "Hunks e linhas, e tudo num repositório LFS: git do sistema."
 note_commit = { git = "Com hooks de commit, ou ao concluir um merge, um cherry-pick ou um revert: git do sistema.", local = "Com hooks de commit, ou ao concluir uma integração, um cherry-pick ou um revert: git do sistema." }
-note_branches = "Avanço rápido do branch atual, e tudo num repositório LFS: git do sistema."
+note_branches = "Fast-forward da branch atual, e tudo num repositório LFS: git do sistema."
 note_reset = "Só soft: mixed e hard usam sempre o git do sistema."
 note_config = "Definir o URL de um remoto que ainda não tem um: git do sistema."
 note_snapshots = "O histórico de anulação tenta primeiro a libgit2 para os seus próprios instantâneos, seja qual for a escolha aqui."
@@ -11408,7 +11474,7 @@ why_merge = { git = "O merge da libgit2 não é igual ao do git (estratégias, d
 why_rebase = "A libgit2 não tem {$rebase} interativo e não executa hooks."
 why_cherry_pick_revert = "O estado do sequenciador (CHERRY_PICK_HEAD, REVERT_HEAD) é do próprio git."
 why_stash = "O {$stash} da libgit2 não é igual ao do git (ficheiros não seguidos, {$stash} parcial)."
-why_worktrees = "A libgit2 não cria um worktree num branch novo, e dá-lhe outro nome."
+why_worktrees = "A libgit2 não cria um worktree numa branch nova, e dá-lhe outro nome."
 why_submodules = "Clonar e atualizar submódulos precisa dos transportes e das credenciais do git."
 why_rewrite = "Um único motor para os dois backends, construído sobre os comandos de baixo nível do git."
 why_lfs = "Executa o programa git-lfs."

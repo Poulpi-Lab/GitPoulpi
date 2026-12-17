@@ -12,7 +12,7 @@ przeniesiesz klawisz, te miejsca pokazują nowy. O myszy przeczytasz w
 
 Otwórz **Ustawienia > Klawiatura i mysz**. Stronę opisują
 [Ustawienia](settings.md#klawiatura-i-mysz). Zmiany działają od razu i są
-zapisywane w tabeli `[keybindings]` pliku `tui.toml` (pliku interfejsu terminalowego UI, obok
+zapisywane w tabeli `[keybindings]` pliku `tui.toml` (pliku interfejsu terminalowego, obok
 `config.toml`). Tę tabelę można też edytować ręcznie:
 
 ```toml
@@ -23,6 +23,12 @@ nav_prefix = "Alt+n"
 [keybindings.git_prefix]
 stage_file = "z"
 ```
+
+**Wersja desktopowa.** [GitPoulpi Desktop](desktop.md) ma te same akcje i te
+same domyślne klawisze (poza nielicznymi [akcjami tylko dla terminala](desktop.md#co-zostaje-w-interfejsie-terminalowym)),
+i trzyma własną kopię tej tabeli w `desktop.toml`: klawisz przypisany na nowo w
+jednym interfejsie zostaje bez zmian w drugim. Dodaje stałe klawisze
+`Ctrl+Plus`, `Ctrl+Minus` i `Ctrl+0` (powiększenie) oraz `F10` (pasek menu).
 
 Składnię, reguły konfliktów i ostrzeżenia opisuje
 [Opis konfiguracji](tui-toml.md#keybindings) w części `[keybindings]`. W skrócie:
@@ -471,7 +477,7 @@ kategorię, by zobaczyć całą jej grupę.
 
 ### Klawisz dla dowolnego polecenia
 
-Każdy wiersz palety kończy się przyciskiem klawisza (`[k]`), a `Alt+K` robi to samo dla zaznaczonego wiersza: otwiera **Ustawienia > Klawiatura i mysz** przefiltrowane po skrócie tego polecenia, gotowe do zmiany przypisania. Polecenie bez własnego skrótu dostaje go tutaj: jest wymienione w **Polecenia palety**, domyślnie bez klawisza, a przypisany klawisz uruchamia polecenie dokładnie tak, jak jego wybranie w palecie (polecenie, którego teraz nie można uruchomić, podaje powód). Wiersz pokazuje wtedy twój klawisz.
+Każdy wiersz palety kończy się przyciskiem klawisza (`[k]`; w oknie desktopowym ikona klawiatury), a `Alt+K` robi to samo dla zaznaczonego wiersza: otwiera **Ustawienia > Klawiatura i mysz** przefiltrowane po skrócie tego polecenia, gotowe do zmiany przypisania. Polecenie bez własnego skrótu dostaje go tutaj: jest wymienione w **Polecenia palety**, domyślnie bez klawisza, a przypisany klawisz uruchamia polecenie dokładnie tak, jak jego wybranie w palecie (polecenie, którego teraz nie można uruchomić, podaje powód). Wiersz pokazuje wtedy twój klawisz.
 
 W `tui.toml` jest to tabela `[keybindings.palette]`, nazwana od polecenia (`toggle_minimap = "Ctrl+Alt+M"`). Klawisz kolidujący z inną akcją jest pokazany na czerwono, a `c` w jego wierszu wypisuje wszystkie akcje, z którymi koliduje.
 
@@ -488,6 +494,8 @@ Paleta i selektory (motywu, języka, kart, wyszukiwania w obszarze roboczym) prz
 Generowane z aplikacji (test dba o aktualność). Polecenia AI pojawiają się
 tylko przy włączonym AI; pozostałe są wyszarzone, z powodem, gdy nie mają
 zastosowania. Klawisze są domyślne.
+
+Ustawienia mają własne wiersze, których tu nie wymieniono: jeden wiersz `Ustawienia: przełącz <ustawienie>` na każde ustawienie włącz/wyłącz, `Ustawienia: <ustawienie>...` na każde ustawienie, które otwiera selektor lub pole, i `Ustawienia: <ustawienie>: <wybór>` na każdy wybór. Są generowane z ekranu Ustawień, więc lista zawsze się z nim zgadza; wpisz `settings` (lub `ustawienia`) w palecie, by je zobaczyć.
 
 <!-- palette:begin -->
 | Polecenie | Klawisz domyślny |

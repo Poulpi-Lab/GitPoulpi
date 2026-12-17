@@ -37,14 +37,14 @@
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Solarized від Ethan Schoonover ([ethanschoonover.com/solarized](https://ethanschoonover.com/solarized/)) |
 | `sunset` | Sunset | оригінальна тема GitPoulpi: індигові сутінки з кораловим і золотим |
-| `terminal` | Terminal (16 colors) | використовує лише власні 16 кольорів вашого терміналу |
+| `terminal` | Terminal (16 colors) | використовує лише власні 16 кольорів вашого терміналу; лише в термінальному UI, настільне вікно її не пропонує |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (передній план Day затемнено, щоб він проходив правила контрасту) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (у палітрі немає синього чи пурпурового: акцент - персиковий) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | типові Dark Modern / Light Modern з VS Code, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, плюс типові кольори VS Code для виділення в списках і акценти ANSI/діаграм; приглушений сірий у Light - `616161`) |
 
 ### Імпортовано з terminalcolors.com
 
-Імпортовано з палітр терміналів terminalcolors.com; кожна схема належить її авторам. 90 пресетів побудовано з тла, переднього плану, виділення та 16 кольорів ANSI палітри (акцент = синій, успіх = зелений, попередження = жовтий, небезпека = червоний, ШІ = пурпуровий, приглушений = яскраво-чорний) за єдиним способом виведення, спільним для всіх; колір, що не проходить правила контрасту GitPoulpi, світлішає або темнішає, доки не пройде. Таблицю генерує `scripts/gen-terminalcolors.py` у `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slug'и мають вигляд `<family>-<variant>` (`default` відкинуто); мітки в списку йдуть за алфавітом, як і решта.
+Імпортовано з палітр терміналів [terminalcolors.com](https://terminalcolors.com/) (кожне сімейство нижче посилається на свою сторінку там); кожна схема належить її авторам. 90 пресетів побудовано з тла, переднього плану, виділення та 16 кольорів ANSI палітри (акцент = синій, успіх = зелений, попередження = жовтий, небезпека = червоний, ШІ = пурпуровий, приглушений = яскраво-чорний) за єдиним способом виведення, спільним для всіх; колір, що не проходить правила контрасту GitPoulpi, світлішає або темнішає, доки не пройде. Таблицю генерує `scripts/gen-terminalcolors.py` у `crates/gitpoulpi-config/src/theme/terminalcolors_data.rs`. Slug'и мають вигляд `<family>-<variant>` (`default` відкинуто); мітки в списку йдуть за алфавітом, як і решта.
 
 | Сімейство | Slug'и |
 |---|---|

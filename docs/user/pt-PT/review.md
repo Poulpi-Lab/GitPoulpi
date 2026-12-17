@@ -130,7 +130,8 @@ e vice-versa):
   discussão numa linha fora das alterações fica sob a sua linha em vez de em *Comentários fora das linhas mostradas*.
   O texto do ficheiro é lido em segundo plano; os hunks ficam no ecrã com uma linha a dizê-lo até chegar (na
   página Commits, até 40 ficheiros de um commit são lidos assim).
-- **WS**: mostrar ou ignorar alterações que só diferem em espaços em branco.
+- **EB**: mostrar os espaços em branco como símbolos (`·` espaço, `→` tabulação, `¬` fim de linha).
+- Menu **⋯**, **Ignorar espaços em branco** (`I`): ocultar as alterações que diferem só em espaços em branco.
 - **Quebra**: quebrar as linhas longas.
 - **Setas para cima / para baixo**: o hunk anterior e o seguinte.
 - **Mapa** (**`M`**): o minimapa junto à barra de deslocação, uma só definição com a da vista de Diff. Clique ou arraste nele para
@@ -159,7 +160,7 @@ arrastar que começa **na goteira** (os números de linha, o marcador, o `+`) se
 como antes, e um clique duplo na goteira continua a iniciar um comentário nessa linha.
 
 As teclas `n`, `p`, `m`, `w`, `s` da vista de Diff são as da própria revisão, pelo que na revisão os alternadores são letras
-maiúsculas: **`V`** layout, **`H`** hunks ou ficheiro todo, **`S`** espaços em branco, **`W`** quebra, **`J`** / **`K`** hunk seguinte e
+maiúsculas: **`V`** layout, **`H`** hunks ou ficheiro todo, **`S`** símbolos de espaços em branco, **`I`** ignorar espaços em branco, **`W`** quebra, **`J`** / **`K`** hunk seguinte e
 anterior, **`E`** a codificação, **`M`** o minimapa. Cada um tem uma linha na paleta (*Revisão: alternar layout inline / dividido*,
 ...).
 
@@ -327,7 +328,8 @@ Submeter a revisão gasta o rascunho.
 | Marcar o ficheiro como visto | `v` | *Revisão: marcar ficheiro como visto* |
 | Inline / Dividido | `V` | *Revisão: alternar layout inline / dividido* |
 | Ficheiro todo / só os hunks | `H` | *Revisão: alternar ficheiro todo / só os hunks* |
-| Alterações só de espaços em branco | `S` | *Revisão: alternar alterações só de espaços em branco* |
+| Símbolos de espaços em branco | `S` | *Revisão: mostrar ou ocultar espaços em branco* |
+| Ignorar alterações de espaços em branco | `I` | *Revisão: alternar ignorar espaços em branco* |
 | Quebra de linha | `W` | *Revisão: alternar quebra de linha* |
 | Hunk seguinte / anterior | `J` / `K` | *Revisão: próximo hunk*, *hunk anterior* |
 | Ficheiro seguinte / anterior | `]` / `[` | *Revisão: próximo ficheiro*, *ficheiro anterior* |

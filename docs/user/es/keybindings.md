@@ -24,6 +24,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Escritorio.** [GitPoulpi Desktop](desktop.md) tiene las mismas acciones y las
+mismas teclas por defecto (salvo las pocas [acciones solo del terminal](desktop.md#lo-que-se-queda-en-la-interfaz-de-terminal)),
+y guarda su propia copia de esta tabla en `desktop.toml`: una tecla reasignada
+en una interfaz se queda como está en la otra. Añade las teclas fijas
+`Ctrl+Plus`, `Ctrl+Minus` y `Ctrl+0` (zoom) y `F10` (barra de menús).
+
 La sintaxis, las reglas de conflicto y los avisos están en la
 [Referencia de configuración](tui-toml.md#keybindings) bajo `[keybindings]`. En
 resumen:
@@ -477,7 +483,7 @@ para ver todo su grupo.
 
 ### Una tecla para cualquier comando
 
-Cada fila de la paleta termina con un botón de tecla (`[k]`), y `Alt+K` hace lo mismo en la fila resaltada: abre **Ajustes > Teclado y ratón** filtrado por el atajo de ese comando, listo para reasignarlo. Un comando sin atajo propio recibe uno aquí: aparece en **Comandos de la paleta**, sin tecla por defecto, y la tecla que le des ejecuta el comando igual que al elegirlo en la paleta (un comando que ahora no puede ejecutarse dice por qué). La fila muestra entonces tu tecla.
+Cada fila de la paleta termina con un botón de tecla (`[k]`; un icono de teclado en la ventana de escritorio), y `Alt+K` hace lo mismo en la fila resaltada: abre **Ajustes > Teclado y ratón** filtrado por el atajo de ese comando, listo para reasignarlo. Un comando sin atajo propio recibe uno aquí: aparece en **Comandos de la paleta**, sin tecla por defecto, y la tecla que le des ejecuta el comando igual que al elegirlo en la paleta (un comando que ahora no puede ejecutarse dice por qué). La fila muestra entonces tu tecla.
 
 En `tui.toml` es la tabla `[keybindings.palette]`, con el nombre del comando (`toggle_minimap = "Ctrl+Alt+M"`). Una tecla que choca con otra acción se muestra en rojo, y `c` en su fila lista todas las acciones con las que choca.
 
@@ -494,6 +500,8 @@ La paleta y los selectores (tema, idioma, pestaña, búsqueda del espacio de tra
 Generada a partir de la aplicación (un test la mantiene al día). Los comandos de
 IA solo aparecen mientras la IA está activada; los demás aparecen en gris, con el
 motivo, cuando no se aplican. Las teclas son las de por defecto.
+
+Ajustes tiene filas propias que no aparecen aquí: una fila `Ajustes: Alternar <ajuste>` por cada ajuste de activar/desactivar, `Ajustes: <ajuste>...` por cada ajuste que abre un selector o un campo y `Ajustes: <ajuste>: <opción>` por cada opción. Se generan a partir de la pantalla de Ajustes, así que la lista siempre coincide con ella; escribe `ajustes` en la paleta para verlas.
 
 <!-- palette:begin -->
 | Comando | Tecla por defecto |
@@ -513,8 +521,8 @@ motivo, cuando no se aplican. Las teclas son las de por defecto.
 | Refs: Subir sección | `Ctrl+N Shift+Up` |
 | Refs: Bajar sección | `Ctrl+N Shift+Down` |
 | Refs: Restablecer el orden de las secciones |  |
-| Refs: Ocultar todas de la sección |  |
-| Refs: Mostrar todas de la sección |  |
+| Refs: Ocultar todas las de la sección |  |
+| Refs: Mostrar todas las de la sección |  |
 | Panel izquierdo: Restablecer las secciones |  |
 | Panel izquierdo: Usar estas secciones en todos los repositorios |  |
 | Panel izquierdo: Mostrar u ocultar ramas locales |  |
@@ -1565,7 +1573,7 @@ Consulta [Primeros pasos](getting-started.md) para ver los campos.
 | `Enter` / `Space` | Expandir o contraer la sección activa, o la carpeta seleccionada |
 | `h` / `l`, `Left` / `Right` | Cambiar de sección |
 | `/` | Filtrar por nombre (`Enter` aplica, `Esc` cancela) |
-| `y` | Activar o desactivar la vista de jerarquía de ramas: carpetas a partir de las `/` de los nombres de rama (LOCALES y REMOTAS) |
+| `y` | Activar o desactivar la vista de jerarquía de ramas: carpetas a partir de las `/` de los nombres de rama y de tag (LOCALES, REMOTAS y TAGS) |
 | `o` | Hacer **Solo** de la ref seleccionada, o de todas las refs de la carpeta o del remoto seleccionados. Haz solo de varias refs para ver su unión |
 | `Shift+O` | **Dejar de usar solo**: borra todos los solo |
 | `Shift+H` | **Mostrar todo**: vuelve a mostrar todas las refs ocultas |

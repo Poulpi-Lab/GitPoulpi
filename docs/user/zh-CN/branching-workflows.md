@@ -250,7 +250,7 @@ assignees = []
 
 ![开始 Feature：类型、slug、起点以及它将创建的分支名](../images/workflow-start.png)
 
-![设置 > 仓库专属设置 > 工作流：模板、检测和基础分支编辑器](../images/workflow-settings.png)
+![设置 > 仓库专属设置 > 工作流，常规标签页：模板、从分支检测、钩子和议题流程，旁边是规则标签页](../images/workflow-settings.png)
 
 下面的一切只出现在有工作流的仓库中（一个 `.gitpoulpi/workflow.toml`，或你自己的覆盖项）。没有工作流时什么都不会变：侧栏就是普通的树，也没有 `Flow` 按钮。
 

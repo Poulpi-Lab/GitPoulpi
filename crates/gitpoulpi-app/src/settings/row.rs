@@ -104,6 +104,17 @@ impl<A> Btn<A> {
     }
 }
 
+/// The checkbox drawn just before a number box (the AI limits): ticked, the
+/// number applies; unticked, the box is greyed out (disabled) and the number
+/// is kept but not applied. Space toggles it, like every checkbox.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NumberSwitch {
+    /// Whether the number applies.
+    pub on: bool,
+    /// The boolean config key the checkbox writes (`ai.limits.diff_bytes_enabled`).
+    pub key: &'static str,
+}
+
 /// What a row holds and how it is edited. `A` is the type of a button's action
 /// (the shared rows use [`Action`]; a frontend picks its own).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -113,6 +124,8 @@ pub enum Control<A = Action> {
         value: i64,
         min: i64,
         max: i64,
+        /// A checkbox before the box that turns the number on and off.
+        switch: Option<NumberSwitch>,
     },
     Text(String),
     /// A number and a unit on one line, `[ 2 ] [weeks v]`: a whole number and a
@@ -163,7 +176,17 @@ impl<A> Control<A> {
     pub fn map_action<B>(self, mut f: impl FnMut(A) -> B) -> Control<B> {
         match self {
             Control::Toggle(v) => Control::Toggle(v),
-            Control::Number { value, min, max } => Control::Number { value, min, max },
+            Control::Number {
+                value,
+                min,
+                max,
+                switch,
+            } => Control::Number {
+                value,
+                min,
+                max,
+                switch,
+            },
             Control::Text(v) => Control::Text(v),
             Control::Quantity {
                 value,
@@ -199,6 +222,19 @@ impl<A> Control<A> {
             Control::Chips(c) => Control::Chips(c),
             Control::Area(t) => Control::Area(t),
         }
+    }
+
+    /// The checkbox before a number box, when the row has one.
+    pub fn number_switch(&self) -> Option<NumberSwitch> {
+        match self {
+            Control::Number { switch, .. } => *switch,
+            _ => None,
+        }
+    }
+
+    /// A number box whose checkbox is unticked: greyed out, not editable.
+    pub fn number_is_off(&self) -> bool {
+        self.number_switch().is_some_and(|s| !s.on)
     }
 
     /// A read-only line (a heading, an info text, a swatch strip).

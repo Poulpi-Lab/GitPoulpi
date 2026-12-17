@@ -264,7 +264,7 @@ grenen där den var. De går inte att ångra, precis som rebase-knapparna.
 
 Den senaste journalposten har fastnat: repositoryt gick vidare utanför
 GitPoulpi, eller så avbröts posten. Peka på Ångra för orsaken; om den har
-fastnat för gott pekar verktygstipset på **Redigera: Glöm blockerad ångrapost**
+fastnat för gott pekar tooltipen på **Redigera: Glöm blockerad ångrapost**
 (palett) eller `gitpoulpi undo-forget`. Den frågar först och tar bara bort posten
 från journalen; repositoryt rörs inte. Se [Ångra och gör om](undo-redo.md).
 

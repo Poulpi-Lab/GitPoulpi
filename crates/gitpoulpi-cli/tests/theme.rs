@@ -82,6 +82,32 @@ fn config_set_ui_theme_rejects_unknown_names_and_lists_the_valid_ones() {
     }
 }
 
+/// The 16-colour `terminal` preset is not offered by the desktop: refused for
+/// `desktop.ui.theme`, still fine for the terminal UI's `ui.theme`.
+#[test]
+fn config_set_desktop_ui_theme_refuses_the_terminal_preset_the_tui_keeps_it() {
+    let config = tempfile::tempdir().unwrap();
+    let (ok, json) = run(
+        config.path(),
+        &["config", "set", "desktop.ui.theme", "terminal"],
+    );
+    assert!(!ok, "{json}");
+    let err = json["error"].as_str().unwrap();
+    assert!(
+        err.contains("desktop.ui.theme") && err.contains("dark"),
+        "{err}"
+    );
+    assert!(!err.contains(", terminal"), "{err}");
+    assert!(!config.path().join("desktop.toml").exists());
+
+    for good in ["dark", "nord", "system"] {
+        let (ok, json) = run(config.path(), &["config", "set", "desktop.ui.theme", good]);
+        assert!(ok, "{good}: {json}");
+    }
+    let (ok, json) = run(config.path(), &["config", "set", "ui.theme", "terminal"]);
+    assert!(ok, "{json}");
+}
+
 #[test]
 fn config_set_graph_color_theme_rejects_unknown_palettes() {
     let config = tempfile::tempdir().unwrap();

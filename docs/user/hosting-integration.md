@@ -348,12 +348,12 @@ A repository's key file or pin wins over it.
 
 By default a connected profile is used for the host's API only, and git
 (fetch, pull, push of an `https://` remote) asks your system credential helper
-(for example Git Credential Manager). Tick **Use this account for git over HTTPS
+(for example Git Credential Manager). Check **Use this account for git over HTTPS
 on <host>** in Settings > Integrations (or run `gitpoulpi hosting integrations
 git-https <id> --enabled on`) and every repository with an https remote on that
 host signs in with the profile's token instead. A repository's own
 `repo-auth` setting (Settings > Repository > Authentication) still wins, and
-only one profile per host can have the box ticked. Details and the refusal
+only one profile per host can have the box checked. Details and the refusal
 rules: [config reference](config-toml.md#git_https-use-this-account-for-git-over-https).
 
 ## 6. Branch protection, for a history rewrite
@@ -422,7 +422,7 @@ under its SSH key: one checkbox per list (*Requests waiting for my review*,
 *Every open request*, *Include drafts*, *Issues assigned to me*, the last one
 absent for hosts without issues), a *Namespaces* field (one entry per line, a name matching
 that group or owner and everything below it, or a regular expression per line
-with *Regular expressions* ticked; empty means your own and every one you belong
+with *Regular expressions* checked; empty means your own and every one you belong
 to) and the choice *Request of a
 repository that is not cloned*: *Ask*, *Clone it* or *Review through the API*.
 Everything is saved as you change it. Hosts with no account-wide query (Bitbucket
@@ -451,7 +451,7 @@ time and leaves your other repositories on your own token.
    for a token that is valid for one hour). GitPoulpi never sees the key.
 3. In **Settings > Repo-specific settings > SSH & credentials**, choose **Token
    command** under HTTPS, enter the script as the **Command** and the host
-   (`github.com`) under **Hosts**, and tick **Use for the hosting API
+   (`github.com`) under **Hosts**, and check **Use for the hosting API
    (issues, pull requests)**. Save and confirm the command (a person always
    confirms it, with its SHA-256). From the command line:
    `gitpoulpi repo-auth set --https token-command --hosts github.com
@@ -477,7 +477,7 @@ What changes for that repository:
   `gitpoulpi config set general.hosting_post_as my-app[bot]`) or for one repository in **Settings > Repo-specific settings > SSH
   & credentials > Hosting**, which wins. Left empty, GitPoulpi asks GitHub (GraphQL `viewer { login }`) and
   otherwise learns the name from the author of the first comment it posts, and keeps it with the repository. That
-  name is also how your own comments are recognised, so edit and delete are only offered on them (an App's comments
+  name is also how your own comments are recognized, so edit and delete are only offered on them (an App's comments
   must also come from a bot account); until it is known only the comments this install posted can be changed.
 - An App cannot be assigned. Combine the setup with the blocked assignment
   below.

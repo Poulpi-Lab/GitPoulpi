@@ -6,6 +6,10 @@ Tato stránka pojmenovává každou oblast okna GitPoulpi, shora dolů. Ostatní
 stránky používají stejné názvy. Obrázky ukazují malý ukázkový repozitář
 s vymyšlenými autory.
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) má stejné oblasti se stejnými názvy
+a navíc panel nabídek nad kartami (ve výchozím stavu skrytý, dokud nestisknete
+`Alt` nebo `F10`).
+
 ![Hlavní okno s jednotlivými oblastmi: řádek karet, panel nástrojů, postranní panel Refs, Log, panel pracovních změn, formulář commitu a stavový řádek](../images/hero.png)
 
 ## Rámec
@@ -25,6 +29,11 @@ Horní okraj okna zobrazuje
 - **Ozubené kolo** (`⚙`), těsně vlevo od **×**, otevře **Nastavení** (`Ctrl+,`).
 - **×** na pravém konci ukončí aplikaci, stejně jako `q`.
 
+**Desktop.** V [GitPoulpi Desktop](desktop.md) má záhlaví také tlačítka okna
+minimalizovat, maximalizovat a zavřít a tlačítko **Paleta** hned vlevo od
+Globálního hledání, které otevře paletu příkazů (`Ctrl+P`); řádek karet tam
+tlačítko `⌘` nemá.
+
 ![Okno O aplikaci nad hlavním oknem: pixelová chobotnice, verze, licence, funkce sestavení, odkazy a počet crates](../images/about.png)
 
 ![Seznam crates třetích stran v okně O aplikaci: na každém řádku název, verze, odkaz na stránku crate a licence](../images/about-crates.png)
@@ -40,7 +49,7 @@ V úzkém okně se nejméně užitečné klávesy vynechají. Stavový řádek z
 stavové zprávy a průběh operací. Zobrazené klávesy jsou vždy ty, které právě
 platí, včetně těch, které jste změnili (viz
 [Nastavení](settings.md#klávesnice-a-myš)). Způsob zjištění celkového počtu je nastavení
-(**Celkem commitů zjišťovat pomocí**, viz [Nastavení](settings.md#log-a-graf)).
+(**Počet commitů zjišťovat pomocí**, viz [Nastavení](settings.md#log-a-graf)).
 
 Na jeho pravém konci tlačítko **Aktivita** otevře Protokol aktivity: kartu Operace gitu
 (operace s dobou trvání, zprávy a chyby), kartu Aplikace (protokol aplikace s polem úrovně
@@ -85,11 +94,12 @@ ukážete na té straně o jednu kartu víc (podržením tlačítka posouváte d
 použijte kolečko nad řádkem (nahoru nebo doleva ukáže dřívější karty). Kdykoli se
 změní aktuální karta (přepnete karty z klávesnice, z výběru karet nebo z palety,
 otevřete či zavřete kartu nebo změníte velikost okna), řádek se posune právě tolik,
-aby ji ukázal celou. Je-li místo, tlačítko `…` za pravou šipkou otevře výběr karet.
+aby ji ukázal celou. Řádek vždy končí dvěma tlačítky, při jakékoli šířce okna: `⌘`
+otevře paletu příkazů (`Ctrl+P`) a `…` výběr karet (`t`).
 Přetažení karty na šipku posouvá řádek, dokud ji tam držíte, takže ji můžete pustit
 za karty viditelné na obrazovce. `Ctrl+N` dá na každou živou šipku odznak.
 
-**Nastavení > Vzhled > Umístění lišty karet** přesune tento řádek na konec okna (pod stavový řádek) nebo z něj udělá sloupec u levého okraje: jedna karta na řádek, nejdřív Domů, pak čip pracovního prostoru, Radar, karta Pracovní prostory, karty (dlouhý název končí `…`) a `+`. Když je karet víc než řádků, řádek `…` ukáže, kolik jich je skryto nahoře (`▲`) a dole (`▼`), a otevře seznam karet; kolečko sloupec posouvá. Vedle panelu nástrojů jako sloupce zůstávají karty nejvíc vně. Okno užší než 80 sloupců drží karty nahoře. Kliknutí, křížek zavření, prostřední tlačítko, nabídka pravého tlačítka, přetažení pro změnu pořadí i klávesnice fungují na každé pozici stejně.
+**Nastavení > Vzhled > Umístění lišty karet** přesune tento řádek na konec okna (pod stavový řádek) nebo z něj udělá sloupec u levého okraje: jedna karta na řádek, nejdřív Domů, pak čip pracovního prostoru, Radar, karta Pracovní prostory, karty (dlouhý název končí `…`), řádek `…`, který otevře seznam karet (s počtem karet skrytých nahoře, `▲`, a dole, `▼`, když je karet víc než řádků) a končí tlačítkem palety `⌘`, a `+`. Kolečko sloupec posouvá. Vedle panelu nástrojů ve sloupci zůstávají karty vně. Okno užší než 80 sloupců nechává karty nahoře. Kliknutí, zavírací křížky, prostřední tlačítko, kontextová nabídka, přetažení pro změnu pořadí i klávesnice fungují ve všech polohách stejně.
 
 - **+** hned za poslední kartou otevře malou nabídku: **Nová karta** (`Alt+T`,
   paleta **Karta: Nová karta**) a, dokud jsou jejich karty zavřené, **Radar** a
@@ -214,7 +224,7 @@ jejich velikost.
 - Pole **Filtr** nahoře (`/`): filtruje všechny sekce podle názvu.
 - **LOKÁLNÍ**: vaše větve ve složkách podle `/` (`feature/`, `fix/`). Zatržítko
   označuje přepnutou větev. Složky můžete v Nastavení vypnout.
-- **REMOTE**: každý remote s jeho větvemi pod ním.
+- **VZDÁLENÉ**: každý remote s jeho větvemi pod ním.
 - **WORKTREES**: propojené worktrees, pokud nějaké jsou (nebo pokud jste sekci
   zobrazili). Tlačítko **+** v jejím záhlaví worktree vytvoří; dvojitým kliknutím
   otevřete worktree na vlastní kartě, pravým tlačítkem na něm získáte Otevřít v,
@@ -256,7 +266,7 @@ Panel nemá titulek: říkají to záhlaví sloupců. Tagy se kreslí tam, kde j
 
 | Sloupec | Zobrazuje |
 |---|---|
-| **Ref** | Barevné pilulky větví a tagů na commitu: ikona notebooku pro lokální, zeměkoule pro remote, ikona tagu pro tagy, `+N`, když tam míří další refs. |
+| **Ref** | Barevné pilulky větví a tagů na commitu: ikona notebooku pro lokální, zeměkoule pro remote, ikona tagu pro tagy, `+N`, když tam míří další refs. Tagy se kreslí tam, kde jsou, nikdy jako zástupné. Na commitu bez refu ukazuje řádek pod kurzorem vybledlou pilulku s názvem větve, do které commit patří; byla-li ta větev smazána, přeškrtnutá pilulka ukazuje název přečtený z merge commitu, který ji začlenil (vypnete to volbou **Zobrazit zástupnou větev u najetého commitu** v Nastavení > Log a graf). |
 | **Graf** | Dráhy větví, merge a místa odbočení. V kitty, Ghostty, WezTerm, Rio a iTerm2 (a také Windows Terminal, foot a Tabby přes sixel) se kreslí jako obrázky, v ostatních terminálech jako znaky. Barvy drah pocházejí z motivu nebo z palety, kterou zvolíte (viz [Motivy](themes.md)). Při nejmenší šířce (jedna tečka commitu) je sloupec kompaktní: všechny commity na jedné dráze, bez čar větví a merge. |
 | **Zpráva** | Souhrn commitu. |
 | **Autor** | Autor, volitelně s avatarem. |
@@ -273,7 +283,9 @@ Zvláštní řádky:
   na něj provedete stage a commit v pravém panelu.
 - **Řádky stashů**: malý čtverec na dráze vedle commitu, na kterém stash
   vznikl.
-- Při hledání jsou řádky, které neodpovídají, ztlumené.
+- Při hledání nebo filtru podle autora je text řádků, které neodpovídají
+  (zpráva, autor, datum, změny, SHA), ztlumený; jejich graf a štítky refů si
+  ponechají barvy.
 
 Najetím na buňku zobrazíte nápovědu s celým textem. Kliknutím pravým tlačítkem
 na řádek otevřete [nabídku commitu](log-and-history.md#nabídka-commitu).
@@ -282,7 +294,9 @@ na řádek otevřete [nabídku commitu](log-and-history.md#nabídka-commitu).
 
 ## Pravý panel
 
-Pravý panel sleduje výběr v Logu.
+Pravý panel sleduje výběr v Logu. `›` na levém konci jeho titulku ho sbalí
+(`Ctrl+N Shift+L`), zrcadlově k `‹` v titulku postranního panelu Refs; tenký
+proužek u okraje okna ho vrátí.
 
 **Pracovní změny** (vybraný je řádek WIP):
 
@@ -339,7 +353,8 @@ Log. Nahoře je řada tlačítek:
 | `↑` `↓` | Předchozí nebo další hunk. |
 | **Sjednocené**, **Vedle sebe** | Jeden sloupec, nebo vedle sebe. |
 | **Hunky** | Jen změněné hunky, nebo celý soubor. |
-| **WS** | Zobrazí nebo skryje změny jen v bílých znacích. |
+| **WS** | Zobrazit bílé znaky: `·` pro mezeru, `→` pro tabulátor, `¬` na konci řádku, tlumenou barvou (ve výchozím stavu vypnuto; kopie vždy dá skutečný text). |
+| **⋯** | Tlačítka, která se nevejdou, a **Ignorovat bílé znaky** (`Shift+S`): skrýt změny, které se liší jen v bílých znacích (ve výchozím stavu vypnuto). |
 | **Zalom.** | Zalomí dlouhé řádky. |
 | **Mapa** | Minimapa celého souboru vedle posuvníku. |
 | **Kódování** | Kódování, ve kterém se soubor čte (první je **Auto**). |
@@ -418,6 +433,10 @@ dělicích čar mezi postranním panelem Refs, Logem a pravým panelem, výšky
 každé sekce Refs, bloku zprávy commitu, šířek sloupců Logu, panelů editoru
 merge a dělicí čáry výběru složky. Velikosti se ukládají jako části okna, takže
 rozvržení vytvořené na širokém terminálu sedí i na úzkém.
+
+**Desktop.** [GitPoulpi Desktop](desktop.md) si pamatuje i velikost a polohu okna
+a velikosti panelů a sloupců drží v pixelech v `desktop.toml`; šířky sloupců
+Logu lze uchovávat pro každý repozitář zvlášť.
 
 Všechny velikosti obnovíte příkazem z palety `Navigace: Obnovit rozvržení`.
 Některé velikosti mají i vlastní obnovení: `Navigace: Obnovit velikosti sekcí Refs`,

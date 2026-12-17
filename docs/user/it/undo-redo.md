@@ -418,6 +418,9 @@ Annulla chiede conferma solo quando è rischioso:
   (vedi sopra), quindi chiede sempre, e lo stesso vale per la ripetizione che lo elimina di nuovo
   lì.
 
+Annullare un'intera sequenza chiede una sola volta per l'elenco (nel pannello), poi ogni voce
+rischiosa chiede di nuovo come sopra.
+
 Ripeti, e ogni annullamento di un semplice spostamento di riferimenti, non chiede mai: la direzione opposta
 è a un tasto di distanza.
 

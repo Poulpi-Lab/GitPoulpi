@@ -400,26 +400,17 @@ pub(crate) const FOLDED_SECTION_HEIGHT: u16 = 2;
 pub(crate) const SECTIONS_MIN_HEIGHT: u16 = 2 * (FOLDED_SECTION_HEIGHT + 1);
 
 /// The heights of the `Unstaged Files` and `Staged Files` sub-panes in a band
-/// `avail` rows tall, `expanded` in [`StatusSection::ORDER`]'s order.
-///
-/// Two open sub-panes share the band equally whatever their row counts (the
-/// odd row goes to the lower one), so the `Staged Files` header stays where
-/// it is while files come and go; each scrolls inside. A folded sub-pane
-/// keeps only its header and the other takes the rest. In a band too short
-/// for two halves the upper one keeps its header first, so both headers stay
-/// on screen down to `2 * FOLDED_SECTION_HEIGHT` rows.
+/// `avail` rows tall, `expanded` in [`StatusSection::ORDER`]'s order: equal
+/// halves, a folded one keeps its header, both headers stay down to
+/// `2 * FOLDED_SECTION_HEIGHT` rows (the shared
+/// [`gitpoulpi_app::status_rows::section_heights`], over rows).
 pub(crate) fn section_heights(avail: u16, expanded: [bool; 2]) -> [u16; 2] {
-    let folded = FOLDED_SECTION_HEIGHT;
-    if avail < 2 * folded {
-        let top = avail.min(folded);
-        return [top, avail - top];
-    }
-    match expanded {
-        [true, true] => [avail / 2, avail - avail / 2],
-        [true, false] => [avail - folded, folded],
-        [false, true] => [folded, avail - folded],
-        [false, false] => [folded, folded],
-    }
+    gitpoulpi_app::status_rows::section_heights(
+        u32::from(avail),
+        expanded,
+        u32::from(FOLDED_SECTION_HEIGHT),
+    )
+    .map(|h| h as u16)
 }
 
 #[cfg(test)]

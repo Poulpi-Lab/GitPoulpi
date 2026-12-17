@@ -429,7 +429,7 @@ mit dem Bot).
 
 ![Feature starten: der Typ, der Slug, der Startpunkt und der Branch-Name, den es erstellen wird](../images/workflow-start.png)
 
-![Einstellungen > Repository > Workflow: die Vorlage, die Erkennung und der Editor für Basis-Branches](../images/workflow-settings.png)
+![Einstellungen > Repository > Workflow, Tab Allgemein: die Vorlage, die Erkennung aus den Branches, Hooks und Issue-Ablauf, daneben der Tab Regeln](../images/workflow-settings.png)
 
 Alles Folgende erscheint nur bei einem Repository, das einen Workflow hat (eine
 `.gitpoulpi/workflow.toml` oder eine Abweichung von Ihnen). Ohne einen ändert sich

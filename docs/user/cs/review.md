@@ -125,7 +125,8 @@ a naopak):
   vlákno na řádku mimo změny pod svým řádkem místo v *Komentářích mimo zobrazené řádky*.
   Text souboru se čte na pozadí; hunky zůstávají na obrazovce s řádkem, který to říká, dokud nedorazí (na
   stránce Commity se takto čte až 40 souborů commitu).
-- **WS**: zobrazit nebo ignorovat změny, které se liší jen v bílých znacích.
+- **WS**: zobrazit bílé znaky jako symboly (`·` mezera, `→` tabulátor, `¬` konec řádku).
+- Nabídka **⋯**, **Ignorovat bílé znaky** (`I`): skrýt změny, které se liší jen v bílých znacích.
 - **Zalom.**: zalamovat dlouhé řádky.
 - **Šipky nahoru / dolů**: předchozí a další hunk.
 - **Map** (**`M`**): minimapa vedle posuvníku, jedno nastavení se zobrazením Diff. Klikem nebo tažením na ní
@@ -154,7 +155,7 @@ Tažení, které začne **v okraji** (čísla řádků, značka, `+`), vybere ř
 jako dřív, a dvojklik v okraji dál začne komentář k tomu řádku.
 
 Klávesy `n`, `p`, `m`, `w`, `s` zobrazení Diff jsou v kontrole vlastní, takže tam jsou přepínače velkými
-písmeny: **`V`** rozvržení, **`H`** hunky nebo celý soubor, **`S`** bílé znaky, **`W`** zalamování, **`J`** / **`K`** další a
+písmeny: **`V`** rozvržení, **`H`** hunky nebo celý soubor, **`S`** symboly bílých znaků, **`I`** ignorování bílých znaků, **`W`** zalamování, **`J`** / **`K`** další a
 předchozí hunk, **`E`** kódování, **`M`** minimapa. Každý má řádek v paletě (*Kontrola: Přepnout sjednocené / vedle sebe*,
 ...).
 
@@ -319,7 +320,8 @@ Odeslání kontroly koncept spotřebuje.
 | Označit soubor jako zobrazený | `v` | *Kontrola: Označit soubor jako zobrazený* |
 | Sjednocené / Vedle sebe | `V` | *Kontrola: Přepnout sjednocené / vedle sebe* |
 | Celý soubor / jen hunky | `H` | *Kontrola: Přepnout celý soubor / jen hunky* |
-| Změny jen v bílých znacích | `S` | *Kontrola: Přepnout změny jen v bílých znacích* |
+| Symboly bílých znaků | `S` | *Kontrola: Zobrazit nebo skrýt bílé znaky* |
+| Ignorovat změny bílých znaků | `I` | *Kontrola: Přepnout ignorování bílých znaků* |
 | Zalamování řádků | `W` | *Kontrola: Přepnout zalamování řádků* |
 | Další / předchozí hunk | `J` / `K` | *Kontrola: Další hunk*, *Předchozí hunk* |
 | Další / předchozí soubor | `]` / `[` | *Kontrola: Další soubor*, *Předchozí soubor* |

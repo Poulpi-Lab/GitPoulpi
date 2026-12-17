@@ -23,6 +23,10 @@ donde puedes examinar, clonar o inicializar un repositorio (consulta el
 Los iconos necesitan una Nerd Font o una fuente con emojis. Si ves recuadros,
 consulta la [Solución de problemas y preguntas frecuentes](troubleshooting.md).
 
+**Escritorio.** Para usar GitPoulpi en su propia ventana en lugar de en un
+terminal, consulta [GitPoulpi Desktop](desktop.md). El resto de esta página se
+le aplica tal cual.
+
 ![La ventana principal: la barra lateral Refs a la izquierda, el grafo del Log en el centro y los cambios de trabajo con el formulario de commit a la derecha](../images/hero.png)
 
 ## 2. Tres teclas para aprender todo lo demás

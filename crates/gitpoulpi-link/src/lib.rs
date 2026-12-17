@@ -106,6 +106,7 @@ pub mod conversation_worker;
 pub mod conversation_write;
 pub mod diff_recode;
 pub mod external_tools;
+pub mod file_history_cache;
 pub mod flow;
 pub mod folder_listing;
 pub mod friendly;
@@ -207,6 +208,7 @@ pub(crate) mod fetch_lock;
 pub(crate) mod history_rename;
 
 pub use client::error_text;
+pub use client::file_view_reads;
 pub use client::host;
 pub use client::refresh_trace;
 pub use client::{
@@ -282,6 +284,7 @@ pub use client::{
     UserWait,
     WorkingDiffOutcome,
     FIRST_LOAD_LATER,
+    HISTORY_FIRST_PAGE,
     HISTORY_PAGE,
     STATUS_SCOPE,
     SUBMODULES_SCOPE,

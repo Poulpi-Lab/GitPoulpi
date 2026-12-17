@@ -24,6 +24,8 @@ A tag with a `-` in the version (`releases/v0.2.0-rc.1`) is published as a GitHu
 | `docker` | One multi-arch buildx build (`linux/amd64`, `linux/arm64`) from `packaging/docker/Dockerfile`, pushed to Docker Hub as `poulpilab/gitpoulpi` and, when enabled, to `ghcr.io/poulpi-lab/gitpoulpi`. Tags `<v>`, `<major.minor>` and `latest`; a pre-release would only get `<v>`. Then the Docker Hub overview. |
 | `crates` | `scripts/publish-crates.sh`: every published crate in dependency order, opt-in (see "crates.io"). |
 
+**GitPoulpi Desktop** rides along in the same jobs, with the same version (`xtask dist` refuses a `desktop/Cargo.toml` version that differs from `Cargo.toml`): `preflight` runs `cargo-deny` on `desktop/` too (`desktop/deny.toml`); the installer checks also build `packaging/windows/gitpoulpi-desktop.iss`, `packaging/msi/gitpoulpi-desktop.wxs` and the `desktop` variant of the `.deb`; every `build` row except Linux arm64 builds the desktop archive (`xtask dist` skips it there), Windows its installer and MSI, Linux x86_64 its `.deb` (`cargo deb -p gitpoulpi-cli --variant desktop`), after installing the window's build dependencies (xcb, xkbcommon); `publish` adds `gitpoulpi-desktop-<v>-sbom.cdx.json`; the channel jobs publish `gitpoulpi-desktop` next to `gitpoulpi` (Chocolatey package, Scoop manifest, Homebrew cask `Casks/gitpoulpi-desktop.rb`, AUR `gitpoulpi-desktop-bin`, the `.deb` in the apt repository, winget `GitPoulpi.GitPoulpiDesktop` behind `PUBLISH_WINGET_DESKTOP`). No Docker image: a container has no display. `latest.json` lists both products' assets, and an install's marker (`product=desktop`) picks which archive its updates take.
+
 Every channel job starts with an `env` flag that says whether its secrets exist (`HAS`, or `HAS_DOCKERHUB` and `HAS_GHCR`) and each publishing step carries `if: env.HAS... == 'true'`. A missing secret skips the step and the job stays green with a notice, so a half-configured release never fails the whole run.
 
 Every push to another repository and every pull request goes out as the Poulpi-Lab GitHub App's bot (`actions/create-github-app-token`), never as a personal account.
@@ -33,7 +35,7 @@ Every push to another repository and every pull request goes out as the Poulpi-L
 GitHub scopes an Actions cache to the ref that created it plus the default branch. A cache saved by a tag run is therefore never restored by the next tag, and it eats the 10 GB repository quota. So `release.yml` only restores: its `Swatinem/rust-cache` steps (`build` and `preflight`) have `save-if: false`, and `.github/workflows/release-cache.yml` saves them from `main`.
 
 - The key must be the same in both files: `shared-key: release-<target>` (`release-preflight` for the supply-chain job). Without `shared-key` rust-cache appends the job id and the keys differ. `xtask/tests/installers.rs` pins both keys, `save-if: false` and the matrix rows.
-- `release-cache.yml` runs on a weekly schedule and by hand (`gh workflow run release-cache.yml`, only from `main`). It builds the `dist` profile of the same three packages as `xtask dist` (`gitpoulpi-cli`, `gitpoulpi-updater`, `gitpoulpi-shim`) for every target, plus the dev-profile `xtask`, and saves the caches.
+- `release-cache.yml` runs on a weekly schedule and by hand (`gh workflow run release-cache.yml`, only from `main`). It builds the `dist` profile of the same three packages as `xtask dist` (`gitpoulpi-cli`, `gitpoulpi-updater`, `gitpoulpi-shim`) for every target, plus the dev-profile `xtask`, then GitPoulpi Desktop's `dist` build (every target but Linux arm64; the cache covers both workspaces, `workspaces: . -> target` and `desktop -> target`), and saves the caches.
 - Run it by hand after any `Cargo.lock` change, after a new stable Rust release, and before tagging. A release whose caches are stale or missing still works: it only compiles what is missing, so it is slower.
 - The `dist` profile is thin LTO with 16 codegen units (a cold build on a 20-core Linux machine: 7 minutes, against 17 with fat LTO and one codegen unit); a release with warm caches targets 15 to 20 minutes.
 
@@ -51,6 +53,7 @@ The owner creates them in the repository settings. Signing keys and accounts bel
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | secrets | `docker`: the Docker Hub organisation or its service account, and a read-write access token limited to `poulpilab/gitpoulpi`. Both are needed to push and to update the overview. |
 | `CARGO_REGISTRY_TOKEN` | secret | `crates` (optional): a crates.io API token, needed for the first publish and as the fallback when Trusted Publishing is off. |
 | `PUBLISH_PACKAGES` | variable | `true` enables every channel job. Anything else, and the release still publishes on GitHub. |
+| `PUBLISH_WINGET_DESKTOP` | variable | `true` makes the `winget` job also submit `GitPoulpi.GitPoulpiDesktop` (after its first version was submitted by hand, as for the terminal package). |
 | `PUBLISH_GHCR` | variable | `true` also pushes the image to GHCR with `GITHUB_TOKEN` (the job has `packages: write`). No extra secret. |
 | `PUBLISH_CRATES` | variable | `true` enables the `crates` job (with `PUBLISH_PACKAGES`, a stable tag only). |
 | `CRATES_TRUSTED_PUBLISHING` | variable | `true` makes `crates` authenticate with crates.io Trusted Publishing (OIDC) instead of `CARGO_REGISTRY_TOKEN`. Set it only once every crate has its trusted publisher configured. |
@@ -61,6 +64,8 @@ The owner creates them in the repository settings. Signing keys and accounts bel
 ## The first winget submission is by hand
 
 `komac update` needs the package to exist in `microsoft/winget-pkgs`. Submit the first version yourself (the three manifests of `packaging/winget/`, filled in, as a pull request from the fork), wait for it to be merged, set the variable `PUBLISH_WINGET` to `true`, and from then on the `winget` job opens one pull request per release. An App installation token may be refused for cross-repository pull requests to `microsoft/winget-pkgs`; the fallback is a token of a dedicated Poulpi-Lab machine account, an owner decision.
+
+The same goes for GitPoulpi Desktop: submit `packaging/winget/GitPoulpi.GitPoulpiDesktop.*.yaml` by hand once, then set `PUBLISH_WINGET_DESKTOP` to `true`. The other desktop packages need no first step of their own: the AUR creates `gitpoulpi-desktop-bin` on its first push, the Scoop bucket and the Homebrew tap take the new files, and Chocolatey moderates `gitpoulpi-desktop` as a new package (its first version waits for approval; `CHOCOLATEY_HOLD` holds both packages).
 
 ## Chocolatey moderation
 

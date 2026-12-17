@@ -53,7 +53,7 @@ GitPoulpi, so it draws characters; tmux passes sixel. See
   Everything else: characters, and the avatar becomes the initials badge.
   `ui.image_protocol` forces one.
 - **iTerm2 3.7.7.** Every `OSC 1337` inline image opens a modal "Allow
-  Terminal-Initiated Display?" dialog that blocks the window until you tick
+  Terminal-Initiated Display?" dialog that blocks the window until you check
   "Remember my choice". The same pictures sent through the kitty protocol, Unicode
   placeholders included, draw without a question, so GitPoulpi uses the kitty
   protocol there. `ui.image_protocol = "iterm2"` still gives the inline images.
@@ -357,13 +357,13 @@ is not alone, so nothing happens either. Turn it off with `ui.relaunch_in_termin
     needed for copy through `OSC 52` (otherwise iTerm2 shows "the terminal attempted to
     access the clipboard but it was denied").
   - *Profiles > Keys > Left Option key: Esc+*: needed for the `Alt` chords.
-  - If you set `ui.image_protocol = "iterm2"` (or use a version older than 3.7.7), tick
+  - If you set `ui.image_protocol = "iterm2"` (or use a version older than 3.7.7), check
     "Remember my choice" in the "Allow Terminal-Initiated Display?" dialog. The pictures
     then have an opaque backdrop (a visible rectangle if your background differs from the
     theme's; `ui.graph_renderer = "text"` removes it).
   - The kitty keyboard protocol is on by default (3.6.9 and newer).
 - **Terminal.app.** 256 colors only: GitPoulpi picks `ui.color_depth = 256` itself and
-  themes look flatter. No pictures, no kitty keyboard, no clipboard through `OSC 52`. Tick
+  themes look flatter. No pictures, no kitty keyboard, no clipboard through `OSC 52`. Check
   *Use Option as Meta key* for the `Alt` chords.
 - **Alacritty, Tabby.** Alacritty: character graph, kitty keyboard, `OSC 52` copy; set
   `option_as_alt = "Both"` for the `Alt` chords. Tabby: sixel graph and avatars.

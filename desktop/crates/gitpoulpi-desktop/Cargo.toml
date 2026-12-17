@@ -1,0 +1,191 @@
+[package]
+name = "gitpoulpi-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "GitPoulpi desktop frontend: a native window over the same daemon the terminal UI uses."
+autotests = false
+
+[lib]
+name = "gitpoulpi_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "gitpoulpi-desktop"
+path = "src/main.rs"
+
+[features]
+# The same names as the terminal UI's: the history-rewrite workbench and its Lua script rules. They are on
+# by default (the desktop build ships them); a build without them leaves the workbench and its commands out.
+default = ["history-rewrite", "rewrite-scripts", "ai", "all-langs"]
+history-rewrite = ["gitpoulpi-app/history-rewrite"]
+# The embedded daemon runs the scripts: its feature goes along (the link depends on it without the defaults).
+rewrite-scripts = ["history-rewrite", "gitpoulpi-app/rewrite-scripts", "gitpoulpi-daemon/rewrite-scripts"]
+# AI (off until the user turns it on in Settings, never needs an account): the completion clients, the prompts and
+# the answer parsers of `gitpoulpi-ai`, as in the terminal UI. A build without it leaves every AI command out.
+ai = ["dep:gitpoulpi-ai", "dep:async-trait", "gitpoulpi-app/ai", "gitpoulpi-link/ai"]
+# The UI languages besides English (always built), the terminal UI's features: a custom build
+# (`xtask build-custom --desktop`) picks them; the libraries never widen the set.
+all-langs = [
+    "lang-fr", "lang-es", "lang-pt-br", "lang-pt-pt", "lang-it", "lang-de", "lang-zh-cn",
+    "lang-ja", "lang-ru", "lang-ko", "lang-nl", "lang-pl", "lang-uk", "lang-cs", "lang-sv",
+    "lang-tr", "lang-qps",
+]
+lang-fr = ["gitpoulpi-i18n/lang-fr"]
+lang-es = ["gitpoulpi-i18n/lang-es"]
+lang-pt-br = ["gitpoulpi-i18n/lang-pt-br"]
+lang-pt-pt = ["gitpoulpi-i18n/lang-pt-pt"]
+lang-it = ["gitpoulpi-i18n/lang-it"]
+lang-de = ["gitpoulpi-i18n/lang-de"]
+lang-zh-cn = ["gitpoulpi-i18n/lang-zh-cn"]
+lang-ja = ["gitpoulpi-i18n/lang-ja"]
+lang-ru = ["gitpoulpi-i18n/lang-ru"]
+lang-ko = ["gitpoulpi-i18n/lang-ko"]
+lang-nl = ["gitpoulpi-i18n/lang-nl"]
+lang-pl = ["gitpoulpi-i18n/lang-pl"]
+lang-uk = ["gitpoulpi-i18n/lang-uk"]
+lang-cs = ["gitpoulpi-i18n/lang-cs"]
+lang-sv = ["gitpoulpi-i18n/lang-sv"]
+lang-tr = ["gitpoulpi-i18n/lang-tr"]
+# Pseudo-locale for the layout tests; never offered to users.
+lang-qps = ["gitpoulpi-i18n/lang-qps"]
+
+[dependencies]
+# The shortcut icons (the pixel octopus in the installation's colour) are PNG files.
+png = "0.17"
+# The smooth octopus of the icons (title bar, shortcuts) is rasterised from the same geometry as the About
+# view. Already in the lock file through the toolkit's own SVG support (BSD-3-Clause, so no new crate).
+tiny-skia = "0.11"
+# The About octopus's live raster goes to the toolkit as an `image::Frame` (its picture type). Already in the
+# lock file through the toolkit itself, no new crate; no codec feature needed.
+image = { version = "0.25", default-features = false }
+# Pinned exactly: the toolkit moves fast and its API changes between minors.
+gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-toml", "tree-sitter-markdown", "tree-sitter-bash", "tree-sitter-yaml", "tree-sitter-javascript", "tree-sitter-typescript"] }
+
+gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
+# The worktree, submodule and lfs features (here, and forwarded to the embedded daemon by the link) are what
+# lets the daemon list them and the shared section rule show those Refs sections.
+gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "mcp", "conversation", "review", "board", "mermaid", "image-view", "workspaces", "global-search"] }
+gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
+# Settings > Git backend: what the last look at git in WSL found (`wsl::check`).
+gitpoulpi-cli-backend = { path = "../../../crates/gitpoulpi-cli-backend", default-features = false }
+# `join::run_add`: a second start with a folder opens a tab of the window that is already open.
+gitpoulpi-daemon = { path = "../../../crates/gitpoulpi-daemon", default-features = false }
+# The File History step log counts the repositories the embedded daemon opened (`open_count`).
+gitpoulpi-git2-backend = { path = "../../../crates/gitpoulpi-git2-backend", default-features = false }
+gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n", default-features = false }
+gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }
+gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review", "avatar-fetch"] }
+gitpoulpi-hosting = { path = "../../../crates/gitpoulpi-hosting" }
+gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
+gitpoulpi-update = { path = "../../../crates/gitpoulpi-update" }
+gitpoulpi-session = { path = "../../../crates/gitpoulpi-session" }
+# The credential helper the Integrations page keeps tokens in (never displayed, never written to a file).
+gitpoulpi-secrets = { path = "../../../crates/gitpoulpi-secrets" }
+gitpoulpi-ai = { path = "../../../crates/gitpoulpi-ai", default-features = false, features = ["network", "terminal-agent", "conversation"], optional = true }
+async-trait = { version = "0.1", optional = true }
+serde_json = "1"
+# The Activity Log's application log: git timings write one line per git call (target `git`).
+tracing = "0.1"
+unicode-width = "0.2"
+serde = { version = "1", features = ["derive"] }
+toml = "1.2"
+anyhow = "1"
+tokio = { version = "1", features = ["rt", "rt-multi-thread", "time", "sync", "macros"] }
+
+# Windows: the toolkit shows both hands as the arrow, so the window draws its own (`util/grab/win_cursor.rs`).
+# Both crates are already in the lock file through the toolkit's Windows platform. COM, the shell link and the
+# property store: the pinned taskbar button follows the desktop colour (`pinned_icon.rs`).
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging"] }
+
+# Linux (glibc): the allocator's arena cap (`memory::cap_arenas`). Already in the lock file through the toolkit.
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc = "0.2"
+
+[dev-dependencies]
+# The headless window test needs GPUI's test platform; the feature is only on for test builds.
+gpui-kit = { version = "=0.11.0", features = ["test-support"] }
+gitpoulpi-testkit = { path = "../../../crates/gitpoulpi-testkit" }
+# The in-memory hosting host (no socket) the Radar tests use.
+tempfile = "3"
+async-trait = "0.1"
+# Reads the bundled fonts' weight and style in the font test (already in the lock file through the toolkit).
+ttf-parser = "0.25"
+gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["test-support", "radar", "github", "gitlab", "conversation"] }
+
+# The integration tests are grouped into a few binaries: every test binary links the whole GPUI toolkit
+# (hundreds of MB each), so one binary per file cost tens of GB and most of the link time.
+# `crash_hook` (a process-wide panic hook) and `workspaces` (sets the config dir for the whole process)
+# keep their own binary. Each group is tests/<name>/main.rs declaring its files as modules.
+[[test]]
+name = "ai"
+path = "tests/ai/main.rs"
+
+[[test]]
+name = "dialogs"
+path = "tests/dialogs/main.rs"
+
+[[test]]
+name = "diff"
+path = "tests/diff/main.rs"
+
+[[test]]
+name = "hosting"
+path = "tests/hosting/main.rs"
+
+# Build script: the About window's third-party crate list (build_crates.rs).
+[build-dependencies]
+toml = "1.2"
+
+[[test]]
+name = "log"
+path = "tests/log/main.rs"
+
+[[test]]
+name = "settings"
+path = "tests/settings/main.rs"
+
+[[test]]
+name = "shell"
+path = "tests/shell/main.rs"
+
+[[test]]
+name = "console_start"
+path = "tests/console_start.rs"
+
+[[test]]
+name = "crash_hook"
+path = "tests/crash_hook.rs"
+
+[[test]]
+name = "workspaces_window"
+path = "tests/workspaces_window.rs"
+
+# Moves the whole process into the desktop's environment (`namespace::enter`, as `main` does).
+[[test]]
+name = "single_window"
+path = "tests/single_window.rs"
+
+[[test]]
+name = "history_loading_window"
+path = "tests/history_loading_window.rs"
+
+[[test]]
+name = "history_step_os_window"
+path = "tests/history_step_os_window.rs"
+
+# The loading and action timings on a big repository (ignored, report only; run in release).
+[[test]]
+name = "perf_bench_window"
+path = "tests/perf_bench_window.rs"
+
+# A link wake copies no Log (a process-wide counter, so a binary of its own).
+[[test]]
+name = "log_wake_window"
+path = "tests/log_wake_window.rs"

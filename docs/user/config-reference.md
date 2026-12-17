@@ -2,7 +2,7 @@
 
 # Configuration reference
 
-Which configuration file holds what, where the files are and how a value is chosen. Each key, with its default and what it does, is on the page of its file: [`config.toml`](config-toml.md) and [`tui.toml`](tui-toml.md). You rarely
+Which configuration file holds what, where the files are and how a value is chosen. Each key, with its default and what it does, is on the page of its file: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) and [`desktop.toml`](desktop-toml.md). You rarely
 need to edit a file by hand: the [Settings screen](settings.md) (`Ctrl+,`) writes
 them as you change things, and `gitpoulpi config set` does too.
 
@@ -12,8 +12,13 @@ The settings live in two files of the same folder.
 
 | File | Holds |
 |---|---|
-| `config.toml` | Everything common to every way of using GitPoulpi: repositories, accounts and integrations, git behaviour, AI, MCP, updates, installations, external tools, and the few `[ui]` keys listed under [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
+| `config.toml` | Everything common to every way of using GitPoulpi: repositories, accounts and integrations, git behavior, AI, MCP, updates, installations, external tools, and the few `[ui]` keys listed under [`[ui]` in `config.toml`](config-toml.md#ui-in-configtoml). |
 | `tui.toml` | The terminal UI's interface settings: most of `[ui]` (theme, layout, columns, diff and image display, language, mouse and terminal options, ...), the whole `[keybindings]` table and `merge.side_by_side_min_width`. They are listed under [`[ui]` in `tui.toml`](tui-toml.md#ui-in-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) and [`[merge]`](tui-toml.md#merge). |
+
+[GitPoulpi Desktop](desktop.md) has a third file, [`desktop.toml`](desktop-toml.md), in the same folder:
+its own copy of the per-interface `[ui]` keys and `[keybindings]`, plus a few keys of
+its own (window size, zoom, menu bar). It never reads or writes `tui.toml`. See
+[Settings: one shared file, one file per interface](desktop.md#settings-one-shared-file-one-file-per-interface).
 
 - **How `tui.toml` appears.** GitPoulpi creates it by itself, as a copy of the
   interface settings found in `config.toml`: when the terminal UI starts and
@@ -35,13 +40,11 @@ The settings live in two files of the same folder.
   stays in its `[installation.settings.<id>]` entry of `config.toml` (see
   [`[installation]`](config-toml.md#installation-one-entry-per-gitpoulpi-on-this-machine)).
 
-The desktop interface has its own `desktop.toml`.
-
 ## Where it is, and how a value is chosen
 
 | | |
 |---|---|
-| File | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), and `tui.toml` next to it. `gitpoulpi config path` prints both. |
+| File | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), and `tui.toml` and `desktop.toml` next to it. `gitpoulpi config path` prints them. |
 | Another folder | `GITPOULPI_CONFIG_DIR=<dir>` moves the whole config folder (the files, `sessions/`, the daemon port files): a portable install, a test, or an agent kept away from your own settings. |
 | Precedence | built-in default, then `config.toml` (`tui.toml` for the keys it owns), then the `GITPOULPI_*` variable, then a command-line flag. Highest wins. A wrong value (a misspelled choice in the file, a bad variable) is an error, never silently ignored. |
 | Variables | Uppercase the key and turn dots into underscores: `general.auto_prune` is `GITPOULPI_GENERAL_AUTO_PRUNE`. Only for keys GitPoulpi actually reads (not the ones marked *not used* on the [`config.toml`](config-toml.md) and [`tui.toml`](tui-toml.md) pages, nor lists such as `ui.log_columns_hidden`). |

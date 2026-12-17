@@ -130,7 +130,10 @@ Pasek nad nim przełącza widok:
   siebie (`m` przełącza układy).
 - **Hunki** (`Shift+H`) pokazuje tylko zmienione hunki z jedną linią kontekstu.
   Wyłącz, by zobaczyć cały plik.
-- **WS** (`s`) ukrywa zmiany różniące się tylko białymi znakami.
+- **WS** (`s`) pokazuje białe znaki: `·` dla spacji, `→` dla tabulatora, `¬` na
+  końcu wiersza (domyślnie wyłączone; kopia zawsze daje prawdziwy tekst).
+- **Ignoruj białe znaki** (`Shift+S`, w menu `⋯` paska) ukrywa zmiany różniące
+  się tylko białymi znakami, łącznie ze zmianą wcięć (domyślnie wyłączone).
 - **Zawij** (`w`) zawija długie linie zamiast je obcinać.
 - **Mapa** (`Shift+M`) pokazuje minimapę całego pliku obok paska przewijania.
   Kliknij ją, by przeskoczyć. Inne wystąpienia zaznaczonego słowa są podświetlone i oznaczone

@@ -267,10 +267,10 @@ or the cross closes it and asks nothing.
 
 | Control | Does |
 |---|---|
-| **Run the agent in the repository** | *Profile setting* (the AI profile's working folder decides), *Yes* or *No*. Greyed out, with the reason under it, for an HTTP profile (it has no working folder) and when the request is reviewed through the API without a clone. |
+| **Run the agent in the repository** | *Profile setting* (the AI profile's working folder decides), *Yes* or *No*. Grayed out, with the reason under it, for an HTTP profile (it has no working folder) and when the request is reviewed through the API without a clone. |
 | **CLAUDE.md**, **AGENTS.md** | Give the model that file of the repository, read at the branch the request targets. When the agent runs in the repository it reads them on its own, and the dialog says so. |
 | **Extra file** | One more file: a path in the repository, an absolute path, or a link to a file of a code host. **Browse...** (`Ctrl+B`, or `Enter` on the button) opens a file picker that starts at the repository root (or beside the file already named); a file inside the repository is written as a path relative to the root, one outside it as an absolute path. Typing in the field works as before. |
-| **No extra file** | No extra file for this run, even when the global setting or the repository names one; typing a file or picking one with **Browse...** unticks it. With **Save as this repository's defaults** it becomes the repository's *No extra file* switch. An empty field counts as none here, because the dialog starts from what the run would inherit. |
+| **No extra file** | No extra file for this run, even when the global setting or the repository names one; typing a file or picking one with **Browse...** unchecks it. With **Save as this repository's defaults** it becomes the repository's *No extra file* switch. An empty field counts as none here, because the dialog starts from what the run would inherit. |
 | **Save as this repository's defaults** | Also keeps the values for the next reviews: in the repository's state file, or in `remote-reviews.toml` for a repository that is not cloned. Only a value that differs from the global one is kept, so the rest keeps following *Settings > AI*. |
 
 Everything is reachable with `Tab`, `Space` toggles a checkbox and the path field is an ordinary text field. The
@@ -299,7 +299,7 @@ The Overview shows the draft as a card at the top of that block, above the sugge
 buttons.
 
 - **✦ Use draft...** (`u`) accepts every open suggestion as a pending comment and opens *Finish review* already
-  filled with the draft's text and verdict. You still read it, change it and submit it yourself; cancelling the
+  filled with the draft's text and verdict. You still read it, change it and submit it yourself; canceling the
   form keeps the draft. The host's limits are kept: GitLab has no *Request changes*, so the form says so and
   falls back to *Comment*; on Gerrit the verdict becomes a Code-Review vote of +1 or -1, only when the server
   permits that value for you (otherwise no vote is set and the form says so).

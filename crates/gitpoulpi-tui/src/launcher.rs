@@ -20,28 +20,11 @@ pub(crate) fn real_env() -> Env {
     Env::real(icon_set)
 }
 
-/// The pixel octopus in colorway `slug` as the icon set shortcuts use.
+/// The pixel octopus in colorway `slug` as the icon set shortcuts use
+/// (`terminal_icon_set`, shared: the desktop program draws the same bytes when
+/// it brings this program's launchers to a colour picked in its About window).
 pub(crate) fn icon_set(slug: &str) -> IconSet {
-    let way = &crate::logo_colors::ways()[crate::logo_colors::index_of(slug)];
-    let sprite = crate::logo_colors::bitmap(way, 1.0, false, 0.0, (0, 0));
-    let mut pngs = Vec::new();
-    for side in [16u32, 32, 48, 256] {
-        let mut scaled = crate::terminal_image::Bitmap::transparent(side, side);
-        for y in 0..side {
-            for x in 0..side {
-                let (sx, sy) = (x * sprite.width / side, y * sprite.height / side);
-                if let Some((r, g, b, a)) = sprite.rgba(sx, sy) {
-                    if a > 0 {
-                        scaled.set_pixel(x, y, (r, g, b));
-                    }
-                }
-            }
-        }
-        if let Some(png) = crate::terminal_image::png_bytes(&scaled) {
-            pngs.push((side, png));
-        }
-    }
-    IconSet { pngs }
+    terminal_icon_set(slug)
 }
 
 #[cfg(test)]
@@ -389,5 +372,111 @@ mod color_change_tests {
                 .status
                 .icon_stale
         );
+    }
+}
+
+/// The terminal UI's colour moves only its own launchers: the desktop program's launchers of the same
+/// installation (the windowed ones, `gitpoulpi-desktop.desktop` and its icon) are never rewritten by a
+/// terminal pick, whatever their colour.
+#[cfg(test)]
+mod desktop_apart_tests {
+    use super::*;
+    use gitpoulpi_config::desktop::WindowNames;
+
+    fn files(dir: &std::path::Path) -> Vec<(PathBuf, Vec<u8>)> {
+        let mut out = Vec::new();
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                out.extend(files(&path));
+            } else {
+                let bytes = std::fs::read(&path).unwrap();
+                out.push((path, bytes));
+            }
+        }
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn a_terminal_colour_pick_leaves_the_desktop_launchers_untouched() {
+        let ways = crate::logo_colors::ways();
+        if ways.len() < 3 {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join("Desktop")).unwrap();
+        let terminal = Env {
+            icons: icon_set,
+            os: Os::Linux,
+            dirs: Dirs {
+                applications: tmp.path().join("data/applications"),
+                icon_root: tmp.path().join("data/icons/hicolor"),
+                desktop: Some(tmp.path().join("Desktop")),
+                ..Dirs::default()
+            },
+            exe: PathBuf::from("/co/target/release/gitpoulpi"),
+            launch_exe: None,
+            newest: false,
+            has: Arc::new(|p| p == "kitty"),
+            which: Arc::new(|_| None),
+            refresh_icon_cache: false,
+            ctx: InstallCtx {
+                id: "0123456789abcdef".to_string(),
+                short: "i01234567".to_string(),
+                name: "GitPoulpi (dev)".to_string(),
+                primary: None,
+                known: Vec::new(),
+                alias_claims: Vec::new(),
+                app: gitpoulpi_config::desktop::App::Terminal,
+                window: Some(WindowNames {
+                    name: "GitPoulpi Desktop (dev)".to_string(),
+                    legacy: "GitPoulpi (dev) Desktop".to_string(),
+                }),
+            },
+            submenu: String::new(),
+        };
+        // The desktop program's own launchers, in the desktop colour (another octopus drawing: any bytes
+        // the terminal's sync must not touch).
+        let window = terminal.clone().windowed(PathBuf::from(
+            "/co/desktop/target/release/gitpoulpi-desktop",
+        ));
+        let (start, desktop, pick) = (&ways[0].slug, &ways[1].slug, &ways[2].slug);
+        for place in [Place::Launcher, Place::Desktop] {
+            assert_eq!(
+                run(&window, "", desktop, Op::Install(place)),
+                Done::Installed(place)
+            );
+        }
+        let desktop_files = |all: &[(PathBuf, Vec<u8>)]| -> Vec<(PathBuf, Vec<u8>)> {
+            all.iter()
+                .filter(|(p, _)| p.to_string_lossy().contains("gitpoulpi-desktop"))
+                .cloned()
+                .collect()
+        };
+        let before = desktop_files(&files(tmp.path()));
+        assert!(before.len() >= 3, "entry, Desktop copy, icons: {before:?}");
+        for place in [Place::Launcher, Place::Desktop] {
+            assert_eq!(
+                run(&terminal, "kitty", start, Op::Install(place)),
+                Done::Installed(place)
+            );
+        }
+        // A pick in the terminal UI's About (`launcher_sync::poll`) or `installation set logo_color`
+        // (`desktop_shortcuts::logo_color_changed`): both run this sync with the terminal colour.
+        assert!(sync_shortcuts(&terminal, "kitty", pick));
+        assert!(!snapshot_with(&terminal, "kitty", pick, false)
+            .rows
+            .iter()
+            .any(|r| r.status.icon_stale));
+        assert_eq!(
+            desktop_files(&files(tmp.path())),
+            before,
+            "the desktop program's launchers keep every byte"
+        );
+        assert!(!snapshot_with(&window, "", desktop, false)
+            .rows
+            .iter()
+            .any(|r| r.status.icon_stale));
     }
 }

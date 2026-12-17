@@ -18,7 +18,7 @@ expression: s
 │ ╰──────────────────────────────────────────╯ ╰─────────────────────────────────────────────────────────────────────╯ │
 │ ╭ Preview ─────────────────────────────────────────────────────────────────────────────────────────────────────────╮ │
 │ │  Summary   Commits   Branches and tags   Impact   Secrets   Identities   Size                                    │ │
-│ │  Analyse sizes                                                                                                   │ │
+│ │  Analyze sizes                                                                                                   │ │
 │ │ 412 commits walked, 1980 unique file versions, 900 MiB (400 MiB on disk)                                         │ │
 │ │ 300 MiB are in HEAD; 600 MiB are kept only by the history.                                                       │ │
 │ │ Show:  Files   Folders   Deleted   Sort:  Size   Path   Deleted first                                            │ │

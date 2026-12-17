@@ -25,6 +25,13 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) heeft dezelfde acties en dezelfde
+standaardtoetsen (behalve de paar [acties alleen voor de terminal](desktop.md#wat-in-de-terminal-ui-blijft)),
+en houdt een eigen kopie van deze tabel in `desktop.toml`: een toets die in de
+ene interface opnieuw is toegewezen, blijft in de andere zoals hij is. Het voegt
+de vaste toetsen `Ctrl+Plus`, `Ctrl+Minus` en `Ctrl+0` (zoom) en `F10`
+(menubalk) toe.
+
 De syntaxis, de conflictregels en de waarschuwingen staan in de
 [Configuratienaslag](tui-toml.md#keybindings) onder `[keybindings]`. Kort samengevat:
 
@@ -477,7 +484,7 @@ om de hele groep te zien.
 
 ### Een toets voor elke opdracht
 
-Elke rij van het palet eindigt met een toetsknop (`[k]`), en `Alt+K` doet hetzelfde op de gemarkeerde rij: het opent **Instellingen > Toetsenbord & muis** gefilterd op de sneltoets van die opdracht, klaar om opnieuw toe te wijzen. Een opdracht zonder eigen sneltoets krijgt er hier een: ze staat onder **Palet-opdrachten**, standaard zonder toets, en een toets die je eraan geeft voert de opdracht precies uit zoals het kiezen in het palet (een opdracht die nu niet kan, zegt waarom). De rij toont dan jouw toets.
+Elke rij van het palet eindigt met een toetsknop (`[k]`; in het desktopvenster een toetsenbordpictogram), en `Alt+K` doet hetzelfde op de gemarkeerde rij: het opent **Instellingen > Toetsenbord & muis** gefilterd op de sneltoets van die opdracht, klaar om opnieuw toe te wijzen. Een opdracht zonder eigen sneltoets krijgt er hier een: ze staat onder **Palet-opdrachten**, standaard zonder toets, en een toets die je eraan geeft voert de opdracht precies uit zoals het kiezen in het palet (een opdracht die nu niet kan, zegt waarom). De rij toont dan jouw toets.
 
 In `tui.toml` is dit de tabel `[keybindings.palette]`, genoemd naar de opdracht (`toggle_minimap = "Ctrl+Alt+M"`). Een toets die botst met een andere actie wordt rood getoond, en `c` op de rij toont alle acties waarmee hij botst.
 
@@ -495,6 +502,8 @@ Gegenereerd door de app (een test houdt het actueel). AI-opdrachten verschijnen
 alleen als AI aan staat; de andere zijn grijs, met de reden, als ze niet van
 toepassing zijn. Toetsen zijn de standaardwaarden.
 
+Instellingen heeft eigen rijen die hier niet staan: een rij `Instellingen: <instelling> omschakelen` per aan/uit-instelling, `Instellingen: <instelling>...` per instelling die een kiezer of een veld opent, en `Instellingen: <instelling>: <keuze>` per keuze. Ze worden gemaakt vanuit het scherm Instellingen, dus de lijst komt er altijd mee overeen; typ `instellingen` in het palet om ze te zien.
+
 <!-- palette:begin -->
 | Opdracht | Standaardtoets |
 |---|---|
@@ -509,12 +518,12 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Navigatie: Focus op Refs > Stashes | `Ctrl+N <badge>` |
 | Navigatie: Focus op Refs > Tags | `Ctrl+N <badge>` |
 | Linkerpaneel: Secties tonen of verbergen... |  |
-| Refs: sectie maximaliseren |  |
-| Refs: sectie omhoog verplaatsen | `Ctrl+N Shift+Up` |
-| Refs: sectie omlaag verplaatsen | `Ctrl+N Shift+Down` |
-| Refs: volgorde van secties herstellen |  |
-| Refs: alles in sectie verbergen |  |
-| Refs: alles in sectie tonen |  |
+| Refs: Sectie maximaliseren |  |
+| Refs: Sectie omhoog verplaatsen | `Ctrl+N Shift+Up` |
+| Refs: Sectie omlaag verplaatsen | `Ctrl+N Shift+Down` |
+| Refs: Volgorde van secties herstellen |  |
+| Refs: Alles in sectie verbergen |  |
+| Refs: Alles in sectie tonen |  |
 | Linkerpaneel: Secties terugzetten naar standaard |  |
 | Linkerpaneel: Deze secties voor alle repositories gebruiken |  |
 | Linkerpaneel: Lokale branches tonen of verbergen |  |
@@ -754,7 +763,7 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | Commit: E-mail van auteur kopiëren |  |
 | Commit: Datum kopiëren |  |
 | Commit: Korte SHA kopiëren |  |
-| Commit: naar bovenliggende commit gaan |  |
+| Commit: Naar bovenliggende commit gaan |  |
 | Commit: Volledige SHA kopiëren |  |
 | Git: Geselecteerde commit reverten... | `Ctrl+G v` |
 | Git: Commit-bericht bewerken... | `Ctrl+G e` |
@@ -771,14 +780,14 @@ toepassing zijn. Toetsen zijn de standaardwaarden.
 | git am: Deze patch overslaan |  |
 | git am: Afbreken |  |
 | Repository: Verouderde index.lock verwijderen |  |
-| Banner: Wachtende auto-stash toepassen |  |
-| Banner: Wijzigingen houden en wachtende auto-stash verwijderen |  |
-| Banner: Wachtende auto-stash bewaren als stash |  |
-| ✦ Banner: Conflicten van wachtende auto-stash oplossen met AI... |  |
-| Banner: Wachtende auto-stash bekijken |  |
+| Banner: Openstaande auto-stash toepassen |  |
+| Banner: Wijzigingen houden en openstaande auto-stash verwijderen |  |
+| Banner: Openstaande auto-stash bewaren als stash |  |
+| ✦ Banner: Conflicten van openstaande auto-stash oplossen met AI... |  |
+| Banner: Openstaande auto-stash bekijken |  |
 | Conflicten: Voorspelde conflicten tonen |  |
-| Banner: Wachtende auto-stash verwijderen... |  |
-| Banner: Wachtende auto-stash ongedaan maken en opnieuw toepassen... |  |
+| Banner: Openstaande auto-stash verwijderen... |  |
+| Banner: Openstaande auto-stash ongedaan maken en opnieuw toepassen... |  |
 | Git: Branch resetten naar geselecteerde commit (soft - index en werkmap behouden) |  |
 | Git: Branch resetten naar geselecteerde commit (mixed - werkmap behouden) | `Ctrl+G R` |
 | Git: Branch resetten naar geselecteerde commit (hard - alles verwerpen)... |  |
@@ -1561,7 +1570,7 @@ velden.
 | `Enter` / `Space` | De actieve sectie, of de geselecteerde map, uit- of inklappen |
 | `h` / `l`, `Left` / `Right` | Van sectie wisselen |
 | `/` | Op naam filteren (`Enter` past toe, `Esc` annuleert) |
-| `y` | Branchhiërarchieweergave aan of uit: mappen uit de `/` in branchnamen (LOKAAL en REMOTE) |
+| `y` | Branchhiërarchieweergave aan of uit: mappen uit de `/` in branch- en tagnamen (LOKAAL, REMOTE en TAGS) |
 | `o` | De geselecteerde ref **solo** zetten, of elke ref onder de geselecteerde map of remote. Zet er meerdere solo om hun vereniging te zien |
 | `Shift+O` | **Solo stoppen**: elke solo wissen |
 | `Shift+H` | **Alles tonen**: elke verborgen ref weer tonen |

@@ -327,7 +327,7 @@ fichier de clé ou l'épingle d'un dépôt l'emporte.
 Par défaut, un profil connecté ne sert qu'à l'API de l'hôte, et git (fetch, pull,
 push d'un distant `https://`) interroge l'assistant d'identifiants de votre
 système (par exemple Git Credential Manager). Cochez **Utiliser ce compte pour
-git sur HTTPS vers <hôte>** dans Paramètres > Intégrations (ou lancez
+git en HTTPS sur <hôte>** dans Paramètres > Intégrations (ou lancez
 `gitpoulpi hosting integrations git-https <id> --enabled on`) et chaque dépôt
 dont un distant https se trouve sur cet hôte s'authentifie avec le jeton du
 profil. Le réglage `repo-auth` propre à un dépôt (Paramètres > Propre au dépôt :

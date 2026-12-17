@@ -23,6 +23,10 @@ l'[étape 7](#7-ouvrir-cloner-et-initialiser-des-dépôts)).
 Les icônes demandent une Nerd Font ou une police avec emoji. Si vous voyez des
 carrés, consultez le [Dépannage](troubleshooting.md).
 
+**Bureau.** Pour utiliser GitPoulpi dans sa propre fenêtre plutôt que dans un
+terminal, voir [GitPoulpi Desktop](desktop.md). Le reste de cette page s'y
+applique tel quel.
+
 ![La fenêtre principale : le panneau latéral Refs à gauche, le graphe du Log au milieu, et les modifications locales avec le formulaire de commit à droite](../images/hero.png)
 
 ## 2. Trois touches pour apprendre tout le reste

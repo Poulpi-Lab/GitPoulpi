@@ -26,6 +26,10 @@ budete potřebovat.
 3. **[Prohlídka rozhraní](interface-tour.md)**: název každé oblasti okna, s
    obrázky.
 
+**[GitPoulpi Desktop](desktop.md)** je tentýž GitPoulpi ve vlastním nativním
+okně: co přidává, jak ho sestavit, kde jsou jeho nastavení a těch několik
+terminálových funkcí, které vynechává.
+
 ## Najděte funkci
 
 | Chci... | Stránka | Jak se k tomu v aplikaci dostat |
@@ -143,7 +147,7 @@ skripty v Lua a jedním vrácením zpět.
 
 ## Reference a nápověda
 
-28. **[Referenční příručka konfigurace](config-reference.md)**: každý klíč [`config.toml`](config-toml.md) a [`tui.toml`](tui-toml.md),
+28. **[Referenční příručka konfigurace](config-reference.md)**: každý klíč [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) a [`desktop.toml`](desktop-toml.md),
     jeho výchozí hodnota a účinek, nastavení pro jednotlivé repozitáře,
     proměnné prostředí.
 29. **[Řešení potíží a FAQ](troubleshooting.md)**: ikony, vykreslování grafu,

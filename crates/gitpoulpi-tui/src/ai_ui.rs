@@ -169,7 +169,7 @@ impl AiUi {
     /// `ai.limits.conflict_bytes`: the size over which a conflict is not sent
     /// without asking.
     pub(crate) fn conflict_limit(&self) -> usize {
-        self.config.limits.conflict_bytes_clamped()
+        self.config.limits.conflict_bytes_in_force()
     }
 
     /// Whether AI entry points are shown at all.

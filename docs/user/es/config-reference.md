@@ -2,7 +2,7 @@
 
 # Referencia de configuración
 
-Qué archivo de configuración contiene qué, dónde están los archivos y cómo se elige un valor. Cada clave, su valor por defecto y lo que hace están en la página de su archivo: [`config.toml`](config-toml.md) y [`tui.toml`](tui-toml.md). Rara vez
+Qué archivo de configuración contiene qué, dónde están los archivos y cómo se elige un valor. Cada clave, su valor por defecto y lo que hace están en la página de su archivo: [`config.toml`](config-toml.md), [`tui.toml`](tui-toml.md) y [`desktop.toml`](desktop-toml.md). Rara vez
 necesitarás editar un archivo a mano: la [pantalla de Ajustes](settings.md) (`Ctrl+,`) los escribe
 a medida que cambias cosas, y `gitpoulpi config set` también.
 
@@ -14,6 +14,11 @@ Los ajustes viven en dos archivos de la misma carpeta.
 |---|---|
 | `config.toml` | Todo lo común a cualquier forma de usar GitPoulpi: repositorios, cuentas e integraciones, comportamiento de git, IA, MCP, actualizaciones, instalaciones, herramientas externas y las pocas claves `[ui]` que se listan en [`[ui]` en `config.toml`](config-toml.md#ui-en-configtoml). |
 | `tui.toml` | Los ajustes de interfaz de la interfaz de terminal: la mayor parte de `[ui]` (tema, disposición, columnas, visualización de diffs e imágenes, idioma, opciones del ratón y del terminal, ...), toda la tabla `[keybindings]` y `merge.side_by_side_min_width`. Se listan en [`[ui]` en `tui.toml`](tui-toml.md#ui-en-tuitoml), [`[keybindings]`](tui-toml.md#keybindings) y [`[merge]`](tui-toml.md#merge). |
+
+[GitPoulpi Desktop](desktop.md) tiene un tercer archivo, [`desktop.toml`](desktop-toml.md), en la misma carpeta:
+su propia copia de las claves `[ui]` de cada interfaz y de `[keybindings]`, más unas pocas claves
+suyas (tamaño de la ventana, zoom, barra de menús). Nunca lee ni escribe `tui.toml`. Consulta
+[Ajustes: un archivo compartido y un archivo por interfaz](desktop.md#ajustes-un-archivo-compartido-y-un-archivo-por-interfaz).
 
 - **Cómo aparece `tui.toml`.** GitPoulpi lo crea por sí mismo, como una copia de
   los ajustes de interfaz que hay en `config.toml`: cuando arranca la interfaz de
@@ -37,13 +42,11 @@ Los ajustes viven en dos archivos de la misma carpeta.
   en su entrada `[installation.settings.<id>]` de `config.toml` (ver
   [`[installation]`](config-toml.md#installation-una-entrada-por-cada-gitpoulpi-de-este-equipo)).
 
-La interfaz de escritorio tiene su propio `desktop.toml`.
-
 ## Dónde está y cómo se elige un valor
 
 | | |
 |---|---|
-| Archivo | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), y `tui.toml` junto a él. `gitpoulpi config path` muestra ambos. |
+| Archivo | `%APPDATA%\GitPoulpi\config.toml` (Windows), `~/.config/gitpoulpi/config.toml` (Linux), `~/Library/Application Support/GitPoulpi/config.toml` (macOS), y `tui.toml` y `desktop.toml` junto a él. `gitpoulpi config path` los muestra. |
 | Otra carpeta | `GITPOULPI_CONFIG_DIR=<dir>` mueve toda la carpeta de configuración (los archivos, `sessions/`, los archivos de puerto del daemon): una instalación portátil, una prueba, o un agente mantenido lejos de tus propios ajustes. |
 | Precedencia | valor por defecto integrado, luego `config.toml` (`tui.toml` para las claves que posee), luego la variable `GITPOULPI_*`, luego una opción de línea de comandos. Gana la última de esa lista. Un valor incorrecto (una opción mal escrita en el archivo, una variable errónea) es un error, nunca se ignora en silencio. |
 | Variables | Pon la clave en mayúsculas y cambia los puntos por guiones bajos: `general.auto_prune` es `GITPOULPI_GENERAL_AUTO_PRUNE`. Solo para las claves que GitPoulpi realmente lee (no las marcadas *no se usa* en las páginas de [`config.toml`](config-toml.md) y [`tui.toml`](tui-toml.md), ni listas como `ui.log_columns_hidden`). |
@@ -83,23 +86,23 @@ nunca aparece como un cambio. Lo escriben la TUI y la CLI; rara vez lo editarás
 | `[preferences] conflict_base_branches` | Los patrones de Ramas base propios del repositorio, uno por línea (se siguen usando como **Lista propia**) | Ajustes > Ajustes del repositorio > Prevención de conflictos |
 | `[preferences] conflict_base_source` | De dónde vienen las Ramas base: `default` (la lista predeterminada global), `list` (`conflict_base_list`) u `own` (`conflict_base_branches`). Si falta: los patrones propios si los hay, si no la lista predeterminada | Ajustes > Ajustes del repositorio > Prevención de conflictos |
 | `[preferences] conflict_base_list` | La `[conflict_prevention.lists.<name>]` que sigue este repositorio cuando el origen es `list`; una lista eliminada vuelve a la predeterminada | Ajustes > Ajustes del repositorio > Prevención de conflictos |
-| `[preferences] merge_fast_forward` | Anula aquí `git.merge_fast_forward`: `never`, `allowed` u `only` | Ajustes > Ajustes del repositorio > Opciones de merge |
-| `[preferences] default_push_targets` | Los remotos a los que una rama nueva también hace push, copiados en la rama cuando recibe su primer upstream | Ajustes > Ajustes del repositorio > Git y codificación; ver [Varios remotos](multiple-remotes.md) |
-| `[preferences.ai_review]`, `[preferences.ai_hosting_reply]` | Los valores propios de este repositorio para las claves de `[ai.review]` y `[ai.hosting_reply]`; las claves ausentes heredan las globales | Ajustes > Ajustes del repositorio > IA |
 | `commit-template.txt` (un archivo junto a `repo-state.toml`) | La plantilla de commit; el `commit.template` de git apunta a él | Ajustes > Ajustes del repositorio > Plantilla de mensaje |
 | `[preferences.ai_instructions]` | `text`, `mode = "add" \| "replace"`: las instrucciones de IA de este repositorio | Ajustes > Ajustes del repositorio > IA |
 | `[preferences.ai_overrides.<action>]` | `profile`, `instructions` para una acción aquí | Ajustes > Ajustes del repositorio > IA |
 | `default_remote` | El remoto que usan Push/Pull/Fetch de un clic | menú de remotos, `gitpoulpi remote default <name>` |
 | `hosting_integration` | El perfil de `[[integrations]]` fijado aquí | `gitpoulpi hosting use --id` |
 | `pulls_source`, `issues_source` | El proyecto del proveedor que leen las listas de PR / issues, como `{ integration, project, filter }`. `filter` es opcional: una cláusula extra nativa del proveedor (un fragmento JQL de Jira, una condición WIQL de Azure, nombres de listas de Trello) unida con AND a la consulta de la lista; GitHub y GitLab lo ignoran. | secciones de la barra lateral, `gitpoulpi hosting link` |
-| `ref_visibility` | Refs ocultas / en solo | barra lateral Refs, `gitpoulpi refs hide\|show\|solo` |
-| `hidden_remotes` | Remotos ocultos del grafo enteros (todas sus ramas, también las que se obtengan después) | el ⊙ y el menú del remoto, `gitpoulpi refs hide --remote` |
-| `folds`, `collapsed_*_ref_folders` | Secciones de la barra lateral y carpetas de ramas y de tags contraídas. `[folds]` también guarda `status_folders` (carpetas contraídas de los árboles de archivos Unstaged / Staged) y `commit_folders` (carpetas contraídas del árbol de archivos cambiados de un commit, igual para todos los commits), cada uno limitado a 500 rutas, descartando primero las más antiguas | la barra lateral, los árboles de archivos |
+| `[preferences] merge_fast_forward` | Anula aquí `git.merge_fast_forward`: `never`, `allowed` u `only` | Ajustes > Ajustes del repositorio > Opciones de merge |
+| `[preferences] default_push_targets` | Los remotos a los que una rama nueva también hace push, copiados en la rama cuando recibe su primer upstream | Ajustes > Ajustes del repositorio > Git y codificación; ver [Varios remotos](multiple-remotes.md) |
+| `[preferences.ai_review]`, `[preferences.ai_hosting_reply]` | Los valores propios de este repositorio para las claves de `[ai.review]` y `[ai.hosting_reply]`; las claves ausentes heredan las globales | Ajustes > Ajustes del repositorio > IA |
 | `hosting_post_as`, `hosting_identity` | El nombre con el que se publican aquí los mensajes al host (anula `general.hosting_post_as`), y el login que se aprende del primer mensaje publicado con un token de bot cuando no hay ninguno definido | Ajustes > Ajustes del repositorio > SSH y credenciales; ver [Conversaciones](conversations.md#publicar-como) |
 | `assignment_blocked` | No se puede asignar nada desde GitPoulpi en los issues y pull requests de este repositorio | `gitpoulpi hosting assignment --block \| --allow` |
 | `board_labels` | Las etiquetas que son las columnas del tablero de issues en un host sin flujo de trabajo, en el orden del tablero | el botón **Columnas** del tablero |
 | `conversation_seen`, `conversation_events`, `posted_comment_ids` | Lo último que leíste de cada conversación (el resto aparece sin leer), si se muestran los eventos del sistema, y los comentarios que publicó esta instalación (los que un bot puede editar o borrar) | los escribe la vista de conversación |
 | `reviews` | El estado local de la revisión en la app por solicitud: comentarios pendientes, archivos vistos | lo escribe la vista de revisión |
+| `ref_visibility` | Refs ocultas / en solo | barra lateral Refs, `gitpoulpi refs hide\|show\|solo` |
+| `hidden_remotes` | Remotos ocultos del grafo enteros (todas sus ramas, también las que se obtengan después) | el ⊙ y el menú del remoto, `gitpoulpi refs hide --remote` |
+| `folds`, `collapsed_*_ref_folders` | Secciones de la barra lateral y carpetas de ramas y de tags contraídas. `[folds]` también guarda `status_folders` (carpetas contraídas de los árboles de archivos Unstaged / Staged) y `commit_folders` (carpetas contraídas del árbol de archivos cambiados de un commit, igual para todos los commits), cada uno limitado a 500 rutas, descartando primero las más antiguas | la barra lateral, los árboles de archivos |
 | `pending_auto_stash` | Un stash que GitPoulpi hizo y aún no ha devuelto | lo escribe el daemon; ver [Auto-stash](log-and-history.md#auto-stash) |
 
 ## Otras variables de entorno

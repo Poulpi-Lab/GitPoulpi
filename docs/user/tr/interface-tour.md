@@ -6,6 +6,10 @@ Bu sayfa GitPoulpi penceresinin her alanını yukarıdan aşağıya adlandırır
 sayfalar da aynı adları kullanır. Görseller, uydurma yazarlara sahip küçük bir
 demo deposu kullanır.
 
+**Masaüstü.** [GitPoulpi Desktop](desktop.md) aynı adlara sahip aynı alanları
+içerir, ayrıca sekmelerin üstünde bir menü çubuğu vardır (varsayılan olarak `Alt`
+veya `F10` basılana kadar gizlidir).
+
 ![Ana pencere ve alanları: sekme çubuğu, araç çubuğu, Refs kenar çubuğu, Log, çalışma değişiklikleri paneli, commit formu ve durum çubuğu](../images/hero.png)
 
 ## Çerçeve
@@ -40,6 +44,11 @@ Pencerenin üst kenarında
 - Dişlinin hemen solundaki **⌕ Genel arama** (bir büyüteç ve etiketi) [genel aramayı](search.md) açar (`Ctrl+Alt+F`). Başlık çubuğu çok darken ilk küçülen odur: önce etiket kaybolur (büyüteç kalır), sonra düğme.
 - **×** simgesinin hemen solundaki **dişli** (`⚙`) **Ayarlar**'ı açar (`Ctrl+,`).
 - Sağ uçtaki **×** çıkar, `q` gibi.
+
+**Masaüstü.** [GitPoulpi Desktop](desktop.md) içinde başlık çubuğunda pencerenin
+küçült, büyüt ve kapat düğmeleri de bulunur ve Genel arama'nın hemen solundaki
+**Palet** düğmesi komut paletini açar (`Ctrl+P`); orada sekme satırında `⌘`
+düğmesi yoktur.
 
 ![Ana pencerenin üzerindeki Hakkında penceresi: piksel ahtapot, sürüm, lisans, derleme özellikleri, bağlantılar ve crate sayısı](../images/about.png)
 
@@ -100,12 +109,13 @@ sürdürmek için basılı tutun) ya da satırın üzerinde tekerleği kullanın
 sola, önceki sekmeleri gösterir). Geçerli sekme değiştiğinde (klavyeden, sekme
 seçiciden veya paletten sekme değiştirdiğinizde, bir sekme açtığınızda veya
 kapattığınızda ya da pencereyi yeniden boyutlandırdığınızda) satır, onu bütünüyle
-göstermeye yetecek kadar kayar. Yer varsa sağ okun ardındaki bir `…` düğmesi sekme
-seçiciyi açar. Bir sekmeyi oka sürüklemek, orada tuttuğunuz sürece satırı kaydırır;
+göstermeye yetecek kadar kayar. Satır, pencere genişliği ne olursa olsun her zaman
+iki düğmeyle biter: `⌘` komut paletini (`Ctrl+P`), `…` sekme seçiciyi (`t`) açar.
+Bir sekmeyi oka sürüklemek, orada tuttuğunuz sürece satırı kaydırır;
 böylece onu ekrandaki sekmelerin ötesine bırakabilirsiniz. `Ctrl+N`, etkin her oka bir
 rozet koyar.
 
-**Ayarlar > Görünüm > Sekme çubuğu konumu** bu satırı pencerenin altına (durum çubuğunun altına) taşır ya da sol kenarda bir sütuna çevirir: satır başına bir sekme, önce Ana Sayfa, sonra çalışma alanı rozeti, Radar, Çalışma alanları sekmesi, sekmeler (uzun bir ad `…` ile biter) ve `+`. Sekmeler satırlardan çoksa, bir `…` satırı yukarıda (`▲`) ve aşağıda (`▼`) kaç sekmenin gizli olduğunu gösterir ve sekme listesini açar; tekerlek sütunu kaydırır. Sütun biçimindeki bir araç çubuğunun yanında sekmeler en dışta kalır. 80 sütundan dar bir pencere sekmeleri üstte tutar. Tıklamalar, kapatma çarpısı, orta tıklama, sağ tık menüsü, sıralamak için sürükleme ve klavye her konumda aynı çalışır.
+**Ayarlar > Görünüm > Sekme çubuğu konumu** bu satırı pencerenin altına (durum çubuğunun altına) taşır ya da sol kenarda bir sütuna çevirir: satır başına bir sekme, önce Ana Sayfa, sonra çalışma alanı rozeti, Radar, Çalışma alanları sekmesi, sekmeler (uzun bir ad `…` ile biter), sekme listesini açan bir `…` satırı (sekmeler satırlardan çoksa yukarıda, `▲`, ve aşağıda, `▼`, kaç sekmenin gizli olduğunu da gösterir) ve palet düğmesi `⌘` ile biter, ardından `+` gelir. Tekerlek sütunu kaydırır. Sütun biçimindeki bir araç çubuğunun yanında sekmeler dışta kalır. 80 sütundan dar bir pencere sekmeleri üstte tutar. Tıklamalar, kapatma çarpıları, orta tıklama, bağlam menüsü, yeniden sıralamak için sürükleme ve klavye her konumda aynı çalışır.
 
 - Son sekmenin hemen ardındaki **+** küçük bir menü açar: **Yeni sekme** (`Alt+T`, palette
   **Sekme: Yeni Sekme**) ve sekmeleri kapalıyken o sekmeleri açan **Radar** ile
@@ -288,7 +298,9 @@ Panelin başlığı yoktur: sütun başlıkları ne olduğunu söyler. Ref'i olm
   Sağ panelde stage'lemek ve commit etmek için üzerine tıklayın.
 - **Stash satırları**: bir şeritte küçük bir kare, stash'in yapıldığı commit'in
   yanında.
-- Arama sırasında eşleşmeyen satırlar soluk görünür.
+- Arama veya yazar filtresi sırasında eşleşmeyen satırların metni (mesaj, yazar,
+  tarih, değişiklikler, SHA) soluklaşır; grafikleri ve ref etiketleri renklerini
+  korur.
 
 Tam metni içeren bir araç ipucu için bir hücrenin üzerine gelin. [Commit
 menüsü](log-and-history.md#commit-menüsü) için bir satıra sağ tıklayın.
@@ -297,7 +309,9 @@ menüsü](log-and-history.md#commit-menüsü) için bir satıra sağ tıklayın.
 
 ## Sağ panel
 
-Sağ panel, Log'daki seçimi izler.
+Sağ panel Log'daki seçimi izler. Başlığının sol ucundaki `›` onu daraltır
+(`Ctrl+N Shift+L`); bu, Refs kenar çubuğu başlığındaki `‹` düğmesinin
+karşılığıdır. Pencere kenarındaki ince bir şerit onu geri getirir.
 
 **Çalışma değişiklikleri** (WIP satırı seçiliyken):
 
@@ -361,7 +375,8 @@ getirir. Üst kenar boyunca bir düğme çubuğu uzanır:
 | `↑` `↓` | Önceki veya sonraki hunk. |
 | **Satır**, **Bölme** | Tek sütun (satır içi) veya yan yana. |
 | **Hunk** | Yalnızca değişen hunk'lar veya tüm dosya. |
-| **WS** | Yalnızca boşluk değişikliklerini göster veya gizle. |
+| **WS** | Boşlukları göster: boşluk için `·`, sekme karakteri için `→`, satır sonunda `¬`, soluk bir renkte (varsayılan olarak kapalı; kopyalama her zaman gerçek metni verir). |
+| **⋯** | Sığmayan düğmeler ve **Boşlukları yok say** (`Shift+S`): yalnızca boşlukta farklılaşan değişiklikleri gizle (varsayılan olarak kapalı). |
 | **Kaydır** | Uzun satırları kaydırır. |
 | **Harita** | Kaydırma çubuğunun yanında tüm dosyanın bir mini haritası. |
 | **Kodlama** | Dosyanın okunduğu kodlama (önce **Otomatik**). |
@@ -441,6 +456,10 @@ sağ panel arasındaki ayırıcıları, her Refs bölümünün yüksekliğini, c
 mesajı bloğunu, Log sütun genişliklerini, merge düzenleyicisi bölmelerini ve
 klasör seçici ayırıcısını kapsar. Boyutlar pencerenin parçaları olarak
 saklanır; bu yüzden geniş bir terminalde yapılan yerleşim dar birine de uyar.
+
+**Masaüstü.** [GitPoulpi Desktop](desktop.md) pencerenin boyutunu ve konumunu da
+hatırlar, panellerin ve sütunların boyutlarını piksel cinsinden `desktop.toml`
+içinde tutar; Log sütun genişlikleri depo başına saklanabilir.
 
 Tüm boyutları sıfırlamak için `Gezinme: Yerleşimi Sıfırla` palet komutunu
 çalıştırın. Bazı boyutların kendi sıfırlaması da vardır: `Gezinme: Refs Bölüm

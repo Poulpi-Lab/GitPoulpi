@@ -155,7 +155,7 @@ fn nothing_ticked_is_said_and_nothing_is_sent() {
     v.push_send();
     assert!(!v.pushing());
     assert!(v.notice.as_ref().is_some_and(|n| n.error));
-    assert!(text(&v).contains("Tick at least one ref"));
+    assert!(text(&v).contains("Check at least one ref"));
 }
 
 #[test]

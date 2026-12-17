@@ -112,6 +112,46 @@ l'exécutable garde l'icône par défaut. Avec la chaîne d'outils GNU, seul
 `gitpoulpi` porte l'icône (la ressource serait sinon liée deux fois). Les
 builds Linux et macOS ignorent tout cela, sauf le tableau des couleurs.
 
+## La fenêtre de bureau
+
+La [fenêtre de bureau](desktop.md) a son propre workspace Cargo dans `desktop/`
+et ses propres scripts, avec les mêmes trois variantes que les binaires du
+terminal :
+
+| Script (Linux / macOS, Windows) | Profil | Sortie |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (build quotidien, sans LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (LTO thin) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (les réglages de `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Les raccourcis de la racine appellent `scripts/build-desktop*.sh` et
+`scripts/build-desktop*.ps1` ; `.exe` est ajouté sous Windows, et avec
+`CARGO_TARGET_DIR` défini le binaire arrive dans ce dossier au lieu de
+`desktop/target/`. Chaque script affiche la taille du binaire.
+
+Le script personnalisé est celui de cette page dans son mode bureau
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, par-dessus
+`cargo run -p xtask -- build-custom --desktop`). Il ne propose que ce que le
+bureau peut laisser de côté :
+
+- les langues, les thèmes, les couleurs du logo et celle par défaut, comme
+  ci-dessus ;
+- l'IA, l'atelier d'historique et ses scripts de réécriture (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Le bureau contient toujours toutes les intégrations et toutes les autres vues,
+et n'embarque pas d'icône d'exécutable : `--integrations`, `--icon-color` et les
+autres options `--no-...` n'y affichent qu'un avertissement. Ses choix
+précédents sont gardés à part de ceux du terminal
+(`target/custom-build/last-choices-desktop.env`, lu par `--last`) ; les
+sélections enregistrées sont partagées. `BUILD-FEATURES.txt` est écrit à côté du
+binaire.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Sélections enregistrées
 
 Pour recompiler une nouvelle version sans refaire toute la sélection, enregistrez-la sous un nom et repartez-en plus tard. Les options données avec `--preset` remplacent toujours les valeurs enregistrées.

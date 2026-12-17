@@ -130,7 +130,12 @@ A barra por cima muda a vista:
   lado (`m` percorre os layouts).
 - **Hunks** (`Shift+H`) mostra apenas os hunks alterados com uma linha de
   contexto. Desligue-o para ver o ficheiro todo.
-- **EB** (`s`) oculta as alterações que diferem apenas em espaços em branco.
+- **EB** (`s`) mostra os espaços em branco: `·` para um espaço, `→` para uma
+  tabulação, `¬` no fim da linha (desativado por predefinição; uma cópia dá
+  sempre o texto real).
+- **Ignorar espaços em branco** (`Shift+S`, no menu `⋯` da barra) oculta as
+  alterações que diferem apenas em espaços em branco, incluindo a reindentação
+  (desativado por predefinição).
 - **Quebra** (`w`) quebra as linhas compridas em vez de as truncar.
 - **Mapa** (`Shift+M`) mostra um minimapa do ficheiro todo junto à barra de
   deslocação. Clique nele para saltar. As outras ocorrências de uma palavra
@@ -289,7 +294,7 @@ tamanho da tabulação, os fins de linha, o realce de sintaxe, os números de li
 e a quebra de linha estão em *Definições > Diff e editor*; veja
 [Definições](settings.md#diff-e-editor).
 
-**Seguir a seleção**: Com o editor aberto, selecionar outro ficheiro no painel direito também o abre no editor, depois de perguntar se as alterações por guardar devem ser guardadas. Um ficheiro que não pode ser editado abre na vista habitual. Escolher um ficheiro de um commit ou de uma comparação sai do editor para o diff desse ficheiro, perguntando antes **Guardar**, **Descartar** ou **Cancelar** se houver edições por guardar.
+Com **Seguir a seleção** marcado (a caixa na barra do editor, também *Editor: alternar seguir a seleção* na paleta e *Definições > Diff e editor*), selecionar outro ficheiro no painel direito com o editor aberto abre a cópia de trabalho desse ficheiro no editor em vez do seu diff ou da Vista de ficheiro. Com alterações por guardar, pergunta primeiro **Guardar**, **Descartar** ou **Cancelar**; Cancelar mantém-no no ficheiro atual. Um ficheiro que não pode ser editado (binário, demasiado grande, eliminado) abre na vista habitual e a linha de estado diz porquê. Fechar o editor leva à vista do ficheiro selecionado. Ativado por predefinição. Isto aplica-se às alterações em curso: escolher um ficheiro de um commit durante a edição sai do editor (perguntando antes se quer guardar) e mostra o diff desse ficheiro nesse commit, e a coluna de commits, que o editor não tem, volta com ele.
 
 A barra de estado, à direita, mostra a **codificação**, as **quebras de linha** e a
 **indentação** do ficheiro, depois a posição do cursor e a sintaxe. Os três primeiros são

@@ -6,6 +6,11 @@ GitPoulpi je jeden program, `gitpoulpi`. Spuštěný bez podpříkazu otevře te
 
 Kvůli kompatibilitě archiv obsahuje také tři malá přesměrování, která jen spouštějí `gitpoulpi`: `gitpoulpi-tui` (otevře rozhraní; v některém z dalších vydání bude odstraněno), `gitpoulpi-mcp` (spustí server MCP; zůstává po celou řadu 1.x, takže stávající konfigurace agentů dál fungují) a `gitpoulpi-launch` (co spouštějí zástupci, aby zobrazili už otevřené okno GitPoulpi, `gitpoulpi launch`; ve Windows nemá okno konzoly, takže kliknutí žádné nezabliká). Vše se instaluje, aktualizuje a odebírá společně.
 
+[GitPoulpi Desktop](desktop.md) je tentýž GitPoulpi ve vlastním nativním okně,
+pro ty, kdo dávají přednost grafickému prostředí. Vychází ve stejných vydáních,
+se stejnou verzí a stejnými kanály: viz
+[GitPoulpi Desktop](#gitpoulpi-desktop) níže.
+
 ## Co potřebujete
 
 - **Systémový `git`** v `PATH`. GitPoulpi používá libgit2 pro většinu operací
@@ -137,6 +142,39 @@ sudo apt update && sudo apt install gitpoulpi
 
 Repozitář podporuje `amd64` a `arm64` a je podepsán klíčem, který patří projektu. Programy jdou do `/usr/lib/gitpoulpi` s odkazy v `/usr/bin`. Balíček závisí na `git` a doporučuje `git-lfs`. Bez repozitáře nainstalujte `.deb` vydání pomocí `sudo apt install ./gitpoulpi_<version>_<arch>.deb`: GitPoulpi vám pak řekne, abyste si další `.deb` stáhli sami, protože nabízí příkazy `apt` jen tehdy, když najde repozitář v `/etc/apt/sources.list.d/gitpoulpi.*`.
 
+## GitPoulpi Desktop
+
+Každé vydání obsahuje také GitPoulpi Desktop, nativní okno, jako samostatný balíček s názvem
+`gitpoulpi-desktop`. Sestavuje se pro Windows x86_64, Linux x86_64 a macOS (Apple silicon i Intel);
+sestavení pro Linux arm64 neexistuje. Jeho archiv i každý balíček obsahují okno (`gitpoulpi-desktop`) a
+kopii všech programů terminálového produktu (`gitpoulpi` a ostatních), kterou okno používá pro svůj
+proces na pozadí, své spouštěče a své aktualizace. Oba produkty se instalují vedle sebe: každý má
+vlastní složku, položku pro odinstalaci i aktualizace a desktopové balíčky nikdy nepřidávají svůj `gitpoulpi` do PATH,
+takže váš shell dál spouští ten z terminálové instalace. Potřebujete
+[totéž](#co-potřebujete) kromě terminálu a Nerd Fontu.
+
+| Kanál | Instalace | Poznámky |
+|---|---|---|
+| **Archiv vydání** | `gitpoulpi-desktop-<version>-<target>.zip` (Windows) nebo `.tar.gz`, se souborem `.sha256` a `.minisig` | Linux: programy v kořeni, položka nabídky a ikony v `share/`. macOS: balíček `GitPoulpi Desktop.app`. Postup popisuje `INSTALL.txt`. |
+| **Instalátor pro Windows** | `gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc-setup.exe` | Stejné volby jako terminálový instalátor (jen pro mě nebo pro všechny uživatele, `/CURRENTUSER`, `/ALLUSERS`), ve výchozím stavu zástupce v nabídce Start, volitelně zástupce na ploše a položka v PATH, bez aliasu. Instaluje do `GitPoulpi Desktop` v `%LOCALAPPDATA%\Programs` nebo `Program Files`. |
+| **MSI** (Windows, spravované) | `msiexec /i gitpoulpi-desktop-<version>-x86_64-pc-windows-msvc.msi /qn` | Všichni uživatelé, položka v nabídce Start pro všechny uživatele, `ADDTOPATH=1` přidá složku do PATH (ve výchozím stavu vypnuto), stejné vlastnosti zásad aktualizací jako terminálové MSI. |
+| **`install.sh`** (Linux, macOS) | `curl -fsSL https://github.com/Poulpi-Lab/GitPoulpi/releases/latest/download/install.sh \| sh -s -- --product desktop` | Linux: `~/.local/opt/gitpoulpi-desktop`, odkaz `~/.local/bin/gitpoulpi-desktop` a, pokud neodmítnete, položka v nabídce aplikací. macOS: `~/Applications/GitPoulpi Desktop.app`. `--product desktop --uninstall` ho odebere. |
+| **Chocolatey** | `choco install gitpoulpi-desktop` | Spustí desktopový instalátor pro všechny uživatele. |
+| **winget** | `winget install GitPoulpi.GitPoulpiDesktop` | Spustí desktopový instalátor. |
+| **Scoop** | `scoop install gitpoulpi/gitpoulpi-desktop` (po `scoop bucket add gitpoulpi ...` jako výše) | Zástupce v nabídce Start; shim dostane jen `gitpoulpi-desktop`. |
+| **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Cask ve stejném tapu. Aplikace není podepsaná certifikátem Developer ID: cask za vás odstraní příznak karantény. |
+| **apt** (Debian, Ubuntu, amd64) | `sudo apt install gitpoulpi-desktop` z [repozitáře apt](#apt-debian-a-ubuntu) | Programy v `/usr/lib/gitpoulpi-desktop`, odkaz `/usr/bin/gitpoulpi-desktop`, položka nabídky a ikony. `.deb` je také přiložen ke každému vydání. |
+| **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Z archivu vydání; stejné rozložení jako `.deb`. |
+
+Docker image desktopu neexistuje: kontejner nemá displej, na který by mohl vykreslit okno, a
+[image](docker.md) terminálového produktu tam už pokrývá CLI i server MCP.
+
+Na macOS je archiv vydání rozbalený ručně v karanténě jako každé stažení: poprvé na aplikaci klikněte
+pravým tlačítkem a zvolte **Otevřít**, nebo spusťte `xattr -dr com.apple.quarantine "/Applications/GitPoulpi Desktop.app"`.
+
+Značka desktopu zaznamenává `product=desktop` vedle kanálu, takže aktualizace stáhne desktopový
+archiv (nebo spustí správce balíčků na `gitpoulpi-desktop`), nikdy terminálový; viz [Aktualizace](updates.md).
+
 ## Ze zdrojových kódů
 
 Potřebujete aktuální stabilní toolchain Rustu (<https://rustup.rs>).
@@ -176,6 +214,11 @@ Tím se sestaví profil `dist` a zapíše se
 `target/dist/gitpoulpi-<version>-<target>.zip` (Windows) nebo `.tar.gz` (ostatní
 systémy). Archiv obsahuje spustitelné soubory, `INSTALL.txt`,
 `README.md`, `LICENSE` a `CHANGELOG.md`. Vedle něj se zapíše soubor `.sha256`.
+
+Pak sestaví GitPoulpi Desktop (workspace `desktop/`, stejný profil; první sestavení trvá dlouho)
+a zapíše `target/dist/gitpoulpi-desktop-<version>-<target>.zip` nebo `.tar.gz` s vlastním `.sha256`.
+`--only terminal` nebo `--only desktop` sestaví jen jeden z nich. Na Linuxu okno potřebuje vývojové
+soubory xcb a xkbcommon (Debian a Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev`).
 
 ## Aktualizace
 
@@ -221,12 +264,13 @@ k dispozici.
 | MSI | Odebrání ho spustí jako instalující uživatel. Při odebrání jiným účtem zůstanou spouštěče uživatele a v Nastavení ostatních instalací se zobrazí jako osiřelé (**Zapomenout**). |
 | apt, AUR, Homebrew, cargo, vývojová kopie | Žádný hook se nespustí: před odebráním balíčku spusťte `gitpoulpi uninstall --keep-files`. |
 | Archiv, `install.sh --uninstall` | Spusťte `gitpoulpi uninstall` nebo `install.sh --uninstall` a pak smažte složku. |
+| GitPoulpi Desktop | Totéž co u terminálového produktu, pro každý kanál. Jeho instalátor a `install.sh --product desktop --uninstall` odeberou také vlastní zástupce okna (`gitpoulpi-desktop --shortcut remove`). |
 
 GitPoulpi uchovává také tyto soubory:
 
 | Co | Kde |
 |---|---|
-| Nastavení (`config.toml` a `tui.toml`) a relace | Konfigurační složka vašeho OS. Změní ji `GITPOULPI_CONFIG_DIR`. |
+| Nastavení (`config.toml`, `tui.toml` a pro [GitPoulpi Desktop](desktop.md) `desktop.toml`) a relace | Konfigurační složka vašeho OS. `GITPOULPI_CONFIG_DIR` ji změní. |
 | Stav jednotlivých repozitářů | Ve výchozím stavu `gitpoulpi/` uvnitř složky `.git` repozitáře (`session.per_repo_state_dir` ho může přesunout do `.gitpoulpi/` v pracovním stromu nebo do uživatelské datové složky). |
 | Cache (avatary) | Složka cache vašeho OS. |
 | Tokeny a API klíče | Váš credential helper. **Nastavení > SSH a přihlášení > Zapomenout všechna jména a hesla** je odstraní. |

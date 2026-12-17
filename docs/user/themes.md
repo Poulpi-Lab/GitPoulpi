@@ -38,7 +38,7 @@ otherwise (see "System detection" below); legacy `default` is the same as
 | `rose-pine` / `rose-pine-moon` / `rose-pine-dawn` | Rosé Pine / Moon / Dawn | [rosepinetheme.com/palette](https://rosepinetheme.com/palette/) |
 | `solarized-dark` / `solarized-light` | Solarized Dark / Light | Ethan Schoonover's [Solarized](https://ethanschoonover.com/solarized/) |
 | `sunset` | Sunset | original GitPoulpi theme: indigo dusk with coral and gold |
-| `terminal` | Terminal (16 colors) | uses only your terminal's own 16 colors |
+| `terminal` | Terminal (16 colors) | uses only your terminal's own 16 colors; terminal UI only, the desktop window does not offer it |
 | `tokyo-night` / `tokyo-night-day` | Tokyo Night (night) / Tokyo Night Day | [github.com/folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) (the Day foreground is darkened to pass the contrast rules) |
 | `vesper` | Vesper | [github.com/raunofreiberg/vesper](https://github.com/raunofreiberg/vesper) (no blue or purple in the palette: the accent is peach) |
 | `vscode-dark` / `vscode-light` | VS Code Dark / VS Code Light | VS Code's default Dark Modern / Light Modern, [github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes](https://github.com/microsoft/vscode/tree/main/extensions/theme-defaults/themes) (`dark_modern.json`, `light_modern.json`, plus VS Code's color defaults for the list selection and the ANSI/chart accents; the Light muted gray is `616161`) |
@@ -338,7 +338,7 @@ Use `256` or `16` if a theme shows as wrong colors over ssh or in an old
 multiplexer. The Terminal preset needs none of this. Truecolor costs nothing;
 the mapping pass runs over the screen once per frame only when active.
 
-The theme is per installation: several GitPoulpi installations sharing one config each keep their own, so picking one in an installation never recolours the others.
+The theme is per installation: several GitPoulpi installations sharing one config each keep their own, so picking one in an installation never recolors the others.
 
 ## Live preview
 

@@ -296,7 +296,7 @@ journal_outside_help = { git = "开启时，shell 或 AI 代理对分支、{$tag
 remember_tabs = "记住标签页"
 remember_tabs_help = "开启时，上次退出会话时打开的标签页会在下次启动时重新打开。关闭时，启动后只有一个标签页 - 即启动时指向的仓库。仅在启动时读取；需重启生效。"
 optimistic_display = "立即显示引用的变化"
-optimistic_display_help = "删除、重命名、创建或快进 (fast-forward) 分支，以及创建、移动或删除{$tags}时，在完成之前就显示结果，并标记为待定 (斜体)，直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明。在此期间，对待定引用的操作会被拒绝并说明原因。"
+optimistic_display_help = { git = "删除、重命名、创建或快进分支，以及创建、移动或删除 {$tags} 时，在操作完成之前就显示结果，并标记为待定（斜体），直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明原因。在此期间，对待定引用的操作会被拒绝并说明原因。", local = "删除、重命名、创建或快进分支，以及创建、移动或删除{$tags}时，在操作完成之前就显示结果，并标记为待定（斜体），直到真实结果到达。如果操作失败，显示会回到真实状态，状态栏会说明原因。在此期间，对待定引用的操作会被拒绝并说明原因。" }
 radar_enabled = "启用 Radar"
 radar_enabled_help = "关闭后，Radar 标签页、相关命令和快捷键都会隐藏，也不再在后台为它获取数据。立即生效。"
 startup_tab_in_repo = "在仓库内启动时的标签页"
@@ -568,7 +568,7 @@ ref_connector_help = { git = "从引用列中每个引用徽章到图中其 {$co
 log_wip_counts_in_message = "隐藏“更改”列时在消息中显示 WIP 更改数"
 log_wip_counts_in_message_help = { git = "WIP 行显示被修改、新增和删除的文件数。当“更改”列可见时（右键 Log 表头可显示），计数总是放在该列中，与每个 {$commit} 一样。隐藏时，开启此项则计数附在 WIP 消息中；关闭则完全不显示计数。", local = "WIP 行显示被修改、新增和删除的文件数。当“更改”列可见时（右键 Log 表头可显示），计数总是放在该列中，与每个提交一样。隐藏时，开启此项则计数附在 WIP 消息中；关闭则完全不显示计数。" }
 avatars = "作者头像"
-avatars_help = { git = "作者图片。graph 在图中每个 {$commit} 的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。两者也会显示在 {$commit} 详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个 {$commit} 是由哪个账户 {$commit} 的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。", local = "作者图片。graph 在图中每个提交的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。两者也会显示在提交详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个提交是由哪个账户提交的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。" }
+avatars_help = { git = "作者图片。graph 在图中每个 {$commit} 的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。图和作者 两处都放置。这些选项都会显示在 {$commit} 详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个 {$commit} 是由哪个账户 {$commit} 的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。", local = "作者图片。graph 在图中每个提交的圆圈内绘制其作者（仅限图像图；文本图则在作者列放置彩色首字母）。author 在作者列开头放置一张圆形图片。图和作者 两处都放置。这些选项都会显示在提交详情窗格中。默认关闭：开启后会通过 HTTPS 将每位作者邮箱地址的 SHA-256 哈希发送到 gravatar.com - 已知或可猜测地址的哈希并非匿名 - 并且在有 github.com 远程的仓库中，会就每位作者向 GitHub API 查询一次其某个提交是由哪个账户提交的（若有 GitHub 集成的令牌则会使用）。图片到达之前，以及没有图片时，会显示首字母或纯圆圈。off 不通过网络发送任何内容。" }
 avatar_sources = "头像来源"
 avatar_sources_help = { git = "按顺序查找作者图片的位置（GitHub noreply 地址总是先指明其账户）。hosting_gravatar：与仓库远程主机匹配的已连接 GitHub、GitLab 或 Bitbucket 集成（GitHub {$commit} 作者或用户搜索，GitLab 按邮箱查头像或用户 API），然后是 Gravatar；若没有匹配的集成连接，则 Gravatar 优先，github.com 远程仍会在最后以未认证方式查询。gravatar_hosting：相反。gravatar 或 hosting：仅用其中一个。都没有图片时，绘制下面的头像回退样式。对尚未查找的作者生效。", local = "按顺序查找作者图片的位置（GitHub noreply 地址总是先指明其账户）。hosting_gravatar：与仓库远程主机匹配的已连接 GitHub、GitLab 或 Bitbucket 集成（GitHub 提交作者或用户搜索，GitLab 按邮箱查头像或用户 API），然后是 Gravatar；若没有匹配的集成连接，则 Gravatar 优先，github.com 远程仍会在最后以未认证方式查询。gravatar_hosting：相反。gravatar 或 hosting：仅用其中一个。都没有图片时，绘制下面的头像回退样式。对尚未查找的作者生效。" }
 avatar_fallback = "头像回退"
@@ -588,7 +588,7 @@ ref_tree_help = "引用侧栏按 `/` 将分支名分组为可折叠的文件夹�
 tree_folders_first = "树视图中文件夹优先"
 tree_folders_first_help = "文件窗格的树视图（更改、详情、比较）会先列出文件夹的子文件夹，再列出其中的文件。关闭后保持按路径的字母顺序。平铺列表不受影响。"
 reveal_on_ref_click = "点击引用时在图中定位"
-reveal_on_ref_click_help = "在 Refs 窗格中点击一个引用，Log 会滚动到它所指的位置并让该行短暂闪烁。Log 中的选择和右侧面板保持不变。关闭后，点击只会选中侧栏中的行。引用菜单中的“在图中定位”、Refs 窗格中的按键和命令面板命令在两种设置下都可用。"
+reveal_on_ref_click_help = "在 引用窗格中点击一个引用，Log 会滚动到它所指的位置并让该行短暂闪烁。Log 中的选择和右侧面板保持不变。关闭后，点击只会选中侧栏中的行。引用菜单中的“在图中定位”、引用窗格中的按键和命令面板命令在两种设置下都可用。"
 graph_ghost_ref = { git = "在悬停的 {$commit} 上显示虚影分支", local = "在悬停的{$commit}上显示虚影分支" }
 graph_ghost_ref_help = { git = "在 Log 的引用列中，没有自身引用的悬停 {$commit} 会显示一个淡色药丸，内含它所属分支（否则为远程分支）的名称，由历史推断得出。悬停在药丸上会显示其类型。点击它不会有特别的效果；创建分支请使用“创建分支”命令。仅在引用列有空间时才绘制。关闭则隐藏。", local = "在 Log 的引用列中，没有自身引用的悬停{$commit}会显示一个淡色药丸，内含它所属分支（否则为远程分支）的名称，由历史推断得出。悬停在药丸上会显示其类型。点击它不会有特别的效果；创建分支请使用“创建分支”命令。仅在引用列有空间时才绘制。关闭则隐藏。" }
 mouse_enabled = "启用鼠标"
@@ -628,7 +628,42 @@ log_columns_layout = "列布局"
 log_columns_layout_help = "Log 各列的布局方式。fit：所有列都适应窗格，只有消息列伸缩。scroll：各列保持宽度（消息列也是），表格比窗格宽时可横向滚动。"
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "菜单栏"
-menu_bar_help = "自动（默认）：窗口的菜单栏在你按下 Alt 或 F10 之前保持隐藏。始终显示：菜单栏一直可见。立即生效。仅限桌面窗口。"
+menu_bar_help = "始终显示：菜单栏一直可见。按下 Alt 时（默认）：菜单栏在你按下 Alt 或 F10 之前保持隐藏。从不：菜单栏从不显示，Alt 和 F10 不起作用，命令面板仍可使用所有命令。立即生效。仅限桌面应用。"
+zoom = "缩放（%）"
+zoom_help = "窗口缩放比例，范围 50 到 300（默认 100）。也可用 Ctrl+加号、Ctrl+减号和 Ctrl+0 调整。立即生效。仅限桌面应用。"
+fonts = "字体"
+font_ui = "界面字体"
+font_ui_size = "界面字号"
+font_ui_weight = "界面字重"
+font_ui_area = "工具栏、菜单、标签页、对话框、设置和状态行。"
+font_log = "Log 字体"
+font_log_size = "Log 字号"
+font_log_weight = "Log 字重"
+font_log_area = "Log 的行（消息、作者、日期、SHA）及其列标题。"
+font_sidebar = "侧边面板字体"
+font_sidebar_size = "侧边面板字号"
+font_sidebar_weight = "侧边面板字重"
+font_sidebar_area = "引用窗格和右侧窗格中的列表。"
+font_details = "详情窗格字体"
+font_details_size = "详情窗格字号"
+font_details_weight = "详情窗格字重"
+font_details_area = "详情窗格：所选项的标题及其消息。"
+font_code = "代码字体"
+font_code_size = "代码字号"
+font_code_weight = "代码字重"
+font_code_area = "文件内容、更改和编辑器（等宽）。"
+font_family_help = "列表显示本机已安装的字体；“默认”是应用内置的字体。不再安装的字体会以内置字体显示。立即生效。仅限桌面应用。"
+font_size_help = "以 100% 缩放下的像素计，从 {min} 到 {max}（默认 {default}）。立即生效。仅限桌面应用。"
+font_weight_help = "细体、常规、中等、半粗或粗体（默认常规）。有意加粗的文字（如标题）保持粗体。立即生效。仅限桌面应用。"
+font_default = "默认（{name}）"
+log_row_spacing = "行间距"
+log_row_spacing_help = "Log 中两行之间的间距。紧凑（默认）为密集列表；舒适和宽松会增加间距，图形、圆圈和文字保持居中。立即生效。仅限桌面应用。"
+log_node_size = "图形圆圈大小"
+log_node_size_help = "Log 图形中圆圈及其中头像的大小：小、正常（默认）或大。圆圈不会超出所在行。立即生效。仅限桌面应用。"
+log_node_style = { git = "{$merge} {$commit} 的样式", local = "{$merge}{$commit}的样式" }
+log_node_style_help = { git = "Log 图形中 {$merge} {$commit} 的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他 {$commit} 一样显示作者图片，仅当作者头像设为 graph 或 图和作者 时生效；否则为实心圆点。其他 {$commit} 不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。", local = "Log 图形中{$merge}{$commit}的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他{$commit}一样显示作者图片，仅当作者头像设为 graph 或 图和作者 时生效；否则为实心圆点。其他{$commit}不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。" }
+log_commit_style = { git = "{$commit} 的样式", local = "{$commit}的样式" }
+log_commit_style_help = { git = "Log 图形中没有头像的 {$commit} 的画法：作者头像既未设为 graph 也未设为 图和作者 时，适用于除 {$merge} {$commit} 以外的所有 {$commit}。圆环（默认）：空心的小圆环。实心圆点：用所在线路颜色填充的小圆点，与圆环一样宽。带环圆点：外面有一圈环的小圆点。作者头像设为 graph 或 图和作者 时，{$commit} 改为显示作者图片；{$merge} {$commit} 遵循“{$merge} {$commit} 的样式”。立即生效。仅限桌面应用。", local = "Log 图形中没有头像的{$commit}的画法：作者头像既未设为 graph 也未设为 图和作者 时，适用于除{$merge}{$commit}以外的所有{$commit}。圆环（默认）：空心的小圆环。实心圆点：用所在线路颜色填充的小圆点，与圆环一样宽。带环圆点：外面有一圈环的小圆点。作者头像设为 graph 或 图和作者 时，{$commit}改为显示作者图片；{$merge}{$commit}遵循“{$merge}{$commit}的样式”。立即生效。仅限桌面应用。" }
 
 
 [settings_git]
@@ -661,7 +696,7 @@ default_push_targets = { git = "新分支的额外 {$push} 目标", local = "新
 default_push_targets_help = { git = "仅限此仓库。勾选新分支除其 upstream 之外还要 {$push} 到的远程。它们会在分支首次获得 upstream 时复制到该分支（首次设置 upstream 的 {$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。", local = "仅限此仓库。勾选新分支除其上游之外还要{$push}到的远程。它们会在分支首次获得上游时复制到该分支（首次设置上游的{$push}，或从远程分支创建的分支）。已存在的分支不会改变：请在该分支的“远程”对话框中修改。" }
 default_push_targets_none = "（未配置远程）"
 commit_graph_maintenance = "保持 commit-graph 文件最新"
-commit_graph_maintenance_help = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（包括{$fetch_noun}之后）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit}总数和文件历史会读取它，而不必逐个读取{$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。"
+commit_graph_maintenance_help = { git = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（{$fetch_noun} 之后也是如此）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit} 总数和文件历史会读取该文件，而不必逐个读取 {$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。", local = "当每个已打开仓库的 git commit-graph 文件（objects/info/commit-graph）缺失或落后于其分支时（{$fetch_noun}之后也是如此）写入它：在后台进行，在 GitPoulpi 读取仓库几秒后开始，低优先级，一次只处理一个仓库。之后，大型仓库的图、{$commit}总数和文件历史会读取该文件，而不必逐个读取{$commit}。设置了 core.commitGraph = false 的仓库不受影响。关闭：GitPoulpi 从不写入该文件（git 自身的 gc 仍可能写入）。" }
 fsmonitor = "文件系统监视器（core.fsmonitor）"
 fsmonitor_help = "写入此仓库的 git 配置：core.fsmonitor = true 会启动 git 内置的文件系统监视器，这是一个小型后台进程，会告诉 git 哪些文件发生了变化，这样 git status 就不必扫描整个工作区。在大型仓库中值得开启。关闭：移除该键（重新使用你的全局 git 配置）。GitPoulpi 在移除工作树前会先停止监视器。可撤销。libgit2 不使用此设置：仅在由系统 git 读取状态时有帮助（{page} > {operation}）。"
 fsmonitor_unavailable = "（此 git 不支持）"
@@ -805,9 +840,27 @@ geometry_never = "从不"
 layout_fit = "适应窗格"
 layout_scroll = "横向滚动"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "自动（Alt 或 F10）"
+menu_bar_auto = "按下 Alt 时"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "始终显示"
+menu_bar_never = "从不"
+weight_light = "细体"
+weight_regular = "常规"
+weight_medium = "中等"
+weight_semibold = "半粗"
+weight_bold = "粗体"
+spacing_compact = "紧凑"
+spacing_comfortable = "舒适"
+spacing_spacious = "宽松"
+node_small = "小"
+node_normal = "正常"
+node_large = "大"
+merge_node_ringed = "带环圆点"
+merge_node_dot = "实心圆点"
+merge_node_avatar = "头像"
+commit_node_ring = "圆环"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "图和作者"
 
 
 [reltime]
@@ -4574,7 +4627,10 @@ section_maximize = "最大化此分区"
 section_restore = "还原各分区"
 section_move_up = "上移"
 section_move_down = "下移"
+why_first_section = "已是第一个分区"
+why_last_section = "已是最后一个分区"
 section_order_reset = "重置分区顺序"
+section_order_reset_done = "分区已恢复默认顺序"
 hide_all_local = "隐藏所有本地分支"
 show_all_local = "显示所有本地分支"
 hide_all_remote = "隐藏所有远程分支"
@@ -4608,6 +4664,7 @@ add_remote = "添加远程"
 filter_hint = "（点击或按 / 筛选）"
 
 filter_title = "筛选"
+desktop_filter_hint = "筛选 (/)"
 detached = { git = "（detached）", local = "（已分离）" }
 worktree_main = "（主）"
 none = "（无）"
@@ -4802,11 +4859,11 @@ retry_pop = "重试应用"
 tip_drop = { git = "删除 {$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。", local = "删除{$stash}。如果你的更改不在工作区，它就是唯一的副本，更改会随之丢失（撤销可找回）。执行前会先询问。" }
 tip_start_over = { git = "撤销把你的更改放到一边的操作，并在 {$stash} 创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。", local = "撤销把你的更改放到一边的操作，并在{$stash}创建时的位置应用它。会先丢弃工作区中其文件的更改（副本保存在 refs/gitpoulpi-backup/ 下）。执行前会先询问。" }
 tip_show = { git = "在 {$stash} 列表中选中该 {$stash}。不会改变任何内容。", local = "在{$stash}列表中选中该{$stash}。不会改变任何内容。" }
-tip_keep = { git = "停止放回更改：{$stash} 中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash} 留在列表中供以后使用，此横幅关闭。", local = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后使用，此横幅关闭。" }
+tip_keep = { git = "停止放回更改：{$stash} 中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash} 留在列表中供以后应用，此横幅关闭。", local = "停止放回更改：{$stash}中的文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下），{$stash}留在列表中供以后应用，此横幅关闭。" }
 tip_finish = { git = "保持工作区现状（你的更改，冲突已解决），并删除现在只是副本的 {$stash}。撤销可找回 {$stash}。", local = "保持工作区现状（你的更改，冲突已解决），并删除现在只是副本的{$stash}。撤销可找回{$stash}。" }
 tip_pop = { git = "将 {$stash} 应用到工作区。若干净应用则删除，若有冲突则保留。", local = "将{$stash}应用到工作区。若干净应用则删除，若有冲突则保留。" }
-tip_ai_resolve = { git = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash} 也会保留。", local = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。" }
-tip_resolve = { git = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash} 会保留到你决定如何处理它。", local = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。" }
+tip_ai_resolve = { git = "在 {$merge} 编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash} 也会保留。", local = "在合并编辑器中打开第一个冲突文件，并请 AI 给出解决方案。建议由你审阅；不会自动保存任何内容，{$stash}也会保留。" }
+tip_resolve = { git = "在 {$merge} 编辑器中打开冲突文件。你的更改留在工作区，{$stash} 会保留到你决定如何处理它。", local = "在合并编辑器中打开冲突文件。你的更改留在工作区，{$stash}会保留到你决定如何处理它。" }
 ai_no_conflicts = "已没有冲突文件 - 无需用 AI 解决"
 keep_confirm = { git = "保留为 {$stash}？自动 {$stash} 放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在 {$stash} 列表中，供你稍后应用。", local = "保留为{$stash}？自动{$stash}放回的更改将从其文件中移除，这些文件恢复为操作留下的状态（副本保存在 refs/gitpoulpi-backup/ 下）。stash@{{{id}}} 留在{$stash}列表中，供你稍后应用。" }
 keeping = { git = "正在将自动 {$stash} 保留为普通 {$stash}…", local = "正在将自动{$stash}保留为普通{$stash}…" }
@@ -6032,6 +6089,8 @@ retry = "按 r 重试（或退出并重新启动 GitPoulpi）"
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "全局搜索"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "命令面板"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "新建"
 # context: row of the + menu: a new repository tab
@@ -6266,6 +6325,8 @@ relaunch = "双击时在该终端中重新打开"
 relaunch_help = "Windows：双击 exe 在普通控制台中启动时，GitPoulpi 会在上面的终端中重新打开，并关闭第一个窗口。"
 reuse = "点击时显示已打开的窗口"
 reuse_help = "点击 GitPoulpi 快捷方式时，显示 GitPoulpi 已经打开的窗口，而不是再启动一个。关闭后，每次点击都会启动新窗口。在桌面允许的环境（Windows、WezTerm、Hyprland）中窗口会置于最前，否则启动新窗口。"
+reuse_desktop = "复用已打开的窗口"
+reuse_desktop_help = "GitPoulpi Desktop 已有窗口打开时再次启动，会在该窗口中以新标签页打开文件夹，并将窗口置于前台。关闭后：每次启动都会打开单独的窗口。使用 --add 启动时始终使用已打开的窗口。"
 build = "启动器构建"
 build_help = "仅限 dev 模式。快捷方式和命令别名启动的构建：创建它们的构建，或 target/dist 与 target/release 中最近构建的那个（每次点击时决定）。"
 build_current = "创建它们的构建"
@@ -6560,7 +6621,7 @@ git_call_in_process = "进程内（{backend}）{ms} ms"
 git_call_process = "{kind}：git {args} {ms} ms"
 git_call_cache = "守护进程缓存"
 git_call_log_kept = "守护进程保存的 Log，无变化"
-git_call_log_prepended = { one = "守护进程保存的 Log，顶部新增 {n} 个{$commits}", other = "守护进程保存的 Log，顶部新增 {n} 个{$commits}" }
+git_call_log_prepended = { one = { git = "守护进程保存的 Log，顶部新增 {n} 个 {$commit}", local = "守护进程保存的 Log，顶部新增 {n} 个{$commit}" }, other = { git = "守护进程保存的 Log，顶部新增 {n} 个 {$commit}", local = "守护进程保存的 Log，顶部新增 {n} 个{$commit}" } }
 git_call_unknown = "守护进程未报告"
 op_fetch = "{$Fetch}"
 op_pull = "{$Pull}"
@@ -9936,6 +9997,8 @@ sensitive_stage = { git = "敏感文件未被 {$staged}：{files}；请询问用
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "限制"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "取消勾选数字前的复选框，即可不加限制、不再询问地完整发送该输入。数字会保留，重新勾选后即恢复生效。"
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "发送的冲突大小上限（字节）"
 # context: help under that number
@@ -11025,14 +11088,14 @@ help_esc = "取消作者筛选（当没有更近的对象，如选区，需要 E
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "系统（跟随桌面）"
+theme_help = "整个界面的配色。在列表中移动即可实时预览各主题；按 Enter 保留，按 Esc 返回。“系统”跟随桌面的浅色或深色外观，并随之自动切换。"
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}：完成"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} 个任务正在运行", other = "{n} 个任务正在运行" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "桌面应用暂不支持"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what}：桌面应用暂不支持"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - 仅限终端应用"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "请先打开仓库标签页：此命令作用于仓库"
 # context: added to the question for closing a tab that has work running
@@ -11075,8 +11138,6 @@ lfs_pattern_needed = "请输入匹配模式，例如 *.psd"
 worktree_branch_label = { git = "worktree 分支（新名称、要检出的已有分支，或留空）", local = "工作树分支（新名称、要检出的已有分支，或留空）" }
 # context: label of the check box of the Create worktree form
 open_worktree_after = { git = "创建后打开新 worktree", local = "创建后打开新工作树" }
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = { git = "{$Push} URL（留空：与 {$fetch} URL 相同）", local = "{$Push} URL（留空：与{$fetch} URL 相同）" }
 # context: refusal when a file command is run with no file selected
 select_file = { git = "请先在工作更改或某个 {$commit} 的文件中选择一个文件", local = "请先在工作更改或某个{$commit}的文件中选择一个文件" }
 # context: refusal when the file command needs the file to be on disk
@@ -11101,6 +11162,10 @@ menu_file = "文件"
 menu_edit = "编辑"
 # context: menu bar heading
 menu_view = "视图"
+zoom_menu = "缩放"
+zoom_in = "放大"
+zoom_out = "缩小"
+zoom_reset = "重置缩放"
 # context: menu bar heading
 menu_repository = "仓库"
 # context: menu bar heading
@@ -11164,15 +11229,16 @@ file_views_not_shown = "没有可显示的图片"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "此格式可识别，但无法绘制。"
 # context: the About window's one-line description
-about_tagline = "一款为偏爱桌面环境的人打造的轻量 Git 客户端。"
-logo_color = "桌面版章鱼颜色"
+about_tagline = "适用于桌面的轻量原生 Git 客户端。"
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "此安装的桌面启动器（应用菜单、开始菜单、桌面文件夹）的名称。留空则为 GitPoulpi Desktop，若其他安装已使用该名称则加编号。开启版本开关后显示为 GitPoulpi Desktop 1.5。立即生效。"
 logo_color_help = "桌面程序的章鱼颜色，显示在标题栏、“关于”窗口和启动器上。终端界面保留自己的颜色，两者互不影响。“关于”窗口中修改的是同一项设置。"
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 或 Enter：选择   Esc：关闭"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = { git = "此 {$diff} 无法用其他编码读取：这里不知道它的两侧", local = "此{$diff}无法用其他编码读取：这里不知道它的两侧" }
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "此文件不是 Git LFS 指针"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}：整个文件"
 # context: status line after the key that shows the diff as the hunks only
@@ -11224,10 +11290,10 @@ main = "主后端"
 main_help = "执行下方所有保留为“继承”的操作。libgit2 在 GitPoulpi 内部工作，大多数读取不启动进程；系统 git 运行这台电脑上安装的 git 程序。更改从下一次操作起生效，无需重启。仓库可以在自己的“Git 与编码”页面中选择自己的后端。"
 reset_main = "恢复默认"
 reset_main_help = "恢复为内置的主后端 libgit2（旧设置 general.default_backend 也会被清除）。"
-commit_count = "{$commit} 总数"
+commit_count = { git = "{$commit} 总数", local = "{$commit}总数" }
 commit_count_value = "{method}（日志与图页面）"
 heading_both = "两个后端都能执行的操作"
-both_intro = "“继承”跟随主后端。行下方的说明会指出 libgit2 在哪些情况下仍把工作交给系统 git，因为它会做错；无论如何选择都是如此。"
+both_intro = "“继承”跟随主后端。某行下方的说明会指出：在哪些情况下，因为 libgit2 会处理出错，它仍会把工作交给系统 git；无论你如何选择都是如此。"
 inherit = "继承主后端"
 reset_all = "重置所有操作"
 reset_all_help = "将上方所有操作恢复为“继承”。"
@@ -11240,23 +11306,23 @@ op_log = "日志与图"
 op_diff = "{$Diff}"
 op_blame = "Blame"
 op_files = "文件内容和树"
-op_refs = "分支、{$tag} 和远程列表"
+op_refs = { git = "分支、{$tag} 和远程列表", local = "分支、{$tag}和远程列表" }
 op_conflicts = "冲突列表和预测"
-op_stage = "{$Stage} 和 {$unstage}"
+op_stage = { git = "{$Stage} 和 {$unstage}", local = "{$Stage}和{$unstage}" }
 op_commit = "{$Commit}"
 op_branches = "创建、重命名和删除分支"
-op_tags = "创建和删除 {$tags}"
+op_tags = { git = "创建和删除 {$tags}", local = "创建和删除{$tags}" }
 op_reset = "重置（reset）"
 op_reword = "改写消息和修订"
 op_config = "仓库设置和远程 URL"
 op_snapshots = "撤销快照"
 note_repository = "按仓库的选择在此不适用：还没有仓库。"
-note_status = "在 LFS 仓库中，或 {$rebase} 进行中：系统 git。"
+note_status = { git = "在 LFS 仓库中，或 {$rebase} 进行中：系统 git。", local = "在 LFS 仓库中，或{$rebase}进行中：系统 git。" }
 note_log = "带文件过滤时：系统 git。"
-note_diff = "LFS 仓库中工作区和索引的 {$diff}：系统 git。"
-note_conflicts = "出现冲突后，冲突列表和文件的三方 {$merge}：系统 git。"
+note_diff = { git = "LFS 仓库中工作区和索引的 {$diff}：系统 git。", local = "LFS 仓库中工作区和索引的{$diff}：系统 git。" }
+note_conflicts = { git = "出现冲突后，列出冲突和文件的三方 {$merge}：系统 git。", local = "出现冲突后，列出冲突和文件的三方{$merge}：系统 git。" }
 note_stage = "代码块和行，以及 LFS 仓库中的一切：系统 git。"
-note_commit = "有 {$commit} 钩子时，或完成 {$merge}、{$cherry_pick} 或还原时：系统 git。"
+note_commit = { git = "有 {$commit} 钩子时，或完成 {$merge}、{$cherry_pick} 或 revert 时：系统 git。", local = "有{$commit}钩子时，或完成{$merge}、{$cherry_pick}或还原时：系统 git。" }
 note_branches = "快进当前检出的分支，以及 LFS 仓库中的一切：系统 git。"
 note_reset = "仅 soft：mixed 和 hard 总是使用系统 git。"
 note_config = "为还没有 URL 的远程设置 URL：系统 git。"
@@ -11265,11 +11331,11 @@ op_network = "网络：{$fetch}、{$pull}、{$push}、克隆"
 op_checkout = "检出"
 op_merge = "{$Merge}"
 op_rebase = "{$Rebase}"
-op_cherry_pick_revert = "{$Cherry_pick} 和还原"
+op_cherry_pick_revert = { git = "{$Cherry_pick} 和 revert", local = "{$Cherry_pick}和还原" }
 op_stash = "{$Stash}"
 op_worktrees = "工作树"
 op_submodules = "子模块"
-op_rewrite = "重写历史和拆分 {$commit}"
+op_rewrite = { git = "重写历史和拆分 {$commit}", local = "重写历史和拆分{$commit}" }
 op_lfs = "Git LFS"
 op_patches = "补丁和部分丢弃"
 op_file_history = "文件历史"
@@ -11281,10 +11347,10 @@ op_file_edits = "忽略文件、属性和行尾"
 op_recovery = "中断的操作和恢复"
 why_network = "使用 git 自己的传输方式、凭据助手和钩子。"
 why_checkout = "写入工作区：LFS 文件，以及被其他程序占用的文件夹，都需要 git。"
-why_merge = "libgit2 的 {$merge} 与 git 不一致（策略、重命名检测、钩子）。"
-why_rebase = "libgit2 没有交互式 {$rebase}，也不运行钩子。"
+why_merge = { git = "libgit2 的 {$merge} 与 git 不一致（策略、重命名检测、钩子）。", local = "libgit2 的{$merge}与 git 不一致（策略、重命名检测、钩子）。" }
+why_rebase = { git = "libgit2 没有交互式 {$rebase}，也不运行钩子。", local = "libgit2 没有交互式{$rebase}，也不运行钩子。" }
 why_cherry_pick_revert = "序列器状态（CHERRY_PICK_HEAD、REVERT_HEAD）属于 git 自己。"
-why_stash = "libgit2 的 {$stash} 与 git 不同（未跟踪文件、部分 {$stash}）。"
+why_stash = { git = "libgit2 的 {$stash} 与 git 不同（未跟踪文件、部分 {$stash}）。", local = "libgit2 的{$stash}与 git 不同（未跟踪文件、部分{$stash}）。" }
 why_worktrees = "libgit2 无法在新分支上创建工作树，且命名方式不同。"
 why_submodules = "克隆和更新子模块需要 git 的传输方式和凭据。"
 why_rewrite = "两个后端共用一个引擎，构建在 git 自己的底层命令之上。"
@@ -11292,7 +11358,7 @@ why_lfs = "运行 git-lfs 程序。"
 why_patches = "补丁的确切字节由 git apply 和 format-patch 决定。"
 why_file_history = "libgit2 无法跟踪重命名（--follow）。"
 why_patch_ids = "libgit2 没有 patch-id。"
-why_remotes = "GitPoulpi 保存的远程 {$tag} 副本只由同一个实现更新。"
+why_remotes = { git = "由同一个实现保持 GitPoulpi 所存远程 {$tags} 副本为最新。", local = "由同一个实现保持 GitPoulpi 所存远程{$tags}副本为最新。" }
 why_conflict_resolution = "由同一个实现写入文件并放回索引条目。"
 why_sparse_checkout = "libgit2 不支持稀疏检出。"
 why_file_edits = "由同一个实现写入文件并询问 git check-attr。"
@@ -11300,7 +11366,7 @@ why_recovery = "读取 git 自己的状态文件，并像 git 一样确定可达
 wsl_distro = "WSL 发行版"
 wsl_distro_help = "WSL 中的 git 所运行的 Linux 发行版，按 `wsl --list` 显示的名称填写；留空：WSL 的默认发行版。WSL 中的 git 可选作主后端或单个操作的后端（仅 Windows）。它只启动一个 wsl.exe 来执行所有 git 命令；钩子在 Linux 中运行，Git LFS 需要发行版中有 git-lfs，SSH 使用发行版自己的密钥和代理。"
 wsl_ready = "WSL 中的 git：{distro}，git {version}"
-wsl_checking = "WSL 中的 git：正在检查..."
+wsl_checking = "WSL 中的 git：正在检查…"
 wsl_found = "WSL 中的 git：{distro}，git 尚未检查（在其中运行的第一个 git 命令会检查它）"
 wsl_unavailable = "WSL 中的 git 不可用：{reason}"
 wsl_mixed = "部分读取索引的操作使用 WSL 中的 git，另一部分使用 Windows 后端：每一方都会重新读取另一方刷新过的所有文件，在大型仓库上很慢。请让每个仓库只使用其中一边。"

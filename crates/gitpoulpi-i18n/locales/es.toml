@@ -568,7 +568,7 @@ ref_connector_help = { git = "Una línea fina de cada chip de ref de la columna 
 log_wip_counts_in_message = "Mostrar los recuentos de cambios WIP en el mensaje cuando la columna Cambios está oculta"
 log_wip_counts_in_message_help = { git = "La fila WIP muestra cuántos archivos están modificados, añadidos y eliminados. Con la columna Cambios visible (clic derecho en la cabecera del Log para mostrarla) los recuentos van siempre en esa columna, como los de cada commit. Con ella oculta, van en el mensaje WIP mientras esto esté activado; desactivado no muestra recuentos.", local = "La fila WIP muestra cuántos archivos están modificados, añadidos y eliminados. Con la columna Cambios visible (clic derecho en la cabecera del Log para mostrarla) los recuentos van siempre en esa columna, como los de cada confirmación. Con ella oculta, van en el mensaje WIP mientras esto esté activado; desactivado no muestra recuentos." }
 avatars = "Avatares de autor"
-avatars_help = { git = "Imágenes de autor. graph dibuja el autor de cada commit dentro de su círculo en el grafo (solo con el grafo de imagen; con el grafo de texto va una inicial coloreada en la columna Autor). author pone una imagen redonda al principio de la columna Autor. Ambos la muestran también en el panel de detalle del commit. Desactivado por defecto: activarlo envía un hash SHA-256 del correo de cada autor a gravatar.com por HTTPS - el hash de una dirección conocida o adivinable no es anónimo - y, en un repositorio con un remoto de github.com, pregunta una vez por autor a la API de GitHub qué cuenta hizo uno de sus commits (con el token de tu integración de GitHub si hay). Hasta que llega una imagen, y cuando no existe, se muestran las iniciales o el círculo liso. off no envía nada por la red.", local = "Imágenes de autor. graph dibuja el autor de cada confirmación dentro de su círculo en el grafo (solo con el grafo de imagen; con el grafo de texto va una inicial coloreada en la columna Autor). author pone una imagen redonda al principio de la columna Autor. Ambos la muestran también en el panel de detalle de la confirmación. Desactivado por defecto: activarlo envía un hash SHA-256 del correo de cada autor a gravatar.com por HTTPS - el hash de una dirección conocida o adivinable no es anónimo - y, en un repositorio con un remoto de github.com, pregunta una vez por autor a la API de GitHub qué cuenta hizo una de sus confirmaciones (con el token de tu integración de GitHub si hay). Hasta que llega una imagen, y cuando no existe, se muestran las iniciales o el círculo liso. off no envía nada por la red." }
+avatars_help = { git = "Imágenes de autor. graph dibuja el autor de cada commit dentro de su círculo en el grafo (solo con el grafo de imagen; con el grafo de texto va una inicial coloreada en la columna Autor). author pone una imagen redonda al principio de la columna Autor. grafo y autor la pone en los dos sitios. Todas estas opciones la muestran también en el panel de detalle del commit. Desactivado por defecto: activarlo envía un hash SHA-256 del correo de cada autor a gravatar.com por HTTPS - el hash de una dirección conocida o adivinable no es anónimo - y, en un repositorio con un remoto de github.com, pregunta una vez por autor a la API de GitHub qué cuenta hizo uno de sus commits (con el token de tu integración de GitHub si hay). Hasta que llega una imagen, y cuando no existe, se muestran las iniciales o el círculo liso. off no envía nada por la red.", local = "Imágenes de autor. graph dibuja el autor de cada confirmación dentro de su círculo en el grafo (solo con el grafo de imagen; con el grafo de texto va una inicial coloreada en la columna Autor). author pone una imagen redonda al principio de la columna Autor. grafo y autor la pone en los dos sitios. Todas estas opciones la muestran también en el panel de detalle de la confirmación. Desactivado por defecto: activarlo envía un hash SHA-256 del correo de cada autor a gravatar.com por HTTPS - el hash de una dirección conocida o adivinable no es anónimo - y, en un repositorio con un remoto de github.com, pregunta una vez por autor a la API de GitHub qué cuenta hizo una de sus confirmaciones (con el token de tu integración de GitHub si hay). Hasta que llega una imagen, y cuando no existe, se muestran las iniciales o el círculo liso. off no envía nada por la red." }
 avatar_sources = "Fuentes de avatares"
 avatar_sources_help = { git = "Dónde se busca la imagen de un autor, por orden (una dirección noreply de GitHub siempre nombra primero su cuenta). hosting_gravatar: la integración de GitHub, GitLab o Bitbucket conectada cuyo host coincide con el remoto del repositorio (autor de commit o búsqueda de usuario en GitHub, avatar por correo o API de usuarios en GitLab), luego Gravatar; sin integración coincidente conectada, Gravatar va primero y un remoto de github.com se consulta aún al final, sin autenticar. gravatar_hosting: al revés. gravatar o hosting: solo esa. Cuando ninguna tiene imagen, se dibuja el avatar de reserva de abajo. Se aplica a los autores aún no consultados.", local = "Dónde se busca la imagen de un autor, por orden (una dirección noreply de GitHub siempre nombra primero su cuenta). hosting_gravatar: la integración de GitHub, GitLab o Bitbucket conectada cuyo host coincide con el remoto del repositorio (autor de confirmación o búsqueda de usuario en GitHub, avatar por correo o API de usuarios en GitLab), luego Gravatar; sin integración coincidente conectada, Gravatar va primero y un remoto de github.com se consulta aún al final, sin autenticar. gravatar_hosting: al revés. gravatar o hosting: solo esa. Cuando ninguna tiene imagen, se dibuja el avatar de reserva de abajo. Se aplica a los autores aún no consultados." }
 avatar_fallback = "Avatar de reserva"
@@ -628,7 +628,42 @@ log_columns_layout = "Disposición de columnas"
 log_columns_layout_help = "Cómo dispone el Log sus columnas. fit: cada columna cabe en el panel y solo Mensaje se adapta. scroll: las columnas conservan sus anchos, Mensaje también, y la tabla se desplaza lateralmente cuando es más ancha que el panel."
 # context: label of a desktop-only setting for the window's menu bar (File, Edit, View ...)
 menu_bar = "Barra de menús"
-menu_bar_help = "Auto (por defecto): la barra de menús de la ventana permanece oculta hasta que pulsas Alt o F10. Siempre: permanece visible. Se aplica al instante. Solo en la ventana de escritorio."
+menu_bar_help = "Siempre: la barra de menús permanece visible. Al pulsar Alt (por defecto): permanece oculta hasta que pulsas Alt o F10. Nunca: no se muestra nunca, Alt y F10 no hacen nada, y la paleta de comandos sigue llegando a todos los comandos. Se aplica al instante. Solo en la aplicación de escritorio."
+zoom = "Zoom (%)"
+zoom_help = "El zoom de la ventana en porcentaje, de 50 a 300 (predeterminado 100). Ctrl+Más, Ctrl+Menos y Ctrl+0 también lo cambian. Se aplica al instante. Solo en la aplicación de escritorio."
+fonts = "Fuentes"
+font_ui = "Fuente de la interfaz"
+font_ui_size = "Tamaño de fuente de la interfaz"
+font_ui_weight = "Grosor de fuente de la interfaz"
+font_ui_area = "La barra de herramientas, los menús, las pestañas, los diálogos, Ajustes y la línea de estado."
+font_log = "Fuente del Log"
+font_log_size = "Tamaño de fuente del Log"
+font_log_weight = "Grosor de fuente del Log"
+font_log_area = "Las filas del Log (Mensaje, Autor, Fecha, SHA) y sus encabezados de columna."
+font_sidebar = "Fuente de los paneles laterales"
+font_sidebar_size = "Tamaño de fuente de los paneles laterales"
+font_sidebar_weight = "Grosor de fuente de los paneles laterales"
+font_sidebar_area = "El panel Refs y las listas del panel derecho."
+font_details = "Fuente del panel de detalles"
+font_details_size = "Tamaño de fuente del panel de detalles"
+font_details_weight = "Grosor de fuente del panel de detalles"
+font_details_area = "El panel de detalles: la cabecera del elemento seleccionado y su mensaje."
+font_code = "Fuente del código"
+font_code_size = "Tamaño de fuente del código"
+font_code_weight = "Grosor de fuente del código"
+font_code_area = "El contenido de los archivos, los cambios y los editores (monoespaciada)."
+font_family_help = "La lista muestra las fuentes instaladas en este equipo; Predeterminada es la fuente integrada en la aplicación. Una fuente que ya no está instalada se muestra con la integrada. Se aplica al instante. Solo en la aplicación de escritorio."
+font_size_help = "En píxeles con un zoom del 100 %, de {min} a {max} (predeterminado {default}). Se aplica al instante. Solo en la aplicación de escritorio."
+font_weight_help = "Fina, Normal, Media, Seminegrita o Negrita (predeterminado Normal). El texto en negrita a propósito, como un título, sigue en negrita. Se aplica al instante. Solo en la aplicación de escritorio."
+font_default = "Predeterminada ({name})"
+log_row_spacing = "Espaciado de filas"
+log_row_spacing_help = "El espacio entre dos filas del Log. Compacto (predeterminado) es la lista densa; Cómodo y Amplio añaden espacio, y el grafo, los círculos y el texto quedan centrados. Se aplica al instante. Solo en la aplicación de escritorio."
+log_node_size = "Tamaño de los círculos del grafo"
+log_node_size_help = "El tamaño de los círculos del grafo del Log y de los avatares dibujados en ellos: Pequeño, Normal (predeterminado) o Grande. Un círculo nunca supera su fila. Se aplica al instante. Solo en la aplicación de escritorio."
+log_node_style = "Aspecto de cada {$commit} de {$merge_noun}"
+log_node_style_help = "Cómo dibuja el grafo del Log cada {$commit} de {$merge_noun}. Punto con anillo: un punto pequeño rodeado por un anillo. Punto relleno (predeterminado): un punto relleno del color de su línea, algo mayor que los círculos pequeños. Avatar: la imagen del autor, como en el resto de {$commits}, solo si Avatares de autor está en graph o grafo y autor; si no, el punto relleno. El resto de {$commits} no sigue este ajuste: solo Avatares de autor decide si muestran la imagen de su autor. Se aplica al instante. Solo en la aplicación de escritorio."
+log_commit_style = "Aspecto de cada {$commit}"
+log_commit_style_help = { git = "Cómo dibuja el grafo del Log cada commit sin avatar: todos los commits salvo los de merge mientras Avatares de autor no esté en graph ni en grafo y autor. Anillo (predeterminado): un anillo pequeño y hueco. Punto relleno: un punto pequeño relleno del color de su línea, tan ancho como el anillo. Punto con anillo: un punto pequeño rodeado por un anillo. Con Avatares de autor en graph o grafo y autor, los commits muestran en su lugar la imagen de su autor; los commits de merge siguen Aspecto de cada commit de merge. Se aplica al instante. Solo en la aplicación de escritorio.", local = "Cómo dibuja el grafo del Log cada confirmación sin avatar: todas las confirmaciones salvo las de fusión mientras Avatares de autor no esté en graph ni en grafo y autor. Anillo (predeterminado): un anillo pequeño y hueco. Punto relleno: un punto pequeño relleno del color de su línea, tan ancho como el anillo. Punto con anillo: un punto pequeño rodeado por un anillo. Con Avatares de autor en graph o grafo y autor, las confirmaciones muestran en su lugar la imagen de su autor; las confirmaciones de fusión siguen Aspecto de cada confirmación de fusión. Se aplica al instante. Solo en la aplicación de escritorio." }
 
 
 [settings_git]
@@ -661,7 +696,7 @@ default_push_targets = "Destinos de {$push_noun} adicionales para ramas nuevas"
 default_push_targets_help = "Solo este repositorio. Marca los remotos que una rama nueva también recibe en cada {$push_noun}, además de su upstream. Se copian a la rama cuando obtiene por primera vez un upstream (un primer {$push_noun} que lo define, o una rama creada desde una rama remota). Las ramas que ya existen no cambian: usa su diálogo Remotos de..."
 default_push_targets_none = "(ningún remoto configurado)"
 commit_graph_maintenance = "Mantener al día el archivo commit-graph"
-commit_graph_maintenance_help = "Escribe el archivo commit-graph de git (objects/info/commit-graph) de cada repositorio abierto cuando falta o se ha quedado por detrás de sus ramas, también tras un {$fetch_noun}: en segundo plano, unos segundos después de que GitPoulpi lea el repositorio, con prioridad baja, un repositorio a la vez. El grafo, el total de {$commits} y el historial de un archivo de un repositorio grande leen entonces este archivo en lugar de cada {$commit}. Un repositorio con core.commitGraph = false no se toca. Desactivado: GitPoulpi nunca escribe el archivo (el gc de git todavía puede hacerlo)."
+commit_graph_maintenance_help = "Escribe el archivo commit-graph de git (objects/info/commit-graph) de cada repositorio abierto cuando falta o se ha quedado por detrás de sus ramas, también después de cada {$fetch_noun}: en segundo plano, unos segundos después de que GitPoulpi lea el repositorio, con prioridad baja, un repositorio a la vez. El grafo, el total de {$commits} y el historial de un archivo de un repositorio grande leen entonces este archivo en lugar de cada {$commit}. Un repositorio con core.commitGraph = false no se toca. Desactivado: GitPoulpi nunca escribe el archivo (el gc de git todavía puede hacerlo)."
 fsmonitor = "Monitor del sistema de archivos (core.fsmonitor)"
 fsmonitor_help = "Se escribe en la configuración git de este repositorio: core.fsmonitor = true inicia el monitor del sistema de archivos integrado en git, un pequeño proceso en segundo plano que le dice a git qué archivos cambiaron, para que git status no tenga que recorrer todo el árbol de trabajo. Merece la pena en un repositorio grande. Desactivado: se quita la clave (vuelve a aplicarse tu configuración git global). GitPoulpi detiene el monitor antes de eliminar un worktree. Se puede deshacer. libgit2 no lo usa: solo ayuda donde Git del sistema lee el estado ({page} > {operation})."
 fsmonitor_unavailable = "(no disponible con este git)"
@@ -805,9 +840,27 @@ geometry_never = "Nunca"
 layout_fit = "Ajustar al panel"
 layout_scroll = "Desplazar lateralmente"
 # context: dropdown choice for the Menu bar setting: hidden until Alt or F10 is pressed
-menu_bar_auto = "Auto (Alt o F10)"
+menu_bar_auto = "Al pulsar Alt"
 # context: dropdown choice for the Menu bar setting: always visible
 menu_bar_always = "Siempre visible"
+menu_bar_never = "Nunca"
+weight_light = "Fina"
+weight_regular = "Normal"
+weight_medium = "Media"
+weight_semibold = "Seminegrita"
+weight_bold = "Negrita"
+spacing_compact = "Compacto"
+spacing_comfortable = "Cómodo"
+spacing_spacious = "Amplio"
+node_small = "Pequeño"
+node_normal = "Normal"
+node_large = "Grande"
+merge_node_ringed = "Punto con anillo"
+merge_node_dot = "Punto relleno"
+merge_node_avatar = "Avatar"
+commit_node_ring = "Anillo"
+# context: dropdown choice: Author avatars both in the graph's circles and in the Author column
+avatars_both = "grafo y autor"
 
 
 [reltime]
@@ -3121,8 +3174,8 @@ title_hosting_base = "Prompt base de las respuestas"
 [palette]
 commit_go_to_parent = { git = "Commit: Ir al padre", local = "Confirmación: Ir al padre" }
 refs_maximize_section = "Refs: Maximizar sección"
-refs_hide_all_in_section = "Refs: Ocultar todas de la sección"
-refs_show_all_in_section = "Refs: Mostrar todas de la sección"
+refs_hide_all_in_section = "Refs: Ocultar todas las de la sección"
+refs_show_all_in_section = "Refs: Mostrar todas las de la sección"
 refs_move_section_up = "Refs: Subir sección"
 refs_move_section_down = "Refs: Bajar sección"
 refs_reset_section_order = "Refs: Restablecer el orden de las secciones"
@@ -4570,16 +4623,19 @@ esc_cancel = "(Esc para cancelar)"
 
 [sidebar]
 section_maximize = "Maximizar esta sección"
-section_restore = "Restaurar las secciones"
+section_restore = "Restaurar secciones"
 section_move_up = "Subir"
 section_move_down = "Bajar"
+why_first_section = "ya es la primera sección"
+why_last_section = "ya es la última sección"
 section_order_reset = "Restablecer el orden de las secciones"
+section_order_reset_done = "Las secciones vuelven a su orden predeterminado"
 hide_all_local = "Ocultar todas las ramas locales"
 show_all_local = "Mostrar todas las ramas locales"
 hide_all_remote = "Ocultar todas las ramas remotas"
 show_all_remote = "Mostrar todas las ramas remotas"
-hide_all_tags = "Ocultar todas las {$tags}"
-show_all_tags = "Mostrar todas las {$tags}"
+hide_all_tags = { git = "Ocultar todos los {$tags}", local = "Ocultar todas las {$tags}" }
+show_all_tags = { git = "Mostrar todos los {$tags}", local = "Mostrar todas las {$tags}" }
 why_all_hidden = "todas están ya ocultas"
 why_none_hidden = "ninguna está oculta"
 section_no_refs = "Esta sección no tiene refs que ocultar o mostrar"
@@ -4606,6 +4662,7 @@ section_submodules = "SUBMÓDULOS"
 add_remote = "Añadir remoto"
 filter_hint = "(clic o pulsa / para filtrar)"
 filter_title = "Filtro"
+desktop_filter_hint = "Filtrar (/)"
 detached = "(desacoplado)"
 worktree_main = "(principal)"
 none = "(ninguno)"
@@ -4800,7 +4857,7 @@ retry_pop = "Reintentar aplicar"
 tip_drop = "Borra el {$stash}. Si tus cambios no están en el árbol de trabajo, es su única copia y se van con él (Deshacer lo recupera). Pregunta antes."
 tip_start_over = "Deshace la operación que apartó tus cambios y aplica el {$stash} donde se creó. Antes se descartan los cambios de sus archivos en el árbol de trabajo (se guarda una copia en refs/gitpoulpi-backup/). Pregunta antes."
 tip_show = "Selecciona el {$stash} en la lista de {$stashes}. No cambia nada."
-tip_keep = "Deja de devolver los cambios: los archivos del {$stash} vuelven a como los dejó la operación (se guarda una copia en refs/gitpoulpi-backup/), el {$stash} sigue en la lista para más tarde, y este aviso se cierra."
+tip_keep = "Deja de devolver los cambios: los archivos del {$stash} vuelven a como los dejó la operación (se guarda una copia en refs/gitpoulpi-backup/), el {$stash} sigue en la lista de {$stashes} para aplicarlo más tarde, y este aviso se cierra."
 tip_finish = "Conserva el árbol de trabajo tal como está (tus cambios, conflictos resueltos) y borra el {$stash}, que ahora solo es una copia. Deshacer recupera el {$stash}."
 tip_pop = "Aplica el {$stash} al árbol de trabajo. Se borra si se aplica sin problemas y se conserva si hay conflictos."
 tip_ai_resolve = "Abre el editor de fusión con el primer archivo en conflicto y pide a la IA una resolución. Tú revisas lo que propone; nada se guarda solo, y el {$stash} se conserva."
@@ -6029,6 +6086,8 @@ retry = "Pulsa r para reintentar (o sal y vuelve a abrir GitPoulpi)"
 [tab_bar]
 # context: label of the title bar's Search button, beside the magnifier (opens the global search over all repositories)
 search = "Búsqueda global"
+# context: label of the title bar's Palette button, beside its icon, left of Global search (opens the command palette)
+palette = "Paleta"
 # context: caption of the small menu the tab bar's + opens
 plus_menu_title = "Nuevo"
 # context: row of the + menu: a new repository tab
@@ -6263,6 +6322,8 @@ relaunch = "Reabrir en ese terminal con doble clic"
 relaunch_help = "Windows: cuando se hace doble clic en el exe y se abre en una consola simple, GitPoulpi se reabre en el terminal indicado y se cierra la primera ventana."
 reuse = "Mostrar la ventana abierta al hacer clic"
 reuse_help = "Un clic en un acceso directo de GitPoulpi muestra la ventana en la que GitPoulpi ya está abierto, en lugar de iniciar otro. Desactivado: cada clic abre una ventana nueva. La ventana pasa al primer plano donde el escritorio lo permite (Windows, WezTerm, Hyprland); si no, se abre una nueva."
+reuse_desktop = "Reutilizar la ventana abierta"
+reuse_desktop_help = "Si vuelves a iniciar GitPoulpi Desktop con una de sus ventanas abierta, la carpeta se abre como pestaña de esa ventana y la ventana pasa al frente. Desactivado: cada inicio abre su propia ventana. Un inicio con --add siempre usa la ventana abierta."
 build = "Build del lanzador"
 build_help = "Solo en modo dev. Qué build inician los accesos directos y el alias de comando: el que los creó, o el más reciente de target/dist y target/release, decidido en cada clic."
 build_current = "El build que los creó"
@@ -6553,7 +6614,7 @@ refresh_after_detail = "{action}: de la respuesta al redibujado (espera {wait} m
 op_git_calls = "Llamadas a git: {action}"
 git_call_line = "{operation} (backend {backend}): {ms} ms, {how}"
 git_call_libgit2 = "libgit2 {ms} ms"
-git_call_in_process = "en el proceso ({backend}) {ms} ms"
+git_call_in_process = "dentro del proceso ({backend}) {ms} ms"
 git_call_process = "{kind}: git {args} {ms} ms"
 git_call_cache = "caché del daemon"
 git_call_log_kept = "Log guardado por el daemon, sin cambios"
@@ -9933,6 +9994,8 @@ sensitive_stage = { git = "no se hizo stage de archivos sensibles: {files}; preg
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Límites"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Desmarca la casilla delante de un número para enviar esa entrada completa: sin límite y sin preguntas. El número se conserva para cuando vuelvas a marcarla."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Tamaño máximo de un conflicto a enviar (bytes)"
 # context: help under that number
@@ -11152,14 +11215,14 @@ help_esc = "Quita el filtro de autor (cuando nada más cercano, como una selecci
 
 # The desktop frontend's own wording (every other text of the desktop app is a key of the terminal UI's sections).
 [desktop]
+theme_system = "Sistema (sigue el escritorio)"
+theme_help = "Colores de toda la interfaz. Al recorrer la lista se previsualiza cada tema; Enter lo conserva, Esc vuelve atrás. Sistema sigue el modo claro u oscuro del escritorio y se actualiza en cuanto este cambia."
 # context: status line after an action finished; {title} is the label of the button that started it
 finished = "{title}: hecho"
 # context: status line while daemon jobs run
 jobs_running = { one = "{n} tarea en curso", other = "{n} tareas en curso" }
-# context: the reason shown for a command the desktop app does not implement yet (palette row, disabled menu item, status line)
-not_available_yet = "Aún no disponible en la aplicación de escritorio"
-# context: status line when a command that the desktop app does not implement yet is run; {what} is the command's name
-not_available_yet_what = "{what} - aún no disponible en la aplicación de escritorio"
+# context: status line when a command that only the terminal app has is run; {what} is the command's name
+terminal_only_what = "{what} - solo en la aplicación de terminal"
 # context: refusal when a command that acts on a repository is run while the Home tab is on screen
 open_a_repository_first = "Abre primero una pestaña de repositorio: este comando actúa sobre un repositorio"
 # context: added to the question for closing a tab that has work running
@@ -11202,8 +11265,6 @@ lfs_pattern_needed = "escribe un patrón, por ejemplo *.psd"
 worktree_branch_label = "Rama del worktree (un nombre nuevo, una rama existente a la que cambiar, o vacío)"
 # context: label of the check box of the Create worktree form
 open_worktree_after = "Abrir el nuevo worktree tras crearlo"
-# context: label of the push URL field of the Add and Edit remote forms
-remote_push_url_label = "URL de {$push_noun} (vacía: la misma que la URL de {$fetch_noun})"
 # context: refusal when a file command is run with no file selected
 select_file = { git = "selecciona primero un archivo en los cambios de trabajo o en los archivos de un {$commit}", local = "selecciona primero un archivo en los cambios de trabajo o en los archivos de una {$commit}" }
 # context: refusal when the file command needs the file to be on disk
@@ -11228,6 +11289,10 @@ menu_file = "Archivo"
 menu_edit = "Editar"
 # context: menu bar heading
 menu_view = "Ver"
+zoom_menu = "Zoom"
+zoom_in = "Aumentar zoom"
+zoom_out = "Reducir zoom"
+zoom_reset = "Restablecer zoom"
 # context: menu bar heading
 menu_repository = "Repositorio"
 # context: menu bar heading
@@ -11291,15 +11356,16 @@ file_views_not_shown = "No hay imagen que mostrar"
 # context: card of the image view for a format that is recognised but cannot be drawn (TIFF, AVIF, HEIC)
 file_views_cannot_draw = "Este formato se reconoce pero no se dibuja."
 # context: the About window's one-line description
-about_tagline = "Un cliente Git ligero para quienes prefieren un entorno de escritorio."
-logo_color = "Color del pulpo de escritorio"
+about_tagline = "Un cliente Git ligero y nativo para el escritorio."
+# context: the About window's title line on the desktop: the product name, keep it as is
+about_name = "GitPoulpi Desktop"
+# context: help of Settings > Launcher's launcher name row in the desktop window (its label is the terminal UI's launcher.name); keep GitPoulpi Desktop as is
+launcher_name_help = "El nombre de los lanzadores de escritorio de esta instalación (menú de aplicaciones, menú Inicio, carpeta Escritorio). Déjalo vacío para GitPoulpi Desktop, numerado si otra instalación ya tiene ese nombre. Con el interruptor de versión queda GitPoulpi Desktop 1.5. Se aplica al instante."
 logo_color_help = "El color del pulpo del programa de escritorio: su barra de título, su ventana Acerca de y sus lanzadores. La interfaz de terminal conserva su propio color; ninguno cambia el otro. La ventana Acerca de cambia el mismo ajuste."
 # context: footer of the About window; keep the keys as they are
 info_hint = "1-3 o Intro: elegir   Esc: cerrar"
 # context: refusal when a diff whose two sides the pane does not know is asked to be read in another encoding
 diff_sides_unknown = "Estas {$diff} no se pueden leer en otra codificación: aquí no se conocen sus dos lados"
-# context: refusal when the key that converts an LFS pointer is used on a file that is not a Git LFS pointer
-diff_not_lfs = "Este archivo no es un puntero de Git LFS"
 # context: status line after the key that shows the diff as the whole file
 diff_whole_file = "{$Diff}: el archivo completo"
 # context: status line after the key that shows the diff as the hunks only
@@ -11340,9 +11406,9 @@ row = "Usar esta cuenta para git por HTTPS en {host}"
 # context: help under that checkbox; the credential helper is git's own sign-in (for example Git Credential Manager); a repository's own authentication setting is the Settings > Repository > Authentication page
 help = "Todos los repositorios con un remoto https en este host inician sesión con el token de esta cuenta en lugar del gestor de credenciales del sistema (por ejemplo, Git Credential Manager). Si un repositorio tiene su propio ajuste de autenticación, ese tiene prioridad. Desactivado por defecto."
 # context: line under the checkbox when turning it on is refused because the profile's address is not https://
-refused_address = "La dirección de esta cuenta no es una https://: su token no se usa para git por http simple."
+refused_address = "La dirección de esta cuenta no es https://: su token no se usa para git por HTTP sin cifrar."
 # context: line under the checkbox when turning it on is refused because another profile already has it on for the same host; {id} is that profile's id
-refused_taken = "La cuenta \"{id}\" ya es la cuenta de git por HTTPS de este host: desactívala primero."
+refused_taken = "La cuenta «{id}» ya es la cuenta de git por HTTPS de este host: desactívala primero."
 
 [settings_backend]
 section = "Backend de git"
@@ -11374,7 +11440,7 @@ op_commit = "{$Commit}"
 op_branches = "Crear, renombrar y eliminar ramas"
 op_tags = "Crear y eliminar {$tags}"
 op_reset = "Reset"
-op_reword = "Reformular y amend"
+op_reword = "Reformular y modificar"
 op_config = "Ajustes del repositorio y URL de los remotos"
 op_snapshots = "Instantáneas para deshacer"
 note_repository = "Las elecciones por repositorio no se aplican aquí: todavía no hay repositorio."
@@ -11434,7 +11500,7 @@ wsl_mixed = "Algunas operaciones que leen el índice usan Git en WSL y otras un 
 wsl_not_windows = "solo funciona en Windows."
 wsl_not_installed = "WSL no está instalado, o necesita un reinicio para terminar de instalarse (wsl --install)."
 wsl_no_distribution = "WSL no tiene ninguna distribución de Linux (wsl --install -d Ubuntu)."
-wsl_distribution_missing = "la distribución \"{name}\" no existe (wsl --list muestra las instaladas)."
+wsl_distribution_missing = "la distribución «{name}» no existe (wsl --list muestra las instaladas)."
 wsl_git_missing = "git no está instalado en {distro}."
 wsl_git_too_old = "git {version} en {distro} es anterior a {min}."
 wsl_helper_not_built = "esta compilación no incluye el asistente de WSL."

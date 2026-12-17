@@ -55,12 +55,12 @@ Default ("git" variant): git words stay English, or the transliteration Korean d
 
 ## User guide (docs/user/ko/)
 
-Prose register: statements in 합쇼체 (`~합니다`), instructions `~하십시오` (formal, one register for the whole guide; the catalog keeps `~하세요` for UI hints). No pronoun for "you" (never 여러분); `사용자의` only where the owner of a thing must be named.
+Prose register: statements in 합쇼체 (`~합니다`), instructions `~하세요` (the register the guides actually use throughout, as the catalog does for UI hints; practice wins, so no `~하십시오` sweep). No pronoun for "you" (never 여러분); `사용자의` only where the owner of a thing must be named.
 
 | Concept | Word | Notes |
 |---|---|---|
 | history (file / graph) | 기록 | `파일 기록`, `기록: ...` palette group; never 히스토리 |
-| toolbar / tab bar / footer / status line | 도구 모음 / 탭 표시줄 / 푸터 / 상태 줄 | the footer is the bottom edge, the status line is its message; never 툴바, 탭 줄 |
+| toolbar / tab bar / menu bar / footer / status line | 도구 모음 / 탭 표시줄 / 메뉴 표시줄 / 푸터 / 상태 줄 | the footer is the bottom edge, the status line is its message; never 툴바, 탭 줄, 메뉴 막대 (desktop.toml heading and anchor: `메뉴 표시줄과 확대/축소`) |
 | form / dialog / checkbox / label | 양식 / 대화상자 / 체크박스 / 레이블 | not 폼, 대화 상자, 확인란, 라벨 |
 | scrollbar thumb | 썸 | not 손잡이 |
 | highlight (selection) | 강조 표시 | not 하이라이트 |
@@ -68,7 +68,7 @@ Prose register: statements in 합쇼체 (`~합니다`), instructions `~하십시
 | crate | 크레이트 | as in the About window |
 | reference pages | 설정 참조, CLI 참조 | not 레퍼런스; config.toml page is `설정 참조` |
 | Settings groups | 설정 / 저장소별 설정 | never 환경설정 |
-| spelling | 미리 보기, 새로 고침, 줄바꿈 | |
+| spelling | 미리 보기, 새로 고침, 줄바꿈 | `미리 보기` in the catalog too, never `미리보기` |
 | CLI flags / env | `--logo-colors`, `--icon-color`, `GITPOULPI_LOGO_COLORS`, `GITPOULPI_ICON_COLOR` | American spelling, as the English guide |
 | `pull request` plural | `{$prs}` labels keep the plural (`pull requests 및 이슈 새로 고침(분)`); palette group is `Pull request:`; `내 pull request` | |
 
@@ -100,7 +100,7 @@ The keymap and palette tables of `keybindings.md` are generated from this catalo
 | pending comment / pending review | 대기 중인 댓글 / 대기 중인 리뷰; counter `대기 중인 댓글 {n}개`; badge `대기 중 - 줄 12` | not 보류 or 임시 저장; 미루기 stays the Radar's snooze |
 | verdict, Approve, Request changes | 판정: `승인`, `변경 요청`, `댓글`; badges `승인함`, `변경 요청함`, `댓글 남김`, `기각됨` | GitHub Korean wording |
 | suggestion (AI) | 제안: `수락` / `편집` / `무시`, `모두 수락` / `모두 무시`, `AI 요약` | severities `정보`, `경고`, `문제` |
-| patch set, vote (Gerrit) | 패치 세트, 투표 (labels `Code-Review`, `Verified` stay Latin) | `리뷰용 push` for push for review (`refs/for/` stays Latin); `abandon` stays English |
+| patch set, vote (Gerrit) | 패치 세트, 투표 (labels `Code-Review`, `Verified` stay Latin) | `리뷰용 push` for push for review (`refs/for/` stays Latin); abandon is `포기` (see Gerrit Submit / Abandon below) |
 | checks, conflicts | `검사 통과` / `검사 실패` / `검사 실행 중`, `충돌`, `충돌 없음` | GitHub Korean says 검사 for checks |
 | assignee / reviewer / label / milestone | 담당자 / 리뷰어 / 레이블 / 마일스톤 | 레이블 as in the user guide; buttons use the noun alone, palette `담당자 편집...`, `마일스톤 설정...` |
 | encoding | 인코딩; `자동 감지` for Auto-detect, `자동` on the bar | encoding names (UTF-8, Windows-1252...) stay Latin |
@@ -124,7 +124,7 @@ The keymap and palette tables of `keybindings.md` are generated from this catalo
 | pick up (take over a host-made branch) | 이어받기 (`이어받을 대상` for the field) | never 가져오기, which means import: the Settings `Import it` button is `가져오기` on purpose |
 | host-driven issue flow | 이슈 흐름 (호스트 주도) | "Branch made by" is `브랜치 생성 주체`; modes `사용자`, `호스트`, `봇` |
 | Mermaid gitGraph popup | `Mermaid gitGraph로 복사`; Detail `상세도` (rows `구조`, `Refs`, `제목`, `전체`), Direction `방향`, `미리 보기`, `복사` | the English rows Structure/Refs/Subjects/Full; CLI values (structure, refs, subjects, full) stay Latin; guide heading `commit을 Mermaid gitGraph로 복사하기` (the guide writes commit in English) |
-| Gerrit Submit / Abandon (change) | `Submit` / `Abandon` kept English (buttons, prompts, palette `리뷰: 변경 Submit...`) | Gerrit's own action names; `제출` would clash with `리뷰 제출`; sentences take them as a verb stem (`Submit하시겠습니까?`) |
+| Gerrit Submit / Abandon (change) | `변경 제출` / `포기` buttons (`변경 제출` so it never reads as `리뷰 제출`); prompts `제출하시겠습니까?`, palette `리뷰: 변경 제출...`, `리뷰: 변경 포기...` | translated since 2026-12 (no English UI labels left); the palette and prompts name the change (`변경 제출`), which keeps it apart from `리뷰 제출` |
 | compare patch sets | `비교 대상`, `비교: 베이스`, `비교: 패치 세트 {n}` | status line `패치 세트 {n}부터의 차이를 읽는 중...` avoids a particle after a number |
 | Detect / Use detected | `브랜치에서 감지` / `감지한 워크플로 사용` | scores `점수 {score}/100` |
 | Save to shared / Save for me only | `.gitpoulpi/workflow.toml에 저장 (공유)` / `나에게만 저장` | |

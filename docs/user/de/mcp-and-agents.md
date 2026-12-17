@@ -550,9 +550,9 @@ Ihr Fenster; *propose* öffnet einen Dialog, den Sie bestätigen.
 | `worktree_changes` | `gitpoulpi worktree changes` | read |
 | `worktree_remove` | `gitpoulpi worktree remove` | destructive |
 
-Not exposed as tools:
+Nicht als Tools verfügbar:
 
-| CLI | Why |
+| CLI | Grund |
 |---|---|
 | `gitpoulpi hosting integrations trust` | eine geänderte Adresse, ein geändertes Konto oder Zertifikat zu akzeptieren ist die Entscheidung des Benutzers; ein Agent erfährt, dass die Sicherheitsprüfung den Benutzer braucht |
 | `gitpoulpi hosting integrations git-https` | welches Konto-Token git über HTTPS verwendet, entscheidet der Benutzer; ein Agent könnte Repositorys auf ein Token mit mehr Rechten umstellen (die Tools `hosting_integrations_list` und `repo_auth_show` melden es) |
@@ -589,7 +589,7 @@ Not exposed as tools:
 | `gitpoulpi sequence add` | eine Sequenz ist eine Liste von Befehlen, die später laufen (und an eine Taste gebunden werden kann): ein Agent darf keine eigenen Makros schreiben oder die Konfiguration ändern, die ihn einschränkt |
 | `gitpoulpi sequence remove` | entfernt eine Sequenz aus der Konfiguration des Benutzers; die Makros des Benutzers verwaltet der Benutzer selbst |
 | `gitpoulpi sequence trust` | den Sequenzen zu vertrauen, die ein Repository eincheckt (sie führen Befehle auf dem Rechner des Benutzers aus), ist die Entscheidung einer Person; ein Agent kann nur Sequenzen ausführen, denen eine Person vertraut hat |
-| `gitpoulpi sequence untrust` | das Vertrauen in die Sequenzen eines Repositorys zu entziehen ist wie das Erteilen die Entscheidung einer Person |
+| `gitpoulpi sequence untrust` | das Vertrauen in die Sequenzen eines Repositorys zu entziehen ist, wie es zu erteilen, die Entscheidung einer Person |
 | `gitpoulpi flow trust-hooks` | den Shell-Befehlen zu vertrauen, die ein Repository eincheckt, ist die Entscheidung einer Person; ein Agent kann nur Hooks ausführen, denen eine Person vertraut hat |
 <!-- mcp-tools:end -->
 

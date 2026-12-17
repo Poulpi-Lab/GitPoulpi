@@ -236,7 +236,18 @@ pub fn pick_assets(
     version: &str,
     target: &str,
 ) -> (Option<Asset>, Option<Asset>) {
-    let archive = release::archive_name(version, target);
+    pick_assets_for(release::Product::Terminal, assets, version, target)
+}
+
+/// [`pick_assets`] for an install of `product`: a release carries both
+/// products' archives, each under its own name.
+pub fn pick_assets_for(
+    product: release::Product,
+    assets: &[Asset],
+    version: &str,
+    target: &str,
+) -> (Option<Asset>, Option<Asset>) {
+    let archive = release::archive_name_for(product, version, target);
     let checksum = format!("{archive}.sha256");
     let find = |name: &str| assets.iter().find(|a| a.name == name).cloned();
     (find(&archive), find(&checksum))
@@ -254,6 +265,15 @@ pub fn version_of_tag(tag: &str) -> Option<&str> {
 /// Reads the `/releases` answer: drafts and tags that are not a version are
 /// dropped. `target` picks the asset.
 pub fn parse_releases(body: &str, target: &str) -> Result<Vec<Release>> {
+    parse_releases_for(release::Product::Terminal, body, target)
+}
+
+/// [`parse_releases`] picking `product`'s archive.
+pub fn parse_releases_for(
+    product: release::Product,
+    body: &str,
+    target: &str,
+) -> Result<Vec<Release>> {
     let raw: Vec<RawRelease> =
         serde_json::from_str(body).map_err(|e| Error::Decode(e.to_string()))?;
     Ok(raw
@@ -271,7 +291,7 @@ pub fn parse_releases(body: &str, target: &str) -> Result<Vec<Release>> {
                     size: a.size,
                 })
                 .collect();
-            let (asset, checksum) = pick_assets(&assets, &version, target);
+            let (asset, checksum) = pick_assets_for(product, &assets, &version, target);
             Some(Release {
                 tag: r.tag_name,
                 version,
@@ -355,6 +375,9 @@ pub struct CheckParams {
     /// The policy's `download_base` mirror, where the security notices of a
     /// source that has no release page of its own are looked for.
     pub download_base: Option<String>,
+    /// Which product's archive the running install takes (its marker's
+    /// `product=`): a GitPoulpi Desktop install downloads the desktop one.
+    pub product: release::Product,
 }
 
 /// Asks GitHub (the `base` API root) for the releases and returns the newer
@@ -488,6 +511,7 @@ mod tests {
             pin: None,
             keys: Vec::new(),
             download_base: None,
+            product: Default::default(),
         }
     }
 
@@ -525,6 +549,38 @@ mod tests {
         let stable = newest_after(&releases, "0.1.0", UpdateChannel::Stable).unwrap();
         assert_eq!(stable.version, "0.2.0");
         assert!(newest_after(&releases, "0.2.0", UpdateChannel::Stable).is_none());
+    }
+
+    #[test]
+    fn each_product_picks_its_own_archive_from_the_shared_release() {
+        let asset = |name: &str| Asset {
+            name: name.into(),
+            url: format!("https://example.test/d/{name}"),
+            size: 1,
+        };
+        let listed = [
+            asset("gitpoulpi-0.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+            asset("gitpoulpi-0.2.0-x86_64-unknown-linux-gnu.tar.gz.sha256"),
+            asset("gitpoulpi-desktop-0.2.0-x86_64-unknown-linux-gnu.tar.gz"),
+            asset("gitpoulpi-desktop-0.2.0-x86_64-unknown-linux-gnu.tar.gz.sha256"),
+        ];
+        let name = |p| {
+            let (a, c) = pick_assets_for(p, &listed, "0.2.0", TARGET);
+            (a.unwrap().name, c.unwrap().name)
+        };
+        assert_eq!(
+            name(release::Product::Terminal),
+            (listed[0].name.clone(), listed[1].name.clone())
+        );
+        assert_eq!(
+            name(release::Product::Desktop),
+            (listed[2].name.clone(), listed[3].name.clone())
+        );
+        // A release without the desktop archive offers a desktop install
+        // nothing to download.
+        let releases = parse_releases_for(release::Product::Desktop, &body(), TARGET).unwrap();
+        let r = releases.iter().find(|r| r.version == "0.2.0").unwrap();
+        assert!(r.asset.is_none() && r.checksum.is_none());
     }
 
     #[test]

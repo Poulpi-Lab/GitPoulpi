@@ -246,6 +246,52 @@ fn the_graph_is_a_sixel_picture_with_the_avatars_in_its_nodes() {
     assert_eq!(count(&raw, b"_Ga="), 0);
 }
 
+/// `ui.avatars = "both"`: the faces are in the graph's circles AND in the
+/// Author column's slots (`SLOT_COLS` cells by one row: 18x21 here).
+/// `graph` alone sends fewer of that size (none per row), which pins what
+/// the slots tell apart. Falsified: `both` treated as `graph` in `log_avatar_mode` loses
+/// the slots, treated as `author` in `in_graph` loses the graph's face.
+#[test]
+#[cfg_attr(
+    windows,
+    ignore = "ConPTY drops the sixel DCS from the stream the driver reads"
+)]
+fn both_puts_the_avatars_in_the_graph_and_in_the_author_column() {
+    let slots = |all: &[Sixel]| {
+        all.iter()
+            .filter(|s| s.width == 18 && s.height == 21)
+            .count()
+    };
+    let faced_graph = |all: &[Sixel]| {
+        all.iter()
+            .filter(|s| s.height >= 3 * 21 && s.width % 9 == 0 && s.height % 21 == 0)
+            .any(|s| s.colors() > 20)
+    };
+    let both = sixels(&run(
+        "pty-graph-sixel-both",
+        "image_protocol = \"sixel\"\ngraph_renderer = \"image\"\navatars = \"both\"\n",
+    ));
+    let sizes = || both.iter().map(|s| (s.width, s.height)).collect::<Vec<_>>();
+    assert!(
+        faced_graph(&both),
+        "no graph with faces among {:?}",
+        sizes()
+    );
+    let graph = sixels(&run(
+        "pty-graph-sixel-graph-only",
+        "image_protocol = \"sixel\"\ngraph_renderer = \"image\"\navatars = \"graph\"\n",
+    ));
+    // `graph` alone keeps the Author column bare: the one picture of that
+    // size it sends is not a row's (the commit detail pane's author block).
+    // `both` adds one slot per commit row (three here).
+    assert!(
+        slots(&both) >= slots(&graph) + 3,
+        "both: {} slots, graph: {}",
+        slots(&both),
+        slots(&graph)
+    );
+}
+
 #[test]
 fn pictures_off_keeps_the_text_graph() {
     let raw = run(

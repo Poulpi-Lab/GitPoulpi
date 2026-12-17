@@ -105,6 +105,30 @@ PowerShell の名前：`-Langs -Integrations -Themes -LogoColors -LogoDefault -I
 （そうしないとリソースが 2 回リンクされるため）。Linux と macOS 向けのビルドでは、色の表を除き、
 これらはすべて無視されます。
 
+## デスクトップのウィンドウ
+
+[デスクトップのウィンドウ](desktop.md)は `desktop/` に独自の Cargo ワークスペースと独自のスクリプトを持ち、ターミナルのバイナリと同じ 3 種類があります。
+
+| スクリプト（Linux / macOS、Windows） | プロファイル | 出力 |
+|---|---|---|
+| `./build-desktop.sh`、`build-desktop` | `release`（日常のビルド、LTO なし） | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`、`build-desktop-opti` | `dist`（thin LTO） | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`、`build-desktop-custom` | `custom`（`dist` の設定） | `desktop/target/custom/gitpoulpi-desktop` |
+
+ルートのショートカットは `scripts/build-desktop*.sh` と `scripts/build-desktop*.ps1` を呼び出します。Windows では `.exe` が付き、`CARGO_TARGET_DIR` を設定するとバイナリは `desktop/target/` ではなくそのフォルダーに置かれます。どのスクリプトもバイナリのサイズを表示します。
+
+カスタムスクリプトは、このページのスクリプトのデスクトップモードです（`scripts/build-custom.sh --desktop`、`build-custom.ps1 -Desktop`。中身は `cargo run -p xtask -- build-custom --desktop`）。デスクトップ版が省けるものだけを選べます。
+
+- 言語、テーマ、ロゴの色と既定の色（上と同じ）。
+- AI、履歴ワークショップとその書き換えスクリプト（`--[no-]ai`、`--[no-]history-rewrite`、`--[no-]rewrite-scripts`）。
+
+デスクトップ版には常にすべての連携とほかのすべてのビューが含まれ、実行ファイルのアイコンは埋め込みません。`--integrations`、`--icon-color` とほかの `--no-...` オプションは、ここでは警告を表示するだけです。前回の選択はターミナルとは別に保存され（`target/custom-build/last-choices-desktop.env`、`--last` が読み込みます）、保存した選択は共有されます。`BUILD-FEATURES.txt` はバイナリの隣に書き込まれます。
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## 保存した選択
 
 選択をすべてやり直さずに新しいバージョンをビルドし直すには、選択に名前を付けて保存し、後でそこから始めます。`--preset` と一緒に指定したオプションは、保存された値を引き続き上書きします。

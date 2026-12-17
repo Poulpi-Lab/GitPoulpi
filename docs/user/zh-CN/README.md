@@ -14,6 +14,8 @@ GitPoulpi 是一个终端 Git 客户端，拥有可点击的 commit 图、命令
 2. **[快速上手](getting-started.md)**：你的头五分钟，从启动到第一次 commit。
 3. **[界面导览](interface-tour.md)**：窗口中每个区域的名称，附图。
 
+**[GitPoulpi Desktop](desktop.md)** 是运行在自己原生窗口中的同一个 GitPoulpi。该页介绍它增加了什么、如何构建、设置保存在哪里，以及它没有的少数终端功能。
+
 ## 查找功能
 
 | 我想…… | 页面 | 在应用中如何找到 |
@@ -82,7 +84,7 @@ GitPoulpi 是一个终端 Git 客户端，拥有可点击的 commit 图、命令
 
 ## 参考与帮助
 
-28. **[配置参考](config-reference.md)**：每个 [`config.toml`](config-toml.md) 和 [`tui.toml`](tui-toml.md) 键、其默认值和作用、各仓库设置、环境变量。
+28. **[配置参考](config-reference.md)**：每个 [`config.toml`](config-toml.md)、[`tui.toml`](tui-toml.md) 和 [`desktop.toml`](desktop-toml.md) 键、其默认值和作用、各仓库设置、环境变量。
 29. **[故障排除与常见问题](troubleshooting.md)**：图标、图的渲染、收不到的按键、卡住的守护进程、速度、LFS 指针。
 
 ## 截图

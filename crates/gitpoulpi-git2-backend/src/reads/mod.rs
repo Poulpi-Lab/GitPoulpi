@@ -2,6 +2,7 @@ mod files;
 mod messages;
 mod refs;
 mod stat_cache;
+pub(crate) mod walk_cache;
 
 #[cfg(feature = "submodule")]
 pub use files::submodules;
@@ -306,18 +307,48 @@ fn push_all_refs(
 
 pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     let git_repo = open(repo)?;
+    // `log.use_mailmap`: the same files `git log --format=%aN` reads.
+    let mailmap = opts.use_mailmap.then(|| load_mailmap(&git_repo));
+    // The same walk asked before (another page, another limit): its kept order (`walk_cache`).
+    let key = walk_cache::key(&repo.root, &git_repo, opts);
+    if let Some(order) = key.as_ref().and_then(walk_cache::get) {
+        let nodes = walk_cache::page(&order, opts.skip, opts.limit)
+            .iter()
+            .map(|&oid| commit_node(&git_repo, oid, mailmap.as_ref()))
+            .collect::<Result<Vec<_>>>()?;
+        return Ok(CommitGraph { nodes });
+    }
+    if let Some(key) = key {
+        if let Some(order) = full_order(&git_repo, opts) {
+            let order = std::sync::Arc::new(order);
+            walk_cache::put(key, order.clone());
+            let nodes = walk_cache::page(&order, opts.skip, opts.limit)
+                .iter()
+                .map(|&oid| commit_node(&git_repo, oid, mailmap.as_ref()))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(CommitGraph { nodes });
+        }
+    }
+    walk_page(&git_repo, opts, mailmap.as_ref())
+}
+
+/// The revwalk [`log`] runs, its tips pushed and its order set; `None` for the valid, empty walks (no
+/// revwalk, an unborn branch).
+fn prepared_walk<'r>(
+    git_repo: &'r git2::Repository,
+    opts: &LogOptions,
+) -> Result<Option<git2::Revwalk<'r>>> {
     let mut revwalk = match git_repo.revwalk() {
         Ok(w) => w,
-        Err(_) => return Ok(CommitGraph::default()),
+        Err(_) => return Ok(None),
     };
-
     let pushed = if opts.all_refs {
         // The three ref families the UI draws, named explicitly: not
         // `push_glob("*")`, which would include GitPoulpi's remote-tag mirror
         // (`refs/gitpoulpi/remote-tags/...`), bookkeeping that must never put
         // a line in the commit graph. The system-git backend says
         // `--branches --tags --remotes` for the same reason.
-        push_all_refs(&git_repo, &mut revwalk, &opts.hidden)
+        push_all_refs(git_repo, &mut revwalk, &opts.hidden)
     } else {
         match &opts.start_ref {
             // A ref name, else any revision git parses (a commit id): the
@@ -332,7 +363,7 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     };
     if pushed.is_err() {
         // unborn branch (no commits yet) -- a valid, empty state.
-        return Ok(CommitGraph::default());
+        return Ok(None);
     }
     // TIME alone is reverse-chronological and does NOT guarantee a
     // commit's parents are walked after it; with diverged branches a parent
@@ -343,9 +374,28 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     revwalk
         .set_sorting(git2::Sort::TIME | git2::Sort::TOPOLOGICAL)
         .map_err(map_err)?;
+    Ok(Some(revwalk))
+}
 
-    // `log.use_mailmap`: the same files `git log --format=%aN` reads.
-    let mailmap = opts.use_mailmap.then(|| load_mailmap(&git_repo));
+/// Every commit of the walk, in its order, for [`walk_cache`]; `None` when the walk is empty or any step
+/// of it fails (then [`walk_page`] runs it as it always did, errors included).
+fn full_order(git_repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
+    let revwalk = prepared_walk(git_repo, opts).ok()??;
+    walk_cache::note_full_walk();
+    revwalk.collect::<std::result::Result<Vec<_>, _>>().ok()
+}
+
+/// One page of the walk, walked from the top (what [`log`] did for every page before [`walk_cache`]).
+fn walk_page(
+    git_repo: &git2::Repository,
+    opts: &LogOptions,
+    mailmap: Option<&gitpoulpi_core::domain::rewrite::Mailmap>,
+) -> Result<CommitGraph> {
+    walk_cache::note_full_walk();
+    let Some(revwalk) = prepared_walk(git_repo, opts)? else {
+        // No revwalk, or an unborn branch (no commits yet): a valid, empty state.
+        return Ok(CommitGraph::default());
+    };
     let mut nodes = Vec::new();
     // `skip` is applied to the *walk*, before `limit`, so page `n` is the
     // same slice of the same ordering the unpaged walk would produce (see
@@ -364,7 +414,7 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
             }
         }
         let oid = oid.map_err(map_err)?;
-        nodes.push(commit_node(&git_repo, oid, mailmap.as_ref())?);
+        nodes.push(commit_node(git_repo, oid, mailmap)?);
     }
 
     Ok(CommitGraph { nodes })
@@ -561,9 +611,21 @@ pub fn diff_paths(repo: &RepoRef, target: DiffTarget, paths: &[PathBuf]) -> Resu
     if paths.is_empty() {
         return Ok(Vec::new());
     }
-    let git_repo = open(repo)?;
-    let diff = git_diff(&git_repo, target, Some(paths))?;
-    build_file_diffs(&git_repo, &diff)
+    // Between two commits the answer is the objects' alone: the kept repository serves it (a step through a
+    // file's history asks for one such diff per step).
+    let by_objects = matches!(
+        target,
+        DiffTarget::CommitVsParent(_) | DiffTarget::CommitRange(..) | DiffTarget::CommitSpan(..)
+    );
+    let read = |git_repo: &git2::Repository| {
+        let diff = git_diff(git_repo, target.clone(), Some(paths))?;
+        build_file_diffs(git_repo, &diff)
+    };
+    if by_objects {
+        crate::repo::with_kept(repo, read)
+    } else {
+        read(&open(repo)?)
+    }
 }
 
 /// `diff`'s file list without the hunks.

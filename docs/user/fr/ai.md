@@ -492,7 +492,7 @@ gitpoulpi ai hosting-reply --conversation conversation.json --read-repo --hint "
 gitpoulpi ai hosting-reply --issue-title "Crash on empty config" --hint "steps to reproduce"
 ```
 
-`--conversation` accepte un fichier, `-` pour l'entrée standard ou le JSON lui-même : une page avec un `header` et des `entries`, la forme sous laquelle GitPoulpi enregistre une conversation, ou le JSON qu'impriment `hosting issue comments` et `hosting review conversation`. `--item <ref>` récupère lui-même la conversation chez l'hébergeur. Avec `--read-repo`, `--pr-base REV --pr-head REV` mettent le diff d'une pull request dans le contexte ; le `context` de la réponse dit quelles parties ont été lues, si elles ont été réutilisées, les jetons de cache du fournisseur et la session de l'agent. L'outil MCP `ai_hosting_reply` est la même commande et est en lecture seule.
+`--conversation` accepte un fichier, `-` pour l'entrée standard ou le JSON lui-même : le JSON qu'impriment `hosting issue comments --json` ou `hosting review conversation --json` (une ancienne page avec un `header` et des `entries` est aussi acceptée), si bien que `gitpoulpi hosting issue comments 7 --json | gitpoulpi ai hosting-reply --conversation -` fonctionne ; `--item <ref>` récupère lui-même la conversation (`7` ou `#7` un ticket, `!7` une pull request). Avec `--read-repo`, `--pr-base REV --pr-head REV` mettent le diff d'une pull request dans le contexte ; le `context` de la réponse dit quelles parties ont été lues, si elles ont été réutilisées, les jetons de cache du fournisseur et la session de l'agent. L'outil MCP `ai_hosting_reply` est la même commande et est en lecture seule.
 
 ## Où va la clé
 
@@ -595,6 +595,14 @@ modèle a la place, baissez-les pour garder des requêtes petites.
 | `hosting_reply_map_bytes` | 6144 | La carte du dépôt donnée à un brouillon de réponse |
 | `hosting_reply_hits_per_term` | 20 | Résultats de recherche gardés par terme (1 à 200) |
 | `hosting_reply_terms` | 8 | Termes de recherche consultés (1 à 50) |
+
+**Une case désactive une limite.** Chaque nombre a une case juste devant lui,
+cochée par défaut. Décochez-la (Espace, ou un clic) et cette entrée n'a plus de
+limite : elle est envoyée en entier, sans question et sans coupe, dans l'interface
+terminal, le bureau, la CLI et MCP. La zone du nombre passe en grisé et garde son
+nombre : recocher la case rétablit la même limite. Dans `config.toml`, la case est
+la clé `<réglage>_enabled` à côté du nombre (`diff_bytes_enabled = false`) ;
+absente, elle vaut cochée.
 
 **Rien n'est coupé en silence.** Quand une entrée dépasse sa limite, la requête attend et
 *Limite de l'IA dépassée* liste ce qui dépasse : quelle partie (le diff, un fichier, la

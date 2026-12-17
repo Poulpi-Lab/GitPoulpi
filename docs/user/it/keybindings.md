@@ -25,6 +25,12 @@ nav_prefix = "Alt+n"
 stage_file = "z"
 ```
 
+**Desktop.** [GitPoulpi Desktop](desktop.md) ha le stesse azioni e gli stessi
+tasti predefiniti (tranne le poche [azioni solo del terminale](desktop.md#cosa-resta-nellinterfaccia-del-terminale)),
+e tiene una propria copia di questa tabella in `desktop.toml`: un tasto
+riassegnato in un'interfaccia resta com'è nell'altra. Aggiunge i tasti fissi
+`Ctrl+Plus`, `Ctrl+Minus` e `Ctrl+0` (zoom) e `F10` (barra dei menu).
+
 La sintassi, le regole sui conflitti e gli avvisi sono nel
 [Riferimento della configurazione](tui-toml.md#keybindings) alla voce `[keybindings]`.
 In breve:
@@ -242,7 +248,7 @@ aggiornata). I tasti dopo un prefisso sono mostrati con il prefisso (`Ctrl+G s`)
 | `diff` | `choose_encoding` | Scegli la codifica | `Shift+C` |
 | `diff` | `toggle_wrap` | Attiva o disattiva l'a capo automatico | `w` |
 | `diff` | `toggle_whitespace` | Mostra o nascondi gli spazi | `s` |
-| `diff` | `toggle_ignore_whitespace` | Ignora le modifiche di spazi | `Shift+S` |
+| `diff` | `toggle_ignore_whitespace` | Ignora le modifiche agli spazi | `Shift+S` |
 | `diff` | `merge_editor` | Apri l'editor di merge (file in conflitto) | `Shift+E` |
 | `file_insight` | `close` | Chiudi la vista del file | `q` |
 | `file_insight` | `edit` | Modifica nella directory di lavoro | `e` |
@@ -477,7 +483,7 @@ per vederne l'intero gruppo.
 
 ### Un tasto per qualsiasi comando
 
-Ogni riga della palette termina con un pulsante tasto (`[k]`), e `Alt+K` fa lo stesso sulla riga evidenziata: apre **Impostazioni > Tastiera e mouse** filtrato sulla scorciatoia di quel comando, pronto per essere riassegnato. Un comando senza scorciatoia propria ne riceve una qui: compare in **Comandi della palette**, senza tasto di default, e il tasto che gli assegni esegue il comando esattamente come sceglierlo nella palette (un comando che ora non può partire ne dice il motivo). La riga mostra poi il tuo tasto.
+Ogni riga della palette termina con un pulsante tasto (`[k]`; un'icona della tastiera nella finestra desktop), e `Alt+K` fa lo stesso sulla riga evidenziata: apre **Impostazioni > Tastiera e mouse** filtrato sulla scorciatoia di quel comando, pronto per essere riassegnato. Un comando senza scorciatoia propria ne riceve una qui: compare in **Comandi della palette**, senza tasto di default, e il tasto che gli assegni esegue il comando esattamente come sceglierlo nella palette (un comando che ora non può partire ne dice il motivo). La riga mostra poi il tuo tasto.
 
 In `tui.toml` è la tabella `[keybindings.palette]`, con il nome del comando (`toggle_minimap = "Ctrl+Alt+M"`). Un tasto in conflitto con un'altra azione è mostrato in rosso, e `c` sulla sua riga elenca tutte le azioni con cui è in conflitto.
 
@@ -494,6 +500,8 @@ La palette e i selettori (tema, lingua, schede, ricerca nei workspace) si sposta
 Generato dall'app (un test lo tiene aggiornato). I comandi IA compaiono solo
 quando l'IA è attiva; gli altri sono in grigio, con il motivo, quando non si
 applicano. I tasti sono quelli predefiniti.
+
+Le Impostazioni hanno righe proprie che non sono elencate qui: una riga `Impostazioni: Attiva/disattiva <impostazione>` per ogni impostazione attiva/disattiva, `Impostazioni: <impostazione>...` per ogni impostazione che apre un selettore o un campo, e `Impostazioni: <impostazione>: <scelta>` per ogni scelta. Sono generate dalla schermata delle Impostazioni, quindi l'elenco corrisponde sempre; scrivi `impostazioni` nella palette per vederle.
 
 <!-- palette:begin -->
 | Comando | Tasto predefinito |
@@ -1563,7 +1571,7 @@ clic. Per i campi vedi [Per iniziare](getting-started.md).
 | `Enter` / `Space` | Espandono o comprimono la sezione attiva, o la cartella selezionata |
 | `h` / `l`, `Sinistra` / `Destra` | Cambiano sezione |
 | `/` | Filtra per nome (`Enter` applica, `Esc` annulla) |
-| `y` | Attiva o disattiva la vista gerarchica dei branch: cartelle ricavate dai `/` nei nomi dei branch (LOCALI e REMOTI) |
+| `y` | Attiva o disattiva la vista gerarchica dei branch: cartelle ricavate dai `/` nei nomi dei branch e dei tag (LOCALI, REMOTI e TAG) |
 | `o` | Mette in **Solo** il ref selezionato, o ogni ref sotto la cartella o il remoto selezionato. Metti in solo più ref per vederne l'unione |
 | `Shift+O` | **Termina il solo**: azzera ogni solo |
 | `Shift+H` | **Mostra tutto**: rende di nuovo visibile ogni ref nascosto |

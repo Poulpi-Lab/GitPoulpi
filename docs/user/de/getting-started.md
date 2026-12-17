@@ -23,6 +23,10 @@ können (siehe [Schritt 7](#7-repositories-öffnen-klonen-und-initialisieren)).
 Die Symbole brauchen eine Nerd Font oder eine Schrift mit Emoji. Sehen Sie
 Kästchen, lesen Sie [Fehlerbehebung](troubleshooting.md).
 
+**Desktop.** Um GitPoulpi in einem eigenen Fenster statt in einem Terminal zu
+nutzen, siehe [GitPoulpi Desktop](desktop.md). Der Rest dieser Seite gilt dort
+unverändert.
+
 ![Das Hauptfenster: links die Refs-Seitenleiste, in der Mitte der Log-Graph, rechts die Änderungen mit dem Commit-Formular](../images/hero.png)
 
 ## 2. Drei Tasten, um alles andere zu lernen

@@ -45,7 +45,10 @@ valent partout :
   modifications ?** ; **Continuer** revient au formulaire. Un formulaire où rien n'a été saisi se ferme
   aussitôt, tout comme une boîte de dialogue à une seule ligne.
 - La palette de commandes, les sélecteurs (onglet, thème, langue), les petites boîtes de revue, de tableau,
-  de fusion et du compositeur, ainsi que la confirmation portent aussi le `✕`. Les menus contextuels et les
+  de fusion et du compositeur, ainsi que la confirmation portent aussi le `✕`, tout comme la confirmation
+  d'effacement du Journal d'activité, les confirmations et invites de l'Historique d'annulation, du Reflog et
+  du Travail perdu (qui se déplacent aussi par leur titre) et la fiche de blame (son `✕` ferme la fiche comme
+  `Esc`). Les menus contextuels et les
   listes déroulantes n'en ont pas : ils se ferment avec `Esc` ou un clic à l'extérieur.
 
 ## Listes dans les Paramètres
@@ -75,6 +78,10 @@ tickets et l'aide.
 Une courte liste déroulante sans champ de filtre choisit la ligne au premier clic.
 Un menu contextuel lance la ligne au premier clic. Les touches de ces listes sont
 dans [Raccourcis clavier](keybindings.md#listes-de-popups-filtrables).
+
+**Bureau :** dans les Paramètres de [GitPoulpi Desktop](desktop.md), chaque
+liste déroulante choisit au premier clic, y compris celles qui ont un champ de
+filtre.
 
 Une ligne qui se termine par `›` ouvre un sous-menu à côté du menu, et le menu
 reste ouvert. Laissez le pointeur un instant sur la ligne, cliquez dessus, ou
@@ -120,9 +127,13 @@ chaque conflit sur ses barres de défilement. Cliquez sur une marque pour y alle
 - **Glissez la bordure entre deux en-têtes du Log** (par défaut l'espace, depuis l'en-tête ou n'importe où le long du tableau ; Paramètres > Journal et graphe > Redimensionnement des colonnes) pour redimensionner une colonne (au clavier : `Shift+C` pour choisir une colonne, puis `]` / `[`).
 - **Double-cliquez la bordure entre deux en-têtes du Log** pour ajuster la colonne à sa gauche à son contenu (au clavier : `Shift+C` pour choisir une colonne, puis `=` ; `+` ajuste toutes les colonnes). La dernière colonne a une poignée sur sa propre dernière cellule : glissez-la pour la redimensionner, la colonne Message absorbant la différence.
 - **Faites défiler le Log latéralement** (la disposition de colonnes `scroll` ; Paramètres > Journal et graphe > Disposition des colonnes, ou la case `Défilement latéral` du sélecteur) : la molette horizontale ou `Shift`+molette sur le tableau, la barre de la bordure inférieure (glissez son curseur, appuyez sur la piste vide, cliquez ses flèches d'extrémité), ou `Shift+Left` / `Shift+Right`. Dans la disposition `fit` par défaut, les colonnes remplissent le volet et il n'y a rien à faire défiler.
-- **Faites défiler un volet de liste latéralement** quand une ligne est plus large que le volet : une section Refs (un long nom de branche, de tag ou de stash), les listes Unstaged et Staged, les fichiers modifiés du commit (ou d'une comparaison) et les lignes d'information des détails du commit (id, auteur, date de création, totaux). La molette horizontale ou `Shift` + molette au-dessus du volet le fait défiler ; une barre apparaît sur la bordure inférieure du volet seulement tant que quelque chose dépasse (glissez sa poignée, appuyez sur la piste nue, cliquez sur ses flèches d'extrémité), elle ne prend donc jamais une ligne. Au clavier, `Alt+Left` / `Alt+Right` font défiler le volet qui a le focus (le Log fait défiler les détails du commit ; dans les fichiers modifiés, les fichiers) ; la palette a *Affichage : Faire défiler le panneau vers la gauche/droite*. La ligne entière défile (indentation, marqueur d'état, chevron et nom ensemble) ; le titre du volet, sa bordure, les barres de défilement et le bouton Stage/Unstage d'une ligne Status survolée restent en place. Un nom n'est plus coupé par une ellipse : sa fin est à un défilement de distance (une branche avec des cibles de push supplémentaires garde plutôt son badge `⇉` en vue, c'est donc son nom qui cède). Le décalage est propre à chaque volet, s'arrête à la ligne la plus large visible et est oublié quand vous changez de dépôt. Le bloc du message de commit renvoie son texte à la ligne, il n'a donc rien à faire défiler. Tant qu'une section défile latéralement, sa bordure inférieure porte la barre : redimensionnez cette section par ses commandes clavier ou depuis une section qui tient en entier.
+- **Faites défiler un volet de liste latéralement** quand une ligne est plus large que le volet : une section Refs (un long nom de branche, de tag ou de stash), les listes Unstaged et Staged, les fichiers modifiés du commit (ou d'une comparaison) et les lignes d'information des détails du commit (id, auteur, date de création, totaux). La molette horizontale ou `Shift` + molette au-dessus du volet le fait défiler ; une barre apparaît sur la bordure inférieure du volet seulement tant que quelque chose dépasse (glissez sa poignée, appuyez sur la piste nue, cliquez sur ses flèches d'extrémité), elle ne prend donc jamais une ligne. Au clavier, `Alt+Left` / `Alt+Right` font défiler le volet qui a le focus (le Log fait défiler les détails du commit ; dans les fichiers modifiés, les fichiers) ; la palette a `Affichage : Faire défiler le panneau vers la gauche` / `vers la droite`. La ligne entière défile (indentation, marqueur d'état, chevron et nom ensemble) ; le titre du volet, sa bordure, les barres de défilement et le bouton Stage/Unstage d'une ligne Status survolée restent en place. Un nom n'est plus coupé par une ellipse : sa fin est à un défilement de distance (une branche avec des cibles de push supplémentaires garde plutôt son badge `⇉` en vue, c'est donc son nom qui cède). Le décalage est propre à chaque volet, s'arrête à la ligne la plus large visible et est oublié quand vous changez de dépôt. Le bloc du message de commit renvoie son texte à la ligne, il n'a donc rien à faire défiler. Tant qu'une section défile latéralement, sa bordure inférieure porte la barre : redimensionnez cette section par ses commandes clavier ou depuis une section qui tient en entier.
 - **Glissez une branche distante sur une autre branche du même distant** (dans le panneau Refs ou depuis une pastille de ref du Log) et relâchez : le menu de dépôt propose *Démarrer une pull request vers <cible> depuis <source>...*, qui ouvre le formulaire de création avec les deux branches remplies. Glisser une branche locale poussée sur une branche distante de son distant la propose à côté de Push. L'équivalent clavier est `m` sur la source, puis `Shift+M` sur la cible (voir « Glisser des refs » dans la page Log et historique).
-- **Glissez un en-tête du Log** pour déplacer la colonne : un fantôme de son nom suit le pointeur, l'en-tête quitté est estompé et une barre d'accent marque l'emplacement où elle atterrirait. Les colonnes bougent au relâchement ; `Échap` annule, et le pointeur montre la main ouverte pendant que vous la portez (au clavier : `Shift+C` pour choisir une colonne, puis `<` / `>`).
+- **Glissez un en-tête du Log** pour déplacer la colonne : un fantôme de son nom suit le pointeur, l'en-tête quitté est estompé et une barre d'accent marque l'emplacement où elle atterrirait. Les colonnes bougent au relâchement ; `Échap` annule ; le pointeur montre la main ouverte sur un nom d'en-tête et la main fermée pendant que vous la portez (au clavier : `Shift+C` pour choisir une colonne, puis `<` / `>`).
+
+**Bureau :** [GitPoulpi Desktop](desktop.md) ne fait pas défiler les volets de
+liste latéralement : les noms longs finissent par des points de suspension, et
+glisser le séparateur du volet en montre davantage.
 
 GitPoulpi mémorise chaque taille. Voir
 [Les tailles sont mémorisées](interface-tour.md#les-tailles-sont-mémorisées).
@@ -140,11 +151,13 @@ GitPoulpi mémorise chaque taille. Voir
 - **Cliquez sur l'engrenage** dans la barre de titre, juste à gauche de la ×, pour les
   Paramètres.
 - **Cliquez sur ×** à l'extrémité droite de la barre de titre pour quitter.
+- **Bureau :** dans [GitPoulpi Desktop](desktop.md), **cliquez sur Palette** dans la barre de titre, juste à gauche de Recherche globale, pour la palette de commandes ; la ligne des onglets n'y a pas de `⌘`.
 - **Cliquez sur un onglet** pour y passer. **Cliquez sur son `x`** (affiché sur l'onglet
   actif et sur celui qui est sous le pointeur) pour le fermer. **Faites glisser un onglet**
   sur le côté pour le réordonner. **Clic droit sur un onglet** pour le menu de l'onglet.
 - **Clic du milieu sur un onglet** pour le fermer, comme son `x`.
 - **Cliquez sur `‹` ou `›`** aux extrémités des onglets (affichés quand ils ne tiennent pas tous) pour faire défiler la ligne d'un onglet ; maintenez le bouton pour continuer, ou utilisez la molette sur la ligne. Faire glisser un onglet sur une flèche fait aussi défiler la ligne. La ligne défile aussi toute seule pour montrer l'onglet actif chaque fois qu'il change.
+- **Cliquez sur `⌘`** à l'extrémité droite de la ligne des onglets pour ouvrir la palette de commandes (`Ctrl+P`), et **cliquez sur `…`** à côté pour le sélecteur d'onglets (`t`). Les deux sont toujours là, quelle que soit la largeur de la fenêtre.
 - **Cliquez sur le `+`** après le dernier onglet pour un menu : Nouvel onglet (`Alt+T`) et, tant que leurs onglets sont fermés, Radar et Espaces de travail (`Alt+Shift+W`).
 - **Cliquez sur l'icône de maison** pour l'onglet Accueil.
 - **Cliquez sur l'onglet Radar ou Espaces de travail** pour l'ouvrir ; son `x`, un clic du milieu ou `Ctrl+W` le ferme. **Cliquez sur la pastille d'espace de travail** (`Alt+W`) pour changer d'espace de travail.
@@ -549,6 +562,10 @@ Terminal, xterm), le pointeur ne change pas ; voir
 [Choisir un terminal](terminals.md#forme-du-pointeur-de-la-souris-osc-22). Le séparateur
 ou le bouton sous le pointeur s'allume dans tous les terminaux.
 
+**Bureau :** [GitPoulpi Desktop](desktop.md) affiche toujours ces formes de
+pointeur, avec les pointeurs du système ; aucune prise en charge du terminal
+n'entre en jeu.
+
 Le même type de composant donne le même pointeur partout dans l'application : les boutons d'une revue affichée au-dessus du Radar (onglets, croix de fermeture, boutons des fenêtres contextuelles) et les boutons Actions propres au Radar affichent la main comme tout autre bouton.
 
 - **Les boutons sont de vrais boutons**, dans les Paramètres (Intégrations : Modifier,
@@ -601,8 +618,19 @@ Le même type de composant donne le même pointeur partout dans l'application :
   l'auteur ou de la date pour la modifier (la main et une légère marque les signalent). La ligne de
   statistiques informe seulement et garde la flèche.
 
+- **Le glisser-déposer** a deux mains. Un nom dans l'en-tête du Log ou de la
+  colonne des commits ne peut qu'être glissé (un clic n'y fait rien) : il montre
+  la main ouverte. Un élément que l'on peut glisser et aussi cliquer garde sa
+  main qui pointe (un onglet, une pastille de ref), et une ligne garde sa flèche
+  (une ref, une ligne de liste des Paramètres, une étape de rebase, un fichier du
+  compositeur de commits, une carte du tableau). Pendant que vous en portez un,
+  le pointeur est la main fermée, quoi qu'il survole, jusqu'à ce que vous le
+  déposiez ou appuyiez sur `Échap`. Sous Windows, une version de WezTerm montre
+  la main simple pour les deux mains (Windows n'a pas de main fermée), et mintty
+  montre son pointeur de déplacement pour les deux.
+
 Les pointeurs de redimensionnement restent sur les séparateurs et les frontières de
-colonne, et la main ouverte ne s'affiche que pendant que vous portez une ref.
+colonne.
 
 ## Copier dans le presse-papiers
 
@@ -613,3 +641,6 @@ ne le prend pas en charge (iTerm2 tant que sa permission d'accès au presse-papi
 activée, Terminal.app, GNU screen), rien n'est copié et la ligne d'état dit que le texte a
 seulement été envoyé au terminal. Voir
 [Choisir un terminal](terminals.md#presse-papiers-actions-de-copie).
+
+**Bureau :** [GitPoulpi Desktop](desktop.md) copie seulement dans le
+presse-papiers du système ; OSC 52 n'entre pas en jeu.

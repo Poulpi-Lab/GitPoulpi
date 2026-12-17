@@ -129,7 +129,8 @@ en omgekeerd):
   discussie bij een regel buiten de wijzigingen onder haar regel in plaats van in *Opmerkingen buiten de getoonde regels*.
   De tekst van het bestand wordt op de achtergrond gelezen; de hunks blijven in beeld met een regel die dat zegt tot hij er is (op
   de pagina Commits worden zo tot 40 bestanden van een commit gelezen).
-- **WS**: toon of negeer wijzigingen die alleen in witruimte verschillen.
+- **WS**: witruimte als symbolen tonen (`·` spatie, `→` tab, `¬` regeleinde).
+- Menu **⋯**, **Witruimte negeren** (`I`): wijzigingen verbergen die alleen in witruimte verschillen.
 - **Wrap**: breek lange regels af.
 - **Pijlen omhoog / omlaag**: de vorige en volgende hunk.
 - **Map** (**`M`**): de minimap naast de schuifbalk, één instelling met die van de Diff-weergave. Klik of sleep erop om te
@@ -158,7 +159,7 @@ sleepbeweging die **in de goot** begint (de regelnummers, de markering, de `+`) 
 eerder opmerkingen bij te plaatsen, en een dubbelklik in de goot start nog steeds een opmerking bij die regel.
 
 De toetsen `n`, `p`, `m`, `w`, `s` van de Diff-weergave zijn die van de review zelf, dus in de review zijn de schakelaars hoofdletters:
-**`V`** lay-out, **`H`** hunks of heel bestand, **`S`** witruimte, **`W`** regelafbreking, **`J`** / **`K`** volgende en
+**`V`** lay-out, **`H`** hunks of heel bestand, **`S`** witruimtesymbolen, **`I`** witruimte negeren, **`W`** regelafbreking, **`J`** / **`K`** volgende en
 vorige hunk, **`E`** de codering, **`M`** de minimap. Elk heeft een paletrij (*Review: Lay-out inline / split
 omschakelen*, ...).
 
@@ -327,7 +328,8 @@ Het indienen van de review verbruikt het concept.
 | Het bestand als bekeken markeren | `v` | *Review: Bestand als bekeken markeren* |
 | Inline / Split | `V` | *Review: Lay-out inline / split omschakelen* |
 | Heel bestand / alleen de hunks | `H` | *Review: Heel bestand / alleen hunks omschakelen* |
-| Alleen-witruimtewijzigingen | `S` | *Review: Alleen-witruimtewijzigingen omschakelen* |
+| Witruimtesymbolen | `S` | *Review: Witruimte tonen of verbergen* |
+| Witruimtewijzigingen negeren | `I` | *Review: Witruimte negeren omschakelen* |
 | Regelafbreking | `W` | *Review: Regelafbreking omschakelen* |
 | Volgende / vorige hunk | `J` / `K` | *Review: Volgende hunk*, *Vorige hunk* |
 | Volgend / vorig bestand | `]` / `[` | *Review: Volgend bestand*, *Vorig bestand* |

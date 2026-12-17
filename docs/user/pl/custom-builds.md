@@ -109,6 +109,44 @@ tylko wypisuje ostrzeżenie, a plik wykonywalny zachowuje domyślną ikonę. W t
 zostałby inaczej dołączony dwukrotnie). Kompilacje dla Linuksa i macOS ignorują to wszystko
 poza tabelą kolorów.
 
+## Okno desktopowe
+
+[Okno desktopowe](desktop.md) ma własny obszar roboczy Cargo w `desktop/` i
+własne skrypty, z tymi samymi trzema wariantami co terminalowe pliki binarne:
+
+| Skrypt (Linux / macOS, Windows) | Profil | Wynik |
+|---|---|---|
+| `./build-desktop.sh`, `build-desktop` | `release` (codzienna kompilacja, bez LTO) | `desktop/target/release/gitpoulpi-desktop` |
+| `./build-desktop-opti.sh`, `build-desktop-opti` | `dist` (thin LTO) | `desktop/target/dist/gitpoulpi-desktop` |
+| `./build-desktop-custom.sh`, `build-desktop-custom` | `custom` (ustawienia `dist`) | `desktop/target/custom/gitpoulpi-desktop` |
+
+Skróty w katalogu głównym wywołują `scripts/build-desktop*.sh` i
+`scripts/build-desktop*.ps1`; w Windows dochodzi `.exe`, a przy ustawionym
+`CARGO_TARGET_DIR` plik binarny trafia do tego folderu zamiast do
+`desktop/target/`. Każdy skrypt wypisuje rozmiar pliku binarnego.
+
+Własny skrypt to skrypt z tej strony w trybie desktopowym
+(`scripts/build-custom.sh --desktop`, `build-custom.ps1 -Desktop`, nad
+`cargo run -p xtask -- build-custom --desktop`). Proponuje tylko to, co wersja
+desktopowa może pominąć:
+
+- języki, motywy, kolory logo i kolor domyślny, jak wyżej;
+- AI, warsztat historii i jego skrypty przepisywania (`--[no-]ai`,
+  `--[no-]history-rewrite`, `--[no-]rewrite-scripts`).
+
+Wersja desktopowa zawsze zawiera wszystkie integracje i wszystkie pozostałe
+widoki i nie osadza ikony pliku wykonywalnego: `--integrations`, `--icon-color`
+i pozostałe opcje `--no-...` wypisują tam tylko ostrzeżenie. Jej poprzednie
+wybory są trzymane osobno od terminalowych
+(`target/custom-build/last-choices-desktop.env`, czytany przez `--last`);
+zapisane zestawy są wspólne. `BUILD-FEATURES.txt` jest zapisywany obok pliku
+binarnego.
+
+```
+./build-desktop-custom.sh --langs fr,de --themes nord --no-ai
+.\build-desktop-custom -Langs fr -NoHistoryRewrite -DryRun
+```
+
 ## Zapisane wybory
 
 Aby zbudować nową wersję bez ponownego powtarzania całego wyboru, zapisz go pod nazwą i później zacznij od niego. Opcje podane razem z `--preset` nadal nadpisują zapisane wartości.

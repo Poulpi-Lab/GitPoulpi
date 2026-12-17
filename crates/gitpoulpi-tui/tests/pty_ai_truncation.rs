@@ -232,7 +232,7 @@ fn a_raised_limit_sends_without_asking() {
     let tools = tempfile::tempdir().unwrap();
     let agent = agent(tools.path());
     let config = format!(
-        "{}\n[ai.limits]\ndiff_bytes = 200000\n",
+        "{}\n[ai.limits]\ndiff_bytes = 1000000\n",
         ai_config_toml(&agent)
     );
     let (mut term, _config) = launch(&repo, "pty-trunc-raised", &config, false);

@@ -76,15 +76,15 @@ fn every_cap_has_a_row_with_todays_default() {
     let fields = state.fields();
     let labels = [
         ("Largest conflict to send (bytes)", 40_000),
-        ("Largest diff to send (bytes)", 60_000),
-        ("Largest file diff in a review (bytes)", 12_000),
-        ("Largest review description (bytes)", 4_000),
+        ("Largest diff to send (bytes)", 200_000),
+        ("Largest file diff in a review (bytes)", 200_000),
+        ("Largest review description (bytes)", 200_000),
         (
             "Largest list of existing comments in a review (bytes)",
-            6_000,
+            200_000,
         ),
-        ("Largest context file in a review (bytes)", 8_192),
-        ("Largest context in a review, all files (bytes)", 16_384),
+        ("Largest context file in a review (bytes)", 200_000),
+        ("Largest context in a review, all files (bytes)", 200_000),
         ("Largest conversation to send for a reply (bytes)", 49_152),
         ("Largest repository file for a reply (bytes)", 8_192),
         ("Largest repository map for a reply (bytes)", 6_144),

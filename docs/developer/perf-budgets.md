@@ -241,6 +241,40 @@ Time from the click to the first frame with the History's rows, `history_reopen_
 
 What is left after the fix is the debug build's click and paint (the frame that draws the rows); before, every reopen waited for `git log --follow` again.
 
+## Desktop loading and action latency (`tests/perf_bench_window.rs`, `tests/log_wake_window.rs`)
+
+Bench (ignored, report only): `cargo test -p gitpoulpi-desktop --release --test perf_bench_window -- --ignored --nocapture`, on a `BigHistory` of 50,000 commits (about 600 branches and tags) in an in-process daemon on the libgit2 backend, the test platform's window (real layout and paint walk, no GPU submission). Each key is dispatched, the app run until parked, and a frame drawn; "UI CPU" is the test thread's CPU time (Linux), so a loaded machine shows in the wall time and not in it. `BENCH_SPLIT=1` prints each key's dispatch / parked / frame times; `BENCH_PROFILE=down|idle|palette` repeats one scenario for a profiler.
+
+Linux, release with line tables, 2026-12-17, the build before and after, the quietest of several runs each (load average 11-15; a run at load 30+ doubles most rows), ms:
+
+| scenario | before | after |
+|---|---|---|
+| window open -> first frame | 46-62 | 47-54 |
+| window open -> first Log rows | 536-629 | 515-553 |
+| a Log frame, nothing changed (UI CPU) | 5.4-5.9 | 5.4-5.5 |
+| held Down x200, key + frame, median | 26.7-27.7 | 23.0-23.2 |
+| PageDown x60, key + frame, median | 29.1 | 22.5-23.6 |
+| End: the next page of 5,000 shown | 439-797 | 341-408 (the daemon's page read: 307-683 before, about 30 after) |
+| PageUp x30 deep in the graph, median | 28.8 | 23.3-24.7 |
+| select a commit: its files shown | 30.0 | 24.9-27.5 |
+| open a commit file's diff | 17.1 | 16.2-16.5 |
+| palette: open / type a letter | 27.9 / 17.7 | 28.1-29.0 / 16.5-16.7 |
+| New branch dialog: open + frame | 19.0 | 15.7-16.0 |
+| outside edit -> WIP row (the 2 s poll) | 850-1669 | 385-643 |
+| stage all -> Staged list | 148-154 | 128-134 |
+| commit -> new commit at the top of the Log | 922-934 | 571-845 |
+| checkout -> the Refs show the new HEAD | 129-161 | 122-138 |
+| open a repository in a new tab | 1024-1209 | 846-1092 |
+| switch to a warm tab | 25-31 | 15-16 |
+| switch to a tab outside the warm set (reloads its Log, resumes its link) | 151-175 | 107-116 |
+
+What was fixed:
+
+- **Every link wake copied the whole Log.** `tick_group_strip` (run on each wake of the daemon link) took `Workspace::snapshot` to find the current branch; the snapshot copies every commit the Log holds (`LogPanel::graph`) and reads the repository's settings files for the merge policy. During a held key the link wakes for every answer, so each key paid for a copy of 5,000-10,000 commits and a few file reads (the profile of a held Down: about 80 % of the key in that path). `Workspace::refs_snapshot` is the refs, stashes and remotes alone, and every caller that reads only those uses it (33 of them). Per key, the time spent running the app until parked fell by about a third (16 -> 10 ms, PageDown 43 -> 9 ms in `BENCH_SPLIT` runs). Guard: `tests/log_wake_window.rs` counts `LogPanel::graph_copies` across three outside edits (each a poll, a refresh and its wakes) and a held key: none (32 copies with the old call).
+- **The next page re-walked the whole history** in the daemon (libgit2 backend): see "Big repository" below. The page's own read is now about 30 ms; what is left of the End row is the transfer of 5,000 commits and the graph layout of the 10,000 held (on a background thread).
+
+Left as they are: a frame is 5-6 ms of CPU in the toolkit's layout, prepaint and paint (a profile of a held key shows no app code left on top); the first Log rows and a new tab wait for the libgit2 walk (see "Big repository"); the WIP row waits for the 2 s poll (behaviour).
+
 ## Big repository: 50,000 commits (`gitpoulpi_testkit::BigHistory`, `xtask perf --fixture ... --commits 50000`)
 
 The budgets above are for the 5,000-commit fixture. To see what a big repository costs, `xtask perf --no-budget --fixture target/perf/fixture-50k --commits 50000` (and the same with `--tui`) builds and measures a 50,000-commit fixture; `gitpoulpi_testkit::BigHistory` builds a similar one for tests (50,000 commits by default, a feature branch merged every 100 commits, an unmerged `open/bNNN` branch every 500, a tag every 1,000 main commits; one `git fast-import`, about 2 s, kept between runs by a marker in `.git`).

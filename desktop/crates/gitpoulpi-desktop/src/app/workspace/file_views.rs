@@ -55,7 +55,7 @@ impl Workspace {
 
     /// HEAD's commit, else the zero oid (an unborn branch): the revision the working changes are read at.
     fn head_or_unborn(&self, cx: &gpui_kit::App) -> Oid {
-        self.snapshot(cx).head().map_or(UNBORN, |(_, at)| at)
+        self.refs_snapshot(cx).head().map_or(UNBORN, |(_, at)| at)
     }
 
     /// The file of `side` in the working changes or the selected commit.

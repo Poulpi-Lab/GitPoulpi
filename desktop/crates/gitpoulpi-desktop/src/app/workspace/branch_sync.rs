@@ -143,7 +143,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let opts = gitpoulpi_link::live_settings::fetch_options();
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let cands = candidates(&refs);
         if cands.is_empty() {
             self.backend

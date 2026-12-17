@@ -37,7 +37,7 @@ impl Workspace {
 
     /// The refs the tab last listed.
     pub(crate) fn snapshot_refs(&self, cx: &gpui_kit::App) -> Vec<gitpoulpi_core::domain::Ref> {
-        self.snapshot(cx).refs
+        self.refs_snapshot(cx).refs
     }
 
     /// Makes this tab's report the one the palette reads (the tab came on screen).

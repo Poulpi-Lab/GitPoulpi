@@ -22,7 +22,7 @@ impl Workspace {
         cx: &mut Context<Self>,
         then: impl FnOnce(&mut Self, Oid, &mut Window, &mut Context<Self>) + 'static,
     ) {
-        if let Some((_, at)) = self.snapshot(cx).head() {
+        if let Some((_, at)) = self.refs_snapshot(cx).head() {
             return then(self, at, window, cx);
         }
         let head = self.backend.head();
@@ -169,7 +169,7 @@ impl Workspace {
             self.refs.update(cx, |r, cx| r.end_rename(window, cx));
             return;
         }
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         match rules::validate_rename(&old, &name, &refs) {
             Err(why) => self.refs.update(cx, |r, cx| r.refuse_rename(why, cx)),
             Ok(new_name) => {
@@ -192,7 +192,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         if let (NameKind::Rename, Some(old)) = (kind, old) {
             // Keeping the name is not an error: the box closes and nothing changes.
             if name.trim() == old {
@@ -276,7 +276,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Entity<FormView> {
         use msg::menu_inline as m;
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let sha = gitpoulpi_core::domain::short(at);
         let title = if at_commit {
             m::box_new_branch_at(&sha)
@@ -391,7 +391,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) -> Entity<FormView> {
         use msg::menu_inline as m;
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let sha = gitpoulpi_core::domain::short(at);
         let title = match (at_commit, annotated) {
             (false, _) => m::BOX_NEW_TAG.get().to_string(),

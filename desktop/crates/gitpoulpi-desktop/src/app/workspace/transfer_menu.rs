@@ -303,7 +303,7 @@ impl Workspace {
         menu: Menu,
         cx: &gpui_kit::App,
     ) -> Result<Vec<Row>, String> {
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         match menu {
             Menu::Pull => Ok(pull_rows(&refs, pull_setting())),
             Menu::Push => {
@@ -327,7 +327,7 @@ impl Workspace {
         i: usize,
         cx: &mut Context<Self>,
     ) {
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let Some((remote, there)) = group_of(&refs, branch).and_then(|g| g.push.get(i).cloned())
         else {
             return;
@@ -356,7 +356,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         if let Some((remote, branch)) =
             group_of(&refs, branch).and_then(|g| g.pull_one.get(i).cloned())
         {
@@ -369,7 +369,7 @@ impl Workspace {
     /// dropdown at the button instead of pushing.
     pub fn push_button(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let behavior = crate::prefs::PrefsStore::get(cx).common().git.push_behavior;
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let extra = head_branch(&refs)
             .and_then(|h| group_of(&refs, &h.name))
             .is_some_and(|g| g.extra_push);
@@ -390,7 +390,7 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let head = head_branch(&refs);
         match act {
             Act::FetchAll => {

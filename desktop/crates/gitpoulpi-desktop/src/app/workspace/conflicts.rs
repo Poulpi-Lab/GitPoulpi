@@ -30,7 +30,7 @@ fn find_ref<'a>(refs: &'a [Ref], name: &str) -> Option<&'a Ref> {
 impl Workspace {
     /// Asks the daemon what a merge with the base branch would conflict on and shows the answer.
     pub fn show_predicted_conflicts(&mut self, cx: &mut Context<Self>) {
-        let head = gitpoulpi_app::ref_rules::head_oid(&self.snapshot(cx).refs);
+        let head = gitpoulpi_app::ref_rules::head_oid(&self.refs_snapshot(cx).refs);
         let asked = self.backend.call_typed::<ConflictPrediction>(
             OperationKind::PredictConflicts,
             serde_json::json!({ "debounce_ms": 0 }),
@@ -109,7 +109,7 @@ impl Workspace {
 
     /// The popup's two buttons: the base branch merged into this one, or this one rebased onto it.
     fn merge_or_rebase_base(&mut self, base: &str, rebase: bool, cx: &mut Context<Self>) {
-        let Some(found) = find_ref(&self.snapshot(cx).refs, base).cloned() else {
+        let Some(found) = find_ref(&self.refs_snapshot(cx).refs, base).cloned() else {
             return self.say(
                 gitpoulpi_i18n::msg::git_actions::NO_SUCH_LOCAL_BRANCH.get(),
                 cx,

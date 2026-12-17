@@ -171,7 +171,7 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let root = self.backend.repo_root();
-        let refs: Vec<Ref> = self.snapshot(cx).refs;
+        let refs: Vec<Ref> = self.refs_snapshot(cx).refs;
         let worktrees: Vec<Worktree> = self.refs.read(cx).worktrees().to_vec();
         let branches: Vec<BranchChoice> = refs
             .iter()

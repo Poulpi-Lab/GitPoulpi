@@ -740,7 +740,7 @@ impl Workspace {
             LogEvent::Loaded(s) => {
                 let status = s.status.clone();
                 let branch = s.branch.clone();
-                let head = gitpoulpi_app::ref_rules::head_oid(&self.snapshot(cx).refs);
+                let head = gitpoulpi_app::ref_rules::head_oid(&self.refs_snapshot(cx).refs);
                 self.right.update(cx, |r, cx| {
                     r.set_branch(branch);
                     r.set_head(head, cx);

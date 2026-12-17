@@ -161,6 +161,9 @@ pub enum LogEvent {
     },
 }
 
+/// [`LogPanel::graph`]'s copies, process-wide.
+static GRAPH_COPIES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub struct LogPanel {
     backend: Shared,
     data: LogData,
@@ -436,13 +439,20 @@ impl LogPanel {
             .collect()
     }
 
+    /// How many times [`LogPanel::graph`] copied the loaded commits, in this process (tests).
+    pub fn graph_copies() -> u64 {
+        GRAPH_COPIES.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
     /// The selected row.
     pub fn selected_row(&self) -> usize {
         self.selected
     }
 
-    /// The commits the Log has loaded, as the graph the shared rules read.
+    /// The commits the Log has loaded, as the graph the shared rules read. A copy of every loaded commit:
+    /// counted ([`LogPanel::graph_copies`]) so a path that runs often (a link wake) is kept off it.
     pub fn graph(&self) -> gitpoulpi_core::domain::CommitGraph {
+        GRAPH_COPIES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         gitpoulpi_core::domain::CommitGraph {
             nodes: self.data.nodes.as_ref().clone(),
         }

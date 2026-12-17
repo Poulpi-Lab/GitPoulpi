@@ -78,7 +78,7 @@ impl Workspace {
         let Some(base) = self.log.read(cx).selected_commit() else {
             return self.say(msg::input::SELECT_LOG_COMMIT_NOT_WIP.get(), cx);
         };
-        match gitpoulpi_app::ref_rules::head_oid(&self.snapshot(cx).refs) {
+        match gitpoulpi_app::ref_rules::head_oid(&self.refs_snapshot(cx).refs) {
             Some(tip) => {
                 let name = format!("{}..{}", short(base), short(tip));
                 self.start_patch(PatchSource::Range { base, tip }, name, window, cx)
@@ -88,7 +88,7 @@ impl Workspace {
     }
 
     pub(in crate::app) fn patch_from_wip(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let name = match self.snapshot(cx).head() {
+        let name = match self.refs_snapshot(cx).head() {
             Some((branch, _)) => format!("wip-{branch}"),
             None => "wip".to_string(),
         };
@@ -152,7 +152,7 @@ impl Workspace {
             return self.say(msg::input::SELECT_BRANCH_REFS.get(), cx);
         };
         let name = selected.name();
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         match gitpoulpi_app::ref_rules::delete_targets(&refs, kind, &name).remote {
             Some((remote, branch)) => self.copy_link(LinkTarget::Branch(branch), Some(remote), cx),
             None => self.say(msg::menu_ref::no_remote_link(&name), cx),
@@ -285,7 +285,7 @@ impl Workspace {
         let Some(branch) = wt.branch.clone() else {
             return self.say(m::DETACHED_NO_MERGE.get(), cx);
         };
-        let refs = self.snapshot(cx).refs;
+        let refs = self.refs_snapshot(cx).refs;
         let worktrees = self.refs.read(cx).worktrees().to_vec();
         let Some(from) = refs
             .iter()

@@ -82,7 +82,7 @@ impl Workspace {
         if self.group_strip.asking.is_some() {
             return;
         }
-        let head = gitpoulpi_link::ref_drop::head_branch(&self.snapshot(cx).refs);
+        let head = gitpoulpi_link::ref_drop::head_branch(&self.refs_snapshot(cx).refs);
         // What the link last said of a grouped run: a new run, or one that ended, is asked about at once.
         let run = self
             .backend

@@ -225,7 +225,7 @@ impl Workspace {
 
     /// The HEAD commit (what a file view of the working tree is read at).
     pub fn agent_head(&self, cx: &gpui_kit::App) -> Option<Oid> {
-        self.snapshot(cx).head().map(|(_, at)| at)
+        self.refs_snapshot(cx).head().map(|(_, at)| at)
     }
 }
 

@@ -1013,6 +1013,20 @@ without the fix; keep it that way.
 - A vertical `list` / `uniform_list` under a sideways-scrolling view turns a sideways delta into a vertical
   scroll of its own, so the catcher takes the event even when it is at an end.
 
+### Desktop lists whose rows wrap: a keyed `list`, never `uniform_list`
+
+- The Activity Log's open entries wrap their message, so its rows have their own heights: it is a toolkit
+  `list` (`ListState`), told of each change by `splice` over the rows that differ (`sync_keys`: a key per row,
+  common head and tail kept), so measured heights and the scroll survive a new entry or an expansion. A
+  list scrolled to its top stays there when rows land on top. `reset` drops every height and the scroll.
+- `ListState` is borrowed while it lays its rows out: a row's render that reads `viewport_bounds` panics
+  ("already mutably borrowed"). Read what the rows need in the view's `render`, before the list.
+- `scroll_to_reveal_item` counts rows never laid out as no height, so a reveal far away lands short:
+  `ActivityView::reveal` asks again on the next frames until the row shows whole.
+- Collapsed rows stay one whole selectable run clipped at the edge, with an ellipsis drawn over the end
+  (the toolkit's text truncation lays out a shorter text than the run, and the selection then misses).
+  They scroll sideways no further than the widest one-line row painted (`hscroll_max`), as the terminal UI.
+
 ### Desktop pointer shapes: the toolkit's ghost button asks for the arrow
 
 - The toolkit's `Button` sets `cursor_default` on itself unless it is a link or text button, and its ghost

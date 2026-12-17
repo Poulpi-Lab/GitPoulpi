@@ -19,7 +19,7 @@ use gpui_kit::component::WindowExt as _;
 use gpui_kit::Focusable as _;
 use gpui_kit::{
     AnyWindowHandle, App, AppContext as _, ClipboardItem, Context, Entity, FocusHandle, Global,
-    Subscription, Task, UniformListScrollHandle, WeakEntity, Window,
+    ListAlignment, ListOffset, ListState, Subscription, Task, WeakEntity, Window,
 };
 
 use super::log_model::{
@@ -37,6 +37,9 @@ impl Global for OpenLog {}
 
 /// How often the Application tab re-reads the files while it is open and the link keeps waking.
 const REREAD: Duration = Duration::from_secs(1);
+
+/// How many frames a reveal asks again while the rows on the way are measured.
+pub(super) const REVEAL_FRAMES: u8 = 4;
 
 /// An open list: its box, its rows `(label, value)` and the highlighted row.
 pub type OpenList = (Popup, Vec<(String, String)>, usize);
@@ -73,8 +76,16 @@ pub struct ActivityView {
     /// The log files' folder (`None`: the log is kept in memory only).
     pub dir: Option<PathBuf>,
     pub selected: usize,
-    /// How far the lines are scrolled sideways, in pixels.
+    /// How far the one-line rows (the Git operations headers, the Application lines) are scrolled sideways,
+    /// in pixels. The wrapped details of an open entry never scroll sideways.
     pub hscroll: f32,
+    /// The widest one-line row painted since the rows last changed, padding included: how far `hscroll`
+    /// may go (the terminal UI's `longest`).
+    pub(super) widest: std::rc::Rc<std::cell::Cell<f32>>,
+    /// The list's width as last laid out, read before its rows are (for their ellipsis).
+    pub(super) room: f32,
+    /// A row being brought into view and how many more frames may ask for it ([`Self::reveal`]).
+    pub(super) revealing: Option<(usize, u8)>,
     /// The notice row (a copy said, why a level is gray, ...).
     pub note: Option<String>,
     /// The open list of the Scope or the Level box, its rows `(label, value)` and the highlighted one.
@@ -83,7 +94,13 @@ pub struct ActivityView {
     /// The filter box's text as of the last change.
     pub filter_cache: String,
     pub(super) focus: FocusHandle,
-    pub(super) scroll: UniformListScrollHandle,
+    /// The list's rows have their own heights (an open entry's details wrap), so it is a `list`, not a
+    /// `uniform_list`; `row_keys` is what it was last told it holds, so a change splices only the rows that
+    /// moved and the scroll stays where it was.
+    pub(super) scroll: ListState,
+    pub(super) row_keys: Vec<u64>,
+    /// The zoom the rows were measured at: another zoom measures them again.
+    pub(super) measured_zoom: f32,
     last_read: Option<Instant>,
     reading: bool,
     /// A read was asked while one ran: it may have started before the lines it is asked for were written, so
@@ -142,12 +159,17 @@ impl ActivityView {
             dir: None,
             selected: 0,
             hscroll: 0.0,
+            widest: Default::default(),
+            room: 0.0,
+            revealing: None,
             note: None,
             popup: None,
             filter,
             filter_cache: String::new(),
             focus: cx.focus_handle(),
-            scroll: UniformListScrollHandle::new(),
+            scroll: ListState::new(0, ListAlignment::Top, crate::zoom::zpx(200.0)),
+            row_keys: Vec::new(),
+            measured_zoom: crate::zoom::live_factor(),
             last_read: None,
             reading: false,
             read_again: false,
@@ -318,6 +340,7 @@ impl ActivityView {
             self.tab = tab;
             self.selected = 0;
             self.hscroll = 0.0;
+            self.widest.set(0.0);
             self.note = None;
             self.popup = None;
             if tab == LogTab::App {
@@ -450,12 +473,12 @@ impl ActivityView {
     pub fn select(&mut self, ix: usize, cx: &mut Context<Self>) {
         self.selected = ix.min(self.len().saturating_sub(1));
         // Open entries take several rows: the row of the selection is its header's.
+        self.sync_rows();
         let row = match self.tab {
             LogTab::Git => self.header_row(self.selected).unwrap_or(0),
-            LogTab::App => self.selected,
+            LogTab::App => self.app_row(self.selected),
         };
-        self.scroll
-            .scroll_to_item(row, gpui_kit::ScrollStrategy::Nearest);
+        self.reveal(row);
         cx.notify();
     }
 
@@ -464,9 +487,33 @@ impl ActivityView {
         self.select(at, cx);
     }
 
+    /// Scrolls the one-line rows sideways, from the start up to where the widest one ends.
     pub fn scroll_by(&mut self, dx: f32, cx: &mut Context<Self>) {
-        self.hscroll = (self.hscroll + dx).max(0.0);
+        self.hscroll = (self.hscroll + dx).clamp(0.0, self.hscroll_max());
         cx.notify();
+    }
+
+    /// How far the rows can scroll sideways: the widest painted one-line row less the list's width.
+    pub fn hscroll_max(&self) -> f32 {
+        let room = self.scroll.viewport_bounds().size.width.as_f32();
+        (self.widest.get() - room).max(0.0)
+    }
+
+    /// The index in the list's rows of the first row of Application record `ix` (a record of several
+    /// lines takes several rows).
+    pub fn app_row(&self, ix: usize) -> usize {
+        self.app
+            .iter()
+            .take(ix)
+            .map(|r| r.message.lines().count().max(1))
+            .sum()
+    }
+
+    /// Scrolls the list so row `row` shows whole. Rows not laid out yet count as no height, so the next
+    /// frames ask again, once the rows on the way have been measured.
+    pub(super) fn reveal(&mut self, row: usize) {
+        self.scroll.scroll_to_reveal_item(row);
+        self.revealing = Some((row, REVEAL_FRAMES));
     }
 
     /// The index in the list's rows of the header of the Git entry at `ix` (open entries take more rows).
@@ -490,8 +537,8 @@ impl ActivityView {
         if let (Some(head), Some(e)) = (self.header_row(ix), self.git.get(ix)) {
             if self.expanded.contains(&e.id) {
                 let at = head + 1 + super::log_model::entry_details(e).len();
-                self.scroll
-                    .scroll_to_item(at, gpui_kit::ScrollStrategy::Nearest);
+                self.sync_rows();
+                self.reveal(at);
                 cx.notify();
             }
         }
@@ -514,11 +561,15 @@ impl ActivityView {
             None => self.expanded.push(id),
         }
         self.selected = ix;
-        // An opened entry shows from its header down; its details are what was asked for.
+        // An opened entry shows from its header down; its details are what was asked for. The list learns
+        // of the new rows first, or the splice that follows would move the scroll back.
+        self.sync_rows();
         if self.expanded.contains(&id) {
             if let Some(at) = self.header_row(ix) {
-                self.scroll
-                    .scroll_to_item(at, gpui_kit::ScrollStrategy::Top);
+                self.scroll.scroll_to(ListOffset {
+                    item_ix: at,
+                    offset_in_item: gpui_kit::px(0.0),
+                });
             }
         }
         cx.notify();

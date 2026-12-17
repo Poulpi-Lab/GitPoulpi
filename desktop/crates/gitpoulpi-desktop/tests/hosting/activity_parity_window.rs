@@ -493,12 +493,28 @@ fn the_background_refreshes_are_not_listed_by_default(cx: &mut TestAppContext) {
     );
 }
 
+/// A failure whose header is wider than the list: the lines have somewhere to scroll sideways to (they
+/// scroll no further than the widest one's end).
+fn long_entry(
+    cx: &mut TestAppContext,
+    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
+    repo: &gitpoulpi_testkit::FixtureRepo,
+) {
+    let host = ws.read_with(cx, |ws, _| ws.backend().host());
+    host.note_problem(
+        "AI request failed".into(),
+        "the provider answered 400 Bad Request: ".repeat(12),
+        repo.root(),
+    );
+}
+
 /// Left and Right scroll the Git operations list sideways (`activity_log.scroll_left` / `scroll_right`),
 /// as in the terminal UI; Left stops at the start.
 #[gpui_kit::test]
 fn left_and_right_scroll_the_activity_log_sideways(cx: &mut TestAppContext) {
     let repo = repo();
-    let (window, _ws) = open(cx, &repo);
+    let (window, ws) = open(cx, &repo);
+    long_entry(cx, &ws, &repo);
     run(cx, window, "nav_prefix.activity_log");
     let view = activity_view(cx);
     cx.run_until_parked();
@@ -522,7 +538,8 @@ fn left_and_right_scroll_the_activity_log_sideways(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn the_sideways_wheel_scrolls_the_activity_log_sideways(cx: &mut TestAppContext) {
     let repo = repo();
-    let (window, _ws) = open(cx, &repo);
+    let (window, ws) = open(cx, &repo);
+    long_entry(cx, &ws, &repo);
     run(cx, window, "nav_prefix.activity_log");
     let view = activity_view(cx);
     cx.run_until_parked();

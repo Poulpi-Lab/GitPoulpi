@@ -123,3 +123,69 @@ fn a_closed_tab_frees_its_workspace_and_its_place_in_the_warm_set(cx: &mut TestA
     assert!(gitpoulpi_session::same_repo_path(&warm[0], a.root()));
     let _keep = (a, b);
 }
+
+/// A tab out of the warm set rests its link (`DaemonLink::park`): the link drops its copy of the Log and
+/// reads nothing of it, yet a commit made outside the application still puts the "news waits" mark on the
+/// tab. Shown again, its link is awake, reads the Log again, and the tab shows the commit.
+///
+/// Falsified by leaving out `rest_link` in `Workspace::cool` (red at "rests"), and by a parked link that
+/// stops refreshing altogether (red at "the cold tab's news").
+#[gpui_kit::test]
+fn a_tab_out_of_the_warm_set_rests_its_link_and_still_marks_an_outside_change(
+    cx: &mut TestAppContext,
+) {
+    const TABS: usize = WARM_TABS + 1;
+    let repos: Vec<_> = (0..TABS).map(|k| repo_with(2 + k)).collect();
+    let mut w = open_on(cx, repos[0].root());
+    let first = w.ws(cx, 0);
+    wait_commits(cx, &first, 2);
+    for (k, repo) in repos.iter().enumerate().skip(1) {
+        w.open_path(cx, repo.root());
+        let ws = w.ws(cx, k);
+        wait_commits(cx, &ws, 2 + k);
+    }
+    cx.run_until_parked();
+
+    let cold = w.ws(cx, 0);
+    assert!(cold.read_with(cx, |ws, cx| ws.is_cold(cx)));
+    assert!(
+        cold.read_with(cx, |ws, _| ws.link_rests()),
+        "the cold tab's link rests"
+    );
+    wait_until(cx, "the resting link to give its Log back", |cx| {
+        !cold.read_with(cx, |ws, _| ws.backend().link_holds_log())
+    });
+    for i in 1..TABS {
+        let ws = w.ws(cx, i);
+        assert!(!ws.read_with(cx, |ws, _| ws.link_rests()), "warm tab {i}");
+        assert!(
+            ws.read_with(cx, |ws, _| ws.backend().link_holds_log()),
+            "warm tab {i}"
+        );
+    }
+
+    plain_commit(repos[0].root(), "lands while resting");
+    wait_until(cx, "the cold tab's news", |cx| {
+        cold.read_with(cx, |ws, _| ws.marks().pending)
+    });
+    assert!(
+        !cold.read_with(cx, |ws, _| ws.backend().link_holds_log()),
+        "the news came without the Log"
+    );
+
+    show(cx, &w, 0);
+    assert!(
+        !cold.read_with(cx, |ws, _| ws.link_rests()),
+        "awake on screen"
+    );
+    wait_commits(cx, &cold, 3);
+    wait_until(cx, "the link's Log again", |cx| {
+        cold.read_with(cx, |ws, _| ws.backend().link_holds_log())
+    });
+    // The tab that fell out of the warm set in its place rests now.
+    let rests: Vec<usize> = (0..TABS)
+        .filter(|&i| w.ws(cx, i).read_with(cx, |ws, _| ws.link_rests()))
+        .collect();
+    assert_eq!(rests, vec![1]);
+    w._repos.extend(repos);
+}

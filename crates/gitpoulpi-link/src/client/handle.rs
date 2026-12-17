@@ -74,18 +74,71 @@ pub struct DaemonLink {
     pub(super) lfs_gate: Arc<crate::lfs_ui::LfsGate>,
     /// What is running and the generation counter (see `activity`).
     pub(super) activity: Arc<crate::activity::Activity>,
+    /// The tasks of the link on the shared runtime, ended with it (`shared_rt`).
+    #[cfg(test)]
+    pub(super) tasks: Arc<super::shared_rt::LinkTasks>,
 }
 
-/// Sends the link's end-of-life reason on drop, so a *panic* on the link
-/// thread still reports - unwinding runs this, where code after
-/// `block_on` would never be reached.
-pub(super) struct LinkEndReport {
-    pub(super) tx: std_mpsc::Sender<String>,
-    pub(super) reason: Option<String>,
+/// Runs a link's loop on the shared runtime (`shared_rt`); its tasks carry
+/// its context, so the hooks they raise name it (`link_ctx`). Returns the
+/// registry of its tasks, all ended with the loop ([`LinkEnd`]).
+pub(super) fn launch<F>(
+    context: LinkContext,
+    link_id: u64,
+    failure_tx: std_mpsc::Sender<String>,
+    link: F,
+) -> Arc<super::shared_rt::LinkTasks>
+where
+    F: std::future::Future<Output = Option<String>> + Send + 'static,
+{
+    let tasks = Arc::new(super::shared_rt::LinkTasks::default());
+    let mut end = LinkEnd {
+        context: context.clone(),
+        link_id,
+        tasks: Arc::clone(&tasks),
+        tx: failure_tx,
+        reason: Some(
+            gitpoulpi_i18n::msg::link_error::LINK_PANICKED
+                .get()
+                .to_string(),
+        ),
+    };
+    match super::shared_rt::runtime() {
+        Ok(rt) => super::shared_rt::spawn_link(rt, context, Arc::clone(&tasks), async move {
+            end.stopped(link.await);
+            // `end` drops here (or on a panic): the link's end is reported.
+        }),
+        Err(e) => end.stopped(Some(e)),
+    }
+    tasks
 }
 
-impl Drop for LinkEndReport {
+/// What ends with a link's loop, however it ends (returned, or a panic on its
+/// task: unwinding drops it, where code after the loop would never run):
+/// nothing in flight will be answered to the link any more, its other tasks
+/// stop (its own runtime used to take them down), and why it stopped is sent,
+/// under the link's context.
+pub(super) struct LinkEnd {
+    context: LinkContext,
+    link_id: u64,
+    tasks: Arc<super::shared_rt::LinkTasks>,
+    tx: std_mpsc::Sender<String>,
+    /// Said on `failure_rx` once the link ends; a panic until the loop returns.
+    reason: Option<String>,
+}
+
+impl LinkEnd {
+    /// Why the link stopped (`None`: its handle was dropped, nothing to say).
+    fn stopped(&mut self, reason: Option<String>) {
+        self.reason = reason;
+    }
+}
+
+impl Drop for LinkEnd {
     fn drop(&mut self) {
+        let _in_link = self.context.enter();
+        tickets::abandon_link(self.link_id);
+        self.tasks.abort_all();
         if let Some(reason) = self.reason.take() {
             let _ = self.tx.send_notify(reason);
         }
@@ -123,6 +176,29 @@ impl DaemonLink {
 
     pub fn request_refresh(&self) {
         let _ = self.manual_refresh_tx.send(());
+    }
+
+    /// Parks the link of a tab out of sight (`park`): it gives back its copy
+    /// of the Log and its cached file lists, and reads everything but the Log
+    /// until [`DaemonLink::resume`]. Its events, jobs, agent requests and
+    /// on-demand reads go on.
+    pub fn park(&self) {
+        self.activity.park.set(true);
+    }
+
+    /// Ends [`DaemonLink::park`]: everything is read again at once.
+    pub fn resume(&self) {
+        self.activity.park.set(false);
+    }
+
+    /// The link is parked.
+    pub fn is_parked(&self) -> bool {
+        self.activity.park.is_parked()
+    }
+
+    /// The link holds a copy of the last Log it read (not while parked).
+    pub fn holds_log_copy(&self) -> bool {
+        self.activity.park.holds_log()
     }
 
     /// The agent-request mailbox (`ui_viewer`).
@@ -506,7 +582,7 @@ impl DaemonLink {
     }
 }
 
-/// Spawns the link's background thread and returns immediately; the first
+/// Starts the link's tasks on the shared runtime and returns immediately; the first
 /// refresh result arrives asynchronously on `outcome_rx` once the daemon
 /// connection is up (auto-starting the daemon in-process if none is found
 /// running for this session - see `ensure_daemon`).
@@ -603,40 +679,21 @@ pub fn start_at(
         activity: link_activity,
     };
 
-    let thread_context = context.clone();
-    std::thread::spawn(move || {
-        let _in_link = thread_context.enter();
-        let mut report = LinkEndReport {
-            tx: failure_tx,
-            reason: Some(
-                gitpoulpi_i18n::msg::link_error::LINK_PANICKED
-                    .get()
-                    .to_string(),
-            ),
-        };
-        // Every thread of this runtime carries the link, so the hooks its
-        // tasks raise name it (`link_ctx`).
-        let worker_context = thread_context.clone();
-        let rt = match tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .on_thread_start(move || worker_context.install_on_thread())
-            .build()
-        {
-            Ok(rt) => rt,
-            Err(e) => {
-                report.reason = Some(gitpoulpi_i18n::msg::link_error::runtime_failed(e));
-                return;
-            }
-        };
-        report.reason = rt.block_on(link_loop(port_file, session, repo, channels));
-        // Its window is gone or its daemon: nothing in flight will be
-        // answered to this link any more (before the runtime drops its tasks).
-        tickets::abandon_link(link_id);
-    });
+    let tasks = launch(
+        context.clone(),
+        link_id,
+        failure_tx,
+        link_loop(port_file, session, repo, channels),
+    );
+    // The tests look at the link's tasks through its handle.
+    #[cfg(not(test))]
+    drop(tasks);
 
     DaemonLink {
         link_id,
         context,
+        #[cfg(test)]
+        tasks,
         failure_rx,
         manual_refresh_tx,
         action_tx,

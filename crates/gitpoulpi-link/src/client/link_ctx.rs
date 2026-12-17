@@ -8,10 +8,10 @@
 //!
 //! The free functions the client raises hooks from (the notified channel
 //! sends, the ticket queue, the raw request replies) have no link at hand, so
-//! the context rides on the thread: it is installed on every thread of a
-//! link's own runtime (worker and blocking threads), on the link thread
-//! itself, and entered by the few [`super::DaemonLink`] methods that raise a
-//! hook from the caller's thread. A hook raised from a thread that carries no
+//! the context rides on the thread while it runs the link's code: every task
+//! of a link enters it around each poll (`shared_rt::InLink`, as one runtime
+//! serves every link), and the few [`super::DaemonLink`] methods that raise a
+//! hook from the caller's thread enter it too. A hook raised from a thread that carries no
 //! context (a frontend thread calling an [`crate::activity::Activity`] method,
 //! a test) sees [`LinkContext::detached`] and the process-wide host.
 
@@ -98,12 +98,6 @@ impl LinkContext {
 
     pub(super) fn host(&self) -> Option<Arc<dyn LinkHost>> {
         self.host.clone()
-    }
-
-    /// Makes this the context of the current thread for good (a runtime
-    /// thread's start).
-    pub(super) fn install_on_thread(&self) {
-        CURRENT.with(|slot| *slot.borrow_mut() = Some(self.clone()));
     }
 
     /// Makes this the context of the current thread until the guard drops.

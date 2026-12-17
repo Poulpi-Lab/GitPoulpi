@@ -678,6 +678,8 @@ impl Workspace {
             self.center = Center::Log;
         }
         if active {
+            // A tab back from out of the warm set (`cool`): its link reads everything again.
+            self.backend.wake_link();
             self.fetch_on_open(cx);
             self.show_flow_report();
             self.on_link_wake(cx);

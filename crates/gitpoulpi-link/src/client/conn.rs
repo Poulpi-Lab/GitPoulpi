@@ -248,9 +248,9 @@ pub(super) fn this_build_git_sha() -> Option<String> {
 /// The runtime an embedded daemon lives on: one per process, created on
 /// first use and never dropped (a `static` is never destructed).
 ///
-/// It must not be the runtime of a link thread: every window has its own
-/// link thread whose runtime is dropped when the window ends, so a daemon
-/// spawned there would die with the window while the discovery file still
+/// It must not die with a link: a link's tasks end with its window
+/// (`shared_rt`; each link had a runtime of its own before), so a daemon
+/// spawned among them would die with the window while the discovery file still
 /// pointed at it, and the next window's `ensure_daemon` could connect
 /// mid-shutdown and wait forever for a first response (see
 /// `session-and-state.md`, "The daemon died with the window").

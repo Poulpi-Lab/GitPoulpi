@@ -8,9 +8,10 @@
 //! (`Shell::activate`, a few tens of milliseconds for a few thousand commits), so it comes back as it
 //! was, without a loading flash.
 //!
-//! What a tab keeps whatever this says: its link (the live updates, the tab bar's marks) with its own
-//! runtime, and the link's copy of the last Log it read (`gitpoulpi_link`'s read memo: its 2 s poll fills
-//! it again at once, so it is not given back).
+//! A tab out of the warm set keeps its link (the live updates, the tab bar's marks), resting
+//! (`DaemonLink::park`): the link gives back its own copy of the last Log and its cached file lists, and
+//! its refreshes leave the Log out until the tab is warm again. Every link runs on the one runtime of the
+//! process (`gitpoulpi_link`'s `shared_rt`), so an open tab costs no threads of its own.
 //!
 //! [`Warm`] is the pure bookkeeping: the order the tabs were shown in, by repository path.
 

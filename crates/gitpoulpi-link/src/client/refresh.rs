@@ -84,6 +84,18 @@ type Held = (u64, u64, Box<dyn std::any::Any + Send>);
 #[derive(Default)]
 pub(super) struct ReadMemo(std::collections::HashMap<(OperationKind, String), Held>);
 
+impl ReadMemo {
+    /// Drops the answers held for `command` (a parked link's Log, `park`).
+    pub(super) fn forget(&mut self, command: OperationKind) {
+        self.0.retain(|(held, _), _| *held != command);
+    }
+
+    /// An answer to `command` is held.
+    pub(super) fn holds(&self, command: OperationKind) -> bool {
+        self.0.keys().any(|(held, _)| *held == command)
+    }
+}
+
 impl LinkConn {
     /// `call` for a read the daemon's `ReadCache` can answer "not
     /// modified": the etag of the answer held is sent along, and a

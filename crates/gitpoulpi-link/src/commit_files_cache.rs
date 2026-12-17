@@ -191,6 +191,12 @@ impl CommitFilesCache {
         }
     }
 
+    /// Forgets every answer (a parked link gives its memory back), keeping the
+    /// limits. The allocations go too, not just their contents.
+    pub fn clear(&mut self) {
+        *self = Self::with_limits(self.max_entries, self.max_bytes);
+    }
+
     #[cfg(test)]
     #[allow(clippy::len_without_is_empty)]
     pub fn len(&self) -> usize {

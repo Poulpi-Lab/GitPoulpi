@@ -93,7 +93,7 @@ impl RawQueue {
 /// Runs one queued request on its own task and delivers the answer.
 pub(super) fn spawn_raw(conn: &LinkConn, request: RawRequest) {
     let conn = conn.clone();
-    tokio::spawn(async move {
+    shared_rt::spawn(async move {
         let RawRequest {
             repo,
             command,

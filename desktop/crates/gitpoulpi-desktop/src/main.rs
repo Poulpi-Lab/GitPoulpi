@@ -21,7 +21,8 @@ fn main() {
     // The viewer id this window registers with names this frontend (`ui viewers` lists `desktop-...`).
     gitpoulpi_link::ui_viewer::set_frontend("desktop");
     let cwd = std::env::current_dir().unwrap_or_else(|_| ".".into());
-    let args = match cli::parse(std::env::args().skip(1), cwd) {
+    let from_finder = cli::started_by_finder(&std::env::current_exe().unwrap_or_default(), &cwd);
+    let mut args = match cli::parse(std::env::args().skip(1), cwd) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("gitpoulpi-desktop: {e}\n\n{}", cli::USAGE);
@@ -35,6 +36,14 @@ fn main() {
     if args.version {
         println!("gitpoulpi-desktop {}", app::version_label());
         return;
+    }
+    // The installers' shortcut command: no window, no daemon.
+    if let Some(request) = args.shortcut {
+        std::process::exit(gitpoulpi_desktop::shortcut_cmd::run(request));
+    }
+    // The `.app` opened from Finder or the Dock is a start from a launcher (no folder of its own).
+    if from_finder && !args.explicit_repo && args.add.is_none() {
+        args.launcher = true;
     }
     // Before any thread and any daemon or session path: the desktop's daemons, port files and tab lists live
     // apart from the terminal UI's, so neither program finds, raises or stops the other's.

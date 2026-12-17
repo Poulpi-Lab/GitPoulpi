@@ -34,6 +34,9 @@ pub struct Args {
     pub help: bool,
     /// `-V` / `--version`.
     pub version: bool,
+    /// `--shortcut install|remove [place]`: make or remove the window's shortcut and exit (the installers'
+    /// way, `shortcut_cmd`).
+    pub shortcut: Option<crate::shortcut_cmd::Request>,
 }
 
 // i18n-scan: off
@@ -54,6 +57,8 @@ Usage: gitpoulpi-desktop [PATH] [-s|--session <name>] [--repo <path>] [-a|--add 
       --no-raise        Do not bring the existing window forward.
       --new-window      Open a window of its own, even when one is open.
       --launcher        Started by a desktop / Start menu shortcut.
+      --shortcut install|remove [launcher|desktop|startmenu]
+                        Create or remove this program's shortcut and exit.
       --theme <slug>    Colour theme for this run.
       --lane-theme <slug>
                         Graph lane colours for this run.
@@ -83,6 +88,7 @@ pub fn parse(
         new_window: false,
         help: false,
         version: false,
+        shortcut: None,
     };
     let mut it = args.into_iter().peekable();
     while let Some(arg) = it.next() {
@@ -134,6 +140,15 @@ pub fn parse(
             "--no-raise" => out.no_raise = true,
             "--new-window" => out.new_window = true,
             "--launcher" => out.launcher = true,
+            "--shortcut" => {
+                let op = it
+                    .next()
+                    .ok_or_else(|| "--shortcut needs install or remove".to_string())?;
+                let place = it.next_if(|next| !next.starts_with('-'));
+                out.shortcut = Some(crate::shortcut_cmd::parse(&op, place.as_deref())?);
+            }
+            // macOS hands a program started from Finder a process serial number: not a folder.
+            other if other.starts_with("-psn_") => {}
             other if other.starts_with('-') && other != "-" => {
                 return Err(format!("unknown option: {other}"))
             }
@@ -144,6 +159,19 @@ pub fn parse(
         }
     }
     Ok(out)
+}
+
+/// Whether this start is the macOS `.app` bundle opened from Finder or the Dock: the program sits in
+/// `<name>.app/Contents/MacOS/` and runs from `/` (where Launch Services starts every application). A start
+/// from a terminal through a link to the same program keeps its own folder.
+pub fn started_by_finder(exe: &std::path::Path, cwd: &std::path::Path) -> bool {
+    let in_bundle = exe
+        .parent()
+        .filter(|d| d.ends_with("Contents/MacOS"))
+        .and_then(|d| d.parent()?.parent())
+        .and_then(|app| app.extension())
+        .is_some_and(|e| e == "app");
+    in_bundle && cwd == std::path::Path::new("/")
 }
 
 #[cfg(test)]
@@ -223,6 +251,40 @@ mod tests {
         let a = parse_strs(&["--launcher"]).unwrap();
         assert!(a.launcher);
         assert!(!a.explicit_repo, "no folder: the start tab decides");
+    }
+
+    #[test]
+    fn the_installers_shortcut_command_and_the_finder_serial_number_parse() {
+        use gitpoulpi_config::desktop::Place;
+        let a = parse_strs(&["--shortcut", "install", "startmenu"]).unwrap();
+        assert_eq!(
+            a.shortcut,
+            Some(crate::shortcut_cmd::Request {
+                install: true,
+                place: Place::StartMenu
+            })
+        );
+        // The place is optional, and a following option is not one.
+        let a = parse_strs(&["--shortcut", "remove", "--launcher"]).unwrap();
+        assert_eq!(a.shortcut.unwrap().place, Place::Launcher);
+        assert!(a.launcher);
+        assert!(parse_strs(&["--shortcut"]).is_err());
+        assert!(parse_strs(&["--shortcut", "make"]).is_err());
+        // A start from Finder: no folder, no error.
+        let a = parse_strs(&["-psn_0_12345"]).unwrap();
+        assert!(!a.explicit_repo);
+    }
+
+    #[test]
+    fn only_the_bundle_started_from_the_root_folder_is_a_finder_start() {
+        let exe =
+            PathBuf::from("/Applications/GitPoulpi Desktop.app/Contents/MacOS/gitpoulpi-desktop");
+        assert!(started_by_finder(&exe, &PathBuf::from("/")));
+        assert!(!started_by_finder(&exe, &PathBuf::from("/Users/me/repo")));
+        assert!(!started_by_finder(
+            &PathBuf::from("/home/me/.local/opt/gitpoulpi-desktop/gitpoulpi-desktop"),
+            &PathBuf::from("/")
+        ));
     }
 
     #[test]

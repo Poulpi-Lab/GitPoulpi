@@ -25,7 +25,8 @@ use std::collections::BTreeMap;
 use async_trait::async_trait;
 
 use super::{
-    newest_after_pinned, parse_releases, pick_assets, signing, Asset, CheckParams, Release, Version,
+    newest_after_pinned, parse_releases_for, pick_assets_for, signing, Asset, CheckParams, Release,
+    Version,
 };
 use crate::http::{HttpRequest, HttpTransport};
 use crate::{Error, Result};
@@ -159,9 +160,7 @@ impl CheckSource for SourceSpec {
                 api_base,
                 repo,
                 token,
-            } => {
-                github_releases(transport, api_base, repo, token.as_deref(), &params.target).await?
-            }
+            } => github_releases(transport, api_base, repo, token.as_deref(), params).await?,
             SourceSpec::NuGet { feed } => nuget_releases(transport, feed).await?,
             SourceSpec::Manifest { url } => {
                 let body = get(transport, url, "the update manifest", &[]).await?;
@@ -184,7 +183,12 @@ impl CheckSource for SourceSpec {
                     &params.keys,
                 )
                 .map_err(|e| Error::Decode(format!("the manifest is not trusted: {e}")))?;
-                vec![manifest_release(url, &manifest, &params.target)?]
+                vec![manifest_release(
+                    url,
+                    &manifest,
+                    params.product,
+                    &params.target,
+                )?]
             }
         };
         Ok(newest_after_pinned(
@@ -218,7 +222,7 @@ async fn github_releases(
     api_base: &str,
     repo: &str,
     token: Option<&str>,
-    target: &str,
+    params: &CheckParams,
 ) -> Result<Vec<Release>> {
     let url = format!(
         "{}/repos/{}/releases?per_page=30",
@@ -230,7 +234,7 @@ async fn github_releases(
         headers.push(("Authorization", format!("Bearer {token}")));
     }
     let body = get(transport, &url, "the update check", &headers).await?;
-    parse_releases(&body, target)
+    parse_releases_for(params.product, &body, &params.target)
 }
 
 // ---- NuGet -----------------------------------------------------------
@@ -406,7 +410,12 @@ pub fn parse_manifest(body: &str) -> Result<Manifest> {
     serde_json::from_str(body).map_err(|e| Error::Decode(e.to_string()))
 }
 
-fn manifest_release(url: &str, manifest: &Manifest, target: &str) -> Result<Release> {
+fn manifest_release(
+    url: &str,
+    manifest: &Manifest,
+    product: release::Product,
+    target: &str,
+) -> Result<Release> {
     let version = manifest.version.trim().trim_start_matches(['v', 'V']);
     let v = Version::parse(version)
         .ok_or_else(|| Error::Decode(format!("the manifest version {version:?} is not semver")))?;
@@ -416,7 +425,7 @@ fn manifest_release(url: &str, manifest: &Manifest, target: &str) -> Result<Rele
         .unwrap_or(url)
         .rsplit_once('/')
         .map_or("", |(d, _)| d);
-    let archive = release::archive_name(version, target);
+    let archive = release::archive_name_for(product, version, target);
     let sibling = |name: &str| Asset {
         name: name.to_string(),
         url: format!("{dir}/{name}"),
@@ -425,7 +434,7 @@ fn manifest_release(url: &str, manifest: &Manifest, target: &str) -> Result<Rele
     // The archive and its `.sha256` sit next to the manifest, like on the
     // release page; only archives the manifest lists count.
     let listed: Vec<Asset> = manifest.assets.keys().map(|n| sibling(n)).collect();
-    let (asset, mut checksum) = pick_assets(&listed, version, target);
+    let (asset, mut checksum) = pick_assets_for(product, &listed, version, target);
     if asset.is_some() && checksum.is_none() {
         checksum = Some(sibling(&format!("{archive}.sha256")));
     }

@@ -8,9 +8,9 @@
 
 use std::io::Read;
 
-use gitpoulpi_config::release::{self, Marker, MARKER_FILE};
+use gitpoulpi_config::release::{self, Marker, Product, MARKER_FILE};
 
-use crate::{managed_names, Result, UpdateError};
+use crate::{managed_names_for, Result, UpdateError};
 
 /// One file taken out of the archive.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,8 +27,24 @@ const MAX_FILE: u64 = 512 * 1024 * 1024;
 /// marker is missing or names another version or target, or when no binary is
 /// inside.
 pub fn extract(bytes: &[u8], version: &str, target: &str) -> Result<Vec<ArchiveFile>> {
-    let stem = release::package_stem(version, target);
-    let wanted = managed_names(target);
+    extract_for(Product::Terminal, bytes, version, target)
+}
+
+/// [`extract`] for an archive of `product`: its own top-level directory, and
+/// on macOS the desktop's programs inside the bundle
+/// ([`Product::payload_dir`]). The marker must name the same product.
+pub fn extract_for(
+    product: Product,
+    bytes: &[u8],
+    version: &str,
+    target: &str,
+) -> Result<Vec<ArchiveFile>> {
+    let mut stem = release::package_stem_for(product, version, target);
+    let payload = product.payload_dir(target);
+    if !payload.is_empty() {
+        stem = format!("{stem}/{payload}");
+    }
+    let wanted = managed_names_for(product, target);
     let files = if release::is_windows(target) {
         read_zip(bytes, &stem, &wanted)?
     } else {
@@ -44,6 +60,13 @@ pub fn extract(bytes: &[u8], version: &str, target: &str) -> Result<Vec<ArchiveF
         return Err(UpdateError::Archive(format!(
             "the archive says {} for {}, expected {version} for {target}",
             parsed.version, parsed.target
+        )));
+    }
+    if parsed.product != product {
+        return Err(UpdateError::Archive(format!(
+            "the archive is {}, expected {}",
+            parsed.product.display_name(),
+            product.display_name()
         )));
     }
     if !files.iter().any(|f| f.name != MARKER_FILE) {
@@ -247,6 +270,66 @@ mod tests {
         let bytes = write_tar_gz(&release::package_stem("0.2.0", LINUX), &e).unwrap();
         let files = extract(&bytes, "0.2.0", LINUX).unwrap();
         assert!(files.iter().all(|f| !f.name.contains('/')));
+    }
+
+    /// The desktop archive exactly as `xtask dist` lays it out for `target`.
+    fn desktop_archive(version: &str, target: &str) -> Vec<u8> {
+        let programs = Product::Desktop
+            .binaries()
+            .iter()
+            .map(|b| Entry {
+                name: release::exe_name(b, target),
+                data: format!("binary {b}").into_bytes(),
+                executable: true,
+            })
+            .collect();
+        let docs = vec![Entry {
+            name: "LICENSE".into(),
+            data: b"mit".to_vec(),
+            executable: false,
+        }];
+        let entries = xtask::dist::desktop_entries(
+            version,
+            target,
+            programs,
+            docs,
+            &xtask::dist::DesktopAssets::default(),
+        );
+        let stem = release::package_stem_for(Product::Desktop, version, target);
+        if release::is_windows(target) {
+            write_zip(&stem, &entries).unwrap()
+        } else {
+            write_tar_gz(&stem, &entries).unwrap()
+        }
+    }
+
+    #[test]
+    fn a_desktop_archive_gives_the_window_and_every_program_on_each_platform() {
+        for target in [LINUX, WIN, "aarch64-apple-darwin", "x86_64-apple-darwin"] {
+            let bytes = desktop_archive("0.2.0", target);
+            let files = extract_for(Product::Desktop, &bytes, "0.2.0", target).unwrap();
+            let mut names: Vec<String> = files.iter().map(|f| f.name.clone()).collect();
+            names.sort();
+            let mut want = managed_names_for(Product::Desktop, target);
+            want.sort();
+            assert_eq!(names, want, "{target}");
+            // The terminal product's reading of it finds nothing to install.
+            assert!(extract(&bytes, "0.2.0", target).is_err(), "{target}");
+        }
+    }
+
+    #[test]
+    fn a_terminal_archive_is_not_a_desktop_update() {
+        let bytes = write_tar_gz(
+            &release::package_stem_for(Product::Desktop, "0.2.0", LINUX),
+            &entries("0.2.0", LINUX),
+        )
+        .unwrap();
+        // Right folder name, but the marker says terminal.
+        assert!(matches!(
+            extract_for(Product::Desktop, &bytes, "0.2.0", LINUX),
+            Err(UpdateError::Archive(_))
+        ));
     }
 
     #[test]

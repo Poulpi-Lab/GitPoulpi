@@ -33,6 +33,7 @@ fn params() -> CheckParams {
         pin: None,
         keys: Vec::new(),
         download_base: None,
+        product: Default::default(),
     }
 }
 

@@ -301,6 +301,7 @@ impl crate::ops::Registry for RealRegistry {
 
     fn set_display_version(
         &self,
+        _product: gitpoulpi_config::release::Product,
         _hive: gitpoulpi_update::channel::Hive,
         _version: &str,
     ) -> Result<(), String> {

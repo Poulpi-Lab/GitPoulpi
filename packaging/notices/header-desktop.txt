@@ -1,0 +1,12 @@
+GitPoulpi Desktop - third-party licenses and credits
+====================================================
+
+GitPoulpi Desktop is released under the MIT license (see the LICENSE file
+shipped next to this one). This file covers the windowed program,
+gitpoulpi-desktop, built from the desktop/ workspace and its own Cargo.lock.
+The terminal programs shipped beside it (gitpoulpi and its companions) are
+covered by THIRD-PARTY-LICENSES.txt, and the fonts compiled into the window
+by THIRD-PARTY-NOTICES-DESKTOP.md.
+
+It is generated: edit packaging/notices/*.txt, then run
+`cargo run -p xtask -- licenses`.

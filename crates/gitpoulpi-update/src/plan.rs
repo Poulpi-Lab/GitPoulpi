@@ -16,13 +16,36 @@
 //! background for [`Procedure::Swap`] ([`stages_in_background`]).
 
 use gitpoulpi_config::policy::EffectiveUpdates;
-use gitpoulpi_config::release::{InstallChannel, DOCKER_IMAGE};
+use gitpoulpi_config::release::{InstallChannel, Product, DOCKER_IMAGE};
 use gitpoulpi_config::UpdateMode;
 
 use crate::channel::{Channel, Hive, Resolved};
 
-/// The AUR package of the binary release.
-const AUR_PACKAGE: &str = "gitpoulpi-bin";
+/// The product of the resolved install (its marker's `product=`; no marker:
+/// the terminal product, the only one a cargo or dev build can be).
+fn product_of(resolved: &Resolved) -> Product {
+    resolved
+        .marker
+        .as_ref()
+        .map(|m| m.product)
+        .unwrap_or_default()
+}
+
+/// The AUR package of the binary release of `product`.
+pub fn aur_package(product: Product) -> &'static str {
+    match product {
+        Product::Terminal => "gitpoulpi-bin",
+        Product::Desktop => "gitpoulpi-desktop-bin",
+    }
+}
+
+/// The winget package identifier of `product`.
+pub fn winget_id(product: Product) -> &'static str {
+    match product {
+        Product::Terminal => "GitPoulpi.GitPoulpi",
+        Product::Desktop => "GitPoulpi.GitPoulpiDesktop",
+    }
+}
 /// Where the source repository is for `cargo install --git`.
 const REPO_URL: &str = "https://github.com/Poulpi-Lab/GitPoulpi";
 
@@ -156,6 +179,8 @@ pub fn plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContext) -> P
         return Procedure::Nothing(NothingReason::ModeOff);
     }
     let v = ctx.to_version.as_str();
+    let product = product_of(resolved);
+    let package = product.package();
     let procedure = match resolved.channel {
         Channel::Dev => Procedure::Nothing(NothingReason::NoInstallRecord),
         Channel::LegacyReadOnly => announce(AnnounceReason::LegacyReadOnly, vec![], eff),
@@ -176,12 +201,12 @@ pub fn plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContext) -> P
                 registry: Some(Hive::LocalMachine),
             },
             InstallChannel::Choco => Procedure::Run {
-                argv: argv(&["choco", "upgrade", "gitpoulpi", "-y"]),
+                argv: argv(&["choco", "upgrade", package, "-y"]),
                 elevation: Elevation::Uac,
             },
             InstallChannel::ChocoInternal => {
                 // No `--params`: the deployed configuration stays untouched.
-                let mut a = argv(&["choco", "upgrade", "gitpoulpi", "-y"]);
+                let mut a = argv(&["choco", "upgrade", package, "-y"]);
                 if let Some(feed) = choco_feed(resolved, eff) {
                     a.push(format!("--source={feed}"));
                 }
@@ -195,7 +220,7 @@ pub fn plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContext) -> P
                     "winget",
                     "upgrade",
                     "--id",
-                    "GitPoulpi.GitPoulpi",
+                    winget_id(product),
                     "--exact",
                     "--silent",
                     "--accept-source-agreements",
@@ -205,22 +230,26 @@ pub fn plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContext) -> P
                 elevation: Elevation::None,
             },
             InstallChannel::Scoop => Procedure::Run {
-                argv: argv(&["scoop", "update", "gitpoulpi"]),
+                argv: argv(&["scoop", "update", package]),
                 elevation: Elevation::None,
             },
+            // The desktop is a cask (an app bundle in Applications).
             InstallChannel::Homebrew => Procedure::Run {
-                argv: argv(&["brew", "upgrade", "gitpoulpi"]),
+                argv: match product {
+                    Product::Terminal => argv(&["brew", "upgrade", package]),
+                    Product::Desktop => argv(&["brew", "upgrade", "--cask", package]),
+                },
                 elevation: Elevation::None,
             },
             InstallChannel::Apt if ctx.apt_source_present => Procedure::Show {
-                commands: vec![
-                    "sudo apt update && sudo apt install --only-upgrade gitpoulpi".into(),
-                ],
+                commands: vec![format!(
+                    "sudo apt update && sudo apt install --only-upgrade {package}"
+                )],
             },
             InstallChannel::Apt => announce(AnnounceReason::AptWithoutRepository, vec![], eff),
             InstallChannel::Msi => announce(AnnounceReason::Managed, vec![], eff),
             InstallChannel::Aur => Procedure::Show {
-                commands: aur_commands(ctx.aur_helper.as_deref()),
+                commands: aur_commands(ctx.aur_helper.as_deref(), aur_package(product)),
             },
             InstallChannel::Docker => announce(
                 AnnounceReason::Container,
@@ -243,13 +272,13 @@ fn cargo_command(version: &str, binstall: bool) -> String {
     }
 }
 
-fn aur_commands(helper: Option<&str>) -> Vec<String> {
+fn aur_commands(helper: Option<&str>, package: &str) -> Vec<String> {
     match helper {
         // Never `pacman -Sy <pkg>`: a partial upgrade breaks Arch.
-        Some(h) => vec![format!("{h} -S {AUR_PACKAGE}")],
+        Some(h) => vec![format!("{h} -S {package}")],
         None => vec![
-            format!("git clone https://aur.archlinux.org/{AUR_PACKAGE}.git"),
-            format!("cd {AUR_PACKAGE} && makepkg -si"),
+            format!("git clone https://aur.archlinux.org/{package}.git"),
+            format!("cd {package} && makepkg -si"),
         ],
     }
 }
@@ -268,6 +297,8 @@ pub fn revert_plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContex
             _ => announce(AnnounceReason::NoRevert, vec![], eff),
         };
     };
+    let product = product_of(resolved);
+    let package = product.package();
     let procedure = match resolved.channel {
         Channel::Dev => Procedure::Nothing(NothingReason::NoInstallRecord),
         Channel::LegacyReadOnly => announce(AnnounceReason::LegacyReadOnly, vec![], eff),
@@ -284,7 +315,7 @@ pub fn revert_plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContex
                 let mut a = argv(&[
                     "choco",
                     "install",
-                    "gitpoulpi",
+                    package,
                     "--version",
                     prev,
                     "--allow-downgrade",
@@ -301,20 +332,25 @@ pub fn revert_plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContex
             }
             InstallChannel::Winget => Procedure::Show {
                 commands: vec![format!(
-                    "winget install --id GitPoulpi.GitPoulpi --version {prev}"
+                    "winget install --id {} --version {prev}",
+                    winget_id(product)
                 )],
             },
             InstallChannel::Scoop => Procedure::Run {
-                argv: vec!["scoop".into(), "reset".into(), format!("gitpoulpi@{prev}")],
+                argv: vec!["scoop".into(), "reset".into(), format!("{package}@{prev}")],
                 elevation: Elevation::None,
             },
+            // A cask keeps no older version to go back to.
+            InstallChannel::Homebrew if product == Product::Desktop => {
+                announce(AnnounceReason::NoRevert, vec![], eff)
+            }
             // Homebrew has no downgrade; a versioned formula is the nearest
             // thing, shown rather than run.
             InstallChannel::Homebrew => Procedure::Show {
                 commands: vec![format!("brew install gitpoulpi@{prev}")],
             },
             InstallChannel::Apt if ctx.apt_source_present => Procedure::Show {
-                commands: vec![format!("sudo apt install gitpoulpi={prev}")],
+                commands: vec![format!("sudo apt install {package}={prev}")],
             },
             InstallChannel::Apt => announce(AnnounceReason::AptWithoutRepository, vec![], eff),
             InstallChannel::Msi => announce(AnnounceReason::Managed, vec![], eff),

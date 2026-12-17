@@ -107,14 +107,20 @@ fn uninstall(keep_files: bool) -> Result<Value, String> {
 /// The files of a release install in `dir`: every shipped binary and the
 /// marker and every retired program, plus the updater's `.old`, `.new` and `.swap` leftovers.
 fn owned_files(dir: &Path) -> Vec<PathBuf> {
-    owned_files_with(dir, &release::RETIRED)
+    let product = std::fs::read_to_string(dir.join(MARKER_FILE))
+        .ok()
+        .and_then(|t| release::Marker::parse(&t))
+        .map(|m| m.product)
+        .unwrap_or_default();
+    owned_files_with(dir, product, &release::RETIRED)
 }
 
 /// [`owned_files`] with an explicit retired list (a retired program's files
 /// are removed too).
-fn owned_files_with(dir: &Path, retired: &[&str]) -> Vec<PathBuf> {
+fn owned_files_with(dir: &Path, product: release::Product, retired: &[&str]) -> Vec<PathBuf> {
     let target = release::host_target();
-    let mut names: Vec<String> = release::BINARIES
+    let mut names: Vec<String> = product
+        .binaries()
         .iter()
         .map(|b| release::exe_name(b, &target))
         .collect();
@@ -180,13 +186,44 @@ mod tests {
                 .iter()
                 .any(|f| f.file_name().is_some_and(|n| n == name))
         };
-        assert!(!has(&owned_files_with(dir, &[]), &retired));
-        let files = owned_files_with(dir, &["gitpoulpi-old"]);
+        assert!(!has(
+            &owned_files_with(dir, release::Product::Terminal, &[]),
+            &retired
+        ));
+        let files = owned_files_with(dir, release::Product::Terminal, &["gitpoulpi-old"]);
         for suffix in ["", ".old", ".new", ".swap"] {
             assert!(has(&files, &format!("{retired}{suffix}")), "{suffix}");
         }
         // Shipped names stay, the marker still goes last.
         assert!(has(&files, &release::exe_name("gitpoulpi", &target)));
         assert_eq!(files.last().unwrap().file_name().unwrap(), MARKER_FILE);
+    }
+
+    #[test]
+    fn a_desktop_install_loses_its_window_too_and_a_terminal_one_has_none() {
+        let target = release::host_target();
+        let window = release::exe_name(release::DESKTOP_BINARY, &target);
+        let tmp = tempfile::tempdir().unwrap();
+        let named = |files: Vec<PathBuf>| {
+            files
+                .iter()
+                .any(|f| f.file_name().is_some_and(|n| n == window.as_str()))
+        };
+        let marker = |product| release::Marker {
+            product,
+            ..release::Marker::new("1.0.0", &target)
+        };
+        std::fs::write(
+            tmp.path().join(MARKER_FILE),
+            marker(release::Product::Desktop).render(),
+        )
+        .unwrap();
+        assert!(named(owned_files(tmp.path())));
+        std::fs::write(
+            tmp.path().join(MARKER_FILE),
+            marker(release::Product::Terminal).render(),
+        )
+        .unwrap();
+        assert!(!named(owned_files(tmp.path())));
     }
 }

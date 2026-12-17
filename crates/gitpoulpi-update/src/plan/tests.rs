@@ -426,3 +426,84 @@ fn commands_with_spaces_are_quoted_for_copying() {
     );
     assert_eq!(display_command(&["a".into(), "b".into()]), "a b");
 }
+
+/// A GitPoulpi Desktop install: its marker says `product=desktop`.
+fn desktop(c: InstallChannel) -> Resolved {
+    let mut r = installed(c);
+    r.marker = Some(Marker {
+        channel: Some(c),
+        product: Product::Desktop,
+        ..Marker::new("1.4.1", "t")
+    });
+    r
+}
+
+#[test]
+fn a_desktop_install_updates_its_own_package_on_every_manager() {
+    let run = |c| run_argv(&plan(&desktop(c), &eff(), &ctx()));
+    assert_eq!(
+        run(InstallChannel::Choco),
+        "choco upgrade gitpoulpi-desktop -y"
+    );
+    assert_eq!(
+        run(InstallChannel::Winget),
+        "winget upgrade --id GitPoulpi.GitPoulpiDesktop --exact --silent --accept-source-agreements --accept-package-agreements"
+    );
+    assert_eq!(run(InstallChannel::Scoop), "scoop update gitpoulpi-desktop");
+    assert_eq!(
+        run(InstallChannel::Homebrew),
+        "brew upgrade --cask gitpoulpi-desktop"
+    );
+    assert_eq!(
+        shown(&plan(&desktop(InstallChannel::Apt), &eff(), &ctx())),
+        ["sudo apt update && sudo apt install --only-upgrade gitpoulpi-desktop"]
+    );
+    assert_eq!(
+        shown(&plan(&desktop(InstallChannel::Aur), &eff(), &ctx())),
+        ["yay -S gitpoulpi-desktop-bin"]
+    );
+    // The swapping channels are the same for both products.
+    for c in [
+        InstallChannel::Archive,
+        InstallChannel::InnoUser,
+        InstallChannel::InnoMachine,
+    ] {
+        assert_eq!(
+            plan(&desktop(c), &eff(), &ctx()),
+            plan(&installed(c), &eff(), &ctx())
+        );
+    }
+    // A terminal install keeps its package names.
+    assert_eq!(
+        run_argv(&plan(&installed(InstallChannel::Scoop), &eff(), &ctx())),
+        "scoop update gitpoulpi"
+    );
+}
+
+#[test]
+fn a_desktop_install_goes_back_with_its_own_package() {
+    let back = |c| revert_plan(&desktop(c), &eff(), &ctx());
+    assert_eq!(
+        shown(&back(InstallChannel::Choco)),
+        ["choco install gitpoulpi-desktop --version 1.4.1 --allow-downgrade -y"]
+    );
+    assert_eq!(
+        shown(&back(InstallChannel::Winget)),
+        ["winget install --id GitPoulpi.GitPoulpiDesktop --version 1.4.1"]
+    );
+    assert_eq!(
+        run_argv(&back(InstallChannel::Scoop)),
+        "scoop reset gitpoulpi-desktop@1.4.1"
+    );
+    assert_eq!(
+        shown(&back(InstallChannel::Apt)),
+        ["sudo apt install gitpoulpi-desktop=1.4.1"]
+    );
+    assert!(matches!(
+        back(InstallChannel::Homebrew),
+        Procedure::Announce {
+            reason: AnnounceReason::NoRevert,
+            ..
+        }
+    ));
+}

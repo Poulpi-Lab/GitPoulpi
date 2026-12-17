@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=GitPoulpi Desktop
+GenericName=Git Client
+Comment=Git client with a clickable commit graph, in a native window
+Exec=gitpoulpi-desktop --launcher
+Icon=gitpoulpi-desktop
+Terminal=false
+Categories=Development;RevisionControl;
+Keywords=git;version control;commit;branch;merge;
+StartupNotify=true
+StartupWMClass=gitpoulpi-desktop

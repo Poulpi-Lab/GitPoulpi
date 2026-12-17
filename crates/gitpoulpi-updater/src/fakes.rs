@@ -9,6 +9,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use gitpoulpi_config::policy::PolicySource;
+use gitpoulpi_config::release::Product;
 use gitpoulpi_update::channel::{ChannelEnv, Hive, RegistryOps};
 
 use crate::ops::{
@@ -211,10 +212,18 @@ impl Registry for FakeRegistry {
         self
     }
 
-    fn set_display_version(&self, hive: Hive, version: &str) -> Result<(), String> {
-        self.log
-            .borrow_mut()
-            .push(format!("display:{hive:?}:{version}"));
+    fn set_display_version(
+        &self,
+        product: Product,
+        hive: Hive,
+        version: &str,
+    ) -> Result<(), String> {
+        // The terminal entry keeps the line the older tests read.
+        let line = match product {
+            Product::Terminal => format!("display:{hive:?}:{version}"),
+            Product::Desktop => format!("display:{}:{hive:?}:{version}", product.as_str()),
+        };
+        self.log.borrow_mut().push(line);
         if self.fail_write {
             Err("denied".into())
         } else {

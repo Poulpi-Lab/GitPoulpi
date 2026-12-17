@@ -649,6 +649,14 @@ twój model ma zapas, obniż, by żądania były małe.
 | `hosting_reply_hits_per_term` | 20 | Trafienia wyszukiwania zachowywane na termin (od 1 do 200) |
 | `hosting_reply_terms` | 8 | Wyszukiwane terminy (od 1 do 50) |
 
+**Pole wyboru wyłącza limit.** Przed każdą liczbą jest pole wyboru, domyślnie
+zaznaczone. Odznacz je (Spacja albo kliknięcie), a te dane wejściowe nie mają
+limitu: są wysyłane w całości, bez pytania i bez obcinania, tak samo w interfejsie
+terminalowym, w aplikacji desktopowej, w CLI i w MCP. Pole liczby jest wyszarzone i
+zachowuje swoją wartość, więc ponowne zaznaczenie przywraca ten sam limit. W
+`config.toml` pole wyboru to klucz `<ustawienie>_enabled` obok liczby
+(`diff_bytes_enabled = false`); brak klucza oznacza zaznaczone.
+
 **Nic nie jest obcinane po cichu.** Gdy wejście przekracza limit, żądanie czeka,
 a okno *Przekroczono limit AI* wypisuje, co go przekracza: która część (diff,
 plik, opis, plik kontekstu), jej rozmiar, limit i ustawienie. Przegląd wypisuje

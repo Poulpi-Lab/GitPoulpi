@@ -655,6 +655,14 @@ modelo tiver margem, reduza-os para manter os pedidos pequenos.
 | `hosting_reply_hits_per_term` | 20 | Resultados de pesquisa mantidos por termo (1 a 200) |
 | `hosting_reply_terms` | 8 | Termos de pesquisa consultados (1 a 50) |
 
+**Uma caixa desliga um limite.** Cada número tem uma caixa imediatamente antes,
+marcada por predefinição. Desmarque-a (Espaço ou um clique) e essa entrada deixa de
+ter limite: é enviada completa, sem perguntas e sem cortes, na interface de
+terminal, no ambiente de trabalho, na CLI e no MCP. A caixa do número fica a
+cinzento e mantém o número, pelo que voltar a marcá-la repõe o mesmo limite. No
+`config.toml`, a caixa é a chave `<definição>_enabled` junto ao número
+(`diff_bytes_enabled = false`); se faltar, conta como marcada.
+
 **Nada é cortado em silêncio.** Quando uma entrada excede o seu limite, o pedido
 fica à espera e *Acima do limite da IA* lista o que excede: que parte (o diff, um
 ficheiro, a descrição, um ficheiro de contexto), o seu tamanho, o limite e a definição.

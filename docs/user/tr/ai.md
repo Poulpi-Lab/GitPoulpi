@@ -629,6 +629,14 @@ istekleri küçük tutmak için azaltın.
 | `hosting_reply_hits_per_term` | 20 | Terim başına tutulan arama sonuçları (1 ile 200) |
 | `hosting_reply_terms` | 8 | Aranan arama terimleri (1 ile 50) |
 
+**Bir onay kutusu bir sınırı kapatır.** Her sayının hemen önünde, varsayılan
+olarak işaretli bir kutu vardır. İşaretini kaldırın (Boşluk veya bir tıklama), o
+girdinin sınırı kalmaz: terminal arayüzünde, masaüstünde, CLI'da ve MCP'de aynı
+şekilde, soru sorulmadan ve kesilmeden bütünüyle gönderilir. Sayı kutusu grileşir ve
+sayısını korur; kutuyu yeniden işaretlemek aynı sınırı geri getirir. `config.toml`
+içinde kutu, sayının yanındaki `<ayar>_enabled` anahtarıdır
+(`diff_bytes_enabled = false`); yoksa işaretli sayılır.
+
 **Hiçbir şey sessizce kesilmez.** Bir girdi sınırını aştığında istek bekler ve
 *YZ sınırı aşıldı* neyin aştığını listeler: hangi parça (diff, bir dosya, açıklama,
 bir bağlam dosyası), boyutu, sınır ve ayar. Bir inceleme sınırı aşan her parçayı tek

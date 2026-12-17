@@ -48,6 +48,14 @@ fn doc_spelling(key: &str) -> String {
     if parts.len() == 3 && parts[0] == "ai" && parts[1] == "sent_preview" {
         return "ai.sent_preview.<action>".to_string();
     }
+    // The checkbox of each `[ai.limits]` number: one row for the twelve.
+    if parts.len() == 3
+        && parts[0] == "ai"
+        && parts[1] == "limits"
+        && parts[2].ends_with("_enabled")
+    {
+        return "ai.limits.<limit>_enabled".to_string();
+    }
     key.to_string()
 }
 

@@ -364,6 +364,7 @@ review_mode = "ask"       # ask | clone | api
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 下書きの返信に渡すリポジトリマップの最大バイト数です。AI がリポジトリを読むときに使われます。同じ範囲です。 |
 | `ai.limits.hosting_reply_hits_per_term` | `20` | 下書きの返信の検索語ごとに残す検索ヒットの最大数です。AI がリポジトリを読むときに使われます。1〜200 に収められます。 |
 | `ai.limits.hosting_reply_terms` | `8` | 下書きの返信が検索する検索語の最大数です。AI がリポジトリを読むときに使われます。1〜50 に収められます。 |
+| `ai.limits.<limit>_enabled` | `true` | 同じ名前の上限を適用するかどうか。上の各上限に 1 つずつキーがあります（`conflict_bytes_enabled`、`diff_bytes_enabled`、...、`hosting_reply_terms_enabled`）。設定 > AI > 上限で数値の直前にあるチェックボックスです。`false` はその入力に上限がないことを意味し、確認なしで全体が送信され、切り詰めとして報告されるものもありません（CLI と MCP も同様）。数値はファイルに残るので、`true` に戻せば同じ上限が戻ります。キーがなければ `true` です。 |
 | `ai.hosting_reply.base_prompt` | `""` | 2 つの作成アクション（`hosting_reply`、`issue_body`）のベースプロンプトです。空ならビルトインのものを使い、ここにテキストを入れると置き換えられ、指示のレベルはそのあとに続きます。設定 > AI > ホストでの返信で編集します。 |
 | `ai.hosting_reply.read_repository` | `false` | 「AI にリポジトリを読ませる」にチェックが入った状態で始めるかどうかです。既定はオフで、その用途でチェックを入れたときにだけリポジトリを読みます。ローカルエージェントまたは API プロファイルは、[AI の章](ai.md#リポジトリへのアクセス)の説明どおりに読みます。 |
 | `ai.hosting_reply.reuse_agent_session` | `true` | ハーネスが対応していれば、2 回の返信の間ローカルエージェントのセッションを保持します。AI がリポジトリを読める場合に有効です。 |

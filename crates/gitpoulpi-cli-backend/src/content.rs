@@ -535,7 +535,9 @@ pub fn grep_tree(
     }
 
     let prefix = format!("{rev}:");
-    let max_count = max_hits.to_string();
+    // `usize::MAX` means no limit (`ai.limits.hosting_reply_hits_per_term`
+    // turned off); git reads `--max-count` as an `int` and refuses more.
+    let max_count = max_hits.min(i32::MAX as usize).to_string();
     let mut hits: Vec<GrepHit> = Vec::new();
     for term in &terms {
         let out = crate::process::run_lenient_bytes(

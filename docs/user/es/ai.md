@@ -666,6 +666,14 @@ súbelos si tu modelo tiene margen, bájalos para mantener las peticiones peque�
 | `hosting_reply_hits_per_term` | 20 | Resultados de búsqueda que se conservan por término (1 a 200) |
 | `hosting_reply_terms` | 8 | Términos de búsqueda que se consultan (1 a 50) |
 
+**Una casilla desactiva un límite.** Cada número tiene una casilla justo delante,
+marcada por defecto. Desmárcala (Espacio o un clic) y esa entrada no tiene límite:
+se envía completa, sin preguntas y sin cortes, igual en la interfaz de terminal, el
+escritorio, la CLI y MCP. El cuadro del número se atenúa y conserva su número, así
+que volver a marcar la casilla recupera el mismo límite. En `config.toml` la casilla
+es la clave `<ajuste>_enabled` junto al número (`diff_bytes_enabled = false`); si
+falta, cuenta como marcada.
+
 **Nada se corta en silencio.** Cuando una entrada supera su límite, la petición
 espera y *Por encima del límite de la IA* lista lo que lo supera: qué parte (el
 diff, un archivo, la descripción, un archivo de contexto), su tamaño, el límite y

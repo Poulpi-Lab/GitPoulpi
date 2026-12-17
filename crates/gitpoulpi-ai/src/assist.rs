@@ -133,7 +133,7 @@ impl Job {
                 &config.privacy,
                 &gitpoulpi_core::privacy::default_sensitive_patterns(),
             ),
-            conflict_limit: config.limits.conflict_bytes_clamped(),
+            conflict_limit: config.limits.conflict_bytes_in_force(),
             limit: LimitPolicy::new(Limits::from_config(&config.limits)),
             base_override: matches!(action, AiAction::HostingReply | AiAction::IssueBody)
                 .then(|| config.hosting_reply.base_prompt.trim().to_string())
@@ -1637,6 +1637,76 @@ mod tests {
             gate.1.lock().unwrap()[0],
             [Cut::new(Part::Diff, "", 60_001, 60_000)]
         );
+    }
+
+    /// `diff_bytes_enabled = false`: a diff far over the number is sent
+    /// whole, the gate is never asked and nothing is reported as cut, with a
+    /// gate (the TUI, the desktop) and without one (the CLI, MCP).
+    #[test]
+    fn a_diff_limit_turned_off_sends_the_diff_whole_without_asking() {
+        let mut config = AiConfig {
+            enabled: true,
+            ..AiConfig::default()
+        };
+        small_limits(&mut config);
+        config.limits.diff_bytes_enabled = false;
+        let gate = std::sync::Arc::new(Answers(
+            crate::limits::LimitAnswer::Cancel,
+            Default::default(),
+        ));
+        let job = Job::prepare(&config, AiAction::CommitMessage, None, &Fixed(None))
+            .unwrap()
+            .with_limit_gate(gate.clone());
+        assert_eq!(job.limit.limits.diff, usize::MAX);
+        assert_eq!(
+            block_on(job.diff_budget(Part::Diff, 5_000_000)),
+            Ok(usize::MAX),
+            "the whole diff"
+        );
+        assert!(gate.1.lock().unwrap().is_empty(), "nobody is asked");
+        assert!(job.truncated().is_empty());
+        // The prompt built with that budget carries the whole diff.
+        let diff: String = (0..90_000).map(|i| format!("+line {i}\n")).collect();
+        let budget = block_on(job.diff_budget(Part::Diff, diff.len())).unwrap();
+        let prompt = crate::prompts::commit_message(&diff, budget);
+        assert!(
+            prompt.contains("+line 89999"),
+            "the end of the diff is there"
+        );
+        assert!(!prompt.contains("truncated"), "nothing cut");
+        // The CLI/MCP path: no gate, no `--send-all`, still whole.
+        let cli = Job::prepare(&config, AiAction::CommitMessage, None, &Fixed(None)).unwrap();
+        assert_eq!(
+            block_on(cli.diff_budget(Part::Diff, 5_000_000)),
+            Ok(usize::MAX)
+        );
+        assert!(cli.truncated().is_empty());
+        // The number is kept, and turning the limit back on restores it.
+        config.limits.diff_bytes_enabled = true;
+        let on = Job::prepare(&config, AiAction::CommitMessage, None, &Fixed(None)).unwrap();
+        assert_eq!(on.limit.limits.diff, 60_000);
+    }
+
+    /// `conflict_bytes_enabled = false`: a conflict over the number goes out
+    /// at once, with no "too large" warning.
+    #[test]
+    fn a_conflict_limit_turned_off_sends_the_conflict_without_asking() {
+        let mut config = AiConfig {
+            enabled: true,
+            ..AiConfig::default()
+        };
+        config.limits.conflict_bytes = 1_000;
+        config.limits.conflict_bytes_enabled = false;
+        let job = Job::prepare(&config, AiAction::ConflictResolve, None, &Fixed(None)).unwrap();
+        assert_eq!(job.conflict_limit, usize::MAX);
+        let mut big = conflict();
+        big.ours = vec!["x".repeat(1_500)];
+        let client = Script(vec!["```\nab\n```"].into(), Default::default());
+        let lines = block_on(job.resolve_conflict_with(&client, &big)).unwrap();
+        assert_eq!(lines, ["ab"]);
+        let sent = client.1.lock().unwrap().clone();
+        assert_eq!(sent.len(), 1, "sent at once");
+        assert!(sent[0].contains(&"x".repeat(1_500)), "the whole block");
     }
 }
 

@@ -111,7 +111,10 @@ impl Workspace {
         let Some((conflict, context)) = view.read(cx).ai_context() else {
             return self.say(tr::MSG_AI_NO_TEXT.get(), cx);
         };
-        let (bytes, limit) = (context.size(), ai::config().limits.conflict_bytes_clamped());
+        let (bytes, limit) = (
+            context.size(),
+            ai::config().limits.conflict_bytes_in_force(),
+        );
         let request = AiRequest::ResolveConflict {
             path: context.path.clone(),
             conflict,

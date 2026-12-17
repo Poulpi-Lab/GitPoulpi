@@ -69,14 +69,23 @@ GitPoulpi Desktop은 자체 네이티브 창에서 실행되는 GitPoulpi입니�
 
 ## 구하는 방법
 
-아직 데스크톱용 패키지, 설치 프로그램, 릴리스 아카이브는 없습니다.
-[설치](installation.md)에 나오는 릴리스 아카이브, 설치 프로그램, 패키지 관리자는
-터미널 UI, CLI, MCP 서버만 설치합니다. 데스크톱 창은 소스에서 빌드합니다.
+모든 릴리스는 터미널 제품과 함께 같은 버전의 GitPoulpi Desktop을 제공합니다.
+시스템별 릴리스 아카이브(Windows x86_64, Linux x86_64, Apple silicon과 Intel의
+macOS), Windows 설치 프로그램과 MSI, Linux와 macOS용 `install.sh --product desktop`,
+그리고 Chocolatey, Scoop, apt, Homebrew(cask)용 `gitpoulpi-desktop` 패키지,
+winget용 `GitPoulpi.GitPoulpiDesktop`, AUR의 `gitpoulpi-desktop-bin`입니다. 표와
+단계는 [설치](installation.md#gitpoulpi-desktop)에 있습니다. 어느 것이든 창을 자체
+`gitpoulpi` 프로그램 사본과 함께 터미널 설치 옆에(절대 그 위에 덮어쓰지 않고)
+설치하며, 터미널 제품처럼 자체 채널로 업데이트됩니다([업데이트](updates.md) 참고).
 
 터미널 UI에 필요한 것(시스템 `git` 2.34 이상,
 [필요한 것](installation.md#필요한-것) 참고)이 필요하되 터미널과 Nerd Font는
-빼고, 최근의 안정 버전 Rust 툴체인이 더 필요합니다. 그런 다음 저장소 클론에서
-다음을 실행합니다.
+필요 없습니다.
+
+### 소스에서 빌드하기
+
+최근의 안정 버전 Rust 툴체인도 필요합니다. 그런 다음 저장소 클론에서 다음을
+실행합니다.
 
 ```
 cd desktop
@@ -121,6 +130,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme`, `--lang`은 이번 실행에 한해 테마, 그래프 색상
   팔레트, 언어를 덮어씁니다. `-h`는 옵션 목록을, `-V`는 버전을 출력합니다.
   알 수 없는 옵션은 목록과 함께 거부됩니다.
+- `--shortcut install|remove [launcher|desktop|startmenu]`는 **설정 > 런처**와
+  똑같이 창의 바로 가기를 만들거나 제거하고, 창을 열지 않고 끝납니다. 설치
+  프로그램이 이 옵션을 사용합니다. `launcher`(기본값)는 응용 프로그램 메뉴, 시작
+  메뉴 또는 응용 프로그램 폴더입니다.
+- macOS에서는 Finder나 Dock에서 `GitPoulpi Desktop.app` 번들을 여는 것이
+  바로 가기에서 시작한 것(`--launcher`)으로 간주됩니다.
 
 Windows에서는 창이 앞으로 나옵니다. Linux에서는 데스크톱 환경에 창을 앞으로
 가져와 달라고 요청하며, 환경에 따라 창이 앞으로 나오거나 주의가 필요하다는

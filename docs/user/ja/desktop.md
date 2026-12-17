@@ -31,9 +31,13 @@ GitPoulpi Desktop は、専用のネイティブウィンドウで動く GitPoul
 
 ## 入手方法
 
-デスクトップ版のパッケージ、インストーラー、リリースアーカイブはまだありません。[インストール](installation.md)に載っているリリースアーカイブ、インストーラー、パッケージマネージャーでインストールされるのは、ターミナル UI、CLI、MCP サーバーだけです。デスクトップのウィンドウはソースからビルドします。
+どのリリースにも、ターミナル版と並んで同じバージョンの GitPoulpi Desktop が含まれています。システムごとのリリースアーカイブ（Windows x86_64、Linux x86_64、Apple silicon と Intel の macOS）、Windows インストーラーと MSI、Linux と macOS 向けの `install.sh --product desktop`、そして Chocolatey、Scoop、apt、Homebrew（cask）向けの `gitpoulpi-desktop` パッケージ、winget 向けの `GitPoulpi.GitPoulpiDesktop`、AUR の `gitpoulpi-desktop-bin` です。一覧表と手順は[インストール](installation.md#gitpoulpi-desktop)にあります。どれもウィンドウを専用の `gitpoulpi` プログラムのコピーとともに、ターミナル版のインストールの隣に（上書きすることなく）インストールし、ターミナル版と同じように、それぞれのチャンネルで更新されます（[更新](updates.md)を参照）。
 
-必要なものはターミナル UI と同じ（システムの `git` 2.34 以降。[必要なもの](installation.md#必要なもの)を参照）ですが、ターミナルと Nerd Font は不要で、代わりに最近の安定版 Rust ツールチェーンが必要です。そのうえで、リポジトリのクローンから次を実行します。
+必要なものはターミナル UI と同じ（システムの `git` 2.34 以降。[必要なもの](installation.md#必要なもの)を参照）ですが、ターミナルと Nerd Font は不要です。
+
+### ソースからビルドする
+
+ほかに、最近の安定版 Rust ツールチェーンが必要です。そのうえで、リポジトリのクローンから次を実行します。
 
 ```
 cd desktop
@@ -54,6 +58,8 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `-a`、`--add [PATH]` は、**既存のウィンドウを再利用** がオフでも、PATH（既定は現在のフォルダー）を開いているウィンドウのタブとして開きます。ウィンドウが開いていなければ、そのフォルダーで新しく起動します。`--no-raise` はウィンドウをその位置のままにし、`--new-window` はその回だけ専用のウィンドウを開きます。
 - `-s`、`--session NAME` は、CLI の `--session` と同じく、別の名前付きセッションに参加します（[CLI リファレンス](cli-reference.md)を参照）。上のオプションと組み合わせると、そのセッションのウィンドウだけが使われます。
 - `--theme`、`--lane-theme`、`--lang` は、その実行に限ってテーマ、グラフのカラーパレット、言語を上書きします。`-h` はオプションの一覧を、`-V` はバージョンを表示します。不明なオプションは一覧を示して拒否されます。
+- `--shortcut install|remove [launcher|desktop|startmenu]` は、**設定 > ランチャー** とまったく同じようにウィンドウのショートカットを作成または削除し、ウィンドウを開かずに終了します。インストーラーが使うオプションで、`launcher`（既定）はアプリケーションメニュー、スタートメニュー、または「アプリケーション」フォルダーを指します。
+- macOS では、Finder や Dock から `GitPoulpi Desktop.app` バンドルを開くと、ショートカットからの起動（`--launcher`）として扱われます。
 
 Windows ではウィンドウが前面に出ます。Linux ではデスクトップ環境に前面に出すよう依頼し、環境によって前面に出るか、注意を求めている印が付くだけになります。使われるのはデスクトップ版のウィンドウだけで、開いているターミナル UI にタブが渡ることはありません。
 

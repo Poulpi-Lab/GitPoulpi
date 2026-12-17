@@ -49,6 +49,8 @@ GitPoulpi 会检查是否有更新的发布版本，并根据安装方式，要�
 | 放在你无法写入的文件夹中的发布压缩包 | GitHub 发布版本 | 面板会说明 GitPoulpi 无法在那里替换自身，并指向**下载**。 | 不提供。 |
 | 开发构建（`cargo build`） | 无 | 从不更新。标记只显示版本，没有别的；面板会说明没有安装记录。 | 不提供。 |
 
+**GitPoulpi Desktop** 也以同样的方式、按安装时所用的通道更新，只是针对它自己的软件包：它的标记写着 `product=desktop`，因此通过压缩包或 Windows 安装程序安装的副本会下载 `gitpoulpi-desktop-<version>-<target>` 压缩包，并把窗口连同它的 `gitpoulpi` 一起替换（窗口会关闭再重新打开，在 Windows 上不经过终端），而包管理器则对 `gitpoulpi-desktop` 运行（`choco upgrade gitpoulpi-desktop -y`、`winget upgrade --id GitPoulpi.GitPoulpiDesktop`、`scoop update gitpoulpi-desktop`、`brew upgrade --cask gitpoulpi-desktop`、`sudo apt install --only-upgrade gitpoulpi-desktop`、`yay -S gitpoulpi-desktop-bin`）。Homebrew 不为 cask 提供回退。同一台电脑上的终端版安装和桌面版安装会分别更新。
+
 “显示”类的行本身从不运行任何内容。**在终端中打开**会打开你的终端并把命令输入好，由你按 Enter。
 
 除非管理员把检查指向别处（内部源、镜像或 `latest.json`，见[企业分发](enterprise-distribution.md)），发布版本始终来自项目的 GitHub 仓库。发行说明取自发布页面或 GitPoulpi 内置的更新日志，哪个能访问就用哪个。

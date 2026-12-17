@@ -275,7 +275,7 @@ same_as_english = [
   "settings_value.direct",
   "settings_value.eol_crlf",
   "settings_value.inline",
-  "settings_value.node_style_avatars",
+  "settings_value.merge_node_avatar",
   "settings_value.pr_auto",
   "settings_value.pull_request",
   "settings_value.sections_repository",

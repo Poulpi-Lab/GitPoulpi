@@ -273,11 +273,13 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   Graph): der Raum zwischen zwei Log-Zeilen und die Größe der Kreise des
   Graphen. Schlüssel:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-darstellung).
-- **Darstellung der Commit-Knoten** (Einstellungen > Verlauf & Graph): Punkte
-  (die kleinen Kreise, Standard), Große Punkte (jeder Kreis in der Farbe seiner
-  Linie gefüllt) oder Avatare (das Bild des Autors in jedem Kreis). Punkte und Große Punkte zeigen nie ein Bild;
-  Avatare zeigt die Bilder nur, wenn **Autoren-Avatare** auf graph steht, sonst
-  die kleinen Kreise. Schlüssel:
+- **Darstellung der Merge-Commits** (Einstellungen > Verlauf & Graph): wie der
+  Graph einen Merge-Commit zeichnet: Punkt mit Ring (ein kleiner Punkt mit einem
+  Ring darum), Gefüllter Punkt (Standard, ein Punkt in der Farbe seiner Linie,
+  etwas größer als die kleinen Kreise) oder Avatar (das Bild des Autors wie bei
+  den anderen Commits, nur wenn **Autoren-Avatare** auf graph steht; sonst der
+  gefüllte Punkt). Die anderen Commits folgen dem nicht: Ob sie das Bild ihres
+  Autors zeigen, entscheidet allein **Autoren-Avatare**. Schlüssel:
   [`ui.log_node_style`](desktop-toml.md#log-darstellung).
 
 ![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](../images/desktop-settings.png)

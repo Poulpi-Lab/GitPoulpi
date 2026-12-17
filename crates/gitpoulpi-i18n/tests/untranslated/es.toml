@@ -151,6 +151,7 @@ same_as_english = [
   "settings_sequences.opt_template_help",
   "settings_ui.zoom",
   "settings_value.eol_crlf",
+  "settings_value.merge_node_avatar",
   "settings_value.node_normal",
   "settings_value.sections_global",
   "settings_value.startup_radar",

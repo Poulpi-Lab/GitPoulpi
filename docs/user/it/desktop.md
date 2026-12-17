@@ -271,11 +271,14 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   (Impostazioni > Log e grafo): lo spazio tra due righe del Log e la dimensione
   dei cerchi del grafo. Chiavi:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspetto-del-log).
-- **Stile dei nodi dei commit** (Impostazioni > Log e grafo): Punti (i cerchi
-  piccoli, predefinito), Punti grandi (ogni cerchio riempito con il colore della
-  sua linea) o Avatar (l'immagine dell'autore in ogni cerchio). Punti e Punti grandi non mostrano mai un'immagine;
-  Avatar mostra le immagini solo se **Avatar degli autori** è impostato su
-  graph, altrimenti i cerchi piccoli. Chiave:
+- **Aspetto dei commit di merge** (Impostazioni > Log e grafo): come il grafo
+  disegna un commit di merge: Punto cerchiato (un piccolo punto circondato da
+  un anello), Punto pieno (predefinito, un punto riempito con il colore della
+  sua linea, un po' più grande dei cerchi piccoli) o Avatar (l'immagine
+  dell'autore, come sugli altri commit, solo se **Avatar degli autori** è
+  impostato su graph; altrimenti il punto pieno). Gli altri commit non seguono
+  questa impostazione: solo **Avatar degli autori** decide se mostrano
+  l'immagine dell'autore. Chiave:
   [`ui.log_node_style`](desktop-toml.md#aspetto-del-log).
 
 ![Impostazioni > Aspetto nella finestra desktop, con le righe Barra dei menu e Zoom (%)](../images/desktop-settings.png)

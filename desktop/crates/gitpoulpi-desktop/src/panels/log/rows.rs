@@ -20,7 +20,7 @@ use super::order::LogColumn;
 use super::pills::{pill_element, pills_for};
 use super::tips::with_tip;
 use super::LogPanel;
-use crate::graph::{band_h, band_top, ch, Entry, NodeLook, Palette, RowGraphic};
+use crate::graph::{band_h, band_top, ch, Entry, MergeLook, NodeLook, Palette, RowGraphic};
 use crate::prefs::ColumnLayout;
 use crate::strings;
 use crate::theme::Skin;
@@ -61,8 +61,8 @@ pub(super) struct RowsContext {
     /// `ui.avatars` and `ui.avatar_fallback`: where author avatars are drawn, and what stands in for a picture.
     pub avatars: gitpoulpi_config::AvatarPlacement,
     pub avatar_fallback: gitpoulpi_config::AvatarFallback,
-    /// `desktop.ui.log_node_style`: how the graph draws each commit.
-    pub node_style: gitpoulpi_config::LogNodeStyle,
+    /// `desktop.ui.log_node_style`: how the graph draws a merge commit.
+    pub node_style: gitpoulpi_config::MergeNodeStyle,
     /// `ui.author_tooltip_avatar`: the author's tooltip shows the avatar beside the name and address.
     pub author_tooltip_avatar: bool,
     /// Where the authors' pictures come from (shared by the window's Log and its commit column).
@@ -110,23 +110,25 @@ pub fn dimmed_text(skin: &Skin) -> Hsla {
     .into()
 }
 
-/// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
-/// window test can read the colour a cell's text was drawn in.
-/// How the graph draws the commits: `desktop.ui.log_node_style`. Dots and Large dots never hold a
-/// picture; Avatars puts the authors' pictures in the circles only while `ui.avatars` is `graph`, and is
-/// the plain dots otherwise (no picture is looked up then).
+/// How the graph draws the commits: `ui.avatars` alone decides whether the commits hold their
+/// authors' pictures (`graph`), else they are the small circles; `desktop.ui.log_node_style` is the
+/// merge commits' look (ringed dot, filled dot, or the avatar, which needs `ui.avatars = graph` too and
+/// is the filled dot otherwise).
 pub fn node_look(
-    style: gitpoulpi_config::LogNodeStyle,
+    style: gitpoulpi_config::MergeNodeStyle,
     avatars: gitpoulpi_config::AvatarPlacement,
 ) -> NodeLook {
-    use gitpoulpi_config::{AvatarPlacement, LogNodeStyle};
-    match style {
-        LogNodeStyle::Avatars if avatars == AvatarPlacement::Graph => NodeLook::Avatars,
-        LogNodeStyle::Avatars | LogNodeStyle::Dots => NodeLook::Dots,
-        LogNodeStyle::LargeDots => NodeLook::LargeDots,
-    }
+    use gitpoulpi_config::{AvatarPlacement, MergeNodeStyle};
+    let merge = match style {
+        MergeNodeStyle::Ringed => MergeLook::Ringed,
+        MergeNodeStyle::Dot => MergeLook::Dot,
+        MergeNodeStyle::Avatar => MergeLook::Avatar,
+    };
+    NodeLook::new(avatars == AvatarPlacement::Graph, merge)
 }
 
+/// `color`, noted under the selector `sel` builds (debug builds only: `weight::note_color`), so a
+/// window test can read the colour a cell's text was drawn in.
 fn noted(sel: impl FnOnce() -> String, color: Hsla) -> Hsla {
     #[cfg(debug_assertions)]
     crate::weight::note_color(&sel(), color);
@@ -418,7 +420,6 @@ impl RowsContext {
             l.graph_w,
         );
         let look = node_look(self.node_style, self.avatars);
-        let in_graph = look == NodeLook::Avatars;
         // The node's centre and outer radius in the Graph cell: the plain disc under the circle; the
         // selection and hover bands start at the centre, as the tint does, and go around the circle.
         let node = cells.graphic.as_ref().and_then(|(g, _)| {
@@ -477,7 +478,7 @@ impl RowsContext {
                 Some((graphic, connector)) => {
                     let palette = self.palette.clone();
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
-                    let circle = graphic.avatar_circle().filter(|_| in_graph);
+                    let circle = graphic.avatar_circle(look);
                     let avatar =
                         circle
                             .zip(cells.who.as_ref())

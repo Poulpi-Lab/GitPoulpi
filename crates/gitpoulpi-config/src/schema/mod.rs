@@ -575,6 +575,34 @@ mod tests {
         assert!(!desktop_ui::DesktopUiConfig::default().author_tooltip_avatar);
     }
 
+    /// `log_node_style` is the merge commits' look (ringed, dot, avatar; dot by default), and the
+    /// words of the earlier commit node style still read: `large_dots` (removed) and `dots` as the
+    /// filled dot, `avatars` as the avatar.
+    #[test]
+    fn the_merge_node_style_reads_the_earlier_words() {
+        use desktop_ui::{DesktopUiConfig, MergeNodeStyle};
+        let style = |toml_text: &str| {
+            toml::from_str::<DesktopUiConfig>(toml_text)
+                .unwrap()
+                .log_node_style
+        };
+        let line = |w: &str| format!("log_node_style = \"{w}\"\n");
+        assert_eq!(style(&line("large_dots")), MergeNodeStyle::Dot);
+        assert_eq!(style(&line("dots")), MergeNodeStyle::Dot);
+        assert_eq!(style(&line("avatars")), MergeNodeStyle::Avatar);
+        assert_eq!(style(&line("ringed")), MergeNodeStyle::Ringed);
+        assert_eq!(style(&line("dot")), MergeNodeStyle::Dot);
+        assert_eq!(style(&line("avatar")), MergeNodeStyle::Avatar);
+        assert_eq!(style(&line("squares")), MergeNodeStyle::Dot);
+        assert_eq!(style(""), MergeNodeStyle::Dot);
+        assert_eq!(
+            DesktopUiConfig::default().log_node_style,
+            MergeNodeStyle::Dot
+        );
+        let words: Vec<_> = MergeNodeStyle::ALL.iter().map(|v| v.word()).collect();
+        assert_eq!(words, ["ringed", "dot", "avatar"]);
+    }
+
     /// The migration: the legacy bool is honoured while `avatars` is
     /// absent, and an explicit `avatars` wins over it either way.
     #[test]

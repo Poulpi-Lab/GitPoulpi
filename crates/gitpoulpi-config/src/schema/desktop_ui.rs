@@ -141,32 +141,44 @@ impl LogNodeSize {
     }
 }
 
-/// How the Log graph draws each commit (`desktop.ui.log_node_style`).
+/// How the Log graph draws a merge commit (`desktop.ui.log_node_style`). The other commits do not
+/// follow it: `ui.avatars` alone decides whether they hold their author's picture (else the small
+/// circles).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum LogNodeStyle {
-    /// The small circles (default), never a picture, even with `ui.avatars = graph`.
+pub enum MergeNodeStyle {
+    /// A small dot with a ring around it.
+    Ringed,
+    /// One filled dot in the lane's colour, a little larger than the small circles (default).
     #[default]
-    Dots,
-    /// A large circle filled with the lane's colour, never a picture.
-    LargeDots,
-    /// The author's picture in a large circle (the avatar fallback while there is none), only while
-    /// `ui.avatars` is `graph`; otherwise the small circles, as `Dots`.
-    Avatars,
+    Dot,
+    /// The author's picture, as the other commits hold it, only while `ui.avatars` is `graph`;
+    /// otherwise the filled dot, as `Dot`.
+    Avatar,
 }
 
-impl LogNodeStyle {
-    pub const ALL: [LogNodeStyle; 3] = [
-        LogNodeStyle::Dots,
-        LogNodeStyle::LargeDots,
-        LogNodeStyle::Avatars,
+impl MergeNodeStyle {
+    pub const ALL: [MergeNodeStyle; 3] = [
+        MergeNodeStyle::Ringed,
+        MergeNodeStyle::Dot,
+        MergeNodeStyle::Avatar,
     ];
 
     pub fn word(self) -> &'static str {
         match self {
-            LogNodeStyle::Dots => "dots",
-            LogNodeStyle::LargeDots => "large_dots",
-            LogNodeStyle::Avatars => "avatars",
+            MergeNodeStyle::Ringed => "ringed",
+            MergeNodeStyle::Dot => "dot",
+            MergeNodeStyle::Avatar => "avatar",
+        }
+    }
+
+    /// The style a `desktop.toml` word names, the words of the earlier commit node style included
+    /// (`dots` and `large_dots` read as `dot`, `avatars` as `avatar`); `None` for any other word.
+    pub fn from_word(word: &str) -> Option<MergeNodeStyle> {
+        match word.trim() {
+            "dots" | "large_dots" => Some(MergeNodeStyle::Dot),
+            "avatars" => Some(MergeNodeStyle::Avatar),
+            w => MergeNodeStyle::ALL.into_iter().find(|v| v.word() == w),
         }
     }
 }
@@ -751,10 +763,11 @@ pub struct DesktopUiConfig {
     /// other value is the default.
     #[serde(deserialize_with = "lenient_node_size")]
     pub log_node_size: LogNodeSize,
-    /// How the graph draws each commit: `dots` (default), `large_dots`, `avatars` (the pictures
-    /// only while `ui.avatars` is `graph`). Any other value is the default.
+    /// How the graph draws a merge commit: `ringed`, `dot` (default), `avatar` (the author's picture
+    /// only while `ui.avatars` is `graph`). The earlier words still read (`dots` and `large_dots` as
+    /// `dot`, `avatars` as `avatar`); any other value is the default.
     #[serde(deserialize_with = "lenient_node_style")]
-    pub log_node_style: LogNodeStyle,
+    pub log_node_style: MergeNodeStyle,
 }
 
 impl Default for DesktopUiConfig {
@@ -854,7 +867,7 @@ impl Default for DesktopUiConfig {
             font_code_weight: FontWeightPref::Regular,
             log_row_spacing: LogRowSpacing::Compact,
             log_node_size: LogNodeSize::Normal,
-            log_node_style: LogNodeStyle::Dots,
+            log_node_style: MergeNodeStyle::Dot,
         }
     }
 }
@@ -1011,16 +1024,14 @@ fn lenient_node_size<'de, D: serde::Deserializer<'de>>(
     })
 }
 
-/// A node style word; any other value is the default.
+/// A merge node style word ([`MergeNodeStyle::from_word`], the earlier words included); any other
+/// value is the default.
 fn lenient_node_style<'de, D: serde::Deserializer<'de>>(
     d: D,
-) -> std::result::Result<LogNodeStyle, D::Error> {
+) -> std::result::Result<MergeNodeStyle, D::Error> {
     Ok(match serde_json::Value::deserialize(d)? {
-        serde_json::Value::String(s) => LogNodeStyle::ALL
-            .into_iter()
-            .find(|v| v.word() == s.trim())
-            .unwrap_or_default(),
-        _ => LogNodeStyle::default(),
+        serde_json::Value::String(s) => MergeNodeStyle::from_word(&s).unwrap_or_default(),
+        _ => MergeNodeStyle::default(),
     })
 }
 
@@ -1185,7 +1196,7 @@ pub(crate) fn coerce_desktop(
     let words: Option<Vec<&str>> = match bare {
         "log_row_spacing" => Some(LogRowSpacing::ALL.iter().map(|v| v.word()).collect()),
         "log_node_size" => Some(LogNodeSize::ALL.iter().map(|v| v.word()).collect()),
-        "log_node_style" => Some(LogNodeStyle::ALL.iter().map(|v| v.word()).collect()),
+        "log_node_style" => Some(MergeNodeStyle::ALL.iter().map(|v| v.word()).collect()),
         _ => None,
     };
     if let Some(words) = words {

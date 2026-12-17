@@ -12,7 +12,7 @@ use gpui_kit::TestAppContext;
 
 /// main: initial, a, then `side` (two commits) forked from a, one more commit on main, and `side`
 /// merged back with a merge commit.
-fn merged_repo() -> FixtureRepo {
+pub(crate) fn merged_repo() -> FixtureRepo {
     isolate_process_env();
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -85,7 +85,16 @@ fn the_fork_and_merge_corners_are_wide_and_passing_lanes_have_none(cx: &mut Test
 #[gpui_kit::test]
 fn the_merge_commit_is_a_filled_dot(cx: &mut TestAppContext) {
     use gitpoulpi_desktop::graph::Mark;
-    let mut win = open_drawn(cx, merged_repo(), 6);
+    // The avatars off the graph, so the other commits are the small circles.
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    std::fs::write(
+        prefs.path().join("desktop.toml"),
+        "[ui]\navatars = \"off\"\n",
+    )
+    .unwrap();
+    let path = prefs.path().to_path_buf();
+    std::mem::forget(prefs);
+    let mut win = open_drawn_in(cx, merged_repo(), 6, path);
     let nodes = |cx: &mut TestAppContext, win: &mut Win| {
         gitpoulpi_desktop::graph::take_drawn_nodes();
         redraw(cx, win);
@@ -111,7 +120,7 @@ fn the_merge_commit_is_a_filled_dot(cx: &mut TestAppContext) {
     let dot = *dot;
     // 1.3 x the 3.96 px plain node at 100 %.
     assert!((5.0..5.3).contains(&dot), "merge dot radius {dot}");
-    // In the default look (the small dots) a bit larger than a commit's small circle, and smaller than
+    // A bit larger than a commit's small circle (the avatars off), and smaller than
     // an avatar circle.
     for (row, marks, _) in drawn.iter().filter(|n| n.0 != 0) {
         let o = outer(marks);

@@ -267,11 +267,13 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   grafo): el espacio entre dos filas del Log y el tamaño de los círculos del
   grafo. Claves:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspecto-del-log).
-- **Estilo de los nodos de commit** (Ajustes > Log y grafo): Puntos (los
-  círculos pequeños, predeterminado), Puntos grandes (cada círculo relleno del
-  color de su línea) o Avatares (la imagen del autor en cada círculo). Puntos y Puntos grandes nunca muestran una imagen;
-  Avatares muestra las imágenes solo si **Avatares de autor** está en graph, y
-  si no, los círculos pequeños. Clave:
+- **Aspecto de cada commit de merge** (Ajustes > Log y grafo): cómo dibuja el
+  grafo un commit de merge: Punto con anillo (un punto pequeño rodeado por un
+  anillo), Punto relleno (predeterminado, un punto relleno del color de su
+  línea, algo mayor que los círculos pequeños) o Avatar (la imagen del autor,
+  como en el resto de commits, solo si **Avatares de autor** está en graph; si
+  no, el punto relleno). El resto de commits no sigue este ajuste: solo
+  **Avatares de autor** decide si muestran la imagen de su autor. Clave:
   [`ui.log_node_style`](desktop-toml.md#aspecto-del-log).
 
 ![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)

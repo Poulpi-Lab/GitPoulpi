@@ -1,5 +1,5 @@
-//! Headless tests of the author avatars in the Log: `ui.avatars = graph` with the Avatars node style
-//! (`desktop.ui.log_node_style`, set for every test here) puts a picture inside each commit circle (the nodes grow to hold it), `author` puts a round one at the start of the Author
+//! Headless tests of the author avatars in the Log: `ui.avatars = graph` puts a picture inside each
+//! commit circle (the nodes grow to hold it), `author` puts a round one at the start of the Author
 //! column, `off` draws none; both fit the row height.
 
 use crate::commit_ops_common;
@@ -72,12 +72,7 @@ fn open_repo(
     std::mem::forget(cache);
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     let paths = gitpoulpi_config::ConfigPaths::for_dir(prefs.path());
-    // The pictures sit in the graph only with the Avatars node style (the default Dots never holds one).
-    for (k, v) in [
-        ("ui.avatars", placement),
-        ("ui.avatar_fallback", fallback),
-        ("ui.log_node_style", "avatars"),
-    ] {
+    for (k, v) in [("ui.avatars", placement), ("ui.avatar_fallback", fallback)] {
         gitpoulpi_config::DesktopConfig::set_in_file(&paths, k, v).unwrap();
     }
     if !sources.is_empty() {

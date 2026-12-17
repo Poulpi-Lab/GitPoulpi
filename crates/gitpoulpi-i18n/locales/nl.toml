@@ -660,8 +660,8 @@ log_row_spacing = "Regelafstand"
 log_row_spacing_help = "De ruimte tussen twee rijen van de Log. Compact (standaard) is de dichte lijst; Comfortabel en Ruim voegen ruimte toe, en de grafiek, de cirkels en de tekst blijven gecentreerd. Wordt direct toegepast. Alleen in de desktop-app."
 log_node_size = "Grootte van de grafiekcirkels"
 log_node_size_help = "De grootte van de cirkels in de grafiek van de Log en van de avatars erin: Klein, Normaal (standaard) of Groot. Een cirkel wordt nooit groter dan zijn rij. Wordt direct toegepast. Alleen in de desktop-app."
-log_node_style = "Knoopstijl van de {$commits}"
-log_node_style_help = "Hoe elke {$commit} in de grafiek van de Log wordt getekend. Stippen (standaard): de kleine cirkels, nooit een afbeelding. Grote stippen: een grote cirkel gevuld met de kleur van zijn lijn. Avatars: de afbeelding van de auteur in een grote cirkel, alleen als Avatars van auteurs op graph staat; zolang die er niet is, de Avatar-terugval (initialen of patroon). Bij elke andere waarde van Avatars van auteurs toont Avatars de kleine cirkels, net als Stippen. Wordt direct toegepast. Alleen in de desktop-app."
+log_node_style = "Weergave van {$merge}-{$commits}"
+log_node_style_help = "Hoe de grafiek van de Log een {$merge}-{$commit} tekent. Stip met ring: een kleine stip met een ring eromheen. Gevulde stip (standaard): een stip gevuld met de kleur van zijn lijn, iets groter dan de kleine cirkels. Avatar: de afbeelding van de auteur, zoals bij de andere {$commits}, alleen als Avatars van auteurs op graph staat; anders de gevulde stip. De andere {$commits} volgen deze instelling niet: alleen Avatars van auteurs bepaalt of ze de afbeelding van hun auteur tonen. Wordt direct toegepast. Alleen in de desktop-app."
 
 
 [settings_git]
@@ -853,9 +853,9 @@ spacing_spacious = "Ruim"
 node_small = "Klein"
 node_normal = "Normaal"
 node_large = "Groot"
-node_style_dots = "Stippen"
-node_style_large_dots = "Grote stippen"
-node_style_avatars = "Avatars"
+merge_node_ringed = "Stip met ring"
+merge_node_dot = "Gevulde stip"
+merge_node_avatar = "Avatar"
 
 
 [reltime]

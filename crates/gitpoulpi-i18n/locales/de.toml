@@ -661,8 +661,8 @@ log_row_spacing = "Zeilenabstand"
 log_row_spacing_help = "Der Abstand zwischen zwei Zeilen des Logs. Kompakt (Standard) ist die dichte Liste; Bequem und Großzügig fügen Platz hinzu, Graph, Kreise und Text bleiben zentriert. Wirkt sofort. Nur Desktop-App."
 log_node_size = "Größe der Graph-Kreise"
 log_node_size_help = "Die Größe der Kreise im Graph des Logs und der darin gezeichneten Avatare: Klein, Normal (Standard) oder Groß. Ein Kreis wird nie größer als seine Zeile. Wirkt sofort. Nur Desktop-App."
-log_node_style = "Darstellung der Commit-Knoten"
-log_node_style_help = "Wie jeder Commit im Graph des Logs gezeichnet wird. Punkte (Standard): die kleinen Kreise, nie ein Bild. Große Punkte: ein großer Kreis, gefüllt mit der Farbe seiner Linie. Avatare: das Bild des Autors in einem großen Kreis, nur wenn Autoren-Avatare auf graph steht; solange keines da ist, der Avatar-Ersatz (Initialen oder Muster). Bei jedem anderen Wert von Autoren-Avatare zeigt Avatare die kleinen Kreise wie Punkte. Wirkt sofort. Nur Desktop-App."
+log_node_style = "Darstellung der {$merge}-{$commits}"
+log_node_style_help = "Wie der Graph des Logs einen {$merge}-{$commit} zeichnet. Punkt mit Ring: ein kleiner Punkt mit einem Ring darum. Gefüllter Punkt (Standard): ein Punkt, gefüllt mit der Farbe seiner Linie, etwas größer als die kleinen Kreise. Avatar: das Bild des Autors, wie bei den anderen {$commits}, nur wenn Autoren-Avatare auf graph steht; sonst der gefüllte Punkt. Die anderen {$commits} folgen dieser Einstellung nicht: Ob sie das Bild ihres Autors zeigen, entscheidet allein Autoren-Avatare. Wirkt sofort. Nur Desktop-App."
 
 
 [settings_git]
@@ -854,9 +854,9 @@ spacing_spacious = "Großzügig"
 node_small = "Klein"
 node_normal = "Normal"
 node_large = "Groß"
-node_style_dots = "Punkte"
-node_style_large_dots = "Große Punkte"
-node_style_avatars = "Avatare"
+merge_node_ringed = "Punkt mit Ring"
+merge_node_dot = "Gefüllter Punkt"
+merge_node_avatar = "Avatar"
 
 
 [reltime]

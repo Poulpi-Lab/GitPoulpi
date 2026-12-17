@@ -104,53 +104,75 @@ pub const EDGE_PAD: f32 = 2.0;
 /// plus [`EDGE_PAD`] inside the column instead of being clipped by it.
 pub const PAD_X: f32 = AVATAR_NODE_R + EDGE_PAD - CW / 2.0;
 
-/// How the commit nodes are drawn: the Log's `desktop.ui.log_node_style`, where the avatars style is
-/// [`NodeLook::Avatars`] only while `ui.avatars` is `graph` (`panels::log::rows::node_look`).
+/// How a merge commit's node is drawn (`desktop.ui.log_node_style`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum NodeLook {
-    /// The small circles: a ring for a commit, a disc for a ref, a merge dot ([`merge_r`]).
+pub enum MergeLook {
+    /// A small dot with a ring around it, at the plain node size.
+    Ringed,
+    /// One filled dot in the lane's colour ([`merge_r`]).
     #[default]
-    Dots,
-    /// Large discs in the lane's colour; a merge keeps its merge dot, smaller than these.
-    LargeDots,
-    /// Large rings holding the author's picture.
-    Avatars,
+    Dot,
+    /// The author's picture in a large ring, as the other commits hold it. Only while the other
+    /// commits hold theirs ([`NodeLook::new`] makes it [`MergeLook::Dot`] otherwise).
+    Avatar,
 }
 
-impl From<bool> for NodeLook {
-    /// `true`: avatars in the circles, as `ui.avatars = graph` draws them; `false`: the small dots.
-    fn from(avatars: bool) -> Self {
-        if avatars {
-            NodeLook::Avatars
-        } else {
-            NodeLook::Dots
+/// How the commit nodes are drawn: `ui.avatars = graph` puts the authors' pictures in the commit and
+/// ref circles (`avatars`), else they are the small circles; `merge` is the merge commits' look
+/// (`desktop.ui.log_node_style`, `panels::log::rows::node_look`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct NodeLook {
+    pub avatars: bool,
+    pub merge: MergeLook,
+}
+
+impl NodeLook {
+    /// The small circles, the merges as filled dots.
+    pub const DOTS: NodeLook = NodeLook {
+        avatars: false,
+        merge: MergeLook::Dot,
+    };
+
+    /// `merge` as asked, except a merge avatar without the avatars in the graph: the filled dot.
+    pub fn new(avatars: bool, merge: MergeLook) -> Self {
+        let merge = match merge {
+            MergeLook::Avatar if !avatars => MergeLook::Dot,
+            m => m,
+        };
+        NodeLook { avatars, merge }
+    }
+
+    /// Whether a node of `kind` holds its author's picture: a commit and a ref with the avatars in the
+    /// graph, a merge too when its look is [`MergeLook::Avatar`]. The work-in-progress and stash
+    /// markers carry no author.
+    pub fn holds_picture(self, kind: NodeKind) -> bool {
+        match kind {
+            NodeKind::Commit | NodeKind::Ref => self.avatars,
+            NodeKind::Merge => self.avatars && self.merge == MergeLook::Avatar,
+            NodeKind::Wip | NodeKind::Stash => false,
         }
     }
 }
 
-/// The nodes drawn at the large size in `look`: the ones holding a picture (and the work-in-progress
-/// circle beside them) with avatars, every commit and ref (and the work-in-progress circle) with large
-/// dots. A merge is never large: it is the merge dot ([`merge_r`]) in every look.
-fn grows(kind: NodeKind, look: NodeLook) -> bool {
-    match look {
-        NodeLook::Dots => false,
-        NodeLook::Avatars => avatarable(kind) || kind == NodeKind::Wip,
-        NodeLook::LargeDots => !matches!(kind, NodeKind::Stash | NodeKind::Merge),
+impl From<bool> for NodeLook {
+    /// `true`: avatars in the circles, as `ui.avatars = graph` draws them; `false`: the small dots.
+    /// The merges are the filled dots either way.
+    fn from(avatars: bool) -> Self {
+        NodeLook::new(avatars, MergeLook::Dot)
     }
 }
 
-/// The radius of a merge commit's node in every look: a filled dot in the lane's colour, 1.3 times the
-/// plain node (about 5.1 px at 100 %, scaling with the zoom), so a bit larger than the small circles and
-/// clearly smaller than an avatar or large-dot circle (never over 0.7 of it).
-pub(super) fn merge_r() -> f32 {
-    (node_r() * 1.3).min(avatar_r() * 0.7)
+/// The nodes drawn at the large size in `look`: the ones holding a picture, and the work-in-progress
+/// circle beside them while the avatars are in the graph.
+fn grows(kind: NodeKind, look: NodeLook) -> bool {
+    look.holds_picture(kind) || (kind == NodeKind::Wip && look.avatars)
 }
 
-/// The nodes that hold their author's picture: a commit and a ref. A merge is a filled dot with no
-/// picture nor its hover, as the terminal UI's (`takes_avatar`); the work-in-progress and stash markers
-/// carry no author.
-pub(super) fn avatarable(kind: NodeKind) -> bool {
-    matches!(kind, NodeKind::Commit | NodeKind::Ref)
+/// The radius of a merge commit's filled dot ([`MergeLook::Dot`]): 1.3 times the plain node (about
+/// 5.1 px at 100 %, scaling with the zoom), so a bit larger than the small circles and clearly smaller
+/// than an avatar circle (never over 0.7 of it).
+pub(super) fn merge_r() -> f32 {
+    (node_r() * 1.3).min(avatar_r() * 0.7)
 }
 
 /// One circle of a commit node: a ring (its centre line's radius and half its width) or a filled disc.
@@ -160,50 +182,55 @@ pub enum Mark {
     Disc { r: f32 },
 }
 
-/// The node's radius: large to hold a picture (`big`, a node that takes one), else the plain size.
-/// The work-in-progress marker's dashed circle takes the avatar size too while avatars are in the nodes,
-/// so it is exactly as wide as the commit circles under it.
+/// The node's radius: large to hold a picture (a node that takes one), the filled merge dot's
+/// ([`merge_r`]), else the plain size. The work-in-progress marker's dashed circle takes the avatar size
+/// too while avatars are in the nodes, so it is exactly as wide as the commit circles under it.
 pub(super) fn node_radius(kind: NodeKind, look: impl Into<NodeLook>) -> f32 {
-    if kind == NodeKind::Merge {
-        merge_r()
-    } else if grows(kind, look.into()) {
+    let look = look.into();
+    if grows(kind, look) {
         avatar_r()
+    } else if kind == NodeKind::Merge && look.merge == MergeLook::Dot {
+        merge_r()
     } else {
         node_r()
     }
 }
 
 /// The circles of a commit, ref or merge node (the work-in-progress and stash markers are drawn apart):
-/// a commit is a ring, a ref a disc (a ring around its picture when it holds one), a merge one filled
-/// dot of [`merge_r`] in every look.
-/// With large dots, a commit and a ref are one large disc in the lane's colour.
+/// a commit is a ring, a ref a disc, and either a ring around its picture when it holds one. A merge is
+/// the filled dot of [`merge_r`], the ringed dot (a ring and a centre dot that leaves air inside it), or
+/// a ring around its picture, as `look.merge` says.
 pub(super) fn node_marks(kind: NodeKind, look: impl Into<NodeLook>) -> Vec<Mark> {
     let look = look.into();
-    let big = look == NodeLook::Avatars;
     let (r, rhw) = (node_radius(kind, look), ring_hw());
     let ring = Mark::Ring {
         r: r - rhw,
         half_w: rhw,
     };
     match kind {
-        NodeKind::Commit | NodeKind::Ref if look == NodeLook::LargeDots => vec![Mark::Disc { r }],
+        _ if look.holds_picture(kind) => vec![ring],
         NodeKind::Commit => vec![ring],
-        NodeKind::Ref if big && avatarable(kind) => vec![ring],
         NodeKind::Ref => vec![Mark::Disc { r }],
+        NodeKind::Merge if look.merge == MergeLook::Ringed => vec![
+            ring,
+            Mark::Disc {
+                r: ((r - rhw * 2.0) * 0.55).max(0.6),
+            },
+        ],
         NodeKind::Merge => vec![Mark::Disc { r }],
         NodeKind::Wip | NodeKind::Stash => Vec::new(),
     }
 }
 
 /// Where the avatar of a row sits inside its graph cell: the centre of the node and the diameter of
-/// the picture, which fills the ring's inside. `None` when the row's node is not a commit.
-pub(super) fn avatar_circle(row: &GraphRow) -> Option<(f32, f32, f32)> {
+/// the picture, which fills the ring's inside. `None` when the row's node holds no picture in `look`.
+pub(super) fn avatar_circle(row: &GraphRow, look: NodeLook) -> Option<(f32, f32, f32)> {
     let ix = row.lane * 2;
     let cell = row.cells.get(ix)?;
     let TreePart::Node { kind, .. } = cell.part else {
         return None;
     };
-    avatarable(kind).then(|| {
+    look.holds_picture(kind).then(|| {
         let diameter = 2.0 * (avatar_r() - 2.0 * ring_hw() + 0.5);
         (
             pad_x() + ix as f32 * cw() + cw() / 2.0,
@@ -972,7 +999,7 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
         runs: Vec::new(),
         #[cfg(debug_assertions)]
         row: 0,
-        look: NodeLook::Dots,
+        look: NodeLook::DOTS,
         window,
     };
     ctx.connector(color, 0.0, bounds.size.width.as_f32());
@@ -1286,12 +1313,12 @@ mod tests {
     #[gpui_kit::test]
     fn an_avatar_node_is_a_little_larger_and_still_fits_its_row(cx: &mut gpui_kit::TestAppContext) {
         let picture_at = |r: f32| 2.0 * (r - 2.0 * ring_hw() + 0.5);
-        let (_, _, d1) = avatar_circle(&avatar_row_of(NodeKind::Commit)).unwrap();
+        let (_, _, d1) = avatar_circle(&avatar_row_of(NodeKind::Commit), true.into()).unwrap();
         let grew = d1 - picture_at(8.5);
         assert!((2.0..=3.0).contains(&grew), "the picture grew by {grew} px");
         for f in [1.0, 1.5, 2.0] {
             crate::zoom::set_factor_for_tests(f);
-            let (x, y, d) = avatar_circle(&avatar_row_of(NodeKind::Commit)).unwrap();
+            let (x, y, d) = avatar_circle(&avatar_row_of(NodeKind::Commit), true.into()).unwrap();
             let (r, rhw, plain) = (avatar_r(), ring_hw(), node_r());
             let commit_plain = node_radius(NodeKind::Commit, false);
             let (wip_big, wip_plain) = (
@@ -1784,14 +1811,19 @@ mod tests {
         }
     }
 
-    /// A merge commit is one filled dot, the same in every look: larger than the plain small circle,
-    /// smaller than an avatar or large-dot circle, scaling with the zoom.
+    /// The filled merge dot (the default merge look, with or without the avatars in the graph) is
+    /// larger than the plain small circle, smaller than an avatar circle, scaling with the zoom; a merge
+    /// avatar without the avatars in the graph is that dot too.
     #[test]
     fn a_merge_is_a_filled_dot_between_the_small_and_the_large_circles() {
         let one = merge_r();
         for f in [1.0, 2.0] {
             crate::zoom::set_factor_for_tests(f);
-            for look in [NodeLook::Dots, NodeLook::LargeDots, NodeLook::Avatars] {
+            for look in [
+                NodeLook::DOTS,
+                NodeLook::new(true, MergeLook::Dot),
+                NodeLook::new(false, MergeLook::Avatar),
+            ] {
                 let r = merge_r();
                 assert_eq!(
                     node_marks(NodeKind::Merge, look),
@@ -1807,12 +1839,59 @@ mod tests {
                     r < avatar_r() * 0.75,
                     "smaller than the large circle at {f}: {r}"
                 );
-                assert!(r < node_radius(NodeKind::Commit, NodeLook::Avatars));
-                assert!(r < node_radius(NodeKind::Commit, NodeLook::LargeDots));
+                assert!(r < node_radius(NodeKind::Commit, true));
             }
             assert!((merge_r() / one - f).abs() < 0.08, "scales at {f}");
         }
         crate::zoom::set_factor_for_tests(1.0);
+    }
+
+    /// The merge looks: the ringed dot is a ring at the plain node size around a centre dot; the avatar
+    /// is a large ring holding the picture, only with the avatars in the graph. The other commits follow
+    /// the avatars alone, whatever the merge look.
+    #[test]
+    fn the_merge_look_changes_the_merge_node_only() {
+        let (plain, big, rhw) = (node_r(), avatar_r(), ring_hw());
+        let ringed = NodeLook::new(false, MergeLook::Ringed);
+        assert_eq!(node_radius(NodeKind::Merge, ringed), plain);
+        assert_eq!(
+            node_marks(NodeKind::Merge, ringed),
+            vec![
+                Mark::Ring {
+                    r: plain - rhw,
+                    half_w: rhw
+                },
+                Mark::Disc {
+                    r: ((plain - rhw * 2.0) * 0.55).max(0.6)
+                },
+            ]
+        );
+        let avatar = NodeLook::new(true, MergeLook::Avatar);
+        assert!(avatar.holds_picture(NodeKind::Merge));
+        assert_eq!(node_radius(NodeKind::Merge, avatar), big);
+        assert_eq!(
+            node_marks(NodeKind::Merge, avatar),
+            vec![Mark::Ring {
+                r: big - rhw,
+                half_w: rhw
+            }]
+        );
+        assert!(!NodeLook::new(true, MergeLook::Dot).holds_picture(NodeKind::Merge));
+        assert!(!NodeLook::new(false, MergeLook::Avatar).holds_picture(NodeKind::Merge));
+        for merge in [MergeLook::Ringed, MergeLook::Dot, MergeLook::Avatar] {
+            for avatars in [false, true] {
+                let look = NodeLook::new(avatars, merge);
+                assert_eq!(look.holds_picture(NodeKind::Commit), avatars);
+                assert_eq!(
+                    node_radius(NodeKind::Commit, look),
+                    if avatars { big } else { plain }
+                );
+                assert_eq!(
+                    node_marks(NodeKind::Commit, look),
+                    node_marks(NodeKind::Commit, avatars)
+                );
+            }
+        }
     }
 
     /// Painted: the fork corner's curve runs on into the connector cell and the run there stops where

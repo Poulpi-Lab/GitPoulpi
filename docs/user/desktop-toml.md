@@ -48,7 +48,7 @@ and asks your connected GitHub/GitLab account)
 
 | Key | Default | Values and effect |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (in the commit circle of the graph, together with `ui.log_node_style = "avatars"`; the default `dots` shows plain dots), `author` (in the Author column), `off`. The desktop default is `graph`; the terminal UI's is `off`. The old `ui.show_avatars` (`true`) reads as `author` while `ui.avatars` is absent. |
+| `ui.avatars` | `"graph"` | `graph` (in the commit circle of the graph; on merge commits too with `ui.log_node_style = "avatar"`), `author` (in the Author column), `off`. The desktop default is `graph`; the terminal UI's is `off`. The old `ui.show_avatars` (`true`) reads as `author` while `ui.avatars` is absent. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generated locally) or `initials`. |
 
 **Diff and editor display**
@@ -148,7 +148,7 @@ default.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | The space between two Log rows: `compact` (22 px rows), `comfortable` (4 px more) or `spacious` (8 px more). The text, the graph's lanes and circles and the ref connectors stay centered. Settings > Log & graph > **Row spacing**. |
 | `ui.log_node_size` | `"normal"` | The size of the graph's circles and of the avatars in them: `small`, `normal` or `large`. A circle never outgrows its row: a large one gets its whole size with a roomier spacing. Settings > Log & graph > **Graph circle size**. |
-| `ui.log_node_style` | `"dots"` | How the graph draws each commit: `dots` (the small circles, never a picture, even with `ui.avatars = "graph"`), `large_dots` (a large disc in the lane's color, never a picture) or `avatars` (the author's picture in a large circle, only while `ui.avatars` is `graph`, with the avatar fallback while there is none; with any other `ui.avatars` value, the small circles as `dots`). Settings > Log & graph > **Commit node style**. |
+| `ui.log_node_style` | `"dot"` | How the graph draws a merge commit: `ringed` (a small dot with a ring around it), `dot` (a dot filled with the lane's color, a little larger than the small circles) or `avatar` (the author's picture, as on the other commits, only while `ui.avatars` is `graph`; otherwise `dot`). The other commits do not follow it: `ui.avatars` alone decides whether they show a picture. The earlier values still read: `dots` and `large_dots` as `dot`, `avatars` as `avatar`. Settings > Log & graph > **Merge commit look**. |
 | `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Appearance > **Show the avatar in the author tooltip**. |
 
 ### Window and panes

@@ -260,11 +260,13 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   (Configurações > Log e grafo): o espaço entre duas linhas do Log e o tamanho
   dos círculos do grafo. Chaves:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aparência-do-log).
-- **Estilo dos nós de commit** (Configurações > Log e grafo): Pontos (os
-  círculos pequenos, padrão), Pontos grandes (cada círculo preenchido com a cor
-  da sua linha) ou Avatares (a imagem do autor em cada círculo). Pontos e Pontos grandes nunca mostram imagem;
-  Avatares mostra as imagens só quando **Avatares dos autores** está em graph,
-  e senão os círculos pequenos. Chave:
+- **Aparência dos commits de merge** (Configurações > Log e grafo): como o
+  grafo desenha um commit de merge: Ponto com anel (um ponto pequeno cercado
+  por um anel), Ponto preenchido (padrão, um ponto preenchido com a cor da sua
+  linha, um pouco maior que os círculos pequenos) ou Avatar (a imagem do autor,
+  como nos outros commits, só quando **Avatares dos autores** está em graph;
+  senão, o ponto preenchido). Os outros commits não seguem esta configuração:
+  só **Avatares dos autores** decide se eles mostram a imagem do autor. Chave:
   [`ui.log_node_style`](desktop-toml.md#aparência-do-log).
 
 ![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)

@@ -18,7 +18,7 @@ use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
 pub use paint::{
     avatar_r, band_h, band_top, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark,
-    NodeLook, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
+    MergeLook, NodeLook, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
 };
 #[cfg(debug_assertions)]
 pub use paint::{take_drawn_corners, take_drawn_nodes};
@@ -167,9 +167,10 @@ impl RowGraphic {
         })
     }
 
-    /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), for a commit row.
-    pub fn avatar_circle(&self) -> Option<(f32, f32, f32)> {
-        paint::avatar_circle(&self.0)
+    /// Where the avatar goes in the row's graph cell (centre x, centre y, diameter), when its node holds
+    /// one in `look`.
+    pub fn avatar_circle(&self, look: NodeLook) -> Option<(f32, f32, f32)> {
+        paint::avatar_circle(&self.0, look)
     }
 
     /// The circles the row's commit node is drawn with as `look` says (`true`: avatars in the circles);

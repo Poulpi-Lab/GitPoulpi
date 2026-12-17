@@ -660,8 +660,8 @@ log_row_spacing = "행 간격"
 log_row_spacing_help = "Log의 두 행 사이 간격입니다. 좁게(기본값)는 촘촘한 목록이고, 편안하게와 넓게는 간격을 넓힙니다. 그래프, 원, 글자는 가운데에 유지됩니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 log_node_size = "그래프 원 크기"
 log_node_size_help = "Log 그래프의 원과 그 안에 그려지는 아바타의 크기: 작게, 보통(기본값), 크게. 원은 행보다 커지지 않습니다. 즉시 적용됩니다. 데스크톱 앱 전용."
-log_node_style = "{$commit} 노드 모양"
-log_node_style_help = "Log 그래프에서 각 {$commit}을 그리는 방식입니다. 점(기본값): 작은 원이며 이미지는 표시하지 않습니다. 큰 점: 레인 색으로 채운 큰 원. 아바타: 작성자 아바타가 graph일 때만 큰 원 안에 작성자 이미지. 이미지가 없는 동안에는 아바타 대체 이미지(이니셜 또는 무늬). 작성자 아바타가 다른 값이면 점과 같은 작은 원이 표시됩니다. 즉시 적용됩니다. 데스크톱 앱 전용."
+log_node_style = "{$merge} {$commit} 모양"
+log_node_style_help = "Log 그래프에서 {$merge} {$commit}을 그리는 방식입니다. 고리가 있는 점: 작은 점을 고리가 둘러쌉니다. 채운 점(기본값): 레인 색으로 채운 점으로, 작은 원보다 조금 큽니다. 아바타: 다른 {$commit}처럼 작성자 이미지를 표시하며, 작성자 아바타가 graph일 때만 적용됩니다. 그 밖에는 채운 점입니다. 다른 {$commit}은 이 설정을 따르지 않습니다. 작성자 이미지 표시 여부는 작성자 아바타만으로 정해집니다. 즉시 적용됩니다. 데스크톱 앱 전용."
 
 
 [settings_git]
@@ -853,9 +853,9 @@ spacing_spacious = "넓게"
 node_small = "작게"
 node_normal = "보통"
 node_large = "크게"
-node_style_dots = "점"
-node_style_large_dots = "큰 점"
-node_style_avatars = "아바타"
+merge_node_ringed = "고리가 있는 점"
+merge_node_dot = "채운 점"
+merge_node_avatar = "아바타"
 
 
 [reltime]

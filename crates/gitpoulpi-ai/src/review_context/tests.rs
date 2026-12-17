@@ -297,17 +297,26 @@ fn only_the_asked_files_are_read_and_a_missing_one_is_skipped() {
     assert!(off.asked.lock().unwrap().is_empty(), "nothing is read");
 }
 
+/// The caps the cut tests are written for (the defaults are larger).
+const FILE_CAP: usize = 8_192;
+const TOTAL_CAP: usize = 16_384;
+
+/// [`gather_report`] with [`FILE_CAP`] and [`TOTAL_CAP`].
+fn gather_capped(ctx: &EffectiveReviewContext, source: &Fake) -> Gathered {
+    block_on(gather_within(ctx, source, FILE_CAP, TOTAL_CAP))
+}
+
 #[test]
-fn a_file_over_8_kb_is_cut_with_a_visible_note() {
-    let source = Fake::default().with("CLAUDE.md", &"a".repeat(20_000));
+fn a_file_over_the_default_cap_is_cut_with_a_visible_note() {
+    let size = MAX_FILE_BYTES + 1_000;
+    let source = Fake::default().with("CLAUDE.md", &"a".repeat(size));
     let got = block_on(gather(&ctx(true, false, ""), &source));
     assert_eq!(got.len(), 1);
     assert!(got[0].cut);
     assert!(got[0].text.starts_with(&"a".repeat(MAX_FILE_BYTES)));
+    let note = format!("[CLAUDE.md cut: showing {MAX_FILE_BYTES} of {size} bytes]");
     assert!(
-        got[0]
-            .text
-            .ends_with("[CLAUDE.md cut: showing 8192 of 20000 bytes]"),
+        got[0].text.ends_with(&note),
         "{}",
         &got[0].text[MAX_FILE_BYTES..]
     );
@@ -317,18 +326,18 @@ fn a_file_over_8_kb_is_cut_with_a_visible_note() {
 fn the_cut_never_splits_a_character() {
     // 3-byte characters: 8192 is not a multiple of 3.
     let source = Fake::default().with("CLAUDE.md", &"€".repeat(5_000));
-    let got = block_on(gather(&ctx(true, false, ""), &source));
+    let got = gather_capped(&ctx(true, false, ""), &source).files;
     assert!(got[0].cut);
     assert!(got[0].text.starts_with(&"€".repeat(2_730)));
 }
 
 #[test]
-fn the_files_together_stop_at_16_kb() {
+fn the_files_together_stop_at_the_total_cap() {
     let source = Fake::default()
         .with("CLAUDE.md", &"c".repeat(12_000))
         .with("AGENTS.md", &"a".repeat(12_000))
         .with("docs/extra.md", "never given");
-    let got = block_on(gather_report(&ctx(true, true, "docs/extra.md"), &source));
+    let got = gather_capped(&ctx(true, true, "docs/extra.md"), &source);
     assert_eq!(got.files.len(), 2);
     assert!(got.files[0].cut, "8 KB of the first");
     assert!(got.files[1].cut, "8 KB of the second, the total is spent");
@@ -337,7 +346,7 @@ fn the_files_together_stop_at_16_kb() {
         .iter()
         .map(|f| f.text.find("\n[").unwrap_or(f.text.len()))
         .sum();
-    assert_eq!(given, MAX_TOTAL_BYTES);
+    assert_eq!(given, TOTAL_CAP);
     assert_eq!(got.problems.len(), 1, "{:?}", got.problems);
     assert!(got.problems[0].starts_with("docs/extra.md: left out"));
 }
@@ -348,7 +357,7 @@ fn the_total_cap_shortens_the_file_that_crosses_it() {
         .with("CLAUDE.md", &"c".repeat(7_000))
         .with("AGENTS.md", &"a".repeat(7_000))
         .with("docs/extra.md", &"e".repeat(7_000));
-    let got = block_on(gather(&ctx(true, true, "docs/extra.md"), &source));
+    let got = gather_capped(&ctx(true, true, "docs/extra.md"), &source).files;
     assert_eq!(got.len(), 3);
     assert!(!got[0].cut && !got[1].cut);
     assert!(got[2].cut, "16384 - 14000 = 2384 bytes left");
@@ -549,7 +558,7 @@ fn every_file_over_a_cap_is_reported_with_the_cap_to_raise() {
         .with("CLAUDE.md", &"c".repeat(9_000))
         .with("AGENTS.md", &"a".repeat(9_000))
         .with("docs/extra.md", &"e".repeat(2_000));
-    let got = block_on(gather_report(&ctx(true, true, "docs/extra.md"), &source));
+    let got = gather_capped(&ctx(true, true, "docs/extra.md"), &source);
     assert_eq!(
         got.cuts,
         [

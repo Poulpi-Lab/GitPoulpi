@@ -9952,27 +9952,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Maior {$diff} a enviar (bytes)"
 # context: help under that number
-diff_help = { git = "Acima deste tamanho, nada é cortado em silêncio: pergunta-se se quer enviar todo o {$diff}, enviá-lo truncado, abrir esta definição ou cancelar. Aplica-se a uma mensagem para um {$commit}, a uma explicação, a um nome para um {$stash}, à descrição de um pedido, a um plano de {$commits} e a uma divisão, e a todo o {$diff} de uma revisão de código. 60000 por predefinição.", local = "Acima deste tamanho, nada é cortado em silêncio: pergunta-se se quer enviar toda a {$diff}, enviá-la truncada, abrir esta definição ou cancelar. Aplica-se a uma mensagem para um {$commit}, a uma explicação, a um nome para um {$stash}, à descrição de um pedido, a um plano de {$commits} e a uma divisão, e a toda a {$diff} de uma revisão de código. 60000 por predefinição." }
+diff_help = { git = "Acima deste tamanho, nada é cortado em silêncio: pergunta-se se quer enviar todo o {$diff}, enviá-lo truncado, abrir esta definição ou cancelar. Aplica-se a uma mensagem para um {$commit}, a uma explicação, a um nome para um {$stash}, à descrição de um pedido, a um plano de {$commits} e a uma divisão, e a todo o {$diff} de uma revisão de código. 200000 por predefinição.", local = "Acima deste tamanho, nada é cortado em silêncio: pergunta-se se quer enviar toda a {$diff}, enviá-la truncada, abrir esta definição ou cancelar. Aplica-se a uma mensagem para um {$commit}, a uma explicação, a um nome para um {$stash}, à descrição de um pedido, a um plano de {$commits} e a uma divisão, e a toda a {$diff} de uma revisão de código. 200000 por predefinição." }
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Maior {$diff} de um ficheiro numa revisão (bytes)"
 # context: help under that number
-review_file_help = { git = "Acima deste tamanho, o {$diff} de um ficheiro numa revisão de código é cortado, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 12000 por predefinição.", local = "Acima deste tamanho, a {$diff} de um ficheiro numa revisão de código é cortada, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 12000 por predefinição." }
+review_file_help = { git = "Acima deste tamanho, o {$diff} de um ficheiro numa revisão de código é cortado, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 200000 por predefinição.", local = "Acima deste tamanho, a {$diff} de um ficheiro numa revisão de código é cortada, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 200000 por predefinição." }
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Maior descrição numa revisão (bytes)"
 # context: help under that number
-review_text_help = "Acima deste tamanho, a descrição do pedido revisto é cortada, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 4000 por predefinição."
+review_text_help = "Acima deste tamanho, a descrição do pedido revisto é cortada, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 200000 por predefinição."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Maior lista de comentários existentes numa revisão (bytes)"
 # context: help under that number
-review_threads_help = "Os comentários que já existem são listados para que o modelo não os repita. Acima deste tamanho, a lista é cortada, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 6000 por predefinição."
+review_threads_help = "Os comentários que já existem são listados para que o modelo não os repita. Acima deste tamanho, a lista é cortada, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 200000 por predefinição."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Maior ficheiro de contexto numa revisão (bytes)"
 # context: help under that number
-review_context_file_help = "Acima deste tamanho, um ficheiro de contexto (CLAUDE.md, AGENTS.md ou o ficheiro adicional) é cortado, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 8192 por predefinição."
+review_context_file_help = "Acima deste tamanho, um ficheiro de contexto (CLAUDE.md, AGENTS.md ou o ficheiro adicional) é cortado, depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 200000 por predefinição."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Maior contexto numa revisão, todos os ficheiros (bytes)"
 # context: help under that number
-review_context_help = "Acima deste tamanho, os ficheiros de contexto no conjunto são cortados (o último é encurtado ou deixado de fora), depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 16384 por predefinição."
+review_context_help = "Acima deste tamanho, os ficheiros de contexto no conjunto são cortados (o último é encurtado ou deixado de fora), depois de lhe ser perguntado: enviar tudo, enviar truncado, abrir esta definição ou cancelar. 200000 por predefinição."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Acima do limite da IA"
 # context: first paragraph of that dialog, before the list of what is over its limit

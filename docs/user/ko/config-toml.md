@@ -382,16 +382,16 @@ review_mode = "ask"       # ask | clone | api
 | `ai.actions.<action>.profile` | `""` | 한 동작의 프로필. 비어 있으면 기본값. 동작: `commit_message`, `explain_changes`, `stash_message`, `pull_request_description`, `commit_composer`, `conflict_resolve`, `code_review`, `split_commit`, `rewrite_script`, `rewrite_rules`, `worktree_name`, `sequence_draft`. 워크스페이스(`workspaces.toml`, `[workspace.ai_instructions]`와 `[workspace.ai_overrides.<action>]`)와 저장소는 이 지침에 추가하거나 이를 대체할 수 있습니다: [AI](ai.md#지침)를 참조하세요. |
 | `ai.actions.<action>.instructions` | `""` | 해당 동작에만 추가되는 텍스트. |
 | `ai.review.run_in_repository` | `"profile"` | `profile`, `yes` 또는 `no`: 코드 리뷰 초안의 로컬 에이전트가 해당 실행에서 AI 프로필의 `workdir`을 무시하고 저장소 안에서 작업할지 여부. 저장소가 고유 값을 가질 수 있습니다(`gitpoulpi ai review-context --repo`). [AI > 리뷰 컨텍스트](ai.md#리뷰-컨텍스트)를 참고하세요. |
-| `ai.review.include_claude_md` | `true` | 코드 리뷰 초안에 저장소의 `CLAUDE.md`를 전달합니다(루트, 요청이 대상으로 하는 브랜치에서 읽음, 8 KB에서 잘림). |
+| `ai.review.include_claude_md` | `true` | 코드 리뷰 초안에 저장소의 `CLAUDE.md`를 전달합니다(루트, 요청이 대상으로 하는 브랜치에서 읽음, 200 KB에서 잘림). |
 | `ai.review.include_agents_md` | `true` | `AGENTS.md`도 같습니다. |
-| `ai.review.extra_file` | `""` | 코드 리뷰 초안에 쓸 추가 파일 하나: 저장소 루트 기준 경로, 절대 경로 또는 코드 호스트 파일의 링크(일치하는 연동 프로필로 읽고, 없으면 익명). 모든 파일을 합쳐 16 KB에서 잘립니다. |
+| `ai.review.extra_file` | `""` | 코드 리뷰 초안에 쓸 추가 파일 하나: 저장소 루트 기준 경로, 절대 경로 또는 코드 호스트 파일의 링크(일치하는 연동 프로필로 읽고, 없으면 익명). 모든 파일을 합쳐 200 KB에서 잘립니다. |
 | `ai.limits.conflict_bytes` | `40000` | "해결 방법 제안"이 보낼 때 merge 충돌 하나(base, 현재, 들어오는 블록 합계)가 가질 수 있는 최대 바이트 수. 이를 넘으면 GitPoulpi는 실패하지 않고 경고하며 *그래도 보내기*(이번 요청에만), *설정 열기*, *취소*를 제공합니다. 충돌은 절대 잘리지 않습니다. 이 한도는 모델이 아닌 GitPoulpi 자체의 안전장치이므로 모델에 여유가 있으면 늘리세요. 1000~50000000 사이로 유지되며 설정 > AI > 한도에서 바꿀 수 있습니다. 아래의 다른 한도도 같은 방식으로 동작하며 모두 그 그룹에 있습니다. |
-| `ai.limits.diff_bytes` | `60000` | commit 메시지, 설명, stash 이름, pull request 설명, commit 계획, commit 분할 요청이 담을 수 있는 diff의 최대 바이트 수이자 코드 리뷰 전체 diff의 최대 바이트 수. 이를 넘어도 조용히 잘리지 않습니다. TUI에서는 *AI 한도 초과*가 *모두 보내기*(이번 요청에만, 자르지 않음), *잘라서 보내기*(이전처럼 끝부분 제외), *설정 열기*, *취소*를 제공하고, CLI와 MCP는 잘라서 `truncated`에 알립니다(`--send-all`은 전부 보냄). 1000~50000000 사이로 유지됩니다. |
-| `ai.limits.review_file_bytes` | `12000` | 코드 리뷰에서 파일 하나의 diff의 최대 바이트 수. 이를 넘으면 같은 질문과 같은 두 가지 답이 나오며, *잘라서 보내기*는 그 파일을 눈에 보이는 메모와 함께 줄입니다. 범위는 같습니다. |
-| `ai.limits.review_text_bytes` | `4000` | 리뷰 대상 pull request 설명의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 설명을 `[text cut]` 메모와 함께 자릅니다. 범위는 같습니다. |
-| `ai.limits.review_threads_bytes` | `6000` | 이미 있는 리뷰 댓글 목록(모델이 반복하지 않도록 전달됨)의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 목록을 자릅니다. 범위는 같습니다. |
-| `ai.limits.review_context_file_bytes` | `8192` | 코드 리뷰에 전달되는 프로젝트 컨텍스트 파일 하나(`CLAUDE.md`, `AGENTS.md`, 추가 파일)의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 파일을 메모와 함께 줄입니다. 범위는 같습니다. |
-| `ai.limits.review_context_bytes` | `16384` | 모든 컨텍스트 파일 합계의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 한도를 넘는 파일을 줄이고 그 뒤의 파일은 제외합니다. 범위는 같습니다. |
+| `ai.limits.diff_bytes` | `200000` | commit 메시지, 설명, stash 이름, pull request 설명, commit 계획, commit 분할 요청이 담을 수 있는 diff의 최대 바이트 수이자 코드 리뷰 전체 diff의 최대 바이트 수. 이를 넘어도 조용히 잘리지 않습니다. TUI에서는 *AI 한도 초과*가 *모두 보내기*(이번 요청에만, 자르지 않음), *잘라서 보내기*(이전처럼 끝부분 제외), *설정 열기*, *취소*를 제공하고, CLI와 MCP는 잘라서 `truncated`에 알립니다(`--send-all`은 전부 보냄). 1000~50000000 사이로 유지됩니다. |
+| `ai.limits.review_file_bytes` | `200000` | 코드 리뷰에서 파일 하나의 diff의 최대 바이트 수. 이를 넘으면 같은 질문과 같은 두 가지 답이 나오며, *잘라서 보내기*는 그 파일을 눈에 보이는 메모와 함께 줄입니다. 범위는 같습니다. |
+| `ai.limits.review_text_bytes` | `200000` | 리뷰 대상 pull request 설명의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 설명을 `[text cut]` 메모와 함께 자릅니다. 범위는 같습니다. |
+| `ai.limits.review_threads_bytes` | `200000` | 이미 있는 리뷰 댓글 목록(모델이 반복하지 않도록 전달됨)의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 목록을 자릅니다. 범위는 같습니다. |
+| `ai.limits.review_context_file_bytes` | `200000` | 코드 리뷰에 전달되는 프로젝트 컨텍스트 파일 하나(`CLAUDE.md`, `AGENTS.md`, 추가 파일)의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 파일을 메모와 함께 줄입니다. 범위는 같습니다. |
+| `ai.limits.review_context_bytes` | `200000` | 모든 컨텍스트 파일 합계의 최대 바이트 수. 이를 넘으면 *잘라서 보내기*가 한도를 넘는 파일을 줄이고 그 뒤의 파일은 제외합니다. 범위는 같습니다. |
 | `ai.limits.hosting_reply_context_bytes` | `49152` | 초안 답글(또는 이슈 설명)이 내 텍스트 외에 받는 모든 것, 즉 항목과 그 대화의 최대 바이트 수. 넘으면 가장 오래된 댓글부터 빠지고 잘림이 `truncated`에 보고됩니다. 다른 바이트 한도와 같은 범위입니다. |
 | `ai.limits.hosting_reply_file_bytes` | `8192` | 초안 답글에 주는 저장소 파일 하나의 최대 바이트 수. AI가 저장소를 읽을 때 사용됩니다. 같은 범위입니다. |
 | `ai.limits.hosting_reply_map_bytes` | `6144` | 초안 답글에 주는 저장소 맵의 최대 바이트 수. AI가 저장소를 읽을 때 사용됩니다. 같은 범위입니다. |

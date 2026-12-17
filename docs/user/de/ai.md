@@ -480,7 +480,7 @@ Woher die Dateien kommen:
   aus einem Link lesen: Nutzen Sie einen Pfad oder einen Link auf einem Branch ohne einen.
 - Eine fehlende `CLAUDE.md` oder `AGENTS.md` wird stillschweigend übersprungen; eine fehlende zusätzliche Datei wird gemeldet
   (`context.problems` im JSON der CLI).
-- Jede Datei wird bei **8 KB** gekürzt und alle Dateien zusammen bei **16 KB**, mit einem sichtbaren
+- Jede Datei wird bei **200 KB** gekürzt und alle Dateien zusammen bei **200 KB**, mit einem sichtbaren
   Hinweis `[CLAUDE.md cut: showing ... of ... bytes]` in dem, was das Modell liest.
 
 Läuft ein lokaler Agent im Repository, sagt ihm der Prompt, dass die ausgecheckten Dateien nicht zum Head der Anfrage
@@ -519,12 +519,12 @@ Sie sie, wenn Ihr Modell genug Platz hat, senken Sie sie, um Anfragen klein zu h
 | Einstellung (`ai.limits.`) | Standard | Was sie begrenzt |
 |---|---|---|
 | `conflict_bytes` | 40000 | Die Blöcke Basis, aktuell und eingehend eines Merge-Konflikts |
-| `diff_bytes` | 60000 | Der Diff einer Nachricht zu einem Commit, einer Erklärung, eines Stash-Namens, einer Pull-Request-Beschreibung, eines Commit-Plans oder einer Aufteilung; der gesamte Diff eines Code-Reviews |
-| `review_file_bytes` | 12000 | Der Diff einer Datei in einem Code-Review |
-| `review_text_bytes` | 4000 | Die Beschreibung des begutachteten Pull Requests |
-| `review_threads_bytes` | 6000 | Die bereits vorhandenen Review-Kommentare |
-| `review_context_file_bytes` | 8192 | Eine Projekt-Kontextdatei eines Reviews (`CLAUDE.md`, `AGENTS.md`, die zusätzliche Datei) |
-| `review_context_bytes` | 16384 | Alle Kontextdateien eines Reviews zusammen |
+| `diff_bytes` | 200000 | Der Diff einer Nachricht zu einem Commit, einer Erklärung, eines Stash-Namens, einer Pull-Request-Beschreibung, eines Commit-Plans oder einer Aufteilung; der gesamte Diff eines Code-Reviews |
+| `review_file_bytes` | 200000 | Der Diff einer Datei in einem Code-Review |
+| `review_text_bytes` | 200000 | Die Beschreibung des begutachteten Pull Requests |
+| `review_threads_bytes` | 200000 | Die bereits vorhandenen Review-Kommentare |
+| `review_context_file_bytes` | 200000 | Eine Projekt-Kontextdatei eines Reviews (`CLAUDE.md`, `AGENTS.md`, die zusätzliche Datei) |
+| `review_context_bytes` | 200000 | Alle Kontextdateien eines Reviews zusammen |
 | `hosting_reply_context_bytes` | 49152 | Das Element und die Unterhaltung für eine entworfene Antwort |
 | `hosting_reply_file_bytes` | 8192 | Eine Repository-Datei für eine entworfene Antwort (wenn die KI das Repository liest) |
 | `hosting_reply_map_bytes` | 6144 | Die Repository-Übersicht für eine entworfene Antwort |
@@ -570,7 +570,7 @@ dasselbe Argument `send_all` und dasselbe Feld `truncated`.
   Keine KI im Hintergrund, keine Telemetrie, kein GitPoulpi-Konto.
 - Was gesendet wird: der Prompt (eingebaut, dann Ihre Anweisungen) und der Diff, nach dem
   Sie gefragt haben; bei einem Pull Request außerdem die Commit-Betreffs des Branches. Ein
-  Diff über 60 KB (`ai.limits.diff_bytes`) wird nie stillschweigend gekürzt: siehe
+  Diff über 200 KB (`ai.limits.diff_bytes`) wird nie stillschweigend gekürzt: siehe
   [Eingabelimits](#eingabelimits).
 - Eine Anfrage für ein Skript zum Umschreiben des Verlaufs sendet Ihre Anweisung und den festen
   Skriptvertrag (die API der Skript-Sandbox). Autor, Datum und Betreff von bis zu 20 Commits

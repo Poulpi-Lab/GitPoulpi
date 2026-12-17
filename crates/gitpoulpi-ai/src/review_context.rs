@@ -92,8 +92,8 @@ impl EffectiveReviewContext {
                 "a \"Project conventions\" block with {} is added before the diff \
                  (root files read at the branch the request targets; {} KB per file, {} KB in total)",
                 files.join(", "),
-                MAX_FILE_BYTES / 1024,
-                MAX_TOTAL_BYTES / 1024
+                MAX_FILE_BYTES / 1000,
+                MAX_TOTAL_BYTES / 1000
             )
         };
         let runs = match self.run_in_repository {

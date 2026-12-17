@@ -544,7 +544,7 @@ D'où viennent les fichiers :
   branche qui n'en a pas.
 - Un `CLAUDE.md` ou `AGENTS.md` absent est ignoré sans bruit ; un fichier supplémentaire absent est signalé
   (`context.problems` dans le JSON de la CLI).
-- Chaque fichier est coupé à **8 Ko** et l'ensemble des fichiers à **16 Ko**, avec une note visible
+- Chaque fichier est coupé à **200 Ko** et l'ensemble des fichiers à **200 Ko**, avec une note visible
   `[CLAUDE.md cut: showing ... of ... bytes]` dans ce que lit le modèle.
 
 Quand un agent local travaille dans le dépôt, le prompt lui dit que les fichiers extraits peuvent ne pas
@@ -584,12 +584,12 @@ modèle a la place, baissez-les pour garder des requêtes petites.
 | Réglage (`ai.limits.`) | Par défaut | Ce qu'il plafonne |
 |---|---|---|
 | `conflict_bytes` | 40000 | Les blocs base, courant et entrant d'un conflit de merge |
-| `diff_bytes` | 60000 | Le diff d'un message de commit, d'une explication, d'un nom de stash, d'une description de pull request, d'un plan de commits ou d'une scission ; le diff entier d'une revue de code |
-| `review_file_bytes` | 12000 | Le diff d'un fichier dans une revue de code |
-| `review_text_bytes` | 4000 | La description de la pull request relue |
-| `review_threads_bytes` | 6000 | Les commentaires de revue déjà présents |
-| `review_context_file_bytes` | 8192 | Un fichier de contexte du projet pour une revue (`CLAUDE.md`, `AGENTS.md`, le fichier supplémentaire) |
-| `review_context_bytes` | 16384 | Tous les fichiers de contexte d'une revue ensemble |
+| `diff_bytes` | 200000 | Le diff d'un message de commit, d'une explication, d'un nom de stash, d'une description de pull request, d'un plan de commits ou d'une scission ; le diff entier d'une revue de code |
+| `review_file_bytes` | 200000 | Le diff d'un fichier dans une revue de code |
+| `review_text_bytes` | 200000 | La description de la pull request relue |
+| `review_threads_bytes` | 200000 | Les commentaires de revue déjà présents |
+| `review_context_file_bytes` | 200000 | Un fichier de contexte du projet pour une revue (`CLAUDE.md`, `AGENTS.md`, le fichier supplémentaire) |
+| `review_context_bytes` | 200000 | Tous les fichiers de contexte d'une revue ensemble |
 | `hosting_reply_context_bytes` | 49152 | L'élément et la conversation donnés à un brouillon de réponse |
 | `hosting_reply_file_bytes` | 8192 | Un fichier du dépôt donné à un brouillon de réponse (quand l'IA lit le dépôt) |
 | `hosting_reply_map_bytes` | 6144 | La carte du dépôt donnée à un brouillon de réponse |
@@ -635,7 +635,7 @@ même argument `send_all` et le même champ `truncated`.
   commande. Pas d'IA en arrière-plan, pas de télémétrie, pas de compte GitPoulpi.
 - Ce qui est envoyé : le prompt (intégré, puis vos instructions) et le diff dont vous
   avez parlé ; pour une pull request, aussi les sujets des commits de la
-  branche. Un diff de plus de 60 Ko (`ai.limits.diff_bytes`) n'est jamais coupé en
+  branche. Un diff de plus de 200 Ko (`ai.limits.diff_bytes`) n'est jamais coupé en
   silence : voir [Limites d'entrée](#limites-dentrée).
 - Une demande de script de réécriture envoie votre consigne et le contrat fixe du
   script (l'API du bac à sable). L'auteur, la date et le sujet de 20 commits au

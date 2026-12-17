@@ -348,7 +348,7 @@ API 키(OpenAI, Anthropic, OpenRouter, OpenAI 호환 서버)는 저장된 주소
 - 절대 경로는 이 컴퓨터에서 읽습니다.
 - 코드 호스트 파일의 링크(GitHub `.../blob/<branch>/<path>`, GitLab `.../-/blob/<branch>/<path>`, Gitea와 Forgejo `.../src/branch/<branch>/<path>`, 또는 raw 링크)는 호스트가 일치하는 연동 프로필을 통해 읽으므로, 비공개 저장소도 이미 입력한 토큰으로 동작합니다. 어떤 프로필과도 일치하지 않는 링크나 그 밖의 주소는 익명으로 가져옵니다. 슬래시가 들어간 브랜치 이름은 링크로 읽을 수 없으니 경로를 쓰거나 슬래시 없는 브랜치의 링크를 쓰십시오.
 - 없는 `CLAUDE.md`나 `AGENTS.md`는 조용히 건너뛰고, 없는 추가 파일은 보고됩니다(CLI JSON의 `context.problems`).
-- 각 파일은 **8 KB**, 전체는 **16 KB**에서 잘리며, 모델이 읽는 내용에 `[CLAUDE.md cut: showing ... of ... bytes]` 표시가 보입니다.
+- 각 파일은 **200 KB**, 전체는 **200 KB**에서 잘리며, 모델이 읽는 내용에 `[CLAUDE.md cut: showing ... of ... bytes]` 표시가 보입니다.
 
 로컬 에이전트가 저장소에서 실행될 때, 프롬프트는 체크아웃된 파일이 요청의 head와 다를 수 있으며 diff가 기준이라고 알려 줍니다.
 
@@ -374,12 +374,12 @@ GitPoulpi가 요청에 넣는 모든 입력에는 크기 한도가 있으며, �
 | 설정 (`ai.limits.`) | 기본값 | 제한하는 대상 |
 |---|---|---|
 | `conflict_bytes` | 40000 | merge 충돌 하나의 base, 현재, 들어오는 블록 |
-| `diff_bytes` | 60000 | commit 메시지, 설명, stash 이름, pull request 설명, commit 계획, 분할 요청의 diff. 코드 리뷰의 전체 diff |
-| `review_file_bytes` | 12000 | 코드 리뷰에서 파일 하나의 diff |
-| `review_text_bytes` | 4000 | 리뷰 대상 pull request의 설명 |
-| `review_threads_bytes` | 6000 | 이미 있는 리뷰 댓글 |
-| `review_context_file_bytes` | 8192 | 리뷰의 프로젝트 컨텍스트 파일 하나(`CLAUDE.md`, `AGENTS.md`, 추가 파일) |
-| `review_context_bytes` | 16384 | 리뷰의 모든 컨텍스트 파일 합계 |
+| `diff_bytes` | 200000 | commit 메시지, 설명, stash 이름, pull request 설명, commit 계획, 분할 요청의 diff. 코드 리뷰의 전체 diff |
+| `review_file_bytes` | 200000 | 코드 리뷰에서 파일 하나의 diff |
+| `review_text_bytes` | 200000 | 리뷰 대상 pull request의 설명 |
+| `review_threads_bytes` | 200000 | 이미 있는 리뷰 댓글 |
+| `review_context_file_bytes` | 200000 | 리뷰의 프로젝트 컨텍스트 파일 하나(`CLAUDE.md`, `AGENTS.md`, 추가 파일) |
+| `review_context_bytes` | 200000 | 리뷰의 모든 컨텍스트 파일 합계 |
 | `hosting_reply_context_bytes` | 49152 | 초안 답글에 주는 항목과 대화 |
 | `hosting_reply_file_bytes` | 8192 | 초안 답글에 주는 저장소 파일 하나 (AI가 저장소를 읽을 때) |
 | `hosting_reply_map_bytes` | 6144 | 초안 답글에 주는 저장소 맵 |
@@ -402,7 +402,7 @@ AI 요청을 스스로 시작하는 것은 없으므로 물어볼 백그라운�
 ## 개인정보
 
 - 버튼을 누르거나 명령을 실행하기 전에는 아무것도 전송되지 않습니다. 백그라운드 AI도, 원격 측정도, GitPoulpi 계정도 없습니다.
-- 전송되는 것은 프롬프트(내장 프롬프트, 이어서 사용자의 지침)와 요청한 diff입니다. pull request의 경우 브랜치의 commit 제목도 포함됩니다. 60 KB(`ai.limits.diff_bytes`)를 넘는 diff는 조용히 잘리지 않습니다. [입력 한도](#입력-한도)를 참고하세요.
+- 전송되는 것은 프롬프트(내장 프롬프트, 이어서 사용자의 지침)와 요청한 diff입니다. pull request의 경우 브랜치의 commit 제목도 포함됩니다. 200 KB(`ai.limits.diff_bytes`)를 넘는 diff는 조용히 잘리지 않습니다. [입력 한도](#입력-한도)를 참고하세요.
 - 기록 다시 쓰기 스크립트 요청은 지시문과 고정된 스크립트 규약(스크립트 샌드박스의 API)을 전송합니다. 최대 20개 commit의 작성자, 날짜, 제목은 대화상자에서 *샘플 보내기*를 선택한 경우**에만** 함께 전송됩니다(기본값 꺼짐. CLI에서는 `--sample N`이 필요). 파일 내용과 비밀 값은 절대 전송되지 않습니다.
 - 해당 동작에 선택된 프로필로만 전송됩니다. 즉 그 API 호스트, 또는 로컬 에이전트 명령의 stdin입니다(그 뒤에는 해당 에이전트가 하는 일을 합니다).
 - API 키는 `gitpoulpi` 프로세스 자체가 사용하며 데몬, 창의 다른 클라이언트, MCP 클라이언트에는 전달되지 않습니다.

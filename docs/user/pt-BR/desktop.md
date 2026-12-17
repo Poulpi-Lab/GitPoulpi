@@ -87,15 +87,25 @@ O mesmo design centrado no teclado continua: `?` lista todas as teclas,
 
 ## Como obter
 
-Ainda não há pacote, instalador nem arquivo de release para o desktop: os
-arquivos de release, os instaladores e os gerenciadores de pacotes listados em
-[Instalação](installation.md) instalam só a interface de terminal, a CLI e o
-servidor MCP. A janela desktop é compilada a partir do código-fonte.
+Toda release traz o GitPoulpi Desktop ao lado do produto de terminal, com a
+mesma versão: um arquivo de release por sistema (Windows x86_64, Linux x86_64,
+macOS em Apple silicon e Intel), um instalador do Windows e um MSI, `install.sh
+--product desktop` para Linux e macOS, e o pacote `gitpoulpi-desktop` para
+Chocolatey, Scoop, apt e Homebrew (um cask), `GitPoulpi.GitPoulpiDesktop` para
+o winget e `gitpoulpi-desktop-bin` no AUR. A tabela e os passos estão em
+[Instalação](installation.md#gitpoulpi-desktop). Cada um deles instala a
+janela com a própria cópia do programa `gitpoulpi`, ao lado de (nunca por cima
+de) uma instalação de terminal, e se atualiza pelo próprio canal, como o
+produto de terminal (veja [Atualizações](updates.md)).
 
 Você precisa do mesmo que a interface de terminal (um `git` do sistema 2.34 ou
 mais recente, veja [O que você precisa](installation.md#o-que-você-precisa)),
-exceto o terminal e a Nerd Font, e de um toolchain Rust estável e recente.
-Depois, a partir de um clone do repositório:
+exceto o terminal e a Nerd Font.
+
+### Compilar a partir do código-fonte
+
+Você também precisa de um toolchain Rust estável e recente. Depois, a partir de
+um clone do repositório:
 
 ```
 cd desktop
@@ -141,6 +151,12 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `--theme`, `--lane-theme` e `--lang` substituem o tema, a paleta de cores do
   grafo e o idioma só nesta execução. `-h` mostra as opções, `-V` a versão; uma
   opção desconhecida é recusada com a lista.
+- `--shortcut install|remove [launcher|desktop|startmenu]` cria ou remove o
+  atalho da janela, exatamente como **Configurações > Lançador** faz, e encerra
+  sem abrir janela. Os instaladores o usam; `launcher` (o padrão) é o menu de
+  aplicativos, o menu Iniciar ou Aplicativos.
+- No macOS, abrir o pacote `GitPoulpi Desktop.app` pelo Finder ou pelo Dock
+  conta como uma inicialização a partir de um atalho (`--launcher`).
 
 No Windows a janela vem para a frente. No Linux ela pede ao ambiente de
 desktop que a traga para a frente; conforme o ambiente, ela vem para a frente

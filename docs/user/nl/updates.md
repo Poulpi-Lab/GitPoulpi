@@ -49,6 +49,15 @@ Een opdracht die niet van toepassing is op deze installatie is in het palet grij
 | Een releasearchief in een map waar je niet naar kunt schrijven | GitHub-releases | Het paneel zegt dat GitPoulpi zichzelf daar niet kan vervangen en wijst naar **Downloaden**. | Niet beschikbaar. |
 | Een ontwikkelbuild (`cargo build`) | geen | Werkt nooit bij. De chip toont de versie en verder niets; het paneel zegt dat er geen installatiegegevens zijn. | Niet beschikbaar. |
 
+**GitPoulpi Desktop** werkt op dezelfde manier bij, via het kanaal waarmee het is geïnstalleerd, met een eigen pakket: de
+markering zegt `product=desktop`, dus een installatie via archief of Windows-installatieprogramma downloadt het archief
+`gitpoulpi-desktop-<version>-<target>` en verwisselt het venster samen met zijn `gitpoulpi` (het venster
+sluit en opent opnieuw, op Windows zonder terminal), en de pakketbeheerders werken op `gitpoulpi-desktop`
+(`choco upgrade gitpoulpi-desktop -y`, `winget upgrade --id GitPoulpi.GitPoulpiDesktop`, `scoop update
+gitpoulpi-desktop`, `brew upgrade --cask gitpoulpi-desktop`, `sudo apt install --only-upgrade gitpoulpi-desktop`,
+`yay -S gitpoulpi-desktop-bin`). Homebrew biedt geen weg terug voor een cask. Een terminalinstallatie en een
+desktopinstallatie op dezelfde computer worden los van elkaar bijgewerkt.
+
 Rijen die alleen iets "tonen" voeren zelf nooit iets uit. **In terminal openen** opent je terminal met de opdracht al ingetypt, en jij drukt op Enter.
 
 Releases komen altijd uit de GitHub-repository van het project, tenzij een beheerder de controle ergens anders heen wijst (een interne feed, een mirror of een `latest.json`), zie [Distributie voor organisaties](enterprise-distribution.md). Releasenotes komen uit de release of uit de changelog die in GitPoulpi is ingebouwd, wat bereikbaar is.

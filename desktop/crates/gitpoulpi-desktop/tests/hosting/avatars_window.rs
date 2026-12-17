@@ -180,13 +180,13 @@ fn no_avatar_is_drawn_when_they_are_off(cx: &mut TestAppContext) {
     assert!(bounds(&mut v, "log-avatar-author-0").is_none());
 }
 
-/// A merge has no picture in its circle (nor the author's hover the picture carries): it keeps the
-/// double ring at the plain node size, as the terminal UI's bullseye (`takes_avatar`). The commits around
-/// it keep theirs.
+/// A merge has no picture in its circle (nor the author's hover the picture carries): it is a filled
+/// dot in its lane's colour, smaller than the avatar circles (`takes_avatar`). The commits around it
+/// keep theirs.
 ///
 /// Falsified: letting a merge take an avatar again (`avatarable`) puts a picture in row 0 (red).
 #[gpui_kit::test]
-fn a_merge_keeps_its_double_ring_and_has_no_avatar(cx: &mut TestAppContext) {
+fn a_merge_is_a_filled_dot_and_has_no_avatar(cx: &mut TestAppContext) {
     use gitpoulpi_desktop::graph::Mark;
     let repo = repo_with_side();
     repo.git(&["merge", "-q", "--no-ff", "side", "-m", "merge side"]);
@@ -209,17 +209,16 @@ fn a_merge_keeps_its_double_ring_and_has_no_avatar(cx: &mut TestAppContext) {
     };
     let (merge, commit) = (marks(&mut v, 0), marks(&mut v, 1));
     match merge.as_slice() {
-        [Mark::Ring { r: ring, .. }, Mark::Disc { r: dot }] => {
-            assert!(dot < ring, "the dot sits inside the ring: {merge:?}");
-            let Some(Mark::Ring { r: big, .. }) = commit.first() else {
+        [Mark::Disc { r: dot }] => {
+            let Some(Mark::Ring { r: big, half_w }) = commit.first() else {
                 panic!("a commit is a ring: {commit:?}")
             };
             assert!(
-                ring < big,
-                "plain size, not grown for a picture: {merge:?} {commit:?}"
+                *dot < big + half_w,
+                "smaller than an avatar circle: {merge:?} {commit:?}"
             );
         }
-        other => panic!("a merge is the ring and its centre dot: {other:?}"),
+        other => panic!("a merge is one filled dot: {other:?}"),
     }
 }
 

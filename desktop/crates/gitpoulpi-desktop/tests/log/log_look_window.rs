@@ -4,7 +4,7 @@
 //! avatar circles, a text-only tooltip); every spacing and size keeps the circles, the lanes and the work
 //! in progress circle on the row's centre line; a value that cannot be read is the default; each is a
 //! Settings row and a palette row (the tooltip's avatar is the shared `ui.author_tooltip_avatar`). The
-//! circles are measured with the Avatars node style, whose circles hold the pictures.
+//! circles are measured with `ui.avatars = graph`, whose circles hold the pictures.
 
 use crate::log_audit_common;
 use std::time::Duration;
@@ -82,13 +82,13 @@ fn look(cx: &mut TestAppContext, win: &mut Win) -> (f32, f32) {
     sizes[0]
 }
 
-/// The window on `repo` with the Avatars node style, so the circles hold the authors' pictures (the
-/// desktop's `ui.avatars` is `graph` by default; the default Dots style never holds one).
+/// The window on `repo` with `ui.avatars = graph`, so the circles hold the authors' pictures (the
+/// desktop's default, written out here).
 fn open_avatars(cx: &mut TestAppContext, repo: gitpoulpi_testkit::FixtureRepo, rows: usize) -> Win {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     std::fs::write(
         prefs.path().join("desktop.toml"),
-        "[ui]\nlog_node_style = \"avatars\"\n",
+        "[ui]\navatars = \"graph\"\n",
     )
     .unwrap();
     let path = prefs.path().to_path_buf();
@@ -186,7 +186,7 @@ fn look_values_that_cannot_be_read_are_the_default(cx: &mut TestAppContext) {
     let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
     std::fs::write(
         prefs.path().join("desktop.toml"),
-        "[ui]\nlog_node_style = \"avatars\"\nlog_row_spacing = \"huge\"\nlog_node_size = 3\n",
+        "[ui]\nlog_row_spacing = \"huge\"\nlog_node_size = 3\n",
     )
     .unwrap();
     let path = prefs.path().to_path_buf();

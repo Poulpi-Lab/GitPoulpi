@@ -660,8 +660,8 @@ log_row_spacing = "Spaziatura delle righe"
 log_row_spacing_help = "Lo spazio tra due righe del Log. Compatta (predefinita) è l'elenco fitto; Comoda e Ampia aggiungono spazio, e il grafo, i cerchi e il testo restano centrati. Si applica subito. Solo app desktop."
 log_node_size = "Dimensione dei cerchi del grafo"
 log_node_size_help = "La dimensione dei cerchi del grafo del Log e degli avatar disegnati al loro interno: Piccola, Normale (predefinita) o Grande. Un cerchio non supera mai la sua riga. Si applica subito. Solo app desktop."
-log_node_style = "Stile dei nodi dei commit"
-log_node_style_help = "Come viene disegnato ogni commit nel grafo del Log. Punti (predefinito): i cerchi piccoli, mai un'immagine. Punti grandi: un cerchio grande riempito con il colore della sua linea. Avatar: l'immagine dell'autore in un cerchio grande, solo se Avatar degli autori è impostato su graph; finché non ce n'è una, l'avatar di riserva (iniziali o motivo). Con qualsiasi altro valore di Avatar degli autori, Avatar mostra i cerchi piccoli, come Punti. Si applica subito. Solo app desktop."
+log_node_style = "Aspetto dei {$commits} di {$merge_noun}"
+log_node_style_help = "Come il grafo del Log disegna un {$commit} di {$merge_noun}. Punto cerchiato: un piccolo punto circondato da un anello. Punto pieno (predefinito): un punto riempito con il colore della sua linea, un po' più grande dei cerchi piccoli. Avatar: l'immagine dell'autore, come sugli altri {$commits}, solo se Avatar degli autori è impostato su graph; altrimenti il punto pieno. Gli altri {$commits} non seguono questa impostazione: solo Avatar degli autori decide se mostrano l'immagine dell'autore. Si applica subito. Solo app desktop."
 
 
 [settings_git]
@@ -853,9 +853,9 @@ spacing_spacious = "Ampia"
 node_small = "Piccola"
 node_normal = "Normale"
 node_large = "Grande"
-node_style_dots = "Punti"
-node_style_large_dots = "Punti grandi"
-node_style_avatars = "Avatar"
+merge_node_ringed = "Punto cerchiato"
+merge_node_dot = "Punto pieno"
+merge_node_avatar = "Avatar"
 
 
 [reltime]

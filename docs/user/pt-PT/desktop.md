@@ -267,11 +267,14 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   Log e grafo): o espaço entre duas linhas do Log e o tamanho dos círculos do
   grafo. Chaves:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspeto-do-log).
-- **Estilo dos nós de commit** (Definições > Log e grafo): Pontos (os círculos
-  pequenos, predefinição), Pontos grandes (cada círculo preenchido com a cor da
-  sua linha) ou Avatares (a imagem do autor em cada círculo). Pontos e Pontos grandes nunca mostram imagem;
-  Avatares mostra as imagens só quando **Avatares dos autores** está em graph,
-  e caso contrário os círculos pequenos. Chave:
+- **Aspeto dos commits de merge** (Definições > Log e grafo): como o grafo
+  desenha um commit de merge: Ponto com anel (um ponto pequeno rodeado por um
+  anel), Ponto preenchido (predefinição, um ponto preenchido com a cor da sua
+  linha, um pouco maior do que os círculos pequenos) ou Avatar (a imagem do
+  autor, como nos outros commits, só quando **Avatares dos autores** está em
+  graph; caso contrário, o ponto preenchido). Os outros commits não seguem esta
+  definição: só **Avatares dos autores** decide se mostram a imagem do autor.
+  Chave:
   [`ui.log_node_style`](desktop-toml.md#aspeto-do-log).
 
 ![Definições > Aspeto na janela de ambiente de trabalho, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)

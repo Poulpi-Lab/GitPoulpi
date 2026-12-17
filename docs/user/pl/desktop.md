@@ -255,11 +255,13 @@ w `crates/gitpoulpi-config/src/split.rs`.
 - **Odstęp między wierszami** i **Rozmiar kółek grafu** (Ustawienia > Log i
   graf): odstęp między dwoma wierszami Logu i rozmiar kółek grafu. Klucze:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#wygląd-logu).
-- **Styl węzłów commitów** (Ustawienia > Log i graf): Kropki (małe kółka,
-  domyślnie), Duże kropki (każde kółko wypełnione kolorem swojej linii) lub
-  Awatary (obraz autora w każdym kółku). Kropki i Duże kropki nigdy nie pokazują obrazu; Awatary
-  pokazują obrazy tylko wtedy, gdy **Awatary autorów** są ustawione na graph,
-  a w przeciwnym razie małe kółka. Klucz:
+- **Wygląd commitów merge** (Ustawienia > Log i graf): jak graf rysuje commit
+  merge: Kropka z obwódką (mała kropka otoczona pierścieniem), Pełna kropka
+  (domyślnie, kropka wypełniona kolorem jej linii, nieco większa od małych
+  kółek) lub Awatar (obraz autora, jak na pozostałych commitach, tylko gdy
+  **Awatary autorów** są ustawione na graph; w przeciwnym razie pełna kropka).
+  Pozostałe commity nie stosują się do tego ustawienia: o tym, czy pokazują
+  obraz autora, decydują wyłącznie **Awatary autorów**. Klucz:
   [`ui.log_node_style`](desktop-toml.md#wygląd-logu).
 
 ![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](../images/desktop-settings.png)

@@ -888,9 +888,9 @@ log_row_spacing = "Row spacing"
 log_row_spacing_help = "The space between two Log rows. Compact (default) is the dense list; Comfortable and Spacious add space, and the graph, the circles and the text stay centered. Applies immediately. Desktop app only."
 log_node_size = "Graph circle size"
 log_node_size_help = "The size of the Log graph's circles and of the avatars drawn in them: Small, Normal (default) or Large. A circle never outgrows its row. Applies immediately. Desktop app only."
-# context: label of a desktop-only setting: how each commit is drawn in the commit graph
-log_node_style = "Commit node style"
-log_node_style_help = "How each commit is drawn in the Log graph. Dots (default): the small circles, never a picture. Large dots: a large circle filled with the lane's color. Avatars: the author's picture in a large circle, only when Author avatars is set to graph; while there is none, the avatar fallback (initials or pattern). With any other Author avatars value, Avatars shows the small circles, as Dots does. Applies immediately. Desktop app only."
+# context: label of a desktop-only setting: how the commit graph draws a merge commit
+log_node_style = "Merge commit look"
+log_node_style_help = "How the Log graph draws a merge commit. Ringed dot: a small dot with a ring around it. Filled dot (default): one dot filled with the lane's color, a little larger than the small circles. Avatar: the author's picture, as on the other commits, only when Author avatars is set to graph; otherwise the filled dot. The other commits do not follow this setting: Author avatars alone decides whether they show their author's picture. Applies immediately. Desktop app only."
 
 
 [settings_git]
@@ -1114,12 +1114,12 @@ node_small = "Small"
 node_normal = "Normal"
 # context: dropdown choice: a size of the graph's circles
 node_large = "Large"
-# context: dropdown choice: how commits are drawn in the graph
-node_style_dots = "Dots"
-# context: dropdown choice: how commits are drawn in the graph
-node_style_large_dots = "Large dots"
-# context: dropdown choice: how commits are drawn in the graph
-node_style_avatars = "Avatars"
+# context: dropdown choice: how a merge commit is drawn in the graph
+merge_node_ringed = "Ringed dot"
+# context: dropdown choice: how a merge commit is drawn in the graph
+merge_node_dot = "Filled dot"
+# context: dropdown choice: how a merge commit is drawn in the graph
+merge_node_avatar = "Avatar"
 
 
 [reltime]

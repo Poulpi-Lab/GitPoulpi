@@ -241,11 +241,13 @@ terminal UI's, and the other way round. The classification of every key is
 - **Row spacing** and **Graph circle size** (Settings > Log & graph): the space
   between two Log rows and the size of the graph's circles. Keys:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-look).
-- **Commit node style** (Settings > Log & graph): Dots (the small circles, the
-  default), Large dots (each circle filled with its lane's color) or Avatars
-  (the author's picture in each circle). Dots and Large dots never show a picture; Avatars shows
-  the pictures only when **Author avatars** is graph, and the small circles
-  otherwise. Key:
+- **Merge commit look** (Settings > Log & graph): how the graph draws a merge
+  commit: Ringed dot (a small dot with a ring around it), Filled dot (the
+  default, a dot filled with its lane's color, a little larger than the small
+  circles) or Avatar (the author's picture, as on the other commits, only when
+  **Author avatars** is graph; otherwise the filled dot). The other commits do
+  not follow it: **Author avatars** alone decides whether they show their
+  author's picture. Key:
   [`ui.log_node_style`](desktop-toml.md#log-look).
 
 ![Settings > Appearance in the desktop window, with the Menu bar and Zoom (%) rows](images/desktop-settings.png)

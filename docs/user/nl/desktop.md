@@ -263,11 +263,14 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   grafiek): de ruimte tussen twee Log-rijen en de grootte van de cirkels van de
   grafiek. Sleutels:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#uiterlijk-van-de-log).
-- **Stijl van de commitknopen** (Instellingen > Log & grafiek): Stippen (de
-  kleine cirkels, standaard), Grote stippen (elke cirkel gevuld met de kleur van
-  zijn lijn) of Avatars (de afbeelding van de auteur in elke cirkel). Stippen en Grote stippen tonen nooit een afbeelding;
-  Avatars toont de afbeeldingen alleen als **Avatars van auteurs** op graph
-  staat, anders de kleine cirkels. Sleutel:
+- **Weergave van merge-commits** (Instellingen > Log & grafiek): hoe de grafiek
+  een merge-commit tekent: Stip met ring (een kleine stip met een ring
+  eromheen), Gevulde stip (standaard, een stip gevuld met de kleur van zijn
+  lijn, iets groter dan de kleine cirkels) of Avatar (de afbeelding van de
+  auteur, zoals bij de andere commits, alleen als **Avatars van auteurs** op
+  graph staat; anders de gevulde stip). De andere commits volgen deze instelling
+  niet: alleen **Avatars van auteurs** bepaalt of ze de afbeelding van hun
+  auteur tonen. Sleutel:
   [`ui.log_node_style`](desktop-toml.md#uiterlijk-van-de-log).
 
 ![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)

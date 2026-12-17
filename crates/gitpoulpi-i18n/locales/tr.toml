@@ -661,8 +661,8 @@ log_row_spacing = "Satır aralığı"
 log_row_spacing_help = "Log'daki iki satır arasındaki boşluk. Sıkışık (varsayılan) yoğun listedir; Rahat ve Geniş boşluk ekler, grafik, daireler ve metin ortada kalır. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 log_node_size = "Grafik dairelerinin boyutu"
 log_node_size_help = "Log grafiğindeki dairelerin ve içlerine çizilen avatarların boyutu: Küçük, Normal (varsayılan) veya Büyük. Bir daire satırından asla taşmaz. Hemen uygulanır. Yalnızca masaüstü uygulaması."
-log_node_style = "Commit düğümü stili"
-log_node_style_help = "Her commit'in Log grafiğinde nasıl çizileceği. Noktalar (varsayılan): küçük daireler, resim gösterilmez. Büyük noktalar: hattının rengiyle dolu büyük bir daire. Avatarlar: yalnızca Yazar avatarları graph olarak ayarlıysa yazarın resmi büyük bir dairede; resim yokken Avatar yedeği (baş harfler veya desen). Yazar avatarları başka bir değerdeyken Avatarlar, Noktalar gibi küçük daireler gösterir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
+log_node_style = "{$merge} {$commit} görünümü"
+log_node_style_help = "Log grafiğinin bir {$merge} {$commit}'i nasıl çizdiği. Halkalı nokta: çevresinde halka olan küçük bir nokta. Dolu nokta (varsayılan): hattının rengiyle dolu, küçük dairelerden biraz büyük bir nokta. Avatar: diğer {$commits} gibi yazarın resmi, yalnızca Yazar avatarları graph olarak ayarlıysa; aksi halde dolu nokta. Diğer {$commits} bu ayara uymaz: yazar resmini gösterip göstermeyeceklerine yalnızca Yazar avatarları karar verir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 
 
 [settings_git]
@@ -854,9 +854,9 @@ spacing_spacious = "Geniş"
 node_small = "Küçük"
 node_normal = "Normal"
 node_large = "Büyük"
-node_style_dots = "Noktalar"
-node_style_large_dots = "Büyük noktalar"
-node_style_avatars = "Avatarlar"
+merge_node_ringed = "Halkalı nokta"
+merge_node_dot = "Dolu nokta"
+merge_node_avatar = "Avatar"
 
 
 [reltime]

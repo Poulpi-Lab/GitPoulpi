@@ -272,11 +272,14 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   Journal et graphe) : l'espace entre deux lignes du Log et la taille des
   cercles du graphe. Clés :
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#aspect-du-log).
-- **Style des nœuds de commit** (Paramètres > Journal et graphe) : Points (les
-  petits cercles, par défaut), Gros points (chaque cercle rempli de la couleur
-  de sa branche) ou Avatars (l'image de l'auteur dans chaque cercle). Points et Gros points n'affichent jamais d'image ;
-  Avatars n'affiche les images que si **Avatars des auteurs** est réglé sur
-  graphe, et sinon les petits cercles. Clé :
+- **Aspect des commits de merge** (Paramètres > Journal et graphe) : la façon
+  de dessiner un commit de merge : Point cerclé (un petit point entouré d'un
+  anneau), Point plein (par défaut, un point rempli de la couleur de sa branche,
+  un peu plus grand que les petits cercles) ou Avatar (l'image de l'auteur,
+  comme sur les autres commits, seulement si **Avatars des auteurs** est réglé
+  sur graph ; sinon le point plein). Les autres commits ne suivent pas ce
+  réglage : seul **Avatars des auteurs** décide s'ils affichent l'image de leur
+  auteur. Clé :
   [`ui.log_node_style`](desktop-toml.md#aspect-du-log).
 
 ![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](../images/desktop-settings.png)

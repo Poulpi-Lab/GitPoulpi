@@ -660,8 +660,8 @@ log_row_spacing = "行间距"
 log_row_spacing_help = "Log 中两行之间的间距。紧凑（默认）为密集列表；舒适和宽松会增加间距，图形、圆圈和文字保持居中。立即生效。仅限桌面应用。"
 log_node_size = "图形圆圈大小"
 log_node_size_help = "Log 图形中圆圈及其中头像的大小：小、正常（默认）或大。圆圈不会超出所在行。立即生效。仅限桌面应用。"
-log_node_style = { git = "{$commit} 节点样式", local = "{$commit}节点样式" }
-log_node_style_help = { git = "Log 图形中每个 {$commit} 的画法。圆点（默认）：小圆圈，从不显示图片。大圆点：用所在线路颜色填充的大圆。头像：仅当作者头像设为 graph 时，在大圆中显示作者图片；没有图片时显示头像回退（首字母或图案）。作者头像为其他值时，头像与圆点一样显示小圆圈。立即生效。仅限桌面应用。", local = "Log 图形中每个{$commit}的画法。圆点（默认）：小圆圈，从不显示图片。大圆点：用所在线路颜色填充的大圆。头像：仅当作者头像设为 graph 时，在大圆中显示作者图片；没有图片时显示头像回退（首字母或图案）。作者头像为其他值时，头像与圆点一样显示小圆圈。立即生效。仅限桌面应用。" }
+log_node_style = { git = "{$merge} {$commit} 的样式", local = "{$merge}{$commit}的样式" }
+log_node_style_help = { git = "Log 图形中 {$merge} {$commit} 的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他 {$commit} 一样显示作者图片，仅当作者头像设为 graph 时生效；否则为实心圆点。其他 {$commit} 不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。", local = "Log 图形中{$merge}{$commit}的画法。带环圆点：外面有一圈环的小圆点。实心圆点（默认）：用所在线路颜色填充的圆点，比小圆圈略大。头像：与其他{$commit}一样显示作者图片，仅当作者头像设为 graph 时生效；否则为实心圆点。其他{$commit}不受此设置影响：是否显示作者图片只由作者头像决定。立即生效。仅限桌面应用。" }
 
 
 [settings_git]
@@ -853,9 +853,9 @@ spacing_spacious = "宽松"
 node_small = "小"
 node_normal = "正常"
 node_large = "大"
-node_style_dots = "圆点"
-node_style_large_dots = "大圆点"
-node_style_avatars = "头像"
+merge_node_ringed = "带环圆点"
+merge_node_dot = "实心圆点"
+merge_node_avatar = "头像"
 
 
 [reltime]

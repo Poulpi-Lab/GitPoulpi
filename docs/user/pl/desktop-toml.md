@@ -49,7 +49,7 @@ i odpytuje połączone konto GitHub/GitLab)
 
 | Klucz | Domyślnie | Wartości i działanie |
 |---|---|---|
-| `ui.avatars` | `"graph"` | `graph` (w kółku commita na grafie, razem z `ui.log_node_style = "avatars"`; domyślne `dots` pokazuje zwykłe kropki), `author` (w kolumnie Autor), `off`. Domyślna wartość w wersji desktopowej to `graph`, w interfejsie terminalowym `off`. Stare `ui.show_avatars` (`true`) jest czytane jako `author`, dopóki brakuje `ui.avatars`. |
+| `ui.avatars` | `"graph"` | `graph` (w kółku commita na grafie; także na commitach merge przy `ui.log_node_style = "avatar"`), `author` (w kolumnie Autor), `off`. Domyślna wartość w wersji desktopowej to `graph`, w interfejsie terminalowym `off`. Stare `ui.show_avatars` (`true`) jest czytane jako `author`, dopóki brakuje `ui.avatars`. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generowany lokalnie) lub `initials`. |
 
 **Wyświetlanie diffa i edytora**
@@ -147,7 +147,7 @@ odczytać, to wartość domyślna.
 |---|---|---|
 | `ui.log_row_spacing` | `"compact"` | Odstęp między dwoma wierszami Logu: `compact` (wiersze po 22 px), `comfortable` (o 4 px więcej) lub `spacious` (o 8 px więcej). Tekst, tory i kółka grafu oraz łączniki refów zostają wyśrodkowane. Ustawienia > Log i graf > **Odstęp między wierszami**. |
 | `ui.log_node_size` | `"normal"` | Rozmiar kółek grafu i awatarów w nich: `small`, `normal` lub `large`. Kółko nigdy nie przerasta swojego wiersza: duże dostaje pełny rozmiar przy luźniejszym odstępie. Ustawienia > Log i graf > **Rozmiar kółek grafu**. |
-| `ui.log_node_style` | `"dots"` | Jak graf rysuje każdy commit: `dots` (małe kółka, nigdy obraz, nawet przy `ui.avatars = "graph"`), `large_dots` (duży dysk w kolorze jego linii, nigdy obraz) lub `avatars` (obraz autora w dużym kółku, tylko gdy `ui.avatars` ma wartość `graph`, z awatarem zapasowym, dopóki go nie ma; przy każdej innej wartości `ui.avatars` małe kółka, jak `dots`). Ustawienia > Log i graf > **Styl węzłów commitów**. |
+| `ui.log_node_style` | `"dot"` | Jak graf rysuje commit merge: `ringed` (mała kropka otoczona pierścieniem), `dot` (kropka wypełniona kolorem jej linii, nieco większa od małych kółek) lub `avatar` (obraz autora, jak na pozostałych commitach, tylko gdy `ui.avatars` ma wartość `graph`; w przeciwnym razie `dot`). Pozostałe commity nie stosują się do tego ustawienia: o tym, czy pokazują obraz, decyduje wyłącznie `ui.avatars`. Wcześniejsze wartości nadal są czytane: `dots` i `large_dots` jako `dot`, `avatars` jako `avatar`. Ustawienia > Log i graf > **Wygląd commitów merge**. |
 | `ui.author_tooltip_avatar` | `false` | Podpowiedź autora wiersza Logu pokazuje awatar autora obok nazwiska i adresu. Wyłączone: tylko nazwisko i adres. Ustawienia > Wygląd > **Pokazuj awatar w podpowiedzi autora**. |
 
 ### Okno i panele

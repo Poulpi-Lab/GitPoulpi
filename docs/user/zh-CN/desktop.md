@@ -31,9 +31,13 @@ GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi。它不是一�
 
 ## 获取方式
 
-目前还没有桌面版的软件包、安装程序或发布归档：[安装](installation.md)中列出的发布归档、安装程序和包管理器只安装终端界面、CLI 和 MCP 服务器。桌面窗口需要从源码构建。
+每个发布版本都会在终端产品旁边提供同一版本的 GitPoulpi Desktop：每个系统一个发布压缩包（Windows x86_64、Linux x86_64、Apple silicon 和 Intel 上的 macOS），一个 Windows 安装程序和一个 MSI，适用于 Linux 和 macOS 的 `install.sh --product desktop`，以及 Chocolatey、Scoop、apt 和 Homebrew（cask）上的软件包 `gitpoulpi-desktop`、winget 上的 `GitPoulpi.GitPoulpiDesktop` 和 AUR 上的 `gitpoulpi-desktop-bin`。表格和步骤见[安装](installation.md#gitpoulpi-desktop)。每种方式都会把窗口连同它自己的一份 `gitpoulpi` 程序安装在终端版安装旁边（绝不覆盖它），并像终端产品一样通过自己的通道更新（见[更新](updates.md)）。
 
-你需要终端界面所需的一切（2.34 或更新版本的系统 `git`，见[你需要什么](installation.md#你需要什么)），但不需要终端和 Nerd Font，另外还需要一个较新的稳定版 Rust 工具链。然后在仓库的克隆中运行：
+你需要终端界面所需的一切（2.34 或更新版本的系统 `git`，见[你需要什么](installation.md#你需要什么)），但不需要终端和 Nerd Font。
+
+### 从源码构建
+
+你还需要一个较新的稳定版 Rust 工具链。然后在仓库的克隆中运行：
 
 ```
 cd desktop
@@ -54,6 +58,8 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - `-a`、`--add [PATH]` 即使**复用已打开的窗口**已关闭，也会把 PATH（默认是当前文件夹）作为已打开窗口的标签页打开；没有打开的窗口时，则以该文件夹启动一个新窗口。`--no-raise` 让窗口留在原处，`--new-window` 仅这一次打开单独的窗口。
 - `-s`、`--session NAME` 加入另一个具名会话，与 CLI 的 `--session` 相同（见 [CLI 参考](cli-reference.md)）；与上面的选项一起使用时，只使用该会话的窗口。
 - `--theme`、`--lane-theme` 和 `--lang` 仅在本次运行中覆盖主题、图的配色和语言。`-h` 列出选项，`-V` 显示版本；未知选项会被拒绝，并列出可用选项。
+- `--shortcut install|remove [launcher|desktop|startmenu]` 创建或移除窗口的快捷方式，效果与**设置 > 启动器**完全相同，并且不打开窗口就结束。安装程序会使用它；`launcher`（默认）指应用程序菜单、开始菜单或“应用程序”文件夹。
+- 在 macOS 上，从 Finder 或程序坞打开 `GitPoulpi Desktop.app` 应用包，算作从快捷方式启动（`--launcher`）。
 
 在 Windows 上窗口会来到前台。在 Linux 上它会请求桌面环境把它带到前台；视桌面环境而定，它会来到前台，或只被标记为需要关注。只会使用桌面版的窗口：已打开的终端界面永远不会接收该标签页。
 

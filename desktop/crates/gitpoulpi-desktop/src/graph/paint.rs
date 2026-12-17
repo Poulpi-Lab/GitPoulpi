@@ -327,6 +327,8 @@ struct Ctx<'a> {
     /// drawn. Outside it the runs are skipped.
     runs_pass: bool,
     runs: Vec<RunPiece>,
+    /// Inside [`Ctx::dashes`]: its pieces are not solid lane pieces.
+    in_dash: bool,
     /// The direction a crossed junction curves (towards the commit), for the next [`paint_cell`].
     crossed_sx: f32,
     /// Who owns each stretch of the row's runs ([`run_owners`]): a run is painted in its owner's colour.
@@ -387,10 +389,47 @@ impl Ctx<'_> {
         }
         #[cfg(not(test))]
         let _ = connector;
+        let (a, b) = if connector || self.in_dash || color.a < 0.999 {
+            (a, b)
+        } else {
+            (past_edge(a, b), past_edge(b, a))
+        };
+        #[cfg(debug_assertions)]
+        if !self.in_dash {
+            self.note_vertical(a, b);
+        }
         self.stroke(color, width, |pb, m| {
             pb.move_to(m(a));
             pb.line_to(m(b));
         });
+    }
+
+    /// Notes a solid vertical piece from `a` to `b` (row pixels) as it shows: in window pixels, cut to
+    /// the content mask it is painted under ([`take_drawn_lane_spans`]).
+    #[cfg(debug_assertions)]
+    fn note_vertical(&mut self, a: P, b: P) {
+        if (a.0 - b.0).abs() > 1e-3 || (a.1 - b.1).abs() < 1e-3 {
+            return;
+        }
+        let mask = self.window.content_mask().bounds;
+        let (pa, pb) = (self.pt(a), self.pt(b));
+        let x = pa.x.as_f32();
+        if x < mask.left().as_f32() || x > mask.right().as_f32() {
+            return;
+        }
+        let top = pa.y.as_f32().min(pb.y.as_f32()).max(mask.top().as_f32());
+        let bottom = pa.y.as_f32().max(pb.y.as_f32()).min(mask.bottom().as_f32());
+        if bottom > top {
+            let row = self.row;
+            LANE_SPANS.with(|s| {
+                s.borrow_mut().push(LaneSpan {
+                    row,
+                    x,
+                    top,
+                    bottom,
+                })
+            });
+        }
     }
 
     /// The same dash pattern as `push_dashes`: 4 px visible, 3.5 px gap, phase tied to the absolute
@@ -413,6 +452,7 @@ impl Ctx<'_> {
         let cap = half.min(visible / 2.0);
         let core = (visible - 2.0 * half).max(0.0);
         let mut k = ((lo + off) / period).floor() - 1.0;
+        self.in_dash = true;
         loop {
             let core_start = k * period + cap - off;
             let core_end = core_start + core;
@@ -425,6 +465,7 @@ impl Ctx<'_> {
             }
             k += 1.0;
         }
+        self.in_dash = false;
     }
 
     fn arc_cubic(
@@ -599,9 +640,17 @@ impl Ctx<'_> {
         #[cfg(debug_assertions)]
         note_corner(self.row, e.arc_end.0 - e.arc_start.0);
         if !dash_v && !dash_h {
+            let v_far = if color.a < 0.999 {
+                e.v_far
+            } else {
+                past_edge(e.v_far, e.arc_start)
+            };
+            #[cfg(debug_assertions)]
+            self.note_vertical(v_far, e.arc_start);
             // one stroked path: no joint to double-draw
             self.stroke(color, lane_w(), |pb, m| {
-                pb.move_to(m(e.v_far));
+                pb.move_to(m(v_far));
+                pb.line_to(m(e.v_far));
                 pb.line_to(m(e.arc_start));
                 pb.cubic_bezier_to(m(e.arc_end), m(e.c1), m(e.c2));
                 pb.line_to(m(e.h_far));
@@ -829,6 +878,54 @@ pub fn take_drawn_corners() -> Vec<(usize, f32)> {
     CORNERS.with(|c| std::mem::take(&mut *c.borrow_mut()))
 }
 
+/// One solid vertical piece of a lane as it shows on screen: its window x and the y span it covers,
+/// both in window pixels, already cut to the content mask it was painted under.
+#[cfg(debug_assertions)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LaneSpan {
+    pub row: usize,
+    pub x: f32,
+    pub top: f32,
+    pub bottom: f32,
+}
+
+#[cfg(debug_assertions)]
+thread_local! {
+    static LANE_SPANS: std::cell::RefCell<Vec<LaneSpan>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The solid vertical lane pieces painted since the last call (see [`LaneSpan`]), for the tests.
+#[cfg(debug_assertions)]
+pub fn take_drawn_lane_spans() -> Vec<LaneSpan> {
+    LANE_SPANS.with(|s| std::mem::take(&mut *s.borrow_mut()))
+}
+
+/// How far a solid vertical lane piece that ends on its row's top or bottom edge goes on past it, into
+/// the neighbouring row's box (the graph cell paints [`OVERLAP`] beyond the row on each side).
+///
+/// Each row paints its lanes inside its own box, and the boxes' edges reach the screen through the
+/// layout's and the scroll's own roundings: at some scroll offsets and display scales two rows left a
+/// device pixel between them that neither painted, a thin break across every lane. With each piece
+/// running a little into the next row, the two rows' pieces overlap and no rounding can open a gap.
+/// Only opaque solid pieces go on: a translucent one would show the overlap darker, and the dashes of a
+/// pending lane have gaps anyway.
+pub const OVERLAP: f32 = 1.0;
+
+/// `p`, moved [`OVERLAP`] past the row's edge when it ends a vertical piece from `other` on that edge.
+fn past_edge(p: P, other: P) -> P {
+    if (p.0 - other.0).abs() > 1e-3 {
+        return p;
+    }
+    let over = OVERLAP;
+    if p.1.abs() < 1e-3 && other.1 > p.1 {
+        (p.0, -over)
+    } else if (p.1 - ch()).abs() < 1e-3 && other.1 < p.1 {
+        (p.0, ch() + over)
+    } else {
+        p
+    }
+}
+
 /// The parts of the run `x0..x1` outside `hole` (the node circle's x span).
 pub(super) fn clip_run(x0: f32, x1: f32, hole: Option<(f32, f32)>) -> Vec<(f32, f32)> {
     let Some((h0, h1)) = hole else {
@@ -997,6 +1094,7 @@ pub fn paint_ref_link(window: &mut Window, bounds: Bounds<Pixels>, color: Hsla) 
         node_x: None,
         runs_pass: false,
         runs: Vec::new(),
+        in_dash: false,
         #[cfg(debug_assertions)]
         row: 0,
         look: NodeLook::DOTS,
@@ -1030,6 +1128,7 @@ pub(super) fn paint_row(
         node_x: None,
         runs_pass: false,
         runs: Vec::new(),
+        in_dash: false,
         #[cfg(debug_assertions)]
         row: row_index,
         look,

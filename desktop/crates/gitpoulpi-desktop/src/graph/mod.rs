@@ -18,10 +18,10 @@ use gpui_kit::{Bounds, Hsla, Pixels, Window};
 
 pub use paint::{
     avatar_r, band_h, band_top, ch, connector_y, cw, pad_x, paint_ref_link, set_log_look, Mark,
-    MergeLook, NodeLook, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, PAD_X,
+    MergeLook, NodeLook, Palette, AVATAR_NODE_R, CH, CONNECTOR_Y, CW, OVERLAP, PAD_X,
 };
 #[cfg(debug_assertions)]
-pub use paint::{take_drawn_corners, take_drawn_nodes};
+pub use paint::{take_drawn_corners, take_drawn_lane_spans, take_drawn_nodes, LaneSpan};
 
 /// One row of the Log, in display order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

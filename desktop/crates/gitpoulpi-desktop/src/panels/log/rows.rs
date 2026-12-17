@@ -430,13 +430,14 @@ impl RowsContext {
         let stretches = highlight_stretches(&self.order, &l, self.changes_w, node.map(|(x, _)| x));
         let in_author = self.avatars == gitpoulpi_config::AvatarPlacement::Author;
         let graph_cell = {
+            // The row's own box, in the clip box below that reaches `OVERLAP` past the row on each side
+            // so the lanes can run into the neighbouring rows (`graph::OVERLAP`).
             let el = div()
-                .debug_selector(move || format!("log-graph-{ix}"))
-                .w(px(l.graph_w))
-                .flex_none()
-                .h_full()
-                .overflow_hidden()
-                .relative()
+                .absolute()
+                .left_0()
+                .right_0()
+                .top(px(crate::graph::OVERLAP))
+                .h(px(ch()))
                 .when_some(tint, |d, t| {
                     d.child(
                         div()
@@ -474,7 +475,7 @@ impl RowsContext {
                             .bg(noted(sel, skin.bg)),
                     )
                 });
-            match cells.graphic {
+            let el = match cells.graphic {
                 Some((graphic, connector)) => {
                     let palette = self.palette.clone();
                     // Avatars in the commit circles: the nodes grow and the picture sits inside.
@@ -519,7 +520,23 @@ impl RowsContext {
                     .children(avatar)
                 }
                 None => el,
-            }
+            };
+            div()
+                .debug_selector(move || format!("log-graph-{ix}"))
+                .w(px(l.graph_w))
+                .flex_none()
+                .h_full()
+                .relative()
+                .child(
+                    div()
+                        .absolute()
+                        .left_0()
+                        .right_0()
+                        .top(px(-crate::graph::OVERLAP))
+                        .bottom(px(-crate::graph::OVERLAP))
+                        .overflow_hidden()
+                        .child(el),
+                )
         };
         // A left-out row draws every text column in the dimmed colour (the Message's is set in
         // `commit_cells`).

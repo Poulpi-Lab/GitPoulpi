@@ -46,6 +46,7 @@ mod log_drop_pick_window;
 mod log_fork_corner_window;
 mod log_gestures_window;
 mod log_ghost_window;
+mod log_lane_seams_window;
 mod log_look_window;
 mod log_node_style_window;
 mod log_popup_drop_window;

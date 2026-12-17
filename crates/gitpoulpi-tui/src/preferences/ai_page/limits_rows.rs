@@ -3,7 +3,9 @@
 //! never fails and nothing is cut silently: a conflict opens a warning with
 //! "Send anyway", "Open setting" (it lands on its row below) and "Cancel";
 //! every other input opens "Send all" / "Send truncated" / "Open setting" /
-//! "Cancel" (`ai_limit_dialog`).
+//! "Cancel" (`ai_limit_dialog`). Each number has a checkbox just before it
+//! (`<key>_enabled`): unticked, the box is greyed out and that input has no
+//! limit at all (sent whole, nobody asked); the number is kept.
 
 use gitpoulpi_i18n::msg::ai_limits as msg;
 
@@ -109,8 +111,20 @@ impl PreferencesState {
                 MAX_HOSTING_REPLY_TERMS,
             ),
         ];
-        let mut fields = vec![Field::heading(msg::SETTINGS_HEADING.get())];
-        for ((label, help, value, min, max), key) in rows.into_iter().zip(AiLimits::KEYS) {
+        let mut fields = vec![
+            Field::heading(msg::SETTINGS_HEADING.get()),
+            Field::plain(
+                msg::SWITCH_NOTE.get(),
+                Control::Info(String::new()),
+                Target::None,
+            ),
+        ];
+        for (((label, help, value, min, max), key), switch) in rows
+            .into_iter()
+            .zip(AiLimits::KEYS)
+            .zip(AiLimits::ENABLED_KEYS)
+        {
+            let on = l.is_enabled(key);
             let mut row = Field::global(
                 label,
                 key,
@@ -118,10 +132,12 @@ impl PreferencesState {
                     value: value as i64,
                     min: min as i64,
                     max: max as i64,
+                    // The checkbox just before the box: unticked, no limit.
+                    switch: Some(gitpoulpi_app::settings::NumberSwitch { on, key: switch }),
                 },
             )
             .with_help(help);
-            if value > VERY_LARGE_BYTES {
+            if on && value > VERY_LARGE_BYTES {
                 row = row.with_danger(msg::CONFLICT_WARNING.get());
             }
             fields.push(row);

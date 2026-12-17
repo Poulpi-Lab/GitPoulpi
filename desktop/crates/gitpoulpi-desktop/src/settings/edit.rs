@@ -62,6 +62,17 @@ pub fn plan(item: &Item, edit: &Edit) -> Result<Vec<Write>, String> {
     let shown = key.strip_prefix("desktop.").unwrap_or(&key).to_string();
     match (&item.row.control, edit) {
         (Control::Toggle(_), Edit::Toggle(on)) => one(bool_text(*on)),
+        // The checkbox before a number box writes its own key; the number is kept.
+        (
+            Control::Number {
+                switch: Some(switch),
+                ..
+            },
+            Edit::Toggle(on),
+        ) => Ok(vec![Write {
+            key: switch.key.to_string(),
+            value: bool_text(*on),
+        }]),
         // The language row lists display names (endonyms); what is stored is the language's code.
         (Control::Choice { options, .. }, Edit::Index(i)) if shown == "ui.language" => {
             match language_code(options, *i) {
@@ -166,6 +177,7 @@ mod tests {
                 value: 5,
                 min: 1,
                 max: 100,
+                switch: None,
             },
         );
         assert!(plan(&it, &Edit::Text("500".into())).is_err());

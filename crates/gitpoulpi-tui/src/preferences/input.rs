@@ -237,6 +237,10 @@ impl PreferencesState {
                 if self.focus == PrefFocus::List => {}
             KeyCode::Down | KeyCode::Char('j') => self.move_selection(1),
             KeyCode::Up | KeyCode::Char('k') => self.move_selection(-1),
+            // Space ticks the checkbox before a number; Enter types the number.
+            KeyCode::Char(' ') if self.selected_number_switch().is_some() => {
+                self.toggle_number_switch(self.field);
+            }
             KeyCode::Enter | KeyCode::Char(' ') => self.activate(),
             _ => {}
         }
@@ -612,6 +616,8 @@ impl PreferencesState {
                 self.caret_edit.reset();
                 self.edit = Some((self.field, draft, false));
             }
+            // A greyed box (its checkbox unticked) is not typed in.
+            (Control::Number { .. }, _) if field.control.number_is_off() => {}
             (Control::Number { value, .. }, _) => {
                 self.caret_edit.reset();
                 self.edit = Some((self.field, value.to_string(), false));
@@ -944,6 +950,9 @@ impl PreferencesState {
                     .find(|(r, _, _)| r.contains((col, row).into()))
                     .copied()
                 {
+                    if self.number_switch_click(field, button) {
+                        return true;
+                    }
                     self.focus = PrefFocus::Fields;
                     self.field = field;
                     self.ai.chip = button;

@@ -9995,6 +9995,8 @@ sensitive_stage = { git = "hassas dosyalar stage'lenmedi: {files}; kullanıcıya
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Sınırlar"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Bir sayının önündeki kutunun işaretini kaldırırsanız o girdi bütünüyle gönderilir: sınır yok, soru yok. Sayı, kutuyu yeniden işaretlediğinizde kullanılmak üzere saklanır."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Gönderilecek en büyük çakışma (bayt)"
 # context: help under that number

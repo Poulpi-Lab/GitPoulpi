@@ -9989,6 +9989,8 @@ sensitive_stage = "file sensibili non messi in {$stage}: {files}; chiedi all'ute
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limiti"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Deseleziona la casella prima di un numero per inviare quell'input per intero: nessun limite, nessuna domanda. Il numero resta salvato per quando la riselezioni."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Conflitto più grande da inviare (byte)"
 # context: help under that number

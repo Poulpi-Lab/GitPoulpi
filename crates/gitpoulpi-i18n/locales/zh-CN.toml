@@ -9992,6 +9992,8 @@ sensitive_stage = { git = "敏感文件未被 {$staged}：{files}；请询问用
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "限制"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "取消勾选数字前的复选框，即可不加限制、不再询问地完整发送该输入。数字会保留，重新勾选后即恢复生效。"
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "发送的冲突大小上限（字节）"
 # context: help under that number

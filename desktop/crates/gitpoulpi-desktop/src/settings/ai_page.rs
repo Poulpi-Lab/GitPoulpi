@@ -832,6 +832,7 @@ pub fn general_rows(
                         value: i64::from(h.context_ttl_minutes_clamped()),
                         min: 1,
                         max: i64::from(gitpoulpi_config::MAX_CONTEXT_TTL_MINUTES),
+                        switch: None,
                     },
                 )
                 .with_help(hr_t::CONTEXT_TTL_HELP.get()),
@@ -981,7 +982,18 @@ pub fn general_rows(
         ),
     ];
     rows.push(Row::heading(lim_t::SETTINGS_HEADING.get()));
-    for ((label, help, value, min, max), key) in limits.into_iter().zip(AiLimits::KEYS) {
+    // The note about the checkbox before each number (the terminal UI's own note).
+    rows.push(Row::plain(
+        lim_t::SWITCH_NOTE.get(),
+        Control::Info(String::new()),
+        gitpoulpi_app::settings::Target::None,
+    ));
+    for (((label, help, value, min, max), key), switch) in limits
+        .into_iter()
+        .zip(AiLimits::KEYS)
+        .zip(AiLimits::ENABLED_KEYS)
+    {
+        let on = l.is_enabled(key);
         let mut row = Row::global(
             label,
             key,
@@ -989,10 +1001,12 @@ pub fn general_rows(
                 value: value as i64,
                 min: min as i64,
                 max: max as i64,
+                // The checkbox just before the box: unticked, that input has no limit.
+                switch: Some(gitpoulpi_app::settings::NumberSwitch { on, key: switch }),
             },
         )
         .with_help(help);
-        if value > 400_000 {
+        if on && value > 400_000 {
             row = row.with_danger(lim_t::CONFLICT_WARNING.get());
         }
         rows.push(row);

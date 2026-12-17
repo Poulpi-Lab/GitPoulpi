@@ -9996,6 +9996,8 @@ sensitive_stage = "känsliga filer blev inte {$staged}: {files}; fråga använda
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Gränser"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Avmarkera rutan framför ett tal för att skicka den indatan hel: ingen gräns och ingen fråga. Talet sparas tills du markerar rutan igen."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Största konflikt att skicka (byte)"
 # context: help under that number

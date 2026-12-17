@@ -9986,6 +9986,8 @@ sensitive_stage = "민감한 파일은 {$staged} 상태가 아닙니다: {files}
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "한도"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "숫자 앞의 체크박스를 해제하면 해당 입력을 한도 없이, 확인 없이 전부 보냅니다. 숫자는 그대로 남아 다시 체크하면 적용됩니다."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "전송할 최대 충돌 크기 (바이트)"
 # context: help under that number

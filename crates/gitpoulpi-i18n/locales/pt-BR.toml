@@ -10026,6 +10026,8 @@ sensitive_stage = { git = "arquivos sensíveis não foram {$staged}: {files}; pe
 [ai_limits]
 # context: Settings > AI, heading of the rows that limit how much input an AI request carries
 settings_heading = "Limites"
+# context: Settings > AI > Limits, note under the heading: each limit has a checkbox just before its number; unchecked, that input is sent whole with no limit
+switch_note = "Desmarque a caixa antes de um número para enviar essa entrada inteira: sem limite e sem perguntas. O número fica guardado para quando você marcar de novo."
 # context: Settings > AI, label of a number: the most bytes one merge conflict may add up to when the AI is asked to resolve it
 conflict_label = "Maior conflito a enviar (bytes)"
 # context: help under that number

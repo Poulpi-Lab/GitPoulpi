@@ -120,6 +120,7 @@ pub fn desktop_only_rows(menu_bar: MenuBarPref, zoom_percent: u32) -> Vec<Deskto
             value: i64::from(zoom_percent),
             min: lo,
             max: hi,
+            switch: None,
         },
     )
     .with_help(m::ZOOM_HELP.get());
@@ -326,6 +327,7 @@ pub fn font_rows(
                 value: i64::from(now.size),
                 min: i64::from(lo),
                 max: i64::from(hi),
+                switch: None,
             },
         )
         .with_help(&format!(

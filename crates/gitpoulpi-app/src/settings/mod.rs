@@ -63,7 +63,7 @@ pub use pool_quantity::{
 };
 pub use pool_ui::{language_choices, language_options, ui_rows};
 pub use pool_updates::{updates_channel_field, updates_installed_with_field, updates_mode_field};
-pub use row::{value_text, Action, Btn, Control, QuantityUnit, Row, Swatch, Target};
+pub use row::{value_text, Action, Btn, Control, NumberSwitch, QuantityUnit, Row, Swatch, Target};
 pub use rows::{
     desktop_key, offered_to, rows, rows_for, setting_row, setting_rows, InterfaceRow, SettingKind,
     SettingRow,

@@ -181,6 +181,16 @@ impl PreferencesState {
         let is_text = matches!(field.control, Control::Text(_) | Control::Number { .. })
             && field.coming.is_none();
         let is_quantity = matches!(field.control, Control::Quantity { .. });
+        // A number with its checkbox before it: the box starts after it.
+        let switch = field
+            .control
+            .number_switch()
+            .filter(|_| field.coming.is_none());
+        let sw_w = if switch.is_some() {
+            number_switch::SWITCH_CELLS
+        } else {
+            0
+        };
         let band_w = if is_quantity {
             super::quantity::NUMBER_CELLS
         } else if is_number {
@@ -191,7 +201,7 @@ impl PreferencesState {
             // fits its widest option.
             Self::pick_only_width(field).unwrap_or(room)
         }
-        .min(room);
+        .min(room.saturating_sub(sw_w).max(1));
 
         let flashing = self.flash == Some((self.section, index));
         let label_style = if flash_unselected(flashing, selected) {
@@ -257,10 +267,17 @@ impl PreferencesState {
             if let Some(real) = self.caret_edit.caret(index) {
                 real.scroll.set(caret.scroll.get());
             }
-            self.edit_value_at
-                .set(Some((value_col as u16 + 1, control_dy, text_w as u16)));
+            self.edit_value_at.set(Some((
+                (value_col + sw_w) as u16 + 1,
+                control_dy,
+                text_w as u16,
+            )));
             let pad = Span::styled(" ", Style::default().bg(crate::input_focus_bg()));
-            let mut spans = vec![pad.clone()];
+            let mut spans = match switch {
+                Some(sw) => self.number_switch_spans(sw, index, selected, value_col, control_dy),
+                None => Vec::new(),
+            };
+            spans.push(pad.clone());
             spans.extend(line.spans);
             spans.push(pad);
             spans
@@ -289,7 +306,11 @@ impl PreferencesState {
             };
             if is_choice || is_text {
                 let bg = crate::theme::input_bg(selected, false);
-                let style = ink(Style::default().fg(th().ui.accent)).bg(bg);
+                let style = if switch.is_some_and(|sw| !sw.on) {
+                    Self::number_off_style()
+                } else {
+                    ink(Style::default().fg(th().ui.accent)).bg(bg)
+                };
                 let inner = band_w.saturating_sub(if is_choice { 4 } else { 2 });
                 let text = crate::ui_kit::fit(&text, inner);
                 let pad = inner.saturating_sub(display_width(&text));
@@ -301,7 +322,16 @@ impl PreferencesState {
                     self.choice_value_at
                         .set(Some((value_col as u16, control_dy, band_w as u16)));
                 }
-                vec![Span::styled(band, style)]
+                match switch {
+                    Some(sw) => {
+                        let mut spans =
+                            self.number_switch_spans(sw, index, selected, value_col, control_dy);
+                        self.number_box_cell(sw, index, value_col + sw_w, control_dy, band_w);
+                        spans.push(Span::styled(band, style));
+                        spans
+                    }
+                    None => vec![Span::styled(band, style)],
+                }
             } else if field.coming.is_some() {
                 vec![Span::styled(
                     crate::ui_kit::fit(&text, room),
@@ -340,7 +370,10 @@ impl PreferencesState {
 
         // The control's own cell: the pointer is the hand on a checkbox or a
         // combobox field, the I-beam on an input box.
-        let ctrl = if editing {
+        let ctrl = if switch.is_some() {
+            // The checkbox and the box are the row's `btn_cells` (above).
+            None
+        } else if editing {
             Some((true, band_w))
         } else if is_quantity || field.coming.is_some() {
             None

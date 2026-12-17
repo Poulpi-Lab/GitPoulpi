@@ -422,11 +422,11 @@ impl PreferencesState {
             crate::pointer_map::hand(*rect);
         }
         for (rect, field, button) in &self.btn_rects {
-            let number = button == &quantity::PART_NUMBER
-                && matches!(
-                    fields.get(*field).map(|f| &f.control),
-                    Some(Control::Quantity { .. })
-                );
+            let number = match fields.get(*field).map(|f| &f.control) {
+                Some(Control::Quantity { .. }) => button == &quantity::PART_NUMBER,
+                Some(c) if c.number_switch().is_some() => button == &number_switch::PART_NUMBER,
+                _ => false,
+            };
             if number {
                 crate::pointer_map::field(*rect);
             } else {

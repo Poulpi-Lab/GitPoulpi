@@ -63,7 +63,9 @@ fn every_switch_choice_and_number_row_changes_and_persists(cx: &mut TestAppConte
                         _ => continue,
                     }
                 }
-                Control::Number { value, min, max } => {
+                Control::Number {
+                    value, min, max, ..
+                } => {
                     let to = if value == min { *max } else { *min };
                     (Edit::Text(to.to_string()), serde_json::json!(to))
                 }

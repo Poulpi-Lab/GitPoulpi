@@ -1,4 +1,5 @@
 mod auth_remote;
+pub mod big_history;
 pub mod conflict_fixture;
 pub mod contract;
 pub mod fake_agent;
@@ -17,6 +18,7 @@ pub mod terminal_agent;
 mod test_builder;
 
 pub use auth_remote::AuthHttpRemote;
+pub use big_history::BigHistory;
 pub use conflict_fixture::{ConflictFixture, FixtureOperation};
 pub use fixture::{allow_file_submodules, png_bytes, FixtureRepo, FixtureRepoBuilder};
 pub use isolate::{isolate_process_env, process_tempdir};

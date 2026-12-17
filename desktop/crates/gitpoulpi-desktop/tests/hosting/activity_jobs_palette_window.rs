@@ -14,6 +14,9 @@ use refs_ops_common::*;
 
 #[gpui_kit::test]
 fn the_palette_has_one_cancel_row_per_cancellable_job_and_cancel_all(cx: &mut TestAppContext) {
+    // The palette reads the process-wide job list (`daemon::activity::publish_jobs`), which another test's
+    // window replaces with its own on its next job event: alone, or the fed push may be gone.
+    gitpoulpi_desktop::process_lock::exclusive();
     let repo = repo();
     let (window, ws) = open(cx, &repo);
     // The link's own job list arrives with the first load: feeding a job before it would be wiped by it.

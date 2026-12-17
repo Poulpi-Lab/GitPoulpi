@@ -38,8 +38,25 @@ impl Global for OpenLog {}
 /// How often the Application tab re-reads the files while it is open and the link keeps waking.
 const REREAD: Duration = Duration::from_secs(1);
 
-/// How many frames a reveal asks again while the rows on the way are measured.
+/// How many frames in a row a reveal asks again with the list not moving, while the rows on the way are
+/// measured. A frame that moves the list starts the count again: a row far down (a long Application log)
+/// takes a frame per screenful of rows never laid out.
 pub(super) const REVEAL_FRAMES: u8 = 4;
+
+/// The most frames one reveal asks again, moving or not.
+pub(super) const REVEAL_MAX_FRAMES: u16 = 512;
+
+/// A row being brought into view ([`ActivityView::reveal`]).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Revealing {
+    pub(super) row: usize,
+    /// How many more frames may ask with the list not moving.
+    pub(super) left: u8,
+    /// How many more frames may ask at all.
+    pub(super) total: u16,
+    /// The list's top when it last asked.
+    pub(super) top: ListOffset,
+}
 
 /// An open list: its box, its rows `(label, value)` and the highlighted row.
 pub type OpenList = (Popup, Vec<(String, String)>, usize);
@@ -84,8 +101,8 @@ pub struct ActivityView {
     pub(super) widest: std::rc::Rc<std::cell::Cell<f32>>,
     /// The list's width as last laid out, read before its rows are (for their ellipsis).
     pub(super) room: f32,
-    /// A row being brought into view and how many more frames may ask for it ([`Self::reveal`]).
-    pub(super) revealing: Option<(usize, u8)>,
+    /// A row being brought into view ([`Self::reveal`]).
+    pub(super) revealing: Option<Revealing>,
     /// The notice row (a copy said, why a level is gray, ...).
     pub note: Option<String>,
     /// The open list of the Scope or the Level box, its rows `(label, value)` and the highlighted one.
@@ -512,8 +529,14 @@ impl ActivityView {
     /// Scrolls the list so row `row` shows whole. Rows not laid out yet count as no height, so the next
     /// frames ask again, once the rows on the way have been measured.
     pub(super) fn reveal(&mut self, row: usize) {
+        let top = self.scroll.logical_scroll_top();
         self.scroll.scroll_to_reveal_item(row);
-        self.revealing = Some((row, REVEAL_FRAMES));
+        self.revealing = Some(Revealing {
+            row,
+            left: REVEAL_FRAMES,
+            total: REVEAL_MAX_FRAMES,
+            top,
+        });
     }
 
     /// The index in the list's rows of the header of the Git entry at `ix` (open entries take more rows).

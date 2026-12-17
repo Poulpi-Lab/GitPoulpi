@@ -264,8 +264,22 @@ fn collapsed_rows_end_in_an_ellipsis_and_scroll_sideways(cx: &mut TestAppContext
                 });
                 let at = find(cx).unwrap();
                 view.update(cx, |v, cx| v.select(at, cx));
-                settle(cx, window);
-                view.read_with(cx, |v, _| v.app_row(at))
+                // The list scrolls to the selected line over the next frames (a frame per screenful of
+                // rows never laid out, and the other tests' lines make the log long): it is painted, with
+                // no other input, within the wait. The tab reads the growing log again meanwhile, so the
+                // line is found again each time (and selected again if new lines moved it).
+                let mut row = 0;
+                wait_until(cx, "the selected line painted", |cx| {
+                    let Some(at) = find(cx) else {
+                        return false;
+                    };
+                    if view.read_with(cx, |v, _| v.selected) != at {
+                        view.update(cx, |v, cx| v.select(at, cx));
+                    }
+                    row = view.read_with(cx, |v, _| v.app_row(at));
+                    row_run(cx, window, row).is_some()
+                });
+                row
             }
         };
         let list = list_bounds(cx, window);

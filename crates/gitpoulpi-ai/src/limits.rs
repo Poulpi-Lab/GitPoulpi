@@ -367,8 +367,8 @@ mod tests {
         let l = Limits::default();
         assert_eq!(
             (l.diff, l.review_file, l.review_text, l.review_threads),
-            (60_000, 12_000, 4_000, 6_000)
+            (200_000, 200_000, 200_000, 200_000)
         );
-        assert_eq!((l.context_file, l.context_total), (8_192, 16_384));
+        assert_eq!((l.context_file, l.context_total), (200_000, 200_000));
     }
 }

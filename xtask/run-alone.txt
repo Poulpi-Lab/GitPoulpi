@@ -87,3 +87,10 @@ gitpoulpi-tui::pty_image_editors_configure
 gitpoulpi-tui::pty_pull_request_drop
 # Drops a stash and undoes it through a click; times out under full-tier load.
 gitpoulpi-tui::pty_undo::clicking_undo_brings_back_a_dropped_stash_with_the_same_commit
+
+# Red in a loaded full-tier run (2026-12-17), green on the alone rerun: each
+# drives a whole TUI with step timeouts (a held arrow, a section menu move, a
+# draft kept across a close).
+gitpoulpi-tui::pty_hosting::conversation::a_typed_draft_asks_before_closing_and_is_restored
+gitpoulpi-tui::pty_refs_section_order::the_section_menu_moves_a_section_and_the_ends_stay_put
+gitpoulpi-tui::pty_scrollbar_arrows::holding_the_down_arrow_keeps_scrolling_until_released

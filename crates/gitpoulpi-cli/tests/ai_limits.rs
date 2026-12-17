@@ -41,7 +41,7 @@ type Setup = (
     String,
 );
 
-/// A repository with one staged file of about 90 KB of changed lines.
+/// A repository with one staged file of about 320 KB of changed lines (over the 200 KB default).
 fn setup(name: &str, extra_config: &str) -> Setup {
     let repo = FixtureRepoBuilder::new()
         .unwrap()
@@ -56,7 +56,7 @@ fn setup(name: &str, extra_config: &str) -> Setup {
         format!("{}\n{extra_config}", ai_config_toml(&agent)),
     )
     .unwrap();
-    let body: String = (0..3_000)
+    let body: String = (0..10_000)
         .map(|i| format!("let value_{i} = compute({i});\n"))
         .collect();
     std::fs::write(repo.root().join("big.rs"), body).unwrap();
@@ -84,12 +84,12 @@ fn an_oversized_diff_is_truncated_and_reported_never_silently() {
     assert_eq!(truncated.len(), 1, "{json}");
     let cut = &truncated[0];
     assert_eq!(cut["part"], "diff");
-    assert_eq!(cut["limit"], 60_000);
-    assert!(cut["bytes"].as_u64().unwrap() > 60_000, "{json}");
+    assert_eq!(cut["limit"], 200_000);
+    assert!(cut["bytes"].as_u64().unwrap() > 200_000, "{json}");
     assert_eq!(cut["setting"], "ai.limits.diff_bytes");
     let prompt = agent_prompt(&agent);
     assert!(prompt.contains("[diff truncated: showing"), "{prompt}");
-    assert!(!prompt.contains("value_2999"), "the tail was cut");
+    assert!(!prompt.contains("value_9999"), "the tail was cut");
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn send_all_sends_the_whole_diff_and_reports_nothing() {
     assert_eq!(code, Some(0), "{json} {stderr}");
     assert!(json.get("truncated").is_none(), "{json}");
     let prompt = agent_prompt(&agent);
-    assert!(prompt.contains("value_2999"), "the whole diff");
+    assert!(prompt.contains("value_9999"), "the whole diff");
     assert!(!prompt.contains("diff truncated"), "{prompt}");
     assert_eq!(agent_calls(&agent), 1);
 }
@@ -112,7 +112,7 @@ fn send_all_sends_the_whole_diff_and_reports_nothing() {
 #[test]
 fn a_raised_limit_sends_the_whole_diff_without_the_flag() {
     let (repo, _tools, config, agent, session) =
-        setup("raised", "[ai.limits]\ndiff_bytes = 200000\n");
+        setup("raised", "[ai.limits]\ndiff_bytes = 1000000\n");
     let (code, json, stderr) = run(
         config.path(),
         repo.root(),
@@ -121,7 +121,7 @@ fn a_raised_limit_sends_the_whole_diff_without_the_flag() {
     );
     assert_eq!(code, Some(0), "{json} {stderr}");
     assert!(json.get("truncated").is_none(), "{json}");
-    assert!(agent_prompt(&agent).contains("value_2999"));
+    assert!(agent_prompt(&agent).contains("value_9999"));
 }
 
 #[test]
@@ -135,7 +135,7 @@ fn explain_reports_the_same_way_and_the_flag_works_after_the_command() {
     );
     assert_eq!(code, Some(0), "{json} {stderr}");
     assert_eq!(json["truncated"][0]["part"], "diff", "{json}");
-    assert!(json["truncated"][0]["bytes"].as_u64().unwrap() > 60_000);
+    assert!(json["truncated"][0]["bytes"].as_u64().unwrap() > 200_000);
     // `--no-truncate` is the same flag, and it is global to `ai`.
     let (code, json, stderr) = run(
         config.path(),
@@ -145,7 +145,7 @@ fn explain_reports_the_same_way_and_the_flag_works_after_the_command() {
     );
     assert_eq!(code, Some(0), "{json} {stderr}");
     assert!(json.get("truncated").is_none(), "{json}");
-    assert!(agent_prompt(&agent).contains("value_2999"));
+    assert!(agent_prompt(&agent).contains("value_9999"));
 }
 
 #[test]
@@ -155,7 +155,7 @@ fn commit_ai_and_stash_ai_report_and_take_the_flag() {
     assert_eq!(code, Some(0), "{json} {stderr}");
     assert!(json["commit"].is_string(), "{json}");
     assert_eq!(json["truncated"][0]["setting"], "ai.limits.diff_bytes");
-    assert!(!agent_prompt(&agent).contains("value_2999"));
+    assert!(!agent_prompt(&agent).contains("value_9999"));
 
     // `--send-all` needs `--ai`.
     let (code, _, _) = run(
@@ -167,7 +167,7 @@ fn commit_ai_and_stash_ai_report_and_take_the_flag() {
     assert_ne!(code, Some(0));
 
     // The next change, stashed with a name from the AI.
-    let body: String = (0..3_000)
+    let body: String = (0..10_000)
         .map(|i| format!("let other_{i} = compute({i});\n"))
         .collect();
     std::fs::write(repo.root().join("big.rs"), body).unwrap();
@@ -180,7 +180,7 @@ fn commit_ai_and_stash_ai_report_and_take_the_flag() {
     assert_eq!(code, Some(0), "{json} {stderr}");
     assert!(json.get("truncated").is_none(), "{json}");
     assert!(
-        agent_prompt(&agent).contains("other_2999"),
+        agent_prompt(&agent).contains("other_9999"),
         "the whole diff"
     );
 }

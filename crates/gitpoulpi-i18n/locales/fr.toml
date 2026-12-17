@@ -9975,27 +9975,27 @@ key_cancel = "a"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = { git = "Plus gros {$diff} à envoyer (octets)", local = "Plus grosse {$diff} à envoyer (octets)" }
 # context: help under that number
-diff_help = { git = "Au-delà de cette taille, rien n'est coupé en silence : on vous demande s'il faut envoyer tout le {$diff}, l'envoyer tronqué, ouvrir ce paramètre ou annuler. S'applique à un message de {$commit}, à une explication, à un nom de {$stash}, à une description de demande, à un plan de {$commits} et à une scission, ainsi qu'à tout le {$diff} d'une revue de code. 60000 par défaut.", local = "Au-delà de cette taille, rien n'est coupé en silence : on vous demande s'il faut envoyer toute la {$diff}, l'envoyer tronquée, ouvrir ce paramètre ou annuler. S'applique à un message de {$commit}, à une explication, à un nom de {$stash}, à une description de demande, à un plan de {$commits} et à une scission, ainsi qu'à toute la {$diff} d'une revue de code. 60000 par défaut." }
+diff_help = { git = "Au-delà de cette taille, rien n'est coupé en silence : on vous demande s'il faut envoyer tout le {$diff}, l'envoyer tronqué, ouvrir ce paramètre ou annuler. S'applique à un message de {$commit}, à une explication, à un nom de {$stash}, à une description de demande, à un plan de {$commits} et à une scission, ainsi qu'à tout le {$diff} d'une revue de code. 200000 par défaut.", local = "Au-delà de cette taille, rien n'est coupé en silence : on vous demande s'il faut envoyer toute la {$diff}, l'envoyer tronquée, ouvrir ce paramètre ou annuler. S'applique à un message de {$commit}, à une explication, à un nom de {$stash}, à une description de demande, à un plan de {$commits} et à une scission, ainsi qu'à toute la {$diff} d'une revue de code. 200000 par défaut." }
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = { git = "Plus gros {$diff} d'un fichier dans une revue (octets)", local = "Plus grosse {$diff} d'un fichier dans une revue (octets)" }
 # context: help under that number
-review_file_help = { git = "Au-delà de cette taille, le {$diff} d'un fichier dans une revue de code est coupé, après que l'on vous a demandé : tout envoyer, l'envoyer tronqué, ouvrir ce paramètre ou annuler. 12000 par défaut.", local = "Au-delà de cette taille, la {$diff} d'un fichier dans une revue de code est coupée, après que l'on vous a demandé : tout envoyer, l'envoyer tronquée, ouvrir ce paramètre ou annuler. 12000 par défaut." }
+review_file_help = { git = "Au-delà de cette taille, le {$diff} d'un fichier dans une revue de code est coupé, après que l'on vous a demandé : tout envoyer, l'envoyer tronqué, ouvrir ce paramètre ou annuler. 200000 par défaut.", local = "Au-delà de cette taille, la {$diff} d'un fichier dans une revue de code est coupée, après que l'on vous a demandé : tout envoyer, l'envoyer tronquée, ouvrir ce paramètre ou annuler. 200000 par défaut." }
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Plus longue description dans une revue (octets)"
 # context: help under that number
-review_text_help = "Au-delà de cette taille, la description de la demande relue est coupée, après que l'on vous a demandé : tout envoyer, l'envoyer tronquée, ouvrir ce paramètre ou annuler. 4000 par défaut."
+review_text_help = "Au-delà de cette taille, la description de la demande relue est coupée, après que l'on vous a demandé : tout envoyer, l'envoyer tronquée, ouvrir ce paramètre ou annuler. 200000 par défaut."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Plus longue liste de commentaires existants dans une revue (octets)"
 # context: help under that number
-review_threads_help = "Les commentaires déjà présents sont listés pour que le modèle ne les répète pas. Au-delà de cette taille, la liste est coupée, après que l'on vous a demandé : tout envoyer, l'envoyer tronquée, ouvrir ce paramètre ou annuler. 6000 par défaut."
+review_threads_help = "Les commentaires déjà présents sont listés pour que le modèle ne les répète pas. Au-delà de cette taille, la liste est coupée, après que l'on vous a demandé : tout envoyer, l'envoyer tronquée, ouvrir ce paramètre ou annuler. 200000 par défaut."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Plus gros fichier de contexte dans une revue (octets)"
 # context: help under that number
-review_context_file_help = "Au-delà de cette taille, un fichier de contexte (CLAUDE.md, AGENTS.md ou le fichier supplémentaire) est coupé, après que l'on vous a demandé : tout envoyer, l'envoyer tronqué, ouvrir ce paramètre ou annuler. 8192 par défaut."
+review_context_file_help = "Au-delà de cette taille, un fichier de contexte (CLAUDE.md, AGENTS.md ou le fichier supplémentaire) est coupé, après que l'on vous a demandé : tout envoyer, l'envoyer tronqué, ouvrir ce paramètre ou annuler. 200000 par défaut."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Plus gros contexte dans une revue, tous fichiers (octets)"
 # context: help under that number
-review_context_help = "Au-delà de cette taille, les fichiers de contexte réunis sont coupés (le dernier est raccourci ou écarté), après que l'on vous a demandé : tout envoyer, les envoyer tronqués, ouvrir ce paramètre ou annuler. 16384 par défaut."
+review_context_help = "Au-delà de cette taille, les fichiers de contexte réunis sont coupés (le dernier est raccourci ou écarté), après que l'on vous a demandé : tout envoyer, les envoyer tronqués, ouvrir ce paramètre ou annuler. 200000 par défaut."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Limite de l'IA dépassée"
 # context: first paragraph of that dialog, before the list of what is over its limit

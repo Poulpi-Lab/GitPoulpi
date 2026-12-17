@@ -9956,27 +9956,27 @@ key_cancel = "c"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Tamaño máximo de {$diff} a enviar (bytes)"
 # context: help under that number
-diff_help = { git = "Por encima de este tamaño, nada se recorta en silencio: se te pregunta si enviar todo el {$diff}, enviarlo recortado, abrir este ajuste o cancelar. Se aplica a un mensaje de {$commit}, una explicación, un nombre para un {$stash}, una descripción de una solicitud, un plan de {$commits} y una división, y a todo el {$diff} de una revisión de código. 60000 por defecto.", local = "Por encima de este tamaño, nada se recorta en silencio: se te pregunta si enviar todas las {$diff}, enviarlas recortadas, abrir este ajuste o cancelar. Se aplica a un mensaje de {$commit}, una explicación, un nombre para un {$stash}, una descripción de una solicitud, un plan de {$commits} y una división, y a todas las {$diff} de una revisión de código. 60000 por defecto." }
+diff_help = { git = "Por encima de este tamaño, nada se recorta en silencio: se te pregunta si enviar todo el {$diff}, enviarlo recortado, abrir este ajuste o cancelar. Se aplica a un mensaje de {$commit}, una explicación, un nombre para un {$stash}, una descripción de una solicitud, un plan de {$commits} y una división, y a todo el {$diff} de una revisión de código. 200000 por defecto.", local = "Por encima de este tamaño, nada se recorta en silencio: se te pregunta si enviar todas las {$diff}, enviarlas recortadas, abrir este ajuste o cancelar. Se aplica a un mensaje de {$commit}, una explicación, un nombre para un {$stash}, una descripción de una solicitud, un plan de {$commits} y una división, y a todas las {$diff} de una revisión de código. 200000 por defecto." }
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Tamaño máximo de {$diff} por archivo en una revisión (bytes)"
 # context: help under that number
-review_file_help = { git = "Por encima de este tamaño, el {$diff} de un archivo en una revisión de código se recorta, tras preguntarte: enviarlo entero, enviarlo recortado, abrir este ajuste o cancelar. 12000 por defecto.", local = "Por encima de este tamaño, las {$diff} de un archivo en una revisión de código se recortan, tras preguntarte: enviarlas enteras, enviarlas recortadas, abrir este ajuste o cancelar. 12000 por defecto." }
+review_file_help = { git = "Por encima de este tamaño, el {$diff} de un archivo en una revisión de código se recorta, tras preguntarte: enviarlo entero, enviarlo recortado, abrir este ajuste o cancelar. 200000 por defecto.", local = "Por encima de este tamaño, las {$diff} de un archivo en una revisión de código se recortan, tras preguntarte: enviarlas enteras, enviarlas recortadas, abrir este ajuste o cancelar. 200000 por defecto." }
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Tamaño máximo de la descripción de la revisión (bytes)"
 # context: help under that number
-review_text_help = "Por encima de este tamaño, la descripción de la solicitud revisada se recorta, tras preguntarte: enviarla entera, enviarla recortada, abrir este ajuste o cancelar. 4000 por defecto."
+review_text_help = "Por encima de este tamaño, la descripción de la solicitud revisada se recorta, tras preguntarte: enviarla entera, enviarla recortada, abrir este ajuste o cancelar. 200000 por defecto."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Tamaño máximo de la lista de comentarios existentes en una revisión (bytes)"
 # context: help under that number
-review_threads_help = "Los comentarios que ya existen se incluyen para que el modelo no los repita. Por encima de este tamaño, la lista se recorta, tras preguntarte: enviarla entera, enviarla recortada, abrir este ajuste o cancelar. 6000 por defecto."
+review_threads_help = "Los comentarios que ya existen se incluyen para que el modelo no los repita. Por encima de este tamaño, la lista se recorta, tras preguntarte: enviarla entera, enviarla recortada, abrir este ajuste o cancelar. 200000 por defecto."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Tamaño máximo de un archivo de contexto en una revisión (bytes)"
 # context: help under that number
-review_context_file_help = "Por encima de este tamaño, un archivo de contexto (CLAUDE.md, AGENTS.md o el archivo extra) se recorta, tras preguntarte: enviarlo entero, enviarlo recortado, abrir este ajuste o cancelar. 8192 por defecto."
+review_context_file_help = "Por encima de este tamaño, un archivo de contexto (CLAUDE.md, AGENTS.md o el archivo extra) se recorta, tras preguntarte: enviarlo entero, enviarlo recortado, abrir este ajuste o cancelar. 200000 por defecto."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Tamaño máximo del contexto de una revisión, todos los archivos (bytes)"
 # context: help under that number
-review_context_help = "Por encima de este tamaño, los archivos de contexto en conjunto se recortan (el último se acorta u omite), tras preguntarte: enviarlos todos, enviarlos recortados, abrir este ajuste o cancelar. 16384 por defecto."
+review_context_help = "Por encima de este tamaño, los archivos de contexto en conjunto se recortan (el último se acorta u omite), tras preguntarte: enviarlos todos, enviarlos recortados, abrir este ajuste o cancelar. 200000 por defecto."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Por encima del límite de la IA"
 # context: first paragraph of that dialog, before the list of what is over its limit

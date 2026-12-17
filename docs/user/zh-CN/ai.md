@@ -307,7 +307,7 @@ API 密钥（OpenAI、Anthropic、OpenRouter、与 OpenAI 兼容的服务器）�
   通过主机匹配的集成配置读取，所以私有仓库可以用你已提供的令牌访问。没有配置匹配的链接，或任何其他地址，会匿名获取。
   含斜杠的分支名无法从链接读取：请用路径，或用不含斜杠的分支上的链接。
 - 缺失的 `CLAUDE.md` 或 `AGENTS.md` 会被静默跳过；缺失的额外文件会被报告（CLI 的 JSON 中的 `context.problems`）。
-- 每个文件在 **8 KB** 处截断，所有文件合计在 **16 KB** 处截断，模型读到的内容中会有明显的 `[CLAUDE.md cut: showing ... of ... bytes]` 提示。
+- 每个文件在 **200 KB** 处截断，所有文件合计在 **200 KB** 处截断，模型读到的内容中会有明显的 `[CLAUDE.md cut: showing ... of ... bytes]` 提示。
 
 本地代理在仓库中运行时，提示词会告诉它：检出的文件可能与请求的 head 不一致，以 diff 为准。
 
@@ -336,12 +336,12 @@ GitPoulpi 放进请求的每一项输入都有大小限制，它们是 `[ai.limi
 | 设置（`ai.limits.`） | 默认值 | 限制的内容 |
 |---|---|---|
 | `conflict_bytes` | 40000 | 一个 merge 冲突的 base、当前和传入代码块 |
-| `diff_bytes` | 60000 | commit 消息、解释、stash 名称、pull request 描述、commit 计划或拆分所用的 diff；代码评审的整个 diff |
-| `review_file_bytes` | 12000 | 代码评审中单个文件的 diff |
-| `review_text_bytes` | 4000 | 被评审的 pull request 的描述 |
-| `review_threads_bytes` | 6000 | 已存在的评审评论 |
-| `review_context_file_bytes` | 8192 | 评审的单个项目上下文文件（`CLAUDE.md`、`AGENTS.md`、额外文件） |
-| `review_context_bytes` | 16384 | 评审的所有上下文文件合计 |
+| `diff_bytes` | 200000 | commit 消息、解释、stash 名称、pull request 描述、commit 计划或拆分所用的 diff；代码评审的整个 diff |
+| `review_file_bytes` | 200000 | 代码评审中单个文件的 diff |
+| `review_text_bytes` | 200000 | 被评审的 pull request 的描述 |
+| `review_threads_bytes` | 200000 | 已存在的评审评论 |
+| `review_context_file_bytes` | 200000 | 评审的单个项目上下文文件（`CLAUDE.md`、`AGENTS.md`、额外文件） |
+| `review_context_bytes` | 200000 | 评审的所有上下文文件合计 |
 | `hosting_reply_context_bytes` | 49152 | 交给草稿回复的条目和对话 |
 | `hosting_reply_file_bytes` | 8192 | 交给草稿回复的单个仓库文件（AI 读取仓库时） |
 | `hosting_reply_map_bytes` | 6144 | 交给草稿回复的仓库地图 |
@@ -364,7 +364,7 @@ GitPoulpi 放进请求的每一项输入都有大小限制，它们是 `[ai.limi
 ## 隐私
 
 - 在你按下按钮或运行命令之前，不会发送任何内容。没有后台 AI，没有遥测，没有 GitPoulpi 账号。
-- 发送的内容：提示词（先是内置的，然后是你的指令）和你所询问的 diff；对于 pull request，还包括分支的 commit 标题。超过 60 KB（`ai.limits.diff_bytes`）的 diff 绝不会被悄悄截断：见[输入限制](#输入限制)。
+- 发送的内容：提示词（先是内置的，然后是你的指令）和你所询问的 diff；对于 pull request，还包括分支的 commit 标题。超过 200 KB（`ai.limits.diff_bytes`）的 diff 绝不会被悄悄截断：见[输入限制](#输入限制)。
 - 历史重写脚本请求会发送你的指令和固定的脚本约定（脚本沙箱的 API）。最多 20 个 commit 的作者、日期和标题**仅在**你于对话框中勾选 *发送样本* 时才会一并发送（默认关闭；CLI 需要 `--sample N`）。文件内容和机密值绝不会发送。
 - 它只会发送到为该操作选定的配置：该 API 主机，或你的本地代理命令的 stdin（之后由该代理自行决定做什么）。
 - API 密钥由 `gitpoulpi` 进程自身使用，绝不会到达守护进程、窗口的其他客户端或 MCP 客户端。

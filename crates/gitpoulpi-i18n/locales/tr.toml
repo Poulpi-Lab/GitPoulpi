@@ -9962,27 +9962,27 @@ key_cancel = "p"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Gönderilecek en büyük {$diff} (bayt)"
 # context: help under that number
-diff_help = "Bu boyutun üstünde hiçbir şey sessizce kesilmez: {$diff} tümüyle mi gönderilsin, kısaltılarak mı, sorulur; bu ayarı da açabilir veya iptal edebilirsiniz. Şunlar için geçerlidir: {$commit} mesajı, açıklama, {$stash} adı, istek açıklaması, {$commits} planı ve bölme; ayrıca kod incelemesinin tüm {$diff} çıktısı. Varsayılan 60000."
+diff_help = "Bu boyutun üstünde hiçbir şey sessizce kesilmez: {$diff} tümüyle mi gönderilsin, kısaltılarak mı, sorulur; bu ayarı da açabilir veya iptal edebilirsiniz. Şunlar için geçerlidir: {$commit} mesajı, açıklama, {$stash} adı, istek açıklaması, {$commits} planı ve bölme; ayrıca kod incelemesinin tüm {$diff} çıktısı. Varsayılan 200000."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "İncelemede dosya başına en büyük {$diff} (bayt)"
 # context: help under that number
-review_file_help = "Bu boyutun üstünde, kod incelemesindeki bir dosyanın {$diff} çıktısı kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 12000."
+review_file_help = "Bu boyutun üstünde, kod incelemesindeki bir dosyanın {$diff} çıktısı kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 200000."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "İncelemede en büyük açıklama (bayt)"
 # context: help under that number
-review_text_help = "Bu boyutun üstünde, incelenen isteğin açıklaması kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 4000."
+review_text_help = "Bu boyutun üstünde, incelenen isteğin açıklaması kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 200000."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "İncelemede en büyük mevcut yorum listesi (bayt)"
 # context: help under that number
-review_threads_help = "Zaten var olan yorumlar, model onları tekrarlamasın diye listelenir. Bu boyutun üstünde liste kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 6000."
+review_threads_help = "Zaten var olan yorumlar, model onları tekrarlamasın diye listelenir. Bu boyutun üstünde liste kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 200000."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "İncelemede en büyük bağlam dosyası (bayt)"
 # context: help under that number
-review_context_file_help = "Bu boyutun üstünde bir bağlam dosyası (CLAUDE.md, AGENTS.md veya ek dosya) kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 8192."
+review_context_file_help = "Bu boyutun üstünde bir bağlam dosyası (CLAUDE.md, AGENTS.md veya ek dosya) kesilir; önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 200000."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "İncelemede en büyük bağlam, tüm dosyalar (bayt)"
 # context: help under that number
-review_context_help = "Bu boyutun üstünde bağlam dosyaları birlikte kesilir (sonuncusu kısaltılır veya dışarıda bırakılır); önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 16384."
+review_context_help = "Bu boyutun üstünde bağlam dosyaları birlikte kesilir (sonuncusu kısaltılır veya dışarıda bırakılır); önce sorulur: tamamını gönderin, kısaltarak gönderin, bu ayarı açın veya iptal edin. Varsayılan 200000."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "YZ sınırı aşıldı"
 # context: first paragraph of that dialog, before the list of what is over its limit

@@ -9957,27 +9957,27 @@ key_cancel = "a"
 # context: Settings > AI, label of a number: the most bytes of the {$diff} an AI request for a message, an explanation, a stash name, a request description, a commit plan or a split may carry; also the whole {$diff} of a code review
 diff_label = "Grootste {$diff} om te verzenden (bytes)"
 # context: help under that number
-diff_help = "Boven deze grootte wordt niets stilzwijgend afgekapt: er wordt gevraagd of je alles wilt verzenden, ingekort wilt verzenden, deze instelling wilt openen of wilt annuleren. Geldt voor een bericht voor een {$commit}, een uitleg, de naam van een {$stash}, de beschrijving van een verzoek, een plan van {$commits} en een splitsing, en voor de totale omvang van {$diff} in een review. Standaard 60000."
+diff_help = "Boven deze grootte wordt niets stilzwijgend afgekapt: er wordt gevraagd of je alles wilt verzenden, ingekort wilt verzenden, deze instelling wilt openen of wilt annuleren. Geldt voor een bericht voor een {$commit}, een uitleg, de naam van een {$stash}, de beschrijving van een verzoek, een plan van {$commits} en een splitsing, en voor de totale omvang van {$diff} in een review. Standaard 200000."
 # context: Settings > AI, label of a number: the most bytes of one file's {$diff} in a code review
 review_file_label = "Grootste {$diff} per bestand in een review (bytes)"
 # context: help under that number
-review_file_help = "Boven deze grootte wordt de inhoud van {$diff} van één bestand in een review ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 12000."
+review_file_help = "Boven deze grootte wordt de inhoud van {$diff} van één bestand in een review ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 200000."
 # context: Settings > AI, label of a number: the most bytes of the description of the reviewed request
 review_text_label = "Grootste reviewbeschrijving (bytes)"
 # context: help under that number
-review_text_help = "Boven deze grootte wordt de beschrijving van het beoordeelde verzoek ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 4000."
+review_text_help = "Boven deze grootte wordt de beschrijving van het beoordeelde verzoek ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 200000."
 # context: Settings > AI, label of a number: the most bytes of the comments that already exist on the reviewed request
 review_threads_label = "Grootste lijst bestaande opmerkingen in een review (bytes)"
 # context: help under that number
-review_threads_help = "De bestaande opmerkingen worden vermeld zodat het model ze niet herhaalt. Boven deze grootte wordt de lijst ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 6000."
+review_threads_help = "De bestaande opmerkingen worden vermeld zodat het model ze niet herhaalt. Boven deze grootte wordt de lijst ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 200000."
 # context: Settings > AI, label of a number: the most bytes of one project context file (CLAUDE.md, AGENTS.md, the extra file) given to a code review
 review_context_file_label = "Grootste contextbestand in een review (bytes)"
 # context: help under that number
-review_context_file_help = "Boven deze grootte wordt een contextbestand (CLAUDE.md, AGENTS.md of het extra bestand) ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 8192."
+review_context_file_help = "Boven deze grootte wordt een contextbestand (CLAUDE.md, AGENTS.md of het extra bestand) ingekort, nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 200000."
 # context: Settings > AI, label of a number: the most bytes of all the project context files together
 review_context_label = "Grootste context in een review, alle bestanden (bytes)"
 # context: help under that number
-review_context_help = "Boven deze grootte worden de contextbestanden samen ingekort (het laatste wordt verkort of weggelaten), nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 16384."
+review_context_help = "Boven deze grootte worden de contextbestanden samen ingekort (het laatste wordt verkort of weggelaten), nadat er is gevraagd: alles verzenden, ingekort verzenden, deze instelling openen of annuleren. Standaard 200000."
 # context: title of the dialog shown when what would be sent to the AI is over a limit and would be cut
 truncate_title = "Boven de AI-limiet"
 # context: first paragraph of that dialog, before the list of what is over its limit

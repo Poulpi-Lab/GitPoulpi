@@ -591,7 +591,7 @@ Varifrån filerna kommer:
   läsas från en länk: använd en sökväg, eller en länk på en gren utan snedstreck.
 - En saknad `CLAUDE.md` eller `AGENTS.md` hoppas över tyst; en saknad extra fil rapporteras
   (`context.problems` i CLI:ts JSON).
-- Varje fil kapas vid **8 KB** och filerna tillsammans vid **16 KB**, med en synlig
+- Varje fil kapas vid **200 KB** och filerna tillsammans vid **200 KB**, med en synlig
   `[CLAUDE.md cut: showing ... of ... bytes]`-notering i det modellen läser.
 
 När en lokal agent körs i repositoryt säger prompten åt den att de utcheckade filerna kanske inte stämmer med
@@ -630,12 +630,12 @@ modell har utrymme, sänk dem för att hålla begäranden små.
 | Inställning (`ai.limits.`) | Standard | Vad den begränsar |
 |---|---|---|
 | `conflict_bytes` | 40000 | Base-, current- och incoming-blocken i en merge-konflikt |
-| `diff_bytes` | 60000 | Diffen för ett meddelande till en commit, en förklaring, ett stash-namn, en beskrivning av en pull request, en commit-plan eller en uppdelning; hela diffen i en kodgranskning |
-| `review_file_bytes` | 12000 | En fils diff i en kodgranskning |
-| `review_text_bytes` | 4000 | Beskrivningen av den granskade pull requesten |
-| `review_threads_bytes` | 6000 | De granskningskommentarer som redan finns |
-| `review_context_file_bytes` | 8192 | En kontextfil för projektet i en granskning (`CLAUDE.md`, `AGENTS.md`, den extra filen) |
-| `review_context_bytes` | 16384 | Alla kontextfiler i en granskning tillsammans |
+| `diff_bytes` | 200000 | Diffen för ett meddelande till en commit, en förklaring, ett stash-namn, en beskrivning av en pull request, en commit-plan eller en uppdelning; hela diffen i en kodgranskning |
+| `review_file_bytes` | 200000 | En fils diff i en kodgranskning |
+| `review_text_bytes` | 200000 | Beskrivningen av den granskade pull requesten |
+| `review_threads_bytes` | 200000 | De granskningskommentarer som redan finns |
+| `review_context_file_bytes` | 200000 | En kontextfil för projektet i en granskning (`CLAUDE.md`, `AGENTS.md`, den extra filen) |
+| `review_context_bytes` | 200000 | Alla kontextfiler i en granskning tillsammans |
 | `hosting_reply_context_bytes` | 49152 | Objektet och konversationen som ges till ett utkast till svar |
 | `hosting_reply_file_bytes` | 8192 | En repositoryfil som ges till ett utkast till svar (när AI:n läser repositoryt) |
 | `hosting_reply_map_bytes` | 6144 | Repositorykartan som ges till ett utkast till svar |
@@ -681,7 +681,7 @@ fält `truncated`.
   AI i bakgrunden, ingen telemetri, inget GitPoulpi-konto.
 - Det som skickas: prompten (den inbyggda, sedan dina instruktioner) och den diff
   du frågade om; för en pull request också grenens commit-ämnesrader. En diff
-  över 60 KB (`ai.limits.diff_bytes`) klipps aldrig av i det tysta: se
+  över 200 KB (`ai.limits.diff_bytes`) klipps aldrig av i det tysta: se
   [Gränser för indata](#gränser-för-indata).
 - Det går bara till den profil som valts för den åtgärden: den API-värden, eller
   stdin för ditt lokala agentkommando (som sedan gör vad den agenten nu gör).

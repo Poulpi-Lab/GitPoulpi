@@ -236,6 +236,20 @@ mod tests {
     }
 
     #[test]
+    fn a_long_ai_error_stays_whole_in_the_entry_and_its_copy() {
+        let _lock = lock();
+        // 2000 characters, each run of ten ending in its own position so a
+        // cut anywhere shows.
+        let stderr: String = (0..200).map(|i| format!("e{i:08}x")).collect();
+        let why = format!("the local agent failed: {stderr}");
+        report(Source::Ai, &gitpoulpi_i18n::msg::window::ai_failed(&why));
+        let entry = newest();
+        assert!(entry.message.ends_with(&stderr), "{}", entry.message);
+        let copied = super::super::report::entry_block(&entry);
+        assert!(copied.contains(&stderr), "{copied}");
+    }
+
+    #[test]
     fn secrets_never_reach_the_entry() {
         let _lock = lock();
         report(

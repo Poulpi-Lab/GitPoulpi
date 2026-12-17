@@ -17,6 +17,20 @@ pub const HELP_CAP: usize = 100;
 pub const MIN_CONTROL: usize = 24;
 /// The width of a number box.
 pub const NUMBER_BAND: usize = 10;
+/// The width of the number boxes of the AI limits (`ai.limits.*`): their values reach 50000000 (eight
+/// digits), which shows whole with room to spare beside the input's own padding.
+pub const LIMIT_NUMBER_BAND: usize = 14;
+
+/// The width of the number box of the row that writes `key`: [`LIMIT_NUMBER_BAND`] for every AI limit
+/// (one width for the whole block), [`NUMBER_BAND`] elsewhere.
+pub fn number_band(key: &str) -> usize {
+    if key.starts_with("ai.limits.") {
+        LIMIT_NUMBER_BAND
+    } else {
+        NUMBER_BAND
+    }
+}
+
 /// The narrowest a pick-only choice band gets.
 pub const MIN_CHOICE_BAND: usize = 20;
 /// A choice band's chrome: one blank each side, the arrow and its blank.

@@ -3,7 +3,7 @@
 //! list never opened), the pointing hand covers it, a press while the list is open closes it, and a long list
 //! has the terminal UI's search line.
 
-use crate::gesture_common::{bounds, click_at, drawn, settle};
+use crate::gesture_common::{bounds, click_at, drawn, settle, wide_for};
 use crate::refs_ops_common::press;
 use crate::tabs_common::*;
 use gpui_kit::AppContext as _;
@@ -18,9 +18,11 @@ fn with_config(cx: &mut TestAppContext, config: &str) -> Win {
     let repo = repo_with(2);
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("config.toml"), config).unwrap();
+    // Room for the whole path and the button, however long the temp folder makes the fixture's path.
+    let width = wide_for(repo.root(), 1600.0);
     let w = open_on_in(cx, repo.root(), dir).keeping(repo);
     let v = VisualTestContext::from_window(w.window, cx);
-    v.simulate_resize(gpui_kit::size(gpui_kit::px(1600.0), gpui_kit::px(900.0)));
+    v.simulate_resize(gpui_kit::size(gpui_kit::px(width), gpui_kit::px(900.0)));
     v.run_until_parked();
     settle(cx, w.window);
     w

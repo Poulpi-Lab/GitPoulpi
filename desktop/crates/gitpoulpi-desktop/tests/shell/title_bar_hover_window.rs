@@ -3,7 +3,9 @@
 //! the pointing hand; close keeps its red and shows the hand too. The command palette's button sits in the
 //! title bar, left of "Global search", with its words, and opens the palette.
 
-use crate::gesture_common::{bounds, click_at, fills, hover_at, settle, window_skin, Painted};
+use crate::gesture_common::{
+    bounds, click_at, fills, hover_at, settle, wide_for, window_skin, Painted,
+};
 use crate::tabs_common::*;
 
 use gitpoulpi_desktop::util::grab;
@@ -60,9 +62,10 @@ fn away(cx: &mut TestAppContext, window: AnyWindowHandle) -> Point<Pixels> {
 }
 
 /// A window whose title bar draws its own window controls (as on Windows, and on Linux under client-side
-/// decorations), wide enough for every item with its words.
+/// decorations), wide enough for every item with its words whatever the length of the fixture's path.
 fn open_decorated(cx: &mut TestAppContext) -> Win {
     let repo = repo_with(1);
+    let width = wide_for(repo.root(), 1600.0);
     let w = open_on(cx, repo.root()).keeping(repo);
     cx.simulate_window_decorations_change(
         w.window,
@@ -70,7 +73,7 @@ fn open_decorated(cx: &mut TestAppContext) -> Win {
             tiling: Tiling::default(),
         },
     );
-    resize(cx, w.window, 1600.0, 900.0);
+    resize(cx, w.window, width, 900.0);
     w
 }
 

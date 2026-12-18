@@ -7,6 +7,29 @@ use gpui_kit::{
     VisualTestContext,
 };
 
+/// A window width, at least `min`, that leaves the title bar room for `repo`'s whole path beside every
+/// control with its words. The title shows the fixture's full path, as long as the temp folder (`TMPDIR`)
+/// makes it: a long one pushes "Open in" off the row and takes Palette's and Global search's words (the
+/// intended narrow-window steps), so a test about the wide bar must not depend on it. About 800 px go to
+/// the bar's other items and 12 px per character is more than any path character takes.
+pub fn wide_for(repo: &std::path::Path, min: f32) -> f32 {
+    min.max(800.0 + 12.0 * repo.to_string_lossy().chars().count() as f32)
+}
+
+/// Widens `window` to [`wide_for`] `repo` when it is narrower (its height kept), and lets it settle.
+pub fn widen_for(cx: &mut TestAppContext, window: AnyWindowHandle, repo: &std::path::Path) {
+    let size = cx
+        .update_window(window, |_, w, _| w.viewport_size())
+        .unwrap();
+    let width = wide_for(repo, size.width.as_f32());
+    if width > size.width.as_f32() {
+        let v = VisualTestContext::from_window(window, cx);
+        v.simulate_resize(gpui_kit::size(gpui_kit::px(width), size.height));
+        v.run_until_parked();
+    }
+    settle(cx, window);
+}
+
 /// Redraws a few frames so the layout and the selectors settle.
 pub fn settle(cx: &mut TestAppContext, window: AnyWindowHandle) {
     for _ in 0..3 {

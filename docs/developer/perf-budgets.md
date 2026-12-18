@@ -307,7 +307,7 @@ Left as they are: a frame is 5-6 ms of CPU, mostly in the toolkit's layout, prep
 
 ## Desktop frames (`tests/perf_bench_window.rs` "frames:" rows, `tests/log/frame_cost_window.rs`, `tests/diff/idle_frames_window.rs`)
 
-The desktop runs on gpui-pre (gpui-kit without `gpui-fast`): every frame renders every view from the shell down (no view is `.cached`), and a hover style that changes (`hover`, `group_hover`, a tooltip, a press) refreshes the whole window, so a frame costs the same whichever pane the input touched. What the app controls is how many frames an input draws and what its own render code does in each.
+The desktop runs on gpui-pre (gpui-kit without `gpui-fast`): every frame renders every view from the shell down (only the side panes are `.cached`, see below), and a hover style that changes (`hover`, `group_hover`, a tooltip, a press) refreshes the whole window, so a frame costs the same whichever pane the input touched. What the app controls is how many frames an input draws and what its own render code does in each.
 
 Budgets (guards, counted, so they hold on a loaded machine):
 
@@ -336,7 +336,7 @@ What was cut (all per frame, none changes what is drawn):
 
 Left as they are, measured:
 
-- **The side panes render on every Log frame.** With the Refs and the right pane closed, a Log wheel frame is 3.7 ms instead of 6.3 (Refs alone 0.8 ms, right pane 1.8). Wrapping them in `.cached()` would keep them for scroll and key frames (gpui-pre tracks the entities a cached view reads), not for hover frames (a refresh bypasses every cache), and would leave stale any content read from a global or a thread-local that changes without a notify or `refresh_windows`; it needs that audit first.
+- **The side panes come from their cache in the Log's frames** (`util::pane_cache`, `GITPOULPI_DESKTOP_PANE_CACHE=0` turns it off; the bench's "frames:" rows measure both). A Log wheel or a pointer over the Log rows no longer renders the Refs and the right pane (Refs 1 and right 1 of 120 frames instead of 120 each; UI CPU a wheel frame 3.8 to 4.6 ms instead of 5.9 to 6.7, what closing both panes gave; the real app in a headless compositor: 7.2 ms of process CPU a wheel notch instead of 9.5 to 10.5). A resize and a tab switch still render them (their bounds change), and so does a Log key for the right pane (it shows the new commit). gpui-pre does not dirty a cached view when an entity or a global it read changes, only when the view itself or a view drawn in it is notified, or the window refreshes: the gate draws a pane afresh when anything it reads from outside changed, while it has the keyboard, while the pointer is or was over it, and during a carry. A new outside read in a pane's render goes into `Outside` or notifies the pane; `tests/shell/pane_cache_window.rs` compares cached frames with fresh ones.
 - **A big diff's wheel is mostly syntax highlighting** of the rows scrolled into (`highlight::parse_line`, about 17 % of the frame, bounded by the 8 ms budget in `panels/diff/syntax.rs`): work, not waste.
 - **Per-row tooltip text** (`tips::for_commit`, about 0.6 %, the verbose date included) is built for every Log row drawn, not when a tooltip opens.
 - **The daemon's ahead/behind walk** after opening a 50,000-commit repository keeps a core busy for about a minute (`git_graph_ahead_behind`); it does not draw frames, but it shows in the process CPU of the first minute.

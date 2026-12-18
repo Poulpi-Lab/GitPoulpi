@@ -88,6 +88,11 @@ GitPoulpi Desktop ships in every release, with the root workspace's version, as 
   (`packaging/linux/`) and the hicolor icons; on Windows `gitpoulpi-desktop.ico`; on macOS the unsigned
   `GitPoulpi Desktop.app` bundle (Info.plist, an icns, the programs in `Contents/MacOS`). Not built for Linux
   arm64.
+- **Icons**: the packages carry `assets/logo/gitpoulpi-desktop-256.png`, `-512.png` (also the icns entries
+  and the Chocolatey `iconUrl`), `.ico` (16 to 256 px) and `.svg` (the hicolor scalable entry): the octopus
+  this app draws, at rest, in the default colourway. The test `package_icon` fails when they differ from the
+  drawing; `GITPOULPI_WRITE_DESKTOP_ICONS=1 cargo test -p gitpoulpi-desktop --lib package_icon` (here)
+  writes them again.
 - **Licences**: `cargo run -p xtask -- licenses` writes [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt)
   from this workspace's lock file (`--check` fails when it is stale); the archive carries it as
   `THIRD-PARTY-LICENSES-DESKTOP.txt`, with the terminal programs' file and the fonts' notices

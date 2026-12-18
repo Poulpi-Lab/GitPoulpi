@@ -21,6 +21,7 @@ mod count_prefix_window;
 mod dialog_frame_window;
 mod drag_copy_window;
 mod drop_lit_window;
+mod frame_cost_window;
 mod gesture_column_strip_window;
 mod gesture_column_window;
 mod git_timings_window;

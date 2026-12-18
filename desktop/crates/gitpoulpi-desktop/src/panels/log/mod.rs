@@ -642,6 +642,12 @@ impl LogPanel {
         self.flash
     }
 
+    /// Where the rows' list was last drawn (the perf bench points the mouse there: a release build
+    /// records no `debug_selector`).
+    pub fn list_bounds(&self) -> Option<gpui_kit::Bounds<gpui_kit::Pixels>> {
+        self.list_bounds.get()
+    }
+
     pub fn select_oid(&mut self, oid: Oid, cx: &mut Context<Self>) {
         match self.data.position_of(oid) {
             Some(ix) => self.select(ix, cx),
@@ -662,6 +668,7 @@ impl Focusable for LogPanel {
 impl Render for LogPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // The column edges are snapped to this window's device pixels (`ColumnState::layout`).
+        crate::util::render_count::note(crate::util::render_count::Pane::Log);
         crate::zoom::sync_device(window);
         self.fit_defaults(window, cx);
         let skin = cx.global::<Skin>().clone();

@@ -617,6 +617,7 @@ impl Focusable for RefsPanel {
 
 impl Render for RefsPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::util::render_count::note(crate::util::render_count::Pane::Refs);
         let skin = cx.global::<Skin>().clone();
         let pal = Palette {
             text: skin.text,

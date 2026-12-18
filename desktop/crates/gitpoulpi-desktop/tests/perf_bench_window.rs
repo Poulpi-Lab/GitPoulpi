@@ -2,7 +2,9 @@
 //! "Desktop loading and action latency"): the window's first frame and first Log rows, a frame of the Log,
 //! held keys and page steps through a big graph, a commit's files and diff, the palette, tabs (a new one,
 //! a warm one, one outside the warm set that reads its Log again), and the feedback of a stage, a commit
-//! and a checkout. Report only (ignored), run in release:
+//! and a checkout; and the "frames:" rows ("Desktop frames"): the frames a Log wheel, the pointer over
+//! the rows, a resize, a big diff's wheel and warm tab switches draw, their CPU and which panes rendered.
+//! Report only (ignored), run in release:
 //!
 //! `cargo test -p gitpoulpi-desktop --release --test perf_bench_window -- --ignored --nocapture`
 //!
@@ -22,7 +24,10 @@ use gitpoulpi_desktop::commands;
 use gitpoulpi_desktop::daemon::Backend;
 use gitpoulpi_desktop::ref_target::RefTarget;
 use gitpoulpi_testkit::{isolate_process_env, BigHistory};
-use gpui_kit::{AnyWindowHandle, AppContext as _, Entity, Keystroke, TestAppContext};
+use gpui_kit::{
+    point, px, size, AnyWindowHandle, AppContext as _, Entity, Keystroke, Modifiers, Pixels, Point,
+    ScrollDelta, ScrollEvent, ScrollSource, TestAppContext, TouchPhase, VisualTestContext,
+};
 
 fn ms(d: Duration) -> f64 {
     d.as_secs_f64() * 1000.0
@@ -199,6 +204,51 @@ fn key(cx: &mut TestAppContext, window: AnyWindowHandle, k: &'static str) -> f64
     ms(t.elapsed())
 }
 
+/// What the frames `n` inputs drew cost: the frames (every frame renders the shell), the window
+/// thread's CPU time per frame (the inputs' dispatch included), and how many times the Log, the Refs and
+/// the right pane rendered (`util::render_count`): a pane the input did not change is drawn from its
+/// last frame.
+fn frames_of(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    n: usize,
+    mut input: impl FnMut(&mut VisualTestContext, usize),
+) -> String {
+    use gitpoulpi_desktop::util::render_count::{renders, Pane};
+    let panes = || [Pane::Log, Pane::Refs, Pane::Right].map(renders);
+    let shell = cx.update(|cx| shell_of(cx).expect("the shell"));
+    let frames = |cx: &mut TestAppContext| shell.read_with(cx, |s, _| s.renders());
+    cx.run_until_parked();
+    let (f0, before) = (frames(cx), panes());
+    let cpu = thread_cpu_ms();
+    let mut v = VisualTestContext::from_window(window, cx);
+    for i in 0..n {
+        sync_clock(cx);
+        input(&mut v, i);
+        v.run_until_parked();
+    }
+    let cpu = thread_cpu_ms() - cpu;
+    let (f, after) = (frames(cx) - f0, panes());
+    format!(
+        "{f} frames | UI CPU {:.2} ms a frame | renders: Log {}, Refs {}, right {}",
+        cpu / f.max(1) as f64,
+        after[0] - before[0],
+        after[1] - before[1],
+        after[2] - before[2],
+    )
+}
+
+/// A wheel notch (`notches` > 0 scrolls down) at `at`, with no pointer move.
+fn wheel(v: &mut VisualTestContext, at: Point<Pixels>, notches: f32) {
+    v.simulate_event(ScrollEvent {
+        position: at,
+        delta: ScrollDelta::Lines(point(0.0, -3.0 * notches)),
+        modifiers: Modifiers::default(),
+        touch_phase: TouchPhase::Moved,
+        source: ScrollSource::Pointer,
+    });
+}
+
 fn run(cx: &mut TestAppContext, window: AnyWindowHandle, id: &'static str) {
     cx.update_window(window, |_, w, cx| commands::run_id(id, w, cx))
         .unwrap();
@@ -228,6 +278,28 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
     let big = bench_repo();
     let scratch = gitpoulpi_testkit::process_tempdir().unwrap();
     let work = clone_of(&big, scratch.path(), "work");
+    // A big diff on top: a 20,000-line file, a third of its lines changed (13,334 rows).
+    let line =
+        |i: usize, op: &str| format!("fn f{i}(x: u32) -> u32 {{ x.{op}({i}) + {} }}\n", i * 7);
+    let text = |changed: bool| -> String {
+        (0..20_000)
+            .map(|i| {
+                line(
+                    i,
+                    if changed && i % 3 == 0 {
+                        "wrapping_add"
+                    } else {
+                        "wrapping_mul"
+                    },
+                )
+            })
+            .collect()
+    };
+    std::fs::write(work.join("big.rs"), text(false)).unwrap();
+    git(&work, &["add", "big.rs"]);
+    git(&work, &["commit", "-qm", "Add big.rs"]);
+    std::fs::write(work.join("big.rs"), text(true)).unwrap();
+    git(&work, &["commit", "-qam", "Change a third of big.rs"]);
     let prefs = scratch.path().join("prefs");
     std::fs::create_dir_all(&prefs).unwrap();
     let mut report: Vec<(String, String)> = Vec::new();
@@ -315,6 +387,44 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         _ => {}
     }
 
+    // -- frames: what the frames of an input cost (`frames_of`) -----------------------------------------
+    let list = ws
+        .read_with(cx, |ws, cx| ws.log.read(cx).list_bounds())
+        .expect("the Log's rows drawn");
+    let mid = list.center();
+    let line = frames_of(cx, window, 120, |v, i| {
+        wheel(v, mid, if i < 60 { 1.0 } else { -1.0 })
+    });
+    report.push(("frames: Log wheel x120 (down, up)".into(), line));
+    let top = list.origin.y + px(4.0);
+    let x = list.origin.x + list.size.width * 0.45;
+    let line = frames_of(cx, window, 400, |v, i| {
+        let step = if i < 200 { i } else { 399 - i } as f32;
+        v.simulate_mouse_move(point(x, top + px(3.0 * step)), None, Modifiers::default());
+    });
+    report.push(("frames: pointer over 27 Log rows, 3 px steps".into(), line));
+    let was = cx.update_window(window, |_, w, _| w.bounds().size).unwrap();
+    let line = frames_of(cx, window, 40, |v, i| {
+        let dw = if i % 2 == 0 {
+            -8.0 * (i as f32 + 1.0)
+        } else {
+            0.0
+        };
+        v.simulate_resize(size(was.width + px(dw), was.height));
+    });
+    report.push(("frames: window resize x40".into(), line));
+    VisualTestContext::from_window(window, cx).simulate_resize(was);
+    cx.run_until_parked();
+    // The pointer moving within one row: the frames of entering it, then none.
+    let line = frames_of(cx, window, 20, |v, i| {
+        v.simulate_mouse_move(
+            point(x + px(i as f32), top + px(1.0)),
+            None,
+            Modifiers::default(),
+        );
+    });
+    report.push(("frames: pointer moves inside one row x20".into(), line));
+
     // -- moving through the graph -------------------------------------------------------------------
     take_cpu();
     let mut down: Vec<f64> = (0..200).map(|_| key(cx, window, "down")).collect();
@@ -380,6 +490,37 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         spread(&mut files),
     ));
     report.push(("open a commit file's diff".into(), spread(&mut diffs)));
+
+    // The big diff on top, scrolled with the wheel.
+    let target = ws.read_with(cx, |ws, cx| ws.log.read(cx).commit_rows()[0]);
+    ws.update(cx, |ws, cx| ws.log.update(cx, |l, cx| l.select(target, cx)));
+    until(cx, window, "the big commit's files", |cx| {
+        ws.read_with(cx, |ws, cx| {
+            ws.right.read(cx).commit_file_paths() == vec!["big.rs".to_string()]
+        })
+    });
+    ws.update(cx, |ws, cx| {
+        ws.right.update(cx, |r, cx| {
+            r.select_file(
+                "big.rs",
+                gitpoulpi_desktop::ref_target::FileSide::Commit,
+                cx,
+            )
+        })
+    });
+    run(cx, window, "palette.open_diff");
+    let diff = ws.read_with(cx, |ws, _| ws.diff.clone());
+    until(cx, window, "the big diff", |cx| {
+        diff.read_with(cx, |d, _| !d.is_loading() && d.row_count() > 10_000)
+    });
+    let body = diff.read_with(cx, |d, _| d.body_bounds()).center();
+    let line = frames_of(cx, window, 120, |v, i| {
+        wheel(v, body, if i < 60 { 1.0 } else { -1.0 })
+    });
+    report.push(("frames: big diff wheel x120 (down, up)".into(), line));
+    key(cx, window, "escape");
+    run(cx, window, "palette.focus_log");
+    cx.run_until_parked();
 
     // -- the palette --------------------------------------------------------------------------------
     let mut open = Vec::new();
@@ -530,6 +671,11 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         warm.push(ms(t.elapsed()));
     }
     report.push(("switch to a warm tab".into(), spread(&mut warm)));
+    let line = frames_of(cx, window, 12, |v, i| {
+        let to = [2usize, 3][i % 2];
+        v.update(|w, cx| shell.update(cx, |s, cx| s.activate(Which::Repo(to), w, cx)));
+    });
+    report.push(("frames: warm tab switch x12".into(), line));
     let mut cold = Vec::new();
     for i in [0usize, 1, 2, 0, 3, 1] {
         let was_cold = shell

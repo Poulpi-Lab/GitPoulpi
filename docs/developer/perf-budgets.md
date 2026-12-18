@@ -303,7 +303,43 @@ What was fixed:
 - **Every link wake copied the whole Log.** `tick_group_strip` (run on each wake of the daemon link) took `Workspace::snapshot` to find the current branch; the snapshot copies every commit the Log holds (`LogPanel::graph`) and reads the repository's settings files for the merge policy. During a held key the link wakes for every answer, so each key paid for a copy of 5,000-10,000 commits and a few file reads (the profile of a held Down: about 80 % of the key in that path). `Workspace::refs_snapshot` is the refs, stashes and remotes alone, and every caller that reads only those uses it (33 of them). Per key, the time spent running the app until parked fell by about a third (16 -> 10 ms, PageDown 43 -> 9 ms in `BENCH_SPLIT` runs). Guard: `tests/log_wake_window.rs` counts `LogPanel::graph_copies` across three outside edits (each a poll, a refresh and its wakes) and a held key: none (32 copies with the old call).
 - **The next page re-walked the whole history** in the daemon (libgit2 backend): see "Big repository" below. The page's own read is now about 30 ms; what is left of the End row is the transfer of 5,000 commits and the graph layout of the 10,000 held (on a background thread).
 
-Left as they are: a frame is 5-6 ms of CPU in the toolkit's layout, prepaint and paint (a profile of a held key shows no app code left on top); the first Log rows and a new tab wait for the libgit2 walk (see "Big repository"); the WIP row waits for the 2 s poll (behaviour).
+Left as they are: a frame is 5-6 ms of CPU, mostly in the toolkit's layout, prepaint and paint (see "Desktop frames" below); the first Log rows and a new tab wait for the libgit2 walk (see "Big repository"); the WIP row waits for the 2 s poll (behaviour).
+
+## Desktop frames (`tests/perf_bench_window.rs` "frames:" rows, `tests/log/frame_cost_window.rs`, `tests/diff/idle_frames_window.rs`)
+
+The desktop runs on gpui-pre (gpui-kit without `gpui-fast`): every frame renders every view from the shell down (no view is `.cached`), and a hover style that changes (`hover`, `group_hover`, a tooltip, a press) refreshes the whole window, so a frame costs the same whichever pane the input touched. What the app controls is how many frames an input draws and what its own render code does in each.
+
+Budgets (guards, counted, so they hold on a loaded machine):
+
+- a still window draws no frame (`idle_frames_window.rs`; the 2 s outside-change poll aside);
+- a wheel notch on the Log draws at most one frame, and the Log renders once in it; the pointer moving within a Log row draws none, and crossing rows at most one per row entered (`frame_cost_window.rs`; falsified by notifying on every pointer move: 20 frames for 20 moves).
+
+The bench's "frames:" rows (`frames_of`) count the frames of a scripted input (Log wheel, the pointer over the rows, a window resize, a big diff's wheel, warm tab switches), the UI thread's CPU per frame and how many times the Log, the Refs and the right pane rendered (`util::render_count`). Linux, release with line tables, 2026-12-18, load average 25-30 (so the CPU columns are only comparable within a run), before / after:
+
+| scenario | frames | UI CPU a frame, before | after |
+|---|---|---|---|
+| Log wheel x120 | 120 | 6.4 | 6.9 |
+| pointer over 27 Log rows | 55 | 6.3 | 6.3 |
+| window resize x40 | 80 (two per size: the column probes measure, then draw) | 6.3 | 6.2 |
+| pointer within one row x20 | 2 | 7.1 | 6.4 |
+| big diff wheel x120 (20,000-line file, a third changed) | 125 | 5.4 | 5.1 |
+
+At that load the CPU columns move by more than the cuts below (a second run of the after build at load 39 gave 17 ms a frame): the profile share further down is the measure that shows them.
+
+The same scenarios in the real program, in a private headless compositor (sway, 1600x1000, software renderer), on a 50,000-commit clone, the pointer driven by a virtual pointer (16 ms between notches, 8 ms between moves), frames counted on the Wayland surface's commits, the two builds run back to back three times: Log wheel 11.6-21.7 ms of UI CPU a frame before, 9.1-9.9 after; hover over the rows 14-27 before, 11.5-17 after (one frame per row entered, both). In `perf` (user-space cycles, LBR call stacks, UI thread only), the app's own code was 26 % of a Log wheel frame before and 20.5 % after; the rest is the toolkit: layout about 38 %, prepaint 22 %, paint 22 %, input 4 %, GPU submission 5 %.
+
+What was cut (all per frame, none changes what is drawn):
+
+- **The Refs pane's folder rows collected their refs twice a frame.** `row_hidden` and `row_soloed` built the list of names under each folder row on screen (`refs_under_folder`, a remote folder covers all its branches) to test hide and solo: 3.7 % of a wheel frame plus the two tests (0.8 %). `model::all_under_folder` tests the names in place (a workflow group still goes through `refs_under_folder`). The widest-row lookup counts label characters without building the labels.
+- **The conflict badge copied every ref.** `badge_strip` took `RefsPanel::snapshot()` (all refs, stashes and remotes) to find HEAD on each Workspace render: 1.8 %. `RefsPanel::head_oid` reads it in place.
+- **The title bar serialized the whole `ui` table.** `logo_color` built the whole `installation::Effective`, whose look keys go through `serde_json::to_value(UiConfig)`, for one colour: 0.6 %. `installation::desktop_logo_color` computes that colour alone (a test checks it equals `effective(...).desktop_logo_color` over every case).
+
+Left as they are, measured:
+
+- **The side panes render on every Log frame.** With the Refs and the right pane closed, a Log wheel frame is 3.7 ms instead of 6.3 (Refs alone 0.8 ms, right pane 1.8). Wrapping them in `.cached()` would keep them for scroll and key frames (gpui-pre tracks the entities a cached view reads), not for hover frames (a refresh bypasses every cache), and would leave stale any content read from a global or a thread-local that changes without a notify or `refresh_windows`; it needs that audit first.
+- **A big diff's wheel is mostly syntax highlighting** of the rows scrolled into (`highlight::parse_line`, about 17 % of the frame, bounded by the 8 ms budget in `panels/diff/syntax.rs`): work, not waste.
+- **Per-row tooltip text** (`tips::for_commit`, about 0.6 %, the verbose date included) is built for every Log row drawn, not when a tooltip opens.
+- **The daemon's ahead/behind walk** after opening a 50,000-commit repository keeps a core busy for about a minute (`git_graph_ahead_behind`); it does not draw frames, but it shows in the process CPU of the first minute.
 
 ## Big repository: 50,000 commits (`gitpoulpi_testkit::BigHistory`, `xtask perf --fixture ... --commits 50000`)
 

@@ -18,9 +18,10 @@ use crate::repo::{open, to_domain_oid, to_git2_oid};
 /// implementations receive their starts differently.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WalkOrder {
-    /// libgit2's revwalk: each family's refs in the order the reference
-    /// iterator yields them (loose and packed refs are not merged by name),
-    /// then a detached HEAD.
+    /// libgit2's revwalk as the git2 backend seeds it: each family sorted
+    /// by name (not in the reference iterator's order, which lists loose
+    /// refs before packed ones: `graph_walk::push_family`), then a detached
+    /// HEAD.
     Libgit2,
     /// `git log --branches --tags --remotes HEAD`: each family sorted by
     /// name, then HEAD.
@@ -63,7 +64,7 @@ pub fn walk_starts(repo: &RepoRef, hidden: &RefFilter, order: WalkOrder) -> Opti
         h.finish()
     };
     let filtered = !hidden.is_empty();
-    // (name, peeled commit) in iterator order, family by family.
+    // (name, peeled commit), family by family, each sorted by name below.
     let mut rows: Vec<(String, Oid)> = Vec::new();
     for family in FAMILIES {
         let mut fam: Vec<(String, Oid)> = Vec::new();
@@ -88,9 +89,8 @@ pub fn walk_starts(repo: &RepoRef, hidden: &RefFilter, order: WalkOrder) -> Opti
             };
             fam.push((name, to_domain_oid(commit.id()).ok()?));
         }
-        if order == WalkOrder::SystemGit {
-            fam.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
-        }
+        // Both walks take each family by name.
+        fam.sort_by(|a, b| a.0.as_bytes().cmp(b.0.as_bytes()));
         rows.extend(fam);
     }
     let head_detached = git.head_detached().unwrap_or(false);

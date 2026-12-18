@@ -248,16 +248,25 @@ pub fn mailmap_resolve(
     Ok(idents.iter().map(|i| map.resolve(i)).collect())
 }
 
-/// Seed `revwalk` for an `all_refs` walk. Without a filter, the three ref
-/// families by glob; with one, a push per visible tip
-/// (`gitpoulpi_core::domain::visible_tips`, the decision both backends
-/// share). `Err` means the walk has no starting point (unborn, or nothing
-/// visible).
+/// Seed `revwalk` for an `all_refs` walk: the commits
+/// `graph_walk::all_refs_pushes` lists (the three ref families, each in name
+/// order, then a detached HEAD; with a filter, the visible tips of
+/// `gitpoulpi_core::domain::visible_tips`, the decision both backends share),
+/// pushed one by one so the order never depends on which refs are packed.
+/// `Err` means the walk has no starting point (unborn, or nothing visible).
 fn push_all_refs(
     git_repo: &git2::Repository,
     revwalk: &mut git2::Revwalk<'_>,
     filter: &gitpoulpi_core::domain::RefFilter,
 ) -> std::result::Result<(), git2::Error> {
+    if let Some(starts) = graph_walk::all_refs_pushes(git_repo, filter) {
+        for id in starts {
+            revwalk.push(id)?;
+        }
+        return Ok(());
+    }
+    // A listing that could not be read, or nothing to walk: libgit2's own
+    // pushes, whose errors say which.
     if filter.is_empty() {
         // A repository can lack any of the three (no remotes, no tags) and
         // `push_glob` errors on a glob that matches nothing, so only a
@@ -296,6 +305,9 @@ fn visible_tips(
 ) -> std::result::Result<Vec<Oid>, git2::Error> {
     let mut refs: Vec<(String, Oid)> = Vec::new();
     for pattern in ["refs/heads/*", "refs/tags/*", "refs/remotes/*"] {
+        // Each family in name order, never in libgit2's listing order (loose
+        // refs first): see `graph_walk::push_family`.
+        let family_start = refs.len();
         for reference in git_repo.references_glob(pattern)?.flatten() {
             // `refs/remotes/<r>/HEAD` and friends mirror another ref: not a
             // tip of their own (hiding the branch they name must hide it).
@@ -310,6 +322,7 @@ fn visible_tips(
                 refs.push((name.to_string(), id));
             }
         }
+        refs[family_start..].sort_by(|a, b| a.0.cmp(&b.0));
     }
     let head = git_repo
         .head()
@@ -323,8 +336,14 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     let git_repo = open(repo)?;
     // `log.use_mailmap`: the same files `git log --format=%aN` reads.
     let mailmap = opts.use_mailmap.then(|| load_mailmap(&git_repo));
-    // The same walk asked before (another page, another limit): its kept order (`walk_cache`).
-    let key = walk_cache::key(&repo.root, &git_repo, opts);
+    // The same walk asked before (another page, another limit): its kept order (`walk_cache`), keyed
+    // on the commits the walk starts from.
+    let pushes = walk_cache::cacheable(opts)
+        .then(|| graph_walk::pushes(&git_repo, opts))
+        .flatten();
+    let key = pushes
+        .as_ref()
+        .and_then(|p| walk_cache::key(&repo.root, &git_repo, opts, p));
     if let Some(order) = key.as_ref().and_then(walk_cache::get) {
         let nodes = walk_cache::page(&order, opts.skip, opts.limit)
             .iter()
@@ -332,8 +351,8 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
             .collect::<Result<Vec<_>>>()?;
         return Ok(CommitGraph { nodes });
     }
-    if let Some(key) = key {
-        if let Some(order) = full_order(&git_repo, opts) {
+    if let (Some(key), Some(pushes)) = (key, pushes) {
+        if let Some(order) = full_order(&git_repo, opts, pushes) {
             let order = std::sync::Arc::new(order);
             walk_cache::put(key, order.clone());
             let nodes = walk_cache::page(&order, opts.skip, opts.limit)
@@ -393,9 +412,13 @@ fn prepared_walk<'r>(
 
 /// Every commit of the walk, in its order, for [`walk_cache`]; `None` when the walk is empty or any step
 /// of it fails (then [`walk_page`] runs it as it always did, errors included).
-fn full_order(git_repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
+fn full_order(
+    git_repo: &git2::Repository,
+    opts: &LogOptions,
+    pushes: Vec<git2::Oid>,
+) -> Option<Vec<git2::Oid>> {
     walk_cache::note_full_walk();
-    if let Some(order) = graph_walk::order(git_repo, opts) {
+    if let Some(order) = graph_walk::order_from(git_repo, pushes) {
         return Some(order);
     }
     let revwalk = prepared_walk(git_repo, opts).ok()??;

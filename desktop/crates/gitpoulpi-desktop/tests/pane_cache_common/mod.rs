@@ -11,7 +11,7 @@ use gpui_kit::{
 
 /// What the last frame painted that the test platform exposes: every quad (fills, borders, the hover,
 /// selection, menu and drop highlights, the focus lines, the scrollbars, in their places, colours and
-/// order) and every underline, but those inside `skip` (the Log's rows, never cached: its scrollbar fades
+/// order) and every underline, but those inside `skip` (the Log's column, never cached: its scrollbar fades
 /// with the clock between two frames). Glyphs are not exposed outside the toolkit's bench builds: a text
 /// that changes without moving anything is not seen here.
 pub fn scene(
@@ -44,6 +44,26 @@ pub fn scene(
         out
     })
     .unwrap()
+}
+
+/// The column between the side panes, top to bottom: the Log (never cached, its own frames may differ
+/// between two draws on a loaded machine: a fading scrollbar, a chip laid out again). What is drawn
+/// wholly inside it is not compared; a menu or anything else reaching out of a side pane still is.
+fn centre(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    ws: &Entity<Workspace>,
+) -> gpui_kit::Bounds<Pixels> {
+    let list = log_list(cx, ws);
+    let mut v = VisualTestContext::from_window(window, cx);
+    let left = v
+        .debug_bounds("pane-refs")
+        .map_or(list.left(), |b| b.right());
+    let right = v
+        .debug_bounds("pane-right")
+        .map_or(list.right(), |b| b.left());
+    let height = v.update(|w, _| w.bounds().size.height);
+    gpui_kit::Bounds::from_corners(point(left, Pixels::ZERO), point(right, height))
 }
 
 pub fn log_list(cx: &mut TestAppContext, ws: &Entity<Workspace>) -> gpui_kit::Bounds<Pixels> {
@@ -115,7 +135,7 @@ pub fn fresh(
         std::thread::sleep(std::time::Duration::from_millis(20));
         quiet(cx);
     }
-    let list = log_list(cx, ws);
+    let list = centre(cx, window, ws);
     let shown = scene(cx, window, list);
     cx.update_window(window, |_, w, cx| {
         w.refresh();

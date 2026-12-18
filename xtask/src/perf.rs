@@ -45,6 +45,9 @@ Usage: cargo run -p xtask -- perf [options]
                      (50k commits x 10 repositories); see --search --help
   --tuning           measure the commit-graph file, the file system monitor and
                      the untracked cache on a 50k-commit repository; see --tuning --help
+  --first-page       time the Log's first page on a 50k-commit repository:
+                     libgit2's walk, the commit-graph reader, system git;
+                     see --first-page --help
   --stale-index      time status when every file's stat data is stale (a copied
                      checkout) and the statuses after it; see --stale-index --help
   --tui              measure the real TUI binary instead (idle CPU, terminal
@@ -1089,6 +1092,14 @@ pub fn run(args: &[String]) -> Result<i32, String> {
             .cloned()
             .collect();
         return crate::perf_stale_index::run(&rest);
+    }
+    if args.iter().any(|a| a == "--first-page") {
+        let rest: Vec<String> = args
+            .iter()
+            .filter(|a| *a != "--first-page")
+            .cloned()
+            .collect();
+        return crate::perf_first_page::run(&rest);
     }
     if args.iter().any(|a| a == "--tuning") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--tuning").cloned().collect();

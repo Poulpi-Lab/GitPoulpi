@@ -117,9 +117,10 @@ trustworthy comparison. Under load (other builds running) everything scales
 ## Not done / ideas
 
 - Repositories with very long history: the revwalk visits all of it before the
-  first page is returned. A first-paint page (small limit, then the full walk)
-  would need a non-topological cheap walk or a persistent commit-graph cache;
-  left out because it changes ordering guarantees the graph lanes rely on.
+  first page is returned. With git's commit-graph file (kept by the daemon) the
+  git2 walk now reads parents and dates from it instead of inflating every
+  commit ("The first Log page" in `perf-budgets.md`: 0.5 s to about 70 ms over
+  50,000 commits); without the file it is still the whole libgit2 walk.
 - `status` could skip untracked recursion on first paint and fill it in
   afterwards; not attempted (behavior change in the WIP row).
 - The window is rebuilt on each tab switch (`run_windows`); keeping the last

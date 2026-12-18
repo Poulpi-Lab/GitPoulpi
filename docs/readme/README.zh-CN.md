@@ -4,7 +4,7 @@
 
 <p align="center"><img src="../../assets/logo/gitpoulpi-512.png" alt="GitPoulpi 章鱼" width="128"></p>
 
-**一个用起来像桌面应用的终端 Git 客户端。** GitPoulpi 为您提供一张可以点击、拖动和右键操作的完整 commit 图、一个以键盘为先且能触达所有功能的命令面板、与代码托管平台（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit，云端或自托管）和议题跟踪器（Jira、Trello、Linear、YouTrack、Redmine，或一个 Markdown 笔记文件夹）的集成，以及同样的操作所对应的可脚本化 CLI 和 MCP 服务器，因此 AI 代理可以像您一样操控它。GitPoulpi 受 GitKraken 启发，并用 Rust 从头重写：原生二进制文件，磁盘和内存占用都很小，没有 Electron，无需账号，无遥测。它运行在您喜欢的终端里（[哪一个？](../../docs/user/zh-CN/terminals.md)），因为我们中有些人就住在里面。
+**一个用起来像桌面应用的终端 Git 客户端。** GitPoulpi 为您提供一张可以点击、拖动和右键操作的完整 commit 图、一个以键盘为先且能触达所有功能的命令面板、与代码托管平台（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit，云端或自托管）和议题跟踪器（Jira、Trello、Linear、YouTrack、Redmine，或一个 Markdown 笔记文件夹）的集成，以及同样的操作所对应的可脚本化 CLI 和 MCP 服务器，因此 AI 代理可以像您一样操控它。GitPoulpi 受 GitKraken 启发，并用 Rust 从头重写：原生二进制文件，磁盘和内存占用都很小，没有 Electron，无需账号，无遥测。它运行在您喜欢的终端里（[哪一个？](../../docs/user/zh-CN/terminals.md)），因为我们中有些人就住在里面。其他人则可以使用 [GitPoulpi Desktop](../../docs/user/zh-CN/desktop.md)：同一个客户端，运行在自己的原生窗口中。
 
 ![GitPoulpi 显示带有分支、tag 和一个 stash 的 commit 图，左侧是引用侧边栏，右侧是工作更改和 commit 表单](../../docs/user/images/hero.png)
 

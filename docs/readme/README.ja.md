@@ -9,7 +9,7 @@ GitPoulpi には、クリック、ドラッグ、右クリックができる本�
 あらゆる機能に届くキーボード中心のコマンドパレット、コードホスティング（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit。クラウドもセルフマネージドも可）とイシュートラッカー（Jira、Trello、Linear、YouTrack、Redmine、Markdown ノートのフォルダー）との連携があります。
 同じ操作はスクリプト可能な CLI と MCP サーバーとしても使えるので、AI エージェントがあなたと
 まったく同じように操作できます。GitPoulpi は GitKraken にインスピレーションを得て、Rust でゼロから書き直したものです。
-ネイティブのバイナリで、ディスクにもメモリにも軽く、Electron もアカウントもテレメトリーも不要です。お気に入りのターミナル（[どれ？](../../docs/user/ja/terminals.md)）で動きます。私たちの中には、そこに住んでいる人もいるので。
+ネイティブのバイナリで、ディスクにもメモリにも軽く、Electron もアカウントもテレメトリーも不要です。お気に入りのターミナル（[どれ？](../../docs/user/ja/terminals.md)）で動きます。私たちの中には、そこに住んでいる人もいるので。そうでない方には、同じクライアントを専用のネイティブウィンドウで使える [GitPoulpi Desktop](../../docs/user/ja/desktop.md) もあります。
 
 ![ブランチ、tag、stash を含む commit グラフ、左側の Refs サイドバー、右側の作業中の変更と commit フォームを表示する GitPoulpi](../../docs/user/images/hero.png)
 

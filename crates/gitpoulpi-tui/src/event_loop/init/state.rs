@@ -60,6 +60,10 @@ pub(in crate::event_loop) struct WindowState {
     pub(in crate::event_loop) retry_link_requested: bool,
     pub(in crate::event_loop) log_layout: graph::LogLayoutCache,
     pub(in crate::event_loop) log_gen: u64,
+    /// The `log_gen` at which `log_result` was last replaced; a page
+    /// appended to it bumps `log_gen` alone, so the Log layout continues
+    /// instead of starting over.
+    pub(in crate::event_loop) log_replaced_gen: u64,
     pub(in crate::event_loop) refs_gen: u64,
     /// The `HEAD` reflog's merge names (`RefreshOutcome::merge_names`) for
     /// the Log's ghost refs, and the counter bumped where they are replaced.

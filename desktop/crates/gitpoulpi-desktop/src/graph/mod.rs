@@ -57,10 +57,81 @@ pub struct GraphLayout {
     /// For each input stash, its slot in the lane layout (stashes without a commit or base have none).
     slot_of_stash: Vec<Option<usize>>,
     max_cells: usize,
+    /// The lane walk after the last row, to continue it over a page ([`GraphLayout::relaid`]).
+    lanes: app::LaneLayout,
+}
+
+/// The shared layout's inputs, from the desktop's.
+struct Prepared {
+    stashes: Vec<app::GraphStash>,
+    original: Vec<usize>,
+    wip: Option<app::WipAnchor>,
+    refs: Vec<Ref>,
 }
 
 impl GraphLayout {
     pub fn build(input: &GraphInput<'_>) -> Self {
+        let p = Prepared::of(input);
+        let (lanes, grid) =
+            app::LaneLayout::build(input.nodes, &p.refs, p.wip, &p.stashes, input.palette_len);
+        Self::of_grid(grid, lanes, &p.original, input.stashes.len())
+    }
+
+    /// `input` laid out on from this layout: when it only appends commits under the ones laid out
+    /// (a page arrived) and the shared layout can continue (`LaneLayout::update`), the lane walk goes on
+    /// from its last row and only the new rows are laid out; else everything is. For a worker (the
+    /// held rows are copied).
+    pub fn relaid(&self, input: &GraphInput<'_>) -> Self {
+        let p = Prepared::of(input);
+        let mut lanes = self.lanes.clone();
+        match lanes.update(input.nodes, &p.refs, p.wip, &p.stashes, input.palette_len) {
+            app::Relaid::Continued(tail) => {
+                let mut grid = self.grid.clone();
+                grid.append(tail);
+                Self::of_grid(grid, lanes, &p.original, input.stashes.len())
+            }
+            app::Relaid::Rebuilt(grid) => {
+                Self::of_grid(grid, lanes, &p.original, input.stashes.len())
+            }
+        }
+    }
+
+    fn of_grid(
+        grid: app::GraphGrid,
+        lanes: app::LaneLayout,
+        original: &[usize],
+        stashes: usize,
+    ) -> Self {
+        let mut slot_of_stash = vec![None; stashes];
+        for (slot, placed) in grid.stash_slots.iter().enumerate() {
+            if let Some(&orig) = original.get(placed.stash) {
+                slot_of_stash[orig] = Some(slot);
+            }
+        }
+        let order = grid.log_rows();
+        let entries = (0..order.len(grid.rows.len()))
+            .filter_map(|display| match order.entry(display) {
+                app::LogEntry::Wip => Some(Entry::Wip),
+                app::LogEntry::Commit(i) => Some(Entry::Commit(i)),
+                app::LogEntry::Stash(slot) => {
+                    let placed = grid.stash_slots.get(slot)?;
+                    original.get(placed.stash).map(|&orig| Entry::Stash(orig))
+                }
+            })
+            .collect();
+        let max_cells = grid.rows.iter().map(|r| r.cells.len()).max().unwrap_or(0);
+        Self {
+            grid,
+            entries,
+            slot_of_stash,
+            max_cells,
+            lanes,
+        }
+    }
+}
+
+impl Prepared {
+    fn of(input: &GraphInput<'_>) -> Self {
         let mut stashes = Vec::new();
         let mut original = Vec::new();
         for (ix, s) in input.stashes.iter().enumerate() {
@@ -84,34 +155,16 @@ impl GraphLayout {
             .filter(|r| seen.insert(r.target))
             .cloned()
             .collect();
-        let grid =
-            app::build_graph_grid_themed(input.nodes, &refs, wip, &stashes, input.palette_len);
-        let mut slot_of_stash = vec![None; input.stashes.len()];
-        for (slot, placed) in grid.stash_slots.iter().enumerate() {
-            if let Some(&orig) = original.get(placed.stash) {
-                slot_of_stash[orig] = Some(slot);
-            }
-        }
-        let order = grid.log_rows();
-        let entries = (0..order.len(input.nodes.len()))
-            .filter_map(|display| match order.entry(display) {
-                app::LogEntry::Wip => Some(Entry::Wip),
-                app::LogEntry::Commit(i) => Some(Entry::Commit(i)),
-                app::LogEntry::Stash(slot) => {
-                    let placed = grid.stash_slots.get(slot)?;
-                    original.get(placed.stash).map(|&orig| Entry::Stash(orig))
-                }
-            })
-            .collect();
-        let max_cells = grid.rows.iter().map(|r| r.cells.len()).max().unwrap_or(0);
         Self {
-            grid,
-            entries,
-            slot_of_stash,
-            max_cells,
+            stashes,
+            original,
+            wip,
+            refs,
         }
     }
+}
 
+impl GraphLayout {
     /// The rows in display order.
     pub fn entries(&self) -> &[Entry] {
         &self.entries
@@ -259,5 +312,55 @@ mod tests {
         });
         assert_eq!(layout.entries(), &[Entry::Wip]);
         assert!(layout.graphic(Entry::Wip).is_some());
+    }
+
+    /// A page appended under the held commits (End in the Log): the layout laid out on from the held
+    /// one draws every row, stash and WIP row as a layout of the whole list does, at every boundary of
+    /// every fixture (merges, an octopus, stashes, a WIP row on a detached HEAD).
+    #[test]
+    fn a_layout_relaid_over_an_appended_page_equals_a_whole_build() {
+        use gitpoulpi_core::domain::{RefKind, RefVisibility};
+        for f in fixtures::all() {
+            let refs: Vec<Ref> = f
+                .ref_targets
+                .iter()
+                .enumerate()
+                .map(|(k, &target)| Ref {
+                    kind: RefKind::LocalBranch {
+                        name: format!("b{k}"),
+                    },
+                    target,
+                    visibility: RefVisibility::Shown,
+                    is_head: false,
+                    upstream: None,
+                    tag_sync: None,
+                    multi_remote: None,
+                })
+                .collect();
+            let input = |nodes| GraphInput {
+                nodes,
+                refs: &refs,
+                stashes: &f.stashes,
+                dirty: f.dirty,
+                head: f.head,
+                palette_len: 8,
+            };
+            let whole = GraphLayout::build(&input(&f.nodes));
+            for k in 1..f.nodes.len() {
+                let held = GraphLayout::build(&input(&f.nodes[..k]));
+                let relaid = held.relaid(&input(&f.nodes));
+                assert_eq!(relaid.entries(), whole.entries(), "{} at {k}", f.name);
+                assert_eq!(relaid.max_cells(), whole.max_cells(), "{} at {k}", f.name);
+                for &e in whole.entries() {
+                    assert_eq!(
+                        relaid.graphic(e).map(|g| g.0),
+                        whole.graphic(e).map(|g| g.0),
+                        "{} at {k}: {e:?}",
+                        f.name
+                    );
+                }
+                assert_eq!(relaid.lanes.laid(), f.nodes.len());
+            }
+        }
     }
 }

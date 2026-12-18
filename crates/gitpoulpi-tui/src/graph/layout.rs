@@ -86,28 +86,37 @@ impl GraphGrid {
     /// The neutral grid with every [`ColorRef`] resolved against `palette`
     /// and the theme's WIP and stash colors.
     fn resolve(grid: neutral::GraphGrid, palette: &[Color]) -> GraphGrid {
-        let color_of = |c: ColorRef| match c {
-            ColorRef::None => Color::Reset,
-            ColorRef::Lane(n) => palette[n],
-            ColorRef::Wip => wip_color(),
-            ColorRef::Stash => stash_color(),
-        };
-        let row_of = |r: neutral::GraphRow| GraphRow {
-            cells: r
-                .cells
-                .into_iter()
-                .map(|c| TreeCell::resolve(c, color_of))
-                .collect(),
-            lane: r.lane,
-            color: color_of(r.color),
-        };
         GraphGrid {
-            rows: grid.rows.into_iter().map(row_of).collect(),
-            wip: grid.wip.map(row_of),
-            stashes: grid.stashes.into_iter().map(row_of).collect(),
+            rows: resolve_rows(grid.rows, palette),
+            wip: grid.wip.map(|r| resolve_row(r, palette)),
+            stashes: resolve_rows(grid.stashes, palette),
             stash_slots: grid.stash_slots,
         }
     }
+}
+
+/// One neutral row with its [`ColorRef`]s resolved against `palette` and
+/// the theme's WIP and stash colors.
+fn resolve_row(r: neutral::GraphRow, palette: &[Color]) -> GraphRow {
+    let color_of = |c: ColorRef| match c {
+        ColorRef::None => Color::Reset,
+        ColorRef::Lane(n) => palette[n],
+        ColorRef::Wip => wip_color(),
+        ColorRef::Stash => stash_color(),
+    };
+    GraphRow {
+        cells: r
+            .cells
+            .into_iter()
+            .map(|c| TreeCell::resolve(c, color_of))
+            .collect(),
+        lane: r.lane,
+        color: color_of(r.color),
+    }
+}
+
+fn resolve_rows(rows: Vec<neutral::GraphRow>, palette: &[Color]) -> Vec<GraphRow> {
+    rows.into_iter().map(|r| resolve_row(r, palette)).collect()
 }
 
 /// What [`build_graph_lines`] hands back: one rendered row per commit (plus
@@ -143,61 +152,98 @@ pub(crate) fn build_graph_lines_with(
     stashes: &[GraphStash],
     settings: GraphSettings,
 ) -> GraphLines {
-    let grid = build_graph_grid_themed(
-        nodes,
-        refs,
-        wip,
-        stashes,
-        super::lane_palette(settings.theme),
-    );
-    let line_of = |row: &GraphRow| -> Line<'static> {
-        // `row_tint`: from the commit's node to the column's right edge,
-        // in a faint version of its lane color (the message, author and
-        // date columns stay untinted). In the image renderer the picture
-        // carries it instead (`raster`).
-        let tint = (settings.lane_background == super::LaneBackground::RowTint)
-            .then(|| {
-                let node = super::connector::node_column(&row.cells)?;
-                Some((
-                    node,
-                    super::part::row_tint_bg(row.cells[node].color, settings.tint_strength),
-                ))
-            })
-            .flatten();
-        let spans: Vec<_> = row
-            .cells
-            .iter()
-            .enumerate()
-            .map(|(i, c)| match settings.render {
-                // Blanks, not an empty line: the Graph cell has to
-                // occupy the same columns either way, or the image
-                // would sit over a column the table has silently
-                // re-flowed.
-                super::GraphRender::Image => ratatui::text::Span::raw(" "),
-                super::GraphRender::Text => {
-                    let span = c.span(settings.node_set);
-                    match tint {
-                        Some((node, bg)) if i >= node => span.patch_style(Style::default().bg(bg)),
-                        _ => span,
-                    }
-                }
-            })
-            .collect();
-        Line::from(spans)
-    };
+    let palette = super::lane_palette(settings.theme);
+    let grid = neutral::build_graph_grid_themed(nodes, refs, wip, stashes, palette.len());
+    graph_lines(grid, settings)
+}
+
+/// A neutral grid, laid out with `lane_palette(settings.theme)`, resolved
+/// and turned into the Log's `Line`s.
+pub(crate) fn graph_lines(grid: neutral::GraphGrid, settings: GraphSettings) -> GraphLines {
+    let grid = GraphGrid::resolve(grid, super::lane_palette(settings.theme));
     let rows = grid
         .rows
         .iter()
-        .map(|row| (line_of(row), row.color))
+        .map(|row| (line_of(row, settings), row.color))
         .collect();
-    let wip = grid.wip.as_ref().map(line_of);
-    let stashes = grid.stashes.iter().map(line_of).collect();
+    let wip = grid.wip.as_ref().map(|row| line_of(row, settings));
+    let stashes = grid
+        .stashes
+        .iter()
+        .map(|row| line_of(row, settings))
+        .collect();
     GraphLines {
         rows,
         wip,
         stashes,
         grid,
     }
+}
+
+/// The rows a continued layout added ([`neutral::GraphTail`]), resolved and
+/// drawn as [`graph_lines`] draws a whole grid.
+pub(crate) struct TailLines {
+    pub rows: Vec<(Line<'static>, Color)>,
+    pub grid: Vec<GraphRow>,
+    pub stash_lines: Vec<Line<'static>>,
+    pub stash_rows: Vec<GraphRow>,
+    pub stash_slots: Vec<StashSlot>,
+}
+
+pub(crate) fn tail_lines(tail: neutral::GraphTail, settings: GraphSettings) -> TailLines {
+    let palette = super::lane_palette(settings.theme);
+    let grid = resolve_rows(tail.rows, palette);
+    let stash_rows = resolve_rows(tail.stashes, palette);
+    TailLines {
+        rows: grid
+            .iter()
+            .map(|row| (line_of(row, settings), row.color))
+            .collect(),
+        stash_lines: stash_rows
+            .iter()
+            .map(|row| line_of(row, settings))
+            .collect(),
+        grid,
+        stash_rows,
+        stash_slots: tail.stash_slots,
+    }
+}
+
+/// One row's Graph cell as the Log draws it.
+fn line_of(row: &GraphRow, settings: GraphSettings) -> Line<'static> {
+    // `row_tint`: from the commit's node to the column's right edge,
+    // in a faint version of its lane color (the message, author and
+    // date columns stay untinted). In the image renderer the picture
+    // carries it instead (`raster`).
+    let tint = (settings.lane_background == super::LaneBackground::RowTint)
+        .then(|| {
+            let node = super::connector::node_column(&row.cells)?;
+            Some((
+                node,
+                super::part::row_tint_bg(row.cells[node].color, settings.tint_strength),
+            ))
+        })
+        .flatten();
+    let spans: Vec<_> = row
+        .cells
+        .iter()
+        .enumerate()
+        .map(|(i, c)| match settings.render {
+            // Blanks, not an empty line: the Graph cell has to
+            // occupy the same columns either way, or the image
+            // would sit over a column the table has silently
+            // re-flowed.
+            super::GraphRender::Image => ratatui::text::Span::raw(" "),
+            super::GraphRender::Text => {
+                let span = c.span(settings.node_set);
+                match tint {
+                    Some((node, bg)) if i >= node => span.patch_style(Style::default().bg(bg)),
+                    _ => span,
+                }
+            }
+        })
+        .collect();
+    Line::from(spans)
 }
 
 /// One commit row's Graph cell as characters, whatever the Log renders: the
@@ -245,6 +291,7 @@ pub(crate) fn build_graph_grid_full(
 
 /// [`neutral::build_graph_grid_themed`] with the lane colors taken from
 /// `palette` (`ui.graph_color_theme`) instead of the GitPoulpi default.
+#[cfg(test)]
 pub(crate) fn build_graph_grid_themed(
     nodes: &[CommitNode],
     refs: &[Ref],

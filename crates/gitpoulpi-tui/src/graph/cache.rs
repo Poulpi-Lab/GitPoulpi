@@ -18,6 +18,9 @@ use gitpoulpi_core::domain::{CommitGraph, CommitNode, Oid, Ref, Stash};
 use ratatui::style::Color;
 use ratatui::text::Line;
 
+use gitpoulpi_app::graph::{LaneLayout, Relaid};
+
+use super::layout::{graph_lines, tail_lines};
 use super::{
     build_graph_lines_with, GraphRender, GraphRow, GraphSettings, GraphStash, LaneBackground,
     LogRows, WipAnchor,
@@ -29,6 +32,10 @@ use crate::log_search::SearchIndex;
 pub(crate) struct LayoutInputs<'a> {
     pub log: &'a gitpoulpi_core::Result<CommitGraph>,
     pub log_gen: u64,
+    /// The `log_gen` at which the log was last replaced. While it stays,
+    /// a newer `log_gen` means pages were appended to the same list, and
+    /// the layout is continued over them instead of built again.
+    pub log_replaced_gen: u64,
     pub refs: &'a gitpoulpi_core::Result<Vec<Ref>>,
     pub refs_gen: u64,
     /// The `HEAD` reflog's names for merge commits (the ghost refs of
@@ -51,6 +58,13 @@ pub(crate) struct LayoutInputs<'a> {
 struct Key {
     log_gen: u64,
     log_len: usize,
+    log_replaced_gen: u64,
+    /// Every other input.
+    rest: KeyRest,
+}
+
+#[derive(PartialEq, Eq)]
+struct KeyRest {
     refs_gen: u64,
     merge_names_gen: u64,
     stashes_gen: u64,
@@ -71,19 +85,30 @@ impl Key {
         Key {
             log_gen: i.log_gen,
             log_len: i.log.as_ref().map_or(0, |g| g.nodes.len()),
-            refs_gen: i.refs_gen,
-            merge_names_gen: i.merge_names_gen,
-            stashes_gen: i.stashes_gen,
-            solo: i.solo.clone(),
-            hidden: i.hidden.clone(),
-            has_wip: i.has_wip,
-            show_stashes: i.show_stashes,
-            render: i.settings.render,
-            lane_background: i.settings.lane_background,
-            tint_strength: i.settings.tint_strength,
-            theme: i.settings.theme,
-            theme_gen: crate::theme_generation(),
+            log_replaced_gen: i.log_replaced_gen,
+            rest: KeyRest {
+                refs_gen: i.refs_gen,
+                merge_names_gen: i.merge_names_gen,
+                stashes_gen: i.stashes_gen,
+                solo: i.solo.clone(),
+                hidden: i.hidden.clone(),
+                has_wip: i.has_wip,
+                show_stashes: i.show_stashes,
+                render: i.settings.render,
+                lane_background: i.settings.lane_background,
+                tint_strength: i.settings.tint_strength,
+                theme: i.settings.theme,
+                theme_gen: crate::theme_generation(),
+            },
         }
+    }
+
+    /// `next` is this key's log with commits appended (pages), every other
+    /// input the same.
+    fn appended_by(&self, next: &Key) -> bool {
+        next.log_len > self.log_len
+            && next.log_replaced_gen == self.log_replaced_gen
+            && next.rest == self.rest
     }
 }
 
@@ -112,6 +137,9 @@ pub(crate) struct LogLayout {
     /// node of `nodes` the index of its own (`ghost_ref::deduce`).
     ghost_refs: Vec<super::ghost_ref::GhostRef>,
     ghost_owner: Vec<Option<u32>>,
+    /// The lane walk after the last row, to continue it over a page
+    /// appended to the log (`extend`).
+    walk: Option<LaneLayout>,
 }
 
 #[derive(Default)]
@@ -130,6 +158,8 @@ pub(crate) struct LogLayoutCache {
     /// Rebuild counters, read by the tests that prove an unchanged redraw
     /// rebuilds nothing.
     pub layout_builds: u64,
+    /// The rebuilds that only continued the layout over appended pages.
+    pub layout_continued: u64,
     pub search_scans: u64,
 }
 
@@ -148,7 +178,16 @@ impl LogLayoutCache {
     ) {
         let key = Key::of(inputs);
         if self.key.as_ref() != Some(&key) {
-            self.layout = Some(build(inputs));
+            // Pages appended to the held log: the lane walk continues over
+            // them (End in the Log on a big repository), nothing above them
+            // is laid out again.
+            let continued = self.key.as_ref().is_some_and(|k| k.appended_by(&key))
+                && self.layout.as_mut().is_some_and(|l| l.extend(inputs));
+            if continued {
+                self.layout_continued += 1;
+            } else {
+                self.layout = Some(build(inputs));
+            }
             self.key = Some(key);
             self.build_id += 1;
             self.layout_builds += 1;
@@ -240,6 +279,47 @@ impl LogLayout {
         self.ghost_refs.get(g as usize)
     }
 
+    /// Continues the layout over the commits appended to the log since it
+    /// was built (`i` differs from the inputs it was built from by those
+    /// commits alone, `Key::appended_by`): the new rows are laid out from
+    /// the lane walk's state, the held ones stay. `false` when it cannot
+    /// (Solo filters the held list, nothing was laid out yet, or the walk
+    /// has to start over), and the caller builds it all again.
+    fn extend(&mut self, i: &LayoutInputs<'_>) -> bool {
+        let (Some(walk), Some(nodes), Ok(log)) = (self.walk.as_mut(), self.nodes.as_mut(), i.log)
+        else {
+            return false;
+        };
+        // Under Solo the Log shows a filter of the held commits.
+        if !i.solo.is_empty() || log.nodes.len() <= nodes.len() {
+            return false;
+        }
+        let tail = match walk.update(
+            &log.nodes,
+            &self.refs_for_pills,
+            wip_anchor(i),
+            &graph_stashes(i),
+            palette_len(i),
+        ) {
+            Relaid::Continued(tail) => tail,
+            Relaid::Rebuilt(_) => {
+                self.walk = None;
+                return false;
+            }
+        };
+        nodes.extend_from_slice(&log.nodes[nodes.len()..]);
+        let tail = tail_lines(tail, i.settings);
+        self.rows.extend(tail.rows);
+        self.grid.extend(tail.grid);
+        self.stash_rows.extend(tail.stash_rows);
+        self.stash_lines.extend(tail.stash_lines);
+        self.order = LogRows::new(self.wip_row.is_some(), tail.stash_slots);
+        self.stash_row_stashes = stash_row_stashes(i, &self.order);
+        (self.ghost_refs, self.ghost_owner) =
+            super::ghost_ref::deduce(nodes, &self.refs_for_pills, i.merge_names);
+        true
+    }
+
     /// [`Self::ghost_for`] by commit id (the tooltip's lookup).
     pub(crate) fn ghost_for_commit(&self, commit: Oid) -> Option<&super::ghost_ref::GhostRef> {
         let node = self.nodes.as_ref()?.iter().position(|n| n.id == commit)?;
@@ -284,21 +364,19 @@ pub(super) fn build(i: &LayoutInputs<'_>) -> LogLayout {
         )),
         _ => None,
     };
-    let wip_anchor = i.has_wip.then(|| WipAnchor {
-        head: i
-            .refs
-            .as_deref()
-            .ok()
-            .and_then(crate::refs_sidebar::head_oid),
-    });
-    let graph_stashes: Vec<GraphStash> =
-        if crate::log_table::stash_rows_shown(i.show_stashes, i.solo) {
-            GraphStash::from_stashes(i.stashes.as_deref().unwrap_or(&[]))
-        } else {
-            Vec::new()
-        };
+    let wip_anchor = wip_anchor(i);
+    let graph_stashes = graph_stashes(i);
+    let mut walk = None;
     let mut graph = nodes.as_ref().map(|n| {
-        build_graph_lines_with(n, &refs_for_pills, wip_anchor, &graph_stashes, i.settings)
+        let (lanes, grid) = LaneLayout::build(
+            n,
+            &refs_for_pills,
+            wip_anchor,
+            &graph_stashes,
+            palette_len(i),
+        );
+        walk = Some(lanes);
+        graph_lines(grid, i.settings)
     });
     let order = graph
         .as_ref()
@@ -325,13 +403,7 @@ pub(super) fn build(i: &LayoutInputs<'_>) -> LogLayout {
         .map(|g| std::mem::take(&mut g.stashes))
         .unwrap_or_default();
     let rows = graph.map(|g| g.rows).unwrap_or_default();
-    let stash_row_stashes = (0..order.slots().len())
-        .map(|k| {
-            order
-                .stash_display_index(k)
-                .and_then(|d| crate::log_table::log_stash_at(i.stashes, &order, d))
-        })
-        .collect();
+    let stash_row_stashes = stash_row_stashes(i, &order);
     let pills_by_oid = pills_by_oid(&refs_for_pills);
     let (ghost_refs, ghost_owner) = match nodes.as_deref() {
         Some(n) => super::ghost_ref::deduce(n, &refs_for_pills, i.merge_names),
@@ -351,5 +423,38 @@ pub(super) fn build(i: &LayoutInputs<'_>) -> LogLayout {
         order,
         ghost_refs,
         ghost_owner,
+        walk,
     }
+}
+
+fn wip_anchor(i: &LayoutInputs<'_>) -> Option<WipAnchor> {
+    i.has_wip.then(|| WipAnchor {
+        head: i
+            .refs
+            .as_deref()
+            .ok()
+            .and_then(crate::refs_sidebar::head_oid),
+    })
+}
+
+fn graph_stashes(i: &LayoutInputs<'_>) -> Vec<GraphStash> {
+    if crate::log_table::stash_rows_shown(i.show_stashes, i.solo) {
+        GraphStash::from_stashes(i.stashes.as_deref().unwrap_or(&[]))
+    } else {
+        Vec::new()
+    }
+}
+
+fn palette_len(i: &LayoutInputs<'_>) -> usize {
+    super::lane_palette(i.settings.theme).len()
+}
+
+fn stash_row_stashes(i: &LayoutInputs<'_>, order: &LogRows) -> Vec<Option<Stash>> {
+    (0..order.slots().len())
+        .map(|k| {
+            order
+                .stash_display_index(k)
+                .and_then(|d| crate::log_table::log_stash_at(i.stashes, order, d))
+        })
+        .collect()
 }

@@ -468,6 +468,7 @@ impl WindowState {
             if changed.log {
                 self.log_result = outcome.log_result;
                 self.log_gen += 1;
+                self.log_replaced_gen = self.log_gen;
             }
             if changed.refs {
                 match super::refs_update::refs_update(&self.refs_result, outcome.refs_result) {

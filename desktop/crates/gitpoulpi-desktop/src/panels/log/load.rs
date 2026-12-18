@@ -1,6 +1,7 @@
 //! Fetching the Log: the first page with refs, stashes and working changes, then further pages as the
 //! list is scrolled. When to ask, how much and what to do with the answer is the shared
-//! `LazyLog`; the graph layout is computed on a background thread each time.
+//! `LazyLog`; the graph layout is computed on a background thread, and a page only continues it
+//! (`GraphLayout::relaid`).
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -10,7 +11,7 @@ use gitpoulpi_app::graph::{lookahead_rows, refs_key, CommitTotal};
 use gitpoulpi_core::domain::{CommitNode, Ref, Stash};
 use gpui_kit::{AppContext as _, Context, Task};
 
-use super::data::{compute_layout, shown_nodes, LogData};
+use super::data::{compute_layout, continue_layout, shown_nodes, LogData};
 use super::{load_settings, LogEvent, LogPanel, Summary};
 use crate::prefs::PrefsStore;
 
@@ -214,7 +215,17 @@ impl LogPanel {
                     return;
                 }
                 let mut held = std::mem::take(&mut this.data.held);
+                // With nothing soloed the shown list is the held one: let go of it, or the page is
+                // appended to a copy of every commit held (13 ms with 5,000 held, under load). The rows
+                // still draw from the layout's entries, which reach only the commits laid out.
+                let shown_is_held = Arc::ptr_eq(&held, &this.data.nodes);
+                if shown_is_held {
+                    this.data.nodes = Arc::default();
+                }
                 let appended = this.lazy.on_page(request, page, Arc::make_mut(&mut held));
+                if shown_is_held {
+                    this.data.nodes = held.clone();
+                }
                 this.data.held = held;
                 if appended {
                     this.relayout(cx);
@@ -249,10 +260,14 @@ impl LogPanel {
             &self.solo,
         );
         let shown_bg = shown.clone();
+        // Laid out on from the held layout: a page appended under its commits is all that is laid out.
+        let base = self.data.layout.clone();
+        let held_layout = base.clone();
         self._layout = Some(cx.spawn(async move |this, cx| {
             let layout = cx
                 .background_spawn(async move {
-                    compute_layout(
+                    continue_layout(
+                        &held_layout,
                         &shown_bg,
                         &refs,
                         if show_stashes { &stashes } else { &[] },
@@ -264,6 +279,11 @@ impl LogPanel {
                 .await;
             let _ = this.update(cx, |this, cx| {
                 if this.generation != generation {
+                    return;
+                }
+                if !Arc::ptr_eq(&base, &this.data.layout) {
+                    // Laid out on from a layout replaced since: again, from the one held now.
+                    this.relayout(cx);
                     return;
                 }
                 this.data.set_nodes(shown, layout);

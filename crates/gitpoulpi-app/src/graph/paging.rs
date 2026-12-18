@@ -24,8 +24,12 @@
 //! `appending_a_page_does_not_disturb_the_rows_already_laid_out` in
 //! `tests.rs`, which would fail if the fold were replaced by a global
 //! two-pass lane allocator (that would renumber the whole graph on every
-//! page). It is why this module can hold one flat list and re-lay it out
-//! instead of carrying lane state across the boundary.
+//! page). It is also why the lane state *can* be carried across the
+//! boundary: [`LaneLayout`](super::layout::LaneLayout) keeps the walk's
+//! state after its last row and folds only the appended page, which gives
+//! exactly the rows a layout of the whole list gives (pinned by
+//! `incremental_tests.rs` against a full layout of generated histories).
+//! The client still holds one flat list.
 //!
 //! # Never blocking the input loop
 //!

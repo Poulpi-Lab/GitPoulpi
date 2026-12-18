@@ -8,15 +8,26 @@ use gitpoulpi_core::GitBackend;
 use gitpoulpi_git2_backend::Git2Backend;
 use gitpoulpi_testkit::{isolate_process_env, FixtureRepo, FixtureRepoBuilder};
 
-/// The walk the backend ran before the kept order, done here from scratch every time: libgit2's date +
-/// topological walk from every branch, tag and remote branch (and a detached HEAD), `skip` dropped.
+/// The walk the backend runs without the kept order, done here from scratch every time: libgit2's
+/// date + topological walk from every branch, tag and remote branch (and a detached HEAD), `skip` dropped.
 fn fresh_page(root: &Path, opts: &LogOptions) -> Vec<Oid> {
     let repo = git2::Repository::open(root).unwrap();
     let mut walk = repo.revwalk().unwrap();
     if opts.all_refs {
-        let _ = walk.push_glob("refs/heads/*");
-        let _ = walk.push_glob("refs/tags/*");
-        let _ = walk.push_glob("refs/remotes/*");
+        // Each family in name order, as the backend pushes it (never libgit2's listing order, which
+        // puts the loose refs first).
+        for glob in ["refs/heads/*", "refs/tags/*", "refs/remotes/*"] {
+            let mut names: Vec<String> = repo
+                .references_glob(glob)
+                .unwrap()
+                .map(|r| r.unwrap().name().unwrap().to_string())
+                .collect();
+            names.sort();
+            for name in names {
+                // A tag of a tree or a blob starts nothing, as with `push_glob`.
+                let _ = walk.push_ref(&name);
+            }
+        }
         if repo.head_detached().unwrap_or(false) {
             walk.push_head().unwrap();
         }

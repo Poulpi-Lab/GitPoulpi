@@ -9,7 +9,7 @@
 //!
 //! **The order is libgit2's, step for step**, so a page never depends on whether the file exists or
 //! is current: the tips in the order `prepared_walk` pushes them (libgit2 prepends each push and keeps
-//! the first of a duplicate), `limit_list` (pop the front, insert each new parent before the first
+//! the first of a duplicate; each ref family in name order, see [`pushes`]), `limit_list` (pop the front, insert each new parent before the first
 //! older commit), then `sort_in_topological_order` with libgit2's binary heap (`util/pqueue.c`,
 //! which is not stable: equal dates come out in its order, not insertion order). The tests compare it
 //! with libgit2's own walk on histories full of equal dates.
@@ -231,7 +231,15 @@ impl Heap {
 
 /// What libgit2's `push_commit` does with a pushed id: the commit it peels to. `Ok(None)`: an error
 /// libgit2 ignores for a glob push (missing object, not a commit).
+///
+/// What an id peels to never changes (objects are immutable), so the answers are kept
+/// ([`PEELED`]): [`pushes`] runs for every page of the Log (`walk_cache` keys on it), and each ref
+/// otherwise cost an object read (the repository is often opened afresh, with a cold object cache).
+/// Failures are not kept (a missing object can arrive with a fetch).
 fn peel(repo: &git2::Repository, id: git2::Oid) -> Result<Option<git2::Oid>, git2::Error> {
+    if let Some(&commit) = PEELED.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
+        return Ok(Some(commit));
+    }
     let ignorable = |e: &git2::Error| {
         matches!(
             e.code(),
@@ -242,18 +250,49 @@ fn peel(repo: &git2::Repository, id: git2::Oid) -> Result<Option<git2::Oid>, git
         .find_object(id, None)
         .and_then(|o| o.peel(git2::ObjectType::Commit))
     {
-        Ok(commit) => Ok(Some(commit.id())),
+        Ok(commit) => {
+            let mut peeled = PEELED.lock().unwrap_or_else(|e| e.into_inner());
+            if peeled.len() >= PEELED_KEPT {
+                peeled.clear();
+            }
+            peeled.insert(id, commit.id());
+            Ok(Some(commit.id()))
+        }
         Err(e) if ignorable(&e) => Ok(None),
         Err(e) => Err(e),
     }
 }
 
-/// `push_glob`: each ref the glob lists, resolved, peeled, skipped when libgit2 would skip it.
-fn push_glob(repo: &git2::Repository, glob: &str, pushes: &mut Vec<git2::Oid>) -> Option<()> {
+/// Ids peeled to their commit by [`peel`], process-wide (an id names the same object in every
+/// repository that has it).
+static PEELED: std::sync::LazyLock<std::sync::Mutex<HashMap<git2::Oid, git2::Oid>>> =
+    std::sync::LazyLock::new(Default::default);
+
+/// [`PEELED`] is emptied past this many ids (about 3 MB; a few repositories' refs).
+const PEELED_KEPT: usize = 65_536;
+
+/// One ref family (`refs/heads/*`, ...): each ref resolved and peeled as libgit2's `push_glob` does
+/// (`git_reference_name_to_id`, then `push_commit`), skipped when it would skip it, **in the order of
+/// the ref names**. Not in the order libgit2 lists them: its listing gives the loose refs first, then
+/// the packed ones, so `git pack-refs` (which `git maintenance run --auto` runs after a fetch) moved
+/// a branch in the push order without changing any ref. The push order decides the order of commits
+/// with equal dates, and the kept walk is keyed on it (`walk_cache.rs`): the Log's order, and whether
+/// the next page continued the kept walk, moved with how the refs were stored. Sorted, the list is a
+/// function of the refs alone, as system git's `--branches --tags --remotes` (each family by name).
+///
+/// Each ref is read once, by the listing (a direct ref's target is the one `git_reference_name_to_id`
+/// would read again; only a symbolic ref is resolved by name): this runs for every page of the Log
+/// (`walk_cache` keys on it), and a second lookup per ref was a second read of every loose ref file.
+fn push_family(repo: &git2::Repository, glob: &str, pushes: &mut Vec<git2::Oid>) -> Option<()> {
+    let mut refs: Vec<(String, Option<git2::Oid>)> = Vec::new();
     for reference in repo.references_glob(glob).ok()? {
         let reference = reference.ok()?;
-        let name = reference.name().ok()?;
-        let id = match repo.refname_to_id(name) {
+        let name = reference.name().ok()?.to_string();
+        refs.push((name, reference.target()));
+    }
+    refs.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+    for (name, target) in refs {
+        let id = match target.map_or_else(|| repo.refname_to_id(&name), Ok) {
             Ok(id) => id,
             Err(e)
                 if matches!(
@@ -274,32 +313,42 @@ fn push_glob(repo: &git2::Repository, glob: &str, pushes: &mut Vec<git2::Oid>) -
     Some(())
 }
 
-/// The commits `prepared_walk` pushes, in its order; `None` for every case where it would fail or
+/// The commits the Log's walk of `opts` starts from, in the order it pushes them (`prepared_walk`
+/// pushes exactly these for an all-refs walk; the walk's order is a function of this list and of the
+/// commits, which is what `walk_cache` keys on). `None` for every case where the walk would fail or
 /// walk nothing (the caller's walk then answers as it always did).
-fn pushes(repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
-    let mut pushes = Vec::new();
+pub(crate) fn pushes(repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
     if opts.all_refs {
-        if opts.hidden.is_empty() {
-            for glob in ["refs/heads/*", "refs/tags/*", "refs/remotes/*"] {
-                push_glob(repo, glob, &mut pushes)?;
-            }
-            if repo.head_detached().unwrap_or(false) {
-                pushes.push(peel(repo, repo.refname_to_id("HEAD").ok()?).ok()??);
-            }
-        } else {
-            for tip in super::visible_tips(repo, &opts.hidden).ok()? {
-                pushes.push(peel(repo, git2::Oid::from_bytes(&tip.0).ok()?).ok()??);
-            }
+        return all_refs_pushes(repo, &opts.hidden);
+    }
+    let id = match &opts.start_ref {
+        Some(start) => repo
+            .refname_to_id(start)
+            .or_else(|_| repo.revparse_single(start).map(|o| o.id()))
+            .ok()?,
+        None => repo.refname_to_id("HEAD").ok()?,
+    };
+    Some(vec![peel(repo, id).ok()??])
+}
+
+/// [`pushes`] of an all-refs walk under `hidden`: the three families (then a detached HEAD), or the
+/// visible tips (`visible_tips`, which lists each family in name order too).
+pub(crate) fn all_refs_pushes(
+    repo: &git2::Repository,
+    hidden: &gitpoulpi_core::domain::RefFilter,
+) -> Option<Vec<git2::Oid>> {
+    let mut pushes = Vec::new();
+    if hidden.is_empty() {
+        for glob in ["refs/heads/*", "refs/tags/*", "refs/remotes/*"] {
+            push_family(repo, glob, &mut pushes)?;
+        }
+        if repo.head_detached().unwrap_or(false) {
+            pushes.push(peel(repo, repo.refname_to_id("HEAD").ok()?).ok()??);
         }
     } else {
-        let id = match &opts.start_ref {
-            Some(start) => repo
-                .refname_to_id(start)
-                .or_else(|_| repo.revparse_single(start).map(|o| o.id()))
-                .ok()?,
-            None => repo.refname_to_id("HEAD").ok()?,
-        };
-        pushes.push(peel(repo, id).ok()??);
+        for tip in super::visible_tips(repo, hidden).ok()? {
+            pushes.push(peel(repo, git2::Oid::from_bytes(&tip.0).ok()?).ok()??);
+        }
     }
     (!pushes.is_empty()).then_some(pushes)
 }
@@ -307,11 +356,18 @@ fn pushes(repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> 
 /// The whole order of `prepared_walk(repo, opts)`, from the commit-graph file; `None` when it cannot
 /// be answered from it exactly.
 pub(super) fn order(repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
+    order_from(repo, pushes(repo, opts)?)
+}
+
+/// [`order`] of the walk that starts from `pushes` (what [`pushes`] gives).
+pub(super) fn order_from(
+    repo: &git2::Repository,
+    pushes: Vec<git2::Oid>,
+) -> Option<Vec<git2::Oid>> {
     if !enabled() || repo.is_shallow() || repo.commondir().join("info/grafts").exists() {
         return None;
     }
     let graph = CommitGraphFile::open(&repo.commondir().join("objects"))?;
-    let pushes = pushes(repo, opts)?;
     let len = graph.len() as usize;
     let mut walk = Walk {
         repo,

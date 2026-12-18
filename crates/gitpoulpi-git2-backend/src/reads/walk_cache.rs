@@ -10,10 +10,15 @@
 //! another limit, is a slice of it. The first walk itself reads git's commit-graph file when there is
 //! one (`graph_walk.rs`, same order), so the file being written or not never changes a key.
 //!
-//! The key holds everything the walk's order depends on: the options that pick the tips, the refs it can
-//! start from (branches, tags, remote branches; every ref for a walk from one start ref) in the order
-//! libgit2 lists them (name and target, so a ref moving, appearing or going changes the key), `HEAD`,
-//! and the files that change parents under libgit2's feet (`shallow`, `info/grafts`). A key that cannot be read is no key: the walk runs as before.
+//! The key holds everything the walk's order depends on: the commits it starts from, in the order it
+//! pushes them (`graph_walk::pushes`: each ref family in name order, then a detached HEAD; the start of
+//! a walk from one ref or from `HEAD`), the options that pick them, the replacement refs (in case libgit2
+//! ever honours them) and the files that change parents under libgit2's feet (`shallow`, `info/grafts`).
+//! Not the refs as libgit2 lists them: that listing gives the loose refs before the packed ones, so the
+//! `git pack-refs` that `git maintenance run --auto` runs after a fetch (the fetch GitPoulpi runs when a
+//! repository opens) reordered it with no ref changed, and the next page walked the whole history again.
+//! Nor the ref names: a branch made, renamed or deleted on a commit another ref already starts the walk
+//! from changes nothing. A key that cannot be read is no key: the walk runs as before.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -24,14 +29,6 @@ use gitpoulpi_core::domain::LogOptions;
 /// How many walks are kept (one per repository a session shows, a few tabs).
 const KEPT: usize = 8;
 
-/// The ref families an all-refs walk can start from or be changed by.
-const WALKED: [&[u8]; 4] = [
-    b"refs/heads/",
-    b"refs/tags/",
-    b"refs/remotes/",
-    b"refs/replace/",
-];
-
 /// What one walk's order depends on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct Key {
@@ -39,8 +36,8 @@ pub(super) struct Key {
     all_refs: bool,
     start_ref: Option<String>,
     hidden: gitpoulpi_core::domain::RefFilter,
-    refs: Vec<(Vec<u8>, String)>,
-    head: String,
+    pushes: Vec<git2::Oid>,
+    replace: Vec<(Vec<u8>, Option<git2::Oid>)>,
     stamps: Vec<Option<(u64, std::time::SystemTime)>>,
 }
 
@@ -72,44 +69,28 @@ fn stamp(path: &Path) -> Option<(u64, std::time::SystemTime)> {
     Some((meta.len(), meta.modified().ok()?))
 }
 
-/// The key of the walk `opts` asks for on `git_repo`, or `None` (then nothing is kept or served).
-pub(super) fn key(root: &Path, git_repo: &git2::Repository, opts: &LogOptions) -> Option<Key> {
-    if !opts.paths.is_empty() {
+/// Whether the walk `opts` asks for can be kept (a path filter is answered by system git).
+pub(super) fn cacheable(opts: &LogOptions) -> bool {
+    opts.paths.is_empty()
+}
+
+/// The key of the walk `opts` asks for on `git_repo`, which starts from `pushes`
+/// (`graph_walk::pushes`), or `None` (then nothing is kept or served).
+pub(super) fn key(
+    root: &Path,
+    git_repo: &git2::Repository,
+    opts: &LogOptions,
+    pushes: &[git2::Oid],
+) -> Option<Key> {
+    if !cacheable(opts) {
         return None;
     }
-    let mut refs = Vec::new();
-    for reference in git_repo.references().ok()? {
+    let mut replace = Vec::new();
+    for reference in git_repo.references_glob("refs/replace/*").ok()? {
         let reference = reference.ok()?;
-        // The all-refs walk starts from these families only (`push_all_refs`): GitPoulpi's own
-        // bookkeeping (`refs/gitpoulpi/...`: the remote-tag mirror a fetch rewrites, the undo journal a
-        // mutation writes) never changes it. `refs/replace/` is kept in case libgit2 ever honours it.
-        // A walk from one start ref keeps every ref: the start may name any of them.
-        if opts.all_refs && !WALKED.iter().any(|f| reference.name_bytes().starts_with(f)) {
-            continue;
-        }
-        let target = match reference.target() {
-            Some(id) => id.to_string(),
-            None => format!(
-                "-> {}",
-                String::from_utf8_lossy(reference.symbolic_target_bytes()?)
-            ),
-        };
-        refs.push((reference.name_bytes().to_vec(), target));
+        replace.push((reference.name_bytes().to_vec(), reference.target()));
     }
-    let head = match git_repo.find_reference("HEAD") {
-        Ok(h) => match (h.symbolic_target().ok().flatten(), h.target()) {
-            (Some(name), _) => {
-                let at = git_repo
-                    .refname_to_id(name)
-                    .map(|id| id.to_string())
-                    .unwrap_or_default();
-                format!("-> {name} {at}")
-            }
-            (None, Some(id)) => id.to_string(),
-            (None, None) => String::new(),
-        },
-        Err(_) => String::new(),
-    };
+    replace.sort();
     let common = git_repo.commondir();
     let stamps = vec![
         stamp(&git_repo.path().join("shallow")),
@@ -121,8 +102,8 @@ pub(super) fn key(root: &Path, git_repo: &git2::Repository, opts: &LogOptions) -
         all_refs: opts.all_refs,
         start_ref: opts.start_ref.clone(),
         hidden: opts.hidden.clone(),
-        refs,
-        head,
+        pushes: pushes.to_vec(),
+        replace,
         stamps,
     })
 }

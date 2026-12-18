@@ -8,6 +8,7 @@ pub mod focus_mark;
 pub mod grab;
 pub mod info_hint;
 pub mod md_alerts;
+pub mod pane_cache;
 pub mod patch;
 pub mod path_label;
 pub mod render_count;

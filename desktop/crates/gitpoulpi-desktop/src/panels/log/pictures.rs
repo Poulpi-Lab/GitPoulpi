@@ -105,6 +105,9 @@ struct State {
     /// The picture of an author scaled to a side in device pixels (0: the stored one), and the identicon at
     /// one.
     sized: HashMap<(String, u32), Arc<Image>>,
+    /// Lookups answered so far: the Log is notified when one lands, a pane that drew a picture from here
+    /// without being notified keys its cache on this (`util::pane_cache`).
+    landed: u64,
     identicons: HashMap<(String, u32), Arc<Image>>,
     github_repo: Option<github::GitHubRepo>,
     hosting: Hosting,
@@ -141,6 +144,11 @@ impl Pictures {
             runtime: Mutex::new(None),
             state: Mutex::default(),
         }
+    }
+
+    /// How many lookups have been answered (each one notifies the Log only).
+    pub fn landed(&self) -> u64 {
+        self.state.lock().unwrap().landed
     }
 
     /// The directory the terminal UI keeps its pictures in.
@@ -273,6 +281,7 @@ impl Pictures {
                 {
                     let mut st = this.state.lock().unwrap();
                     st.inflight.remove(&hash);
+                    st.landed += 1;
                     st.memory
                         .insert(hash, found.map_or(Entry::Unavailable, Entry::Ready));
                 }

@@ -60,6 +60,13 @@ pub fn publish(targets: &[NavTarget], cx: &mut App) {
     }
 }
 
+/// Every badge handed out this frame (the side panes' cache key, `util::pane_cache`).
+pub fn published(cx: &App) -> Vec<(char, NavTarget)> {
+    cx.try_global::<Badges>()
+        .map(|b| b.0.clone())
+        .unwrap_or_default()
+}
+
 /// The character `target` was handed.
 pub fn char_for(target: NavTarget, cx: &App) -> Option<char> {
     cx.try_global::<Badges>()?

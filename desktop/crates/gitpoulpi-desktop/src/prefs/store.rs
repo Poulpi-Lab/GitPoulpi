@@ -403,11 +403,17 @@ impl PrefsStore {
         crate::settings::launcher_follow::tick(cx);
         // The windows' own icon follows it too (Windows; a no-op unless `main` asked for it).
         crate::window_icon::tick(cx);
-        let store = cx.global_mut::<PrefsStore>();
-        let Some(paths) = store.paths.clone() else {
+        let Some(paths) = Self::get(cx).paths.clone() else {
             return;
         };
-        if !store.watch.changed(Fingerprint::of(&paths)) {
+        let now = Fingerprint::of(&paths);
+        // Only a new look takes the store for writing: a write tells the store's observers (the side
+        // panes draw again, `util::pane_cache`), and this runs every `WATCH_EVERY`.
+        if !Self::get(cx).watch.is_new(now) {
+            return;
+        }
+        let store = cx.global_mut::<PrefsStore>();
+        if !store.watch.changed(now) {
             return;
         }
         let identity = store.identity.clone();

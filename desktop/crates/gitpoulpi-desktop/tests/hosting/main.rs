@@ -14,6 +14,8 @@ mod gesture_common;
 mod hosting_common;
 #[path = "../locale_common/mod.rs"]
 mod locale_common;
+#[path = "../pane_cache_common/mod.rs"]
+mod pane_cache_common;
 #[path = "../refs_ops_common/mod.rs"]
 mod refs_ops_common;
 #[path = "../review_common/mod.rs"]
@@ -46,6 +48,7 @@ mod item_tasks_window;
 mod item_window;
 mod local_issues_window;
 mod locked_folder_window;
+mod pane_cache_hosting_window;
 mod pr_drop_window;
 mod radar_carry_window;
 mod radar_window;

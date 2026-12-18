@@ -46,6 +46,11 @@ impl Watch {
         changed
     }
 
+    /// Whether [`Watch::changed`] with `now` would record anything (a first look or a change).
+    pub fn is_new(&self, now: Fingerprint) -> bool {
+        self.seen != Some(now)
+    }
+
     /// Records `now` without calling it a change: this process wrote the files itself.
     pub fn rebase(&mut self, now: Fingerprint) {
         self.seen = Some(now);

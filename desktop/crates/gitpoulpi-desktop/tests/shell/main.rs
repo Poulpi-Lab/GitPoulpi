@@ -10,6 +10,8 @@ mod commit_ops_common;
 mod gesture_common;
 #[path = "../locale_common/mod.rs"]
 mod locale_common;
+#[path = "../pane_cache_common/mod.rs"]
+mod pane_cache_common;
 #[path = "../refs_ops_common/mod.rs"]
 mod refs_ops_common;
 #[path = "../repo_ops_common/mod.rs"]
@@ -50,6 +52,7 @@ mod nav_badges_window;
 mod nav_window;
 mod new_tab_window;
 mod open_in_menu_window;
+mod pane_cache_window;
 mod pane_chrome_window;
 mod pane_lines_window;
 mod panels_window;

@@ -251,6 +251,12 @@ pub struct Workspace {
     /// What of the window's width is not the panes (strips, a toolbar at a side), and the window's width,
     /// as last laid out: the panes' width now is the window's minus that (`narrow`).
     pane_chrome: std::cell::Cell<(f32, f32)>,
+    /// The workspace's own notifies and the look globals it observes: every change made here draws the
+    /// side panes afresh (`util::pane_cache`).
+    changes: u64,
+    /// The side panes' caches (`util::pane_cache`).
+    refs_gate: crate::util::pane_cache::Gate,
+    right_gate: crate::util::pane_cache::Gate,
     /// The next redraw of the jobs indicator while a job runs: its spinner turns and its time ticks
     /// (`chrome::jobs_indicator`, the terminal UI's `jobs_ui::SPIN`).
     pub(super) jobs_tick: std::cell::RefCell<Option<Task<()>>>,
@@ -581,6 +587,15 @@ impl Workspace {
                 this.save_pane_sizes(cx)
             }),
             cx.observe_window_bounds(window, |this, window, cx| this.window_resized(window, cx)),
+            // Every change the workspace makes, and every change of the look, draws the side panes afresh
+            // (`util::pane_cache`).
+            cx.observe_self(|this, _| this.changes += 1),
+            cx.observe_global::<Skin>(|this, _| this.changes += 1),
+            cx.observe_global::<PrefsStore>(|this, _| this.changes += 1),
+            cx.observe_global::<crate::theme::CurrentTheme>(|this, _| this.changes += 1),
+            cx.observe_global::<crate::theme::LaneTheme>(|this, _| this.changes += 1),
+            cx.observe_global::<crate::theme::InputColor>(|this, _| this.changes += 1),
+            cx.observe_global::<gpui_kit::component::Theme>(|this, _| this.changes += 1),
         ];
         cx.defer_in(window, |this, window, cx| {
             this.log.read(cx).focus_handle(cx).focus(window, cx);
@@ -656,6 +671,9 @@ impl Workspace {
             jobs_tick: std::cell::RefCell::new(None),
             jobs_drawn: std::cell::RefCell::new(None),
             pane_chrome: std::cell::Cell::new((0.0, 0.0)),
+            changes: 0,
+            refs_gate: Default::default(),
+            right_gate: Default::default(),
         };
         this.start_pump(cx);
         this.ask_flow_report(cx);
@@ -1412,10 +1430,6 @@ impl Render for Workspace {
         } else {
             self.agent_central()
         };
-        // The composer's review lists the selected proposal's files in the right pane.
-        let right_pane = self
-            .compose_pane(cx)
-            .unwrap_or_else(|| self.right.clone().into_any_element());
         // The Diff of a conflicted file is a card offering the merge editor: the pane is told (the status
         // changes under it).
         if self.center == Center::Diff {
@@ -1429,6 +1443,23 @@ impl Render for Workspace {
         // published first.
         let nav_targets = self.nav_targets(window, cx);
         crate::commands::nav_badges::publish(&nav_targets, cx);
+        let outside = crate::util::pane_cache::Outside::now(
+            self.changes,
+            self.log.read(cx).pictures().landed(),
+            window,
+            cx,
+        );
+        // The composer's review lists the selected proposal's files in the right pane; else the right
+        // pane, from its cache when nothing it reads changed (`util::pane_cache`).
+        let right_pane = self.compose_pane(cx).unwrap_or_else(|| {
+            let holds = self
+                .right
+                .read(cx)
+                .focus_handle(cx)
+                .contains_focused(window, cx);
+            self.right_gate
+                .element(&self.right, holds, outside.clone(), window, cx)
+        });
         let center = self.with_column(center, window, cx);
         let center = if matches!(self.center, Center::Log) {
             self.with_log_strips(center, window, cx)
@@ -1463,6 +1494,15 @@ impl Render for Workspace {
         };
         let unframed_centre = matches!(self.center, Center::Log | Center::FileHistory);
         let (left_range, right_range) = self.side_ranges(&layout, window, cx);
+        let refs_pane = {
+            let holds = self
+                .refs
+                .read(cx)
+                .focus_handle(cx)
+                .contains_focused(window, cx);
+            self.refs_gate
+                .element(&self.refs, holds, outside, window, cx)
+        };
         let mut panes = h_resizable("gp-panes")
             .with_state(&self.panes)
             .with_handle_appearance(crate::util::splitter::pane_handle());
@@ -1480,9 +1520,10 @@ impl Render for Workspace {
                             .debug_selector(|| "pane-refs".into())
                             .relative()
                             .size_full()
+                            .child(self.refs_gate.slot_probe())
                             .child(crate::fonts::scope(
                                 gitpoulpi_config::FontArea::Sidebar,
-                                self.refs.clone(),
+                                refs_pane,
                             ))
                             .child(self.collapse_button(false, cx)),
                     ),
@@ -1512,6 +1553,7 @@ impl Render for Workspace {
                             .relative()
                             .size_full()
                             .bg(skin.side_bg)
+                            .child(self.right_gate.slot_probe())
                             .child(crate::fonts::scope(
                                 gitpoulpi_config::FontArea::Sidebar,
                                 right_pane,

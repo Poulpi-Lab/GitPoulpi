@@ -80,6 +80,17 @@ pub struct DispatchLog {
 }
 impl gpui_kit::Global for DispatchLog {}
 
+thread_local! {
+    /// How many commands have run: a command may change what a side pane shows without notifying it,
+    /// so each one draws the side panes afresh (`util::pane_cache`).
+    static COMMANDS_RUN: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// How many commands have run on this thread (the UI thread).
+pub fn commands_run() -> u64 {
+    COMMANDS_RUN.with(std::cell::Cell::get)
+}
+
 /// Runs a command, or says why the desktop has none for it.
 pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
     if let Some(log) = cx.try_global::<DispatchLog>() {
@@ -91,6 +102,7 @@ pub fn run(command: Command, window: &mut Window, cx: &mut App) -> Outcome {
     match op_for(command) {
         Some(op) => {
             execute(op, window, cx);
+            COMMANDS_RUN.with(|c| c.set(c.get() + 1));
             Outcome::Done
         }
         None => {

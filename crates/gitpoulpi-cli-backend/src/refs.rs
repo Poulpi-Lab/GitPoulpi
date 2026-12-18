@@ -371,7 +371,12 @@ pub fn cherry_counts(repo: &RepoRef, local: Oid, remote: Oid) -> Result<(u32, u3
     }
 }
 
+/// See `GitBackend::ahead_behind`: from the commit memo (`crate::ahead_behind`, one
+/// `rev-list --parents` for a burst of counts), else one `rev-list --left-right --count`.
 pub fn ahead_behind(repo: &RepoRef, tip: Oid, base: Oid) -> Result<(u32, u32)> {
+    if let Some(found) = crate::ahead_behind::counts(repo, tip, base) {
+        return Ok(found);
+    }
     let range = format!("{}...{}", tip.to_hex(), base.to_hex());
     let raw = run(&repo.root, &["rev-list", "--left-right", "--count", &range])?;
     let mut counts = raw.split_whitespace().map(|n| n.parse::<u32>());

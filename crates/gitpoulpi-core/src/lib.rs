@@ -1,4 +1,5 @@
 pub mod backend;
+pub mod commit_dag;
 pub mod diff_text;
 pub mod domain;
 pub mod error;

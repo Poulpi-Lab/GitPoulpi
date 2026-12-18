@@ -205,6 +205,7 @@ macro_rules! for_each_contract_check {
             check_resolve_revision_spellings,
             check_merge_base_is_the_fork_point,
             check_ahead_behind_counts_both_sides_of_a_fork,
+            check_ahead_behind_is_exact_on_skewed_merges,
             check_predict_merge_conflicts_names_the_files_a_merge_would_conflict_on,
             check_predict_merge_conflicts_is_empty_when_the_merge_goes_through,
             check_config_entries_lists_local_keys_under_prefixes,

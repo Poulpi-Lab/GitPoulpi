@@ -1,3 +1,4 @@
+pub(crate) mod ahead_behind;
 mod commit_graph;
 mod files;
 pub(crate) mod graph_walk;

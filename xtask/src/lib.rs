@@ -18,6 +18,7 @@ pub mod lock_age;
 pub mod merge_fixture;
 pub mod mock_host;
 pub mod perf;
+pub mod perf_ahead_behind;
 pub mod perf_first_page;
 pub mod perf_log_end;
 pub mod perf_merge;

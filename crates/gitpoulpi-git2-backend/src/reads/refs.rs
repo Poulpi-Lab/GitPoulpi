@@ -293,9 +293,16 @@ pub fn merge_base(repo: &RepoRef, a: Oid, b: Oid) -> Result<Option<Oid>> {
 }
 
 /// See `GitBackend::ahead_behind`.
+///
+/// An object-id read, on the kept repository: a base search asks one count per candidate branch,
+/// and opening the repository for each cost more than the count from the memo.
 pub fn ahead_behind(repo: &RepoRef, tip: Oid, base: Oid) -> Result<(u32, u32)> {
-    let git_repo = open(repo)?;
     let (a, b) = (to_git2_oid(tip)?, to_git2_oid(base)?);
-    let (ahead, behind) = git_repo.graph_ahead_behind(a, b).map_err(map_err)?;
-    Ok((ahead as u32, behind as u32))
+    crate::repo::with_kept(repo, |git_repo| {
+        if let Some(found) = super::ahead_behind::counts(git_repo, a, b) {
+            return Ok(found);
+        }
+        let (ahead, behind) = git_repo.graph_ahead_behind(a, b).map_err(map_err)?;
+        Ok((ahead as u32, behind as u32))
+    })
 }

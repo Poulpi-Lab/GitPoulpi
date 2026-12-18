@@ -18,6 +18,10 @@ mod predict;
 mod reads;
 mod reflog_ops;
 mod repo;
+pub use reads::ahead_behind::{
+    forget_all as forget_ahead_behind_memo, memo_counts as ahead_behind_memo_counts,
+    memo_len as ahead_behind_memo_len,
+};
 pub use reads::graph_walk::{set_enabled as set_commit_graph_walk, walks as commit_graph_walks};
 pub use reads::walk_cache::{
     continued_walks as log_continued_walks, forget_all as forget_kept_log_walks,

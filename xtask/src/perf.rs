@@ -54,6 +54,9 @@ Usage: cargo run -p xtask -- perf [options]
                      bytes, held key, key latency); see --tui --help
   --log-end          time End in the Log on a 50k-commit repository (IPC,
                      decode, graph layout); see --log-end --help
+  --ahead-behind     time the ahead/behind counts on a 50k-commit repository
+                     with many branches and two remotes (conflict check base
+                     search, branches vs main and upstream); see --ahead-behind --help
   --rewrite          time the history rewrite content engine (remove a path,
                      replace text) against the plan's targets; see
                      --rewrite --help";
@@ -1106,6 +1109,14 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     if args.iter().any(|a| a == "--tuning") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--tuning").cloned().collect();
         return crate::perf_tuning::run(&rest);
+    }
+    if args.iter().any(|a| a == "--ahead-behind") {
+        let rest: Vec<String> = args
+            .iter()
+            .filter(|a| *a != "--ahead-behind")
+            .cloned()
+            .collect();
+        return crate::perf_ahead_behind::run(&rest);
     }
     if args.iter().any(|a| a == "--log-end") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--log-end").cloned().collect();

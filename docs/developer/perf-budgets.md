@@ -70,7 +70,7 @@ Journal rows at depth 100 (2026-10-14, release, Linux, load average 2-3, git2; t
 | request, default `**`, 101 branches, new HEAD | 113-128 | 151-172 | reported |
 | request, default `**`, same tips (distance memo) | 1.1 | 5.7 | reported |
 
-The merge costs milliseconds on 50,000 commits (it reads three trees, not the history). What costs is finding the base: one graph walk per candidate branch (`ahead_behind`: about 1 ms each on libgit2, a spawn each on the system backend), capped at 300 candidates (`MAX_BASE_CANDIDATES`), which is why a new HEAD with the default `**` over 101 branches takes 110-170 ms. That is paid once per HEAD change, off the render thread, and the daemon keeps the distances per `(tip, base)` so a repeat request (a fetch that moved one branch, Settings closed) re-walks only what moved. The deterministic guards are `tests/conflict_prevention.rs` (one merge per `(head, base)`, a debounced burst costs one merge).
+The merge costs milliseconds on 50,000 commits (it reads three trees, not the history). What costs is finding the base: one graph walk per candidate branch (`ahead_behind`: a walk of the commit memo on libgit2, see "Ahead/behind" below; a spawn each on the system backend), capped at 300 candidates (`MAX_BASE_CANDIDATES`), which is why a new HEAD with the default `**` over 101 branches takes 110-170 ms. That is paid once per HEAD change, off the render thread, and the daemon keeps the distances per `(tip, base)` so a repeat request (a fetch that moved one branch, Settings closed) re-walks only what moved. The deterministic guards are `tests/conflict_prevention.rs` (one merge per `(head, base)`, a debounced burst costs one merge).
 
 Operations without a row (stashes, worktrees, remotes, lfs, conflicts, "diff full", the "log 5000 (poll, not modified)" row and the 200-dirty mutations) are reported, never budgeted. Note the poll row measures about 36 ms in this harness: it re-reads the whole log over one connection, not the cached 0.5 ms path of the TUI poll, so it is informational only.
 
@@ -339,7 +339,31 @@ Left as they are, measured:
 - **The side panes render on every Log frame.** With the Refs and the right pane closed, a Log wheel frame is 3.7 ms instead of 6.3 (Refs alone 0.8 ms, right pane 1.8). Wrapping them in `.cached()` would keep them for scroll and key frames (gpui-pre tracks the entities a cached view reads), not for hover frames (a refresh bypasses every cache), and would leave stale any content read from a global or a thread-local that changes without a notify or `refresh_windows`; it needs that audit first.
 - **A big diff's wheel is mostly syntax highlighting** of the rows scrolled into (`highlight::parse_line`, about 17 % of the frame, bounded by the 8 ms budget in `panels/diff/syntax.rs`): work, not waste.
 - **Per-row tooltip text** (`tips::for_commit`, about 0.6 %, the verbose date included) is built for every Log row drawn, not when a tooltip opens.
-- **The daemon's ahead/behind walk** after opening a 50,000-commit repository keeps a core busy for about a minute (`git_graph_ahead_behind`); it does not draw frames, but it shows in the process CPU of the first minute.
+- **The daemon's ahead/behind walk** after opening a 50,000-commit repository kept a core busy for about a minute (`git_graph_ahead_behind`). Fixed, see "Ahead/behind" below.
+
+## Ahead/behind (`xtask perf --ahead-behind`, `xtask/src/perf_ahead_behind.rs`)
+
+```
+cargo run --release -p xtask -- perf --ahead-behind [--backend git2|system|both]
+```
+
+**The minute of CPU after opening a big repository was the conflict check's base search.** Opening a repository asks `PredictConflicts` (the TUI's conflict badge, the desktop's banner strip); with the default Base branches (`**`) the daemon counts `ahead_behind(HEAD, candidate)` for up to 300 branches (`MAX_BASE_CANDIDATES`), once per new HEAD. libgit2's `graph_ahead_behind` parses every commit between the two tips and their merge base on each call (libgit2 1.9 cannot read today's commit-graph file), so on `BigHistory` with HEAD on `main` each count against an old feature branch is a walk of most of the history: 39 s for one request. The other callers (the workflow report, branch sync, the remote groups, guided moves) go through the same `ahead_behind`.
+
+`reads/ahead_behind.rs` keeps, per repository and process, each commit's parents (from the commit-graph file when it holds the commit, else from the object) and its topological level, read once: objects never change, so nothing goes stale, and a commit made later is added when a count first meets it. A count walks that memo by decreasing level from both tips and stops once every queued commit is reached from both sides: the exact `rev-list --left-right --count`, what the system backend runs, independent of commit dates. A shallow repository, grafts, an id that is not a commit or a history past 2,000,000 commits go to libgit2's walk as before. The count runs on the kept repository (`repo::with_kept`): opening one per call cost more than the walk.
+
+Fixture: `BigHistory` (50,000 commits) cloned `--shared`, a second remote fetched, a local branch tracking every `origin` branch: 601 local branches, about 1,200 remote-tracking ones. "Conflict check" is one `PredictConflicts` through an in-process daemon, HEAD on `main`, the daemon's distances dropped; "cold" also drops the commit memo (a daemon start). Release, 2026-12-18, Linux, load average 5-8, ms (medians of 3; the before column is one sample):
+
+| row | git2 before | git2 after | system (unchanged) |
+|---|---|---|---|
+| conflict check, cold, no commit-graph file | 39,305 | 441 | 47,102 |
+| conflict check, cold, commit-graph file | 39,305 (libgit2 cannot read it) | 202 (budget 3,000, enforced) | 4,215 |
+| conflict check, commit memo kept | | 233-255 | |
+| 601 branches against `main`, cold, no file / file | 75,053 / 94,686 | 318 / 421 | 69,715 / 10,894 |
+| 601 branches against their upstream, cold, no file / file | 921 / 1,553 | 25 / 131 | 2,046 / 2,549 |
+
+Guards: the contract check `check_ahead_behind_is_exact_on_skewed_merges` (a merge-heavy history with several roots and dates out of order, against `rev-list` as the oracle, without a commit-graph file, with one, and with commits made after it; stopping the walk one commit early turns it red) and `tests/ahead_behind_memo.rs` (every branch against `main` both ways is answered from the memo and reads each commit once, a new commit adds one, a shallow clone is left to libgit2).
+
+Left as it is: the system backend is one `git rev-list` spawn per count, 4 s for the conflict check with the commit-graph file the daemon keeps (`git.commit_graph_maintenance`), 47 s before that file exists. Sharing the memo would mean reading the history through one `git rev-list --parents` and counting in-process, which is not "system git" any more; a proposal, not done.
 
 ## Big repository: 50,000 commits (`gitpoulpi_testkit::BigHistory`, `xtask perf --fixture ... --commits 50000`)
 

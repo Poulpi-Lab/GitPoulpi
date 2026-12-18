@@ -471,7 +471,7 @@ pub fn walks() -> u64 {
 
 static DISABLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-fn enabled() -> bool {
+pub(crate) fn enabled() -> bool {
     !DISABLED.load(std::sync::atomic::Ordering::Relaxed)
 }
 

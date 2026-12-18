@@ -385,6 +385,12 @@ impl Predictor {
         Arc::clone(slots.entry(repo.id.0.clone()).or_default())
     }
 
+    /// Drops every repository's kept answers and distances (`xtask perf`
+    /// measures a cold base search).
+    pub fn forget(&self) {
+        self.slots.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
     /// How many merges ran so far.
     pub fn merges_run(&self) -> u64 {
         self.merges.load(Ordering::Relaxed)

@@ -28,6 +28,119 @@ pub fn check_ahead_behind_counts_both_sides_of_a_fork(backend: &dyn GitBackend) 
     );
 }
 
+/// A merge-heavy history with several roots and commit dates out of order,
+/// one ref per commit (`c0`, `c1`, ...), written with one `git fast-import`.
+fn skewed_history(repo: &crate::FixtureRepo, commits: usize) {
+    use std::fmt::Write as _;
+    let mut seed: u64 = 7;
+    let mut rnd = move |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        ((seed >> 33) as usize) % n
+    };
+    let mut stream = String::new();
+    for i in 0..commits {
+        // Dates in no order: a parent can be newer than its child.
+        let t = 1_600_000_000 + rnd(100_000);
+        let msg = format!("c{i}");
+        let _ = write!(
+            stream,
+            "commit refs/heads/c{i}\nmark :{}\ncommitter Dev <dev@example.com> {t} +0000\ndata {}\n{msg}\n",
+            i + 1,
+            msg.len() + 1
+        );
+        // Three roots, then a parent among the last dozen, a merge one time in three.
+        if i >= 3 {
+            let near = i - 1 - rnd(i.min(12));
+            let _ = writeln!(stream, "from :{}", near + 1);
+            if rnd(3) == 0 {
+                let other = rnd(i);
+                if other != near {
+                    let _ = writeln!(stream, "merge :{}", other + 1);
+                }
+            }
+        }
+        let _ = writeln!(stream, "M 100644 inline f{}.txt\ndata 2\n{}", i % 5, i % 10);
+    }
+    stream.push_str("done\n");
+    super::rewrite::git_bytes(
+        repo,
+        &["fast-import", "--quiet", "--done"],
+        &[],
+        stream.as_bytes(),
+    );
+}
+
+/// `ahead_behind` is the exact `rev-list --left-right --count tip...base` on
+/// a merge-heavy history whose commit dates are out of order (several roots,
+/// so some pairs share nothing), with no commit-graph file, with one, and
+/// with commits made after the file was written. Each case is a new
+/// repository, so a backend that keeps what it read cannot answer one case
+/// from another.
+pub fn check_ahead_behind_is_exact_on_skewed_merges(backend: &dyn GitBackend) {
+    const N: usize = 90;
+    for case in [
+        "no commit-graph",
+        "commit-graph",
+        "commits after the commit-graph",
+    ] {
+        let repo = TestRepoBuilder::new().with_initial().build();
+        let built = if case == "commits after the commit-graph" {
+            N - 20
+        } else {
+            N
+        };
+        skewed_history(&repo, built);
+        if case != "no commit-graph" {
+            repo.git(&["commit-graph", "write", "--reachable"]);
+        }
+        if built < N {
+            // Twenty more on top of the file: their parents are read from the objects.
+            repo.git(&["checkout", "-q", "--detach", &format!("c{}", built - 1)]);
+            for i in built..N {
+                repo.git(&["commit", "-q", "--allow-empty", "-m", &format!("c{i}")]);
+                if i % 4 == 0 {
+                    repo.git(&[
+                        "merge",
+                        "-q",
+                        "--no-ff",
+                        "-s",
+                        "ours",
+                        "-m",
+                        "m",
+                        &format!("c{}", i - 9),
+                    ]);
+                }
+                repo.git(&["branch", &format!("c{i}")]);
+            }
+        }
+        let r = repo.repo_ref();
+        let mut seed: u64 = 11;
+        let mut pick = move || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((seed >> 33) as usize) % N
+        };
+        for _ in 0..30 {
+            let (a, b) = (format!("c{}", pick()), format!("c{}", pick()));
+            let oracle = repo.git(&["rev-list", "--left-right", "--count", &format!("{a}...{b}")]);
+            let mut n = oracle.split_whitespace().map(|n| n.parse::<u32>().unwrap());
+            let want = (n.next().unwrap(), n.next().unwrap());
+            let (ta, tb) = (
+                backend.resolve(&r, &a).unwrap(),
+                backend.resolve(&r, &b).unwrap(),
+            );
+            assert_eq!(
+                backend.ahead_behind(&r, ta, tb).unwrap(),
+                want,
+                "{case}: {a}...{b}"
+            );
+        }
+    }
+}
+
 /// `config_entries` lists the repository-local entries under the asked
 /// prefixes (keys as `config --list` spells them: variable lower-cased,
 /// subsection as written), in file order, and nothing else.

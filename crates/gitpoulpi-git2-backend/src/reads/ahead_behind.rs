@@ -7,46 +7,31 @@
 //! 0.1-0.2 s, and the base search after opening such a repository kept a core busy for a minute.
 //!
 //! Here each commit's parents are read once per repository and process (from the commit-graph file
-//! when it holds the commit, else from the object through libgit2) and kept with its topological
-//! level (1 for a root, else one more than its highest parent). Objects never change, so nothing
-//! in the memo goes stale; a commit made later is added when a count first meets it.
-//!
-//! The count walks the memo by decreasing level from both tips, painting what each side reaches,
-//! and stops once every commit still queued is reached from both: a commit is only taken once
-//! every commit above it is, so its paint is final, and nothing below a commit both sides reach
-//! counts. The answer is the exact `rev-list --left-right --count tip...base` (what the system
-//! backend runs), with no dependency on commit dates.
+//! when it holds the commit, else from the object through libgit2) into the memo the system
+//! backend uses too (`gitpoulpi_core::commit_dag`, where the count is described). Objects never
+//! change, so nothing in the memo goes stale; a commit made later is added when a count first
+//! meets it.
 //!
 //! `None` (the caller runs libgit2's walk) for a shallow repository or one with grafts (libgit2
 //! rewrites parents for both), an id that is not a commit, a commit whose parent is missing, or a
-//! history past [`MAX_NODES`].
+//! history past [`gitpoulpi_core::commit_dag::MAX_NODES`].
 
-use std::collections::{BinaryHeap, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
+use gitpoulpi_core::commit_dag::{CommitDag, DagError};
+use gitpoulpi_core::domain::Oid;
+
 use super::commit_graph::CommitGraphFile;
 
-/// Commits kept per repository; a bigger history is counted by libgit2's walk.
-pub(crate) const MAX_NODES: usize = 2_000_000;
 /// Repositories kept at once (the daemon serves a few); the oldest is dropped.
 const MAX_REPOS: usize = 8;
 
-const LEFT: u8 = 1;
-const RIGHT: u8 = 2;
-const BOTH: u8 = LEFT | RIGHT;
-const TAKEN: u8 = 4;
-
 #[derive(Default)]
 struct Dag {
-    index: HashMap<git2::Oid, u32>,
-    /// Per commit: its level and where its parents sit in `parents`.
-    level: Vec<u32>,
-    span: Vec<(u32, u32)>,
-    parents: Vec<u32>,
-    /// Walk scratch, all zero between walks.
-    paint: Vec<u8>,
-    /// The history went past [`MAX_NODES`]: libgit2 counts in this repository from now on.
+    dag: CommitDag,
+    /// The history went past the memo's cap (`commit_dag::MAX_NODES`): libgit2 counts in this
+    /// repository from now on.
     too_big: bool,
 }
 
@@ -57,8 +42,12 @@ struct Source<'r> {
     graph: Option<Option<CommitGraphFile>>,
 }
 
+fn oid_of(raw: &[u8]) -> Option<Oid> {
+    Some(Oid(raw.try_into().ok()?))
+}
+
 impl Source<'_> {
-    fn parents(&mut self, oid: git2::Oid) -> Option<Vec<git2::Oid>> {
+    fn parents(&mut self, oid: Oid) -> Option<Vec<Oid>> {
         let repo = self.repo;
         let graph = self.graph.get_or_insert_with(|| {
             super::graph_walk::enabled()
@@ -66,116 +55,20 @@ impl Source<'_> {
                 .flatten()
         });
         if let Some(graph) = graph {
-            if let Some(pos) = graph.find(oid.as_bytes()) {
+            if let Some(pos) = graph.find(&oid.0) {
                 let entry = graph.entry(pos)?;
                 return entry
                     .parents
                     .iter()
-                    .map(|&p| git2::Oid::from_bytes(graph.oid(p)?).ok())
+                    .map(|&p| oid_of(graph.oid(p)?))
                     .collect();
             }
         }
-        let commit = self.repo.find_commit(oid).ok()?;
-        Some(commit.parent_ids().collect())
-    }
-}
-
-impl Dag {
-    /// The node of `oid`, reading it and every ancestor not yet kept.
-    fn ensure(&mut self, source: &mut Source<'_>, oid: git2::Oid) -> Option<u32> {
-        if let Some(&i) = self.index.get(&oid) {
-            return Some(i);
-        }
-        // Depth first, a commit added once its parents are: (id, its parents once read).
-        let mut stack: Vec<(git2::Oid, Option<Vec<git2::Oid>>)> = vec![(oid, None)];
-        while let Some((id, read)) = stack.pop() {
-            if self.index.contains_key(&id) {
-                continue;
-            }
-            match read {
-                None => {
-                    let parents = source.parents(id)?;
-                    let missing: Vec<git2::Oid> = parents
-                        .iter()
-                        .filter(|p| !self.index.contains_key(*p))
-                        .copied()
-                        .collect();
-                    stack.push((id, Some(parents)));
-                    stack.extend(missing.into_iter().map(|p| (p, None)));
-                }
-                Some(parents) => {
-                    if self.level.len() >= MAX_NODES {
-                        return None;
-                    }
-                    let at = self.parents.len() as u32;
-                    let mut level = 1u32;
-                    for p in &parents {
-                        let p = *self.index.get(p)?;
-                        level = level.max(self.level[p as usize] + 1);
-                        self.parents.push(p);
-                    }
-                    let node = self.level.len() as u32;
-                    self.level.push(level);
-                    self.span.push((at, parents.len() as u32));
-                    self.paint.push(0);
-                    self.index.insert(id, node);
-                }
-            }
-        }
-        self.index.get(&oid).copied()
-    }
-
-    /// `(ahead, behind)`: the commits only `left` reaches, the commits only `right` reaches.
-    fn count(&mut self, left: u32, right: u32) -> (u32, u32) {
-        if left == right {
-            return (0, 0);
-        }
-        let mut heap: BinaryHeap<(u32, u32)> = BinaryHeap::new();
-        let mut touched: Vec<u32> = vec![left, right];
-        self.paint[left as usize] = LEFT;
-        self.paint[right as usize] = RIGHT;
-        heap.push((self.level[left as usize], left));
-        heap.push((self.level[right as usize], right));
-        // Queued commits that only one side reaches: the walk ends when there are none.
-        let mut single = 2usize;
-        let (mut ahead, mut behind) = (0u32, 0u32);
-        while single > 0 {
-            let Some((_, c)) = heap.pop() else { break };
-            let side = self.paint[c as usize] & BOTH;
-            self.paint[c as usize] |= TAKEN;
-            match side {
-                LEFT => ahead += 1,
-                RIGHT => behind += 1,
-                _ => {}
-            }
-            if side != BOTH {
-                single -= 1;
-            }
-            let (at, len) = self.span[c as usize];
-            for k in at..at + len {
-                let p = self.parents[k as usize] as usize;
-                let was = self.paint[p];
-                if was == 0 {
-                    self.paint[p] = side;
-                    touched.push(p as u32);
-                    heap.push((self.level[p], p as u32));
-                    if side != BOTH {
-                        single += 1;
-                    }
-                } else if was & TAKEN == 0 {
-                    // Queued: one more side reaches it.
-                    let now = was | side;
-                    if was != BOTH && now == BOTH {
-                        single -= 1;
-                    }
-                    self.paint[p] = now;
-                }
-            }
-        }
-        for t in touched {
-            self.paint[t as usize] = 0;
-        }
-        (ahead, behind)
+        let commit = self
+            .repo
+            .find_commit(git2::Oid::from_bytes(&oid.0).ok()?)
+            .ok()?;
+        commit.parent_ids().map(|p| oid_of(p.as_bytes())).collect()
     }
 }
 
@@ -220,24 +113,27 @@ pub(crate) fn counts(
         return None;
     }
     let mut source = Source { repo, graph: None };
+    let (Some(tip), Some(base)) = (oid_of(tip.as_bytes()), oid_of(base.as_bytes())) else {
+        return None;
+    };
     let found = dag
-        .ensure(&mut source, tip)
-        .and_then(|l| Some((l, dag.ensure(&mut source, base)?)));
+        .dag
+        .ensure(tip, |c| source.parents(c))
+        .and_then(|l| Ok((l, dag.dag.ensure(base, |c| source.parents(c))?)));
     match found {
-        Some((l, r)) => {
+        Ok((l, r)) => {
             COUNTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            Some(dag.count(l, r))
+            Some(dag.dag.count(l, r))
         }
-        None => {
+        Err(DagError::TooBig) => {
             // A history past the cap is not read again on every count.
-            if dag.level.len() >= MAX_NODES {
-                *dag = Dag {
-                    too_big: true,
-                    ..Dag::default()
-                };
-            }
+            *dag = Dag {
+                too_big: true,
+                ..Dag::default()
+            };
             None
         }
+        Err(DagError::Missing) => None,
     }
 }
 
@@ -256,7 +152,7 @@ pub fn memo_len(repo: &gitpoulpi_core::domain::RepoRef) -> usize {
     let key = repo.commondir().to_path_buf();
     let all = memo().lock().unwrap_or_else(|e| e.into_inner());
     all.iter().find(|(k, _)| *k == key).map_or(0, |(_, d)| {
-        d.lock().unwrap_or_else(|e| e.into_inner()).level.len()
+        d.lock().unwrap_or_else(|e| e.into_inner()).dag.len()
     })
 }
 

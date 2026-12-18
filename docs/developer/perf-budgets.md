@@ -70,7 +70,7 @@ Journal rows at depth 100 (2026-10-14, release, Linux, load average 2-3, git2; t
 | request, default `**`, 101 branches, new HEAD | 113-128 | 151-172 | reported |
 | request, default `**`, same tips (distance memo) | 1.1 | 5.7 | reported |
 
-The merge costs milliseconds on 50,000 commits (it reads three trees, not the history). What costs is finding the base: one graph walk per candidate branch (`ahead_behind`: a walk of the commit memo on libgit2, see "Ahead/behind" below; a spawn each on the system backend), capped at 300 candidates (`MAX_BASE_CANDIDATES`), which is why a new HEAD with the default `**` over 101 branches takes 110-170 ms. That is paid once per HEAD change, off the render thread, and the daemon keeps the distances per `(tip, base)` so a repeat request (a fetch that moved one branch, Settings closed) re-walks only what moved. The deterministic guards are `tests/conflict_prevention.rs` (one merge per `(head, base)`, a debounced burst costs one merge).
+The merge costs milliseconds on 50,000 commits (it reads three trees, not the history). What costs is finding the base: one graph walk per candidate branch (`ahead_behind`: a walk of the commit memo on both backends, see "Ahead/behind" below), capped at 300 candidates (`MAX_BASE_CANDIDATES`), which is why a new HEAD with the default `**` over 101 branches takes 110-170 ms. That is paid once per HEAD change, off the render thread, and the daemon keeps the distances per `(tip, base)` so a repeat request (a fetch that moved one branch, Settings closed) re-walks only what moved. The deterministic guards are `tests/conflict_prevention.rs` (one merge per `(head, base)`, a debounced burst costs one merge).
 
 Operations without a row (stashes, worktrees, remotes, lfs, conflicts, "diff full", the "log 5000 (poll, not modified)" row and the 200-dirty mutations) are reported, never budgeted. Note the poll row measures about 36 ms in this harness: it re-reads the whole log over one connection, not the cached 0.5 ms path of the TUI poll, so it is informational only.
 
@@ -351,9 +351,11 @@ cargo run --release -p xtask -- perf --ahead-behind [--backend git2|system|both]
 
 `reads/ahead_behind.rs` keeps, per repository and process, each commit's parents (from the commit-graph file when it holds the commit, else from the object) and its topological level, read once: objects never change, so nothing goes stale, and a commit made later is added when a count first meets it. A count walks that memo by decreasing level from both tips and stops once every queued commit is reached from both sides: the exact `rev-list --left-right --count`, what the system backend runs, independent of commit dates. A shallow repository, grafts, an id that is not a commit or a history past 2,000,000 commits go to libgit2's walk as before. The count runs on the kept repository (`repo::with_kept`): opening one per call cost more than the walk.
 
-Fixture: `BigHistory` (50,000 commits) cloned `--shared`, a second remote fetched, a local branch tracking every `origin` branch: 601 local branches, about 1,200 remote-tracking ones. "Conflict check" is one `PredictConflicts` through an in-process daemon, HEAD on `main`, the daemon's distances dropped; "cold" also drops the commit memo (a daemon start). Release, 2026-12-18, Linux, load average 5-8, ms (medians of 3; the before column is one sample):
+The system backend keeps the same memo (`gitpoulpi_core::commit_dag`, pure data, shared by both; `gitpoulpi-cli-backend/src/ahead_behind.rs`), read through the installed git: the first count reads the parents of every commit the refs reach in one `git rev-list --parents --all --stdin` (the two asked ids on stdin too, for a commit no ref names), and a count that meets a commit the memo lacks (a commit made since, a fetch) runs the same command with every kept head excluded (`^<id>` lines), so git prints only the new commits. A head pruned since is skipped (`--ignore-missing`); a read that fails anyway starts over with a full read, and a refused full read is not tried again for 30 s. Per-pair `rev-list --left-right --count` as before when git would rewrite parents and the memo would not: a shallow repository, `info/grafts`, replace refs (loose, or in `packed-refs`, looked at again only when that file changes; with reftable, one `for-each-ref` per read, so a replace ref made between two reads is not seen until the next read), also for an id that is not a commit and past 2,000,000 commits. A conflict check on opening is now 6 git processes in all (the refs, the merge, one read for every count) instead of about 306.
 
-| row | git2 before | git2 after | system (unchanged) |
+Fixture: `BigHistory` (50,000 commits) cloned `--shared`, a second remote fetched, a local branch tracking every `origin` branch: 601 local branches, about 1,200 remote-tracking ones. "Conflict check" is one `PredictConflicts` through an in-process daemon, HEAD on `main`, the daemon's distances dropped; "cold" also drops the commit memo (a daemon start). Release, 2026-12-18, Linux, load average 5-8, ms (medians of 3; the before column is one sample; the system column was measured before its memo, see below):
+
+| row | git2 before | git2 after | system (before its memo) |
 |---|---|---|---|
 | conflict check, cold, no commit-graph file | 39,305 | 441 | 47,102 |
 | conflict check, cold, commit-graph file | 39,305 (libgit2 cannot read it) | 202 (budget 3,000, enforced) | 4,215 |
@@ -361,9 +363,18 @@ Fixture: `BigHistory` (50,000 commits) cloned `--shared`, a second remote fetche
 | 601 branches against `main`, cold, no file / file | 75,053 / 94,686 | 318 / 421 | 69,715 / 10,894 |
 | 601 branches against their upstream, cold, no file / file | 921 / 1,553 | 25 / 131 | 2,046 / 2,549 |
 
-Guards: the contract check `check_ahead_behind_is_exact_on_skewed_merges` (a merge-heavy history with several roots and dates out of order, against `rev-list` as the oracle, without a commit-graph file, with one, and with commits made after it; stopping the walk one commit early turns it red) and `tests/ahead_behind_memo.rs` (every branch against `main` both ways is answered from the memo and reads each commit once, a new commit adds one, a shallow clone is left to libgit2).
+Guards: the contract check `check_ahead_behind_is_exact_on_skewed_merges` (a merge-heavy history with several roots and dates out of order, against `rev-list` as the oracle, without a commit-graph file, with one, and with commits made after it; stopping the walk one commit early turns it red) and `tests/ahead_behind_memo.rs` (every branch against `main` both ways is answered from the memo and reads each commit once, a new commit adds one, a shallow clone is left to libgit2) and, for the system backend, its own `tests/ahead_behind_memo.rs` (the counts over every branch are one `rev-list` and one git process, a new commit is one read printing only that commit, a branch made elsewhere two, a loose or packed replace ref and a shallow clone go per pair; excluding no head turns it red).
 
-Left as it is: the system backend is one `git rev-list` spawn per count, 4 s for the conflict check with the commit-graph file the daemon keeps (`git.commit_graph_maintenance`), 47 s before that file exists. Sharing the memo would mean reading the history through one `git rev-list --parents` and counting in-process, which is not "system git" any more; a proposal, not done.
+System backend, same fixture, release, 2026-12-18, Linux, load average 5-7, ms (medians of 3; "before" is one sample of the per-pair `rev-list`, rerun the same day, beside the table above):
+
+| row | system before | system after |
+|---|---|---|
+| conflict check, cold, no commit-graph file | 38,313 (47,102 above) | 455 (budget 3,000, enforced) |
+| conflict check, cold, commit-graph file | 5,246 (4,215 above) | 257 (budget 3,000, enforced) |
+| conflict check, git processes in the whole request | 307 / 306 | 6 / 6 |
+| conflict check, commit memo kept, no file / file | 37,711 / 4,744 | 177 / 176 |
+| 601 branches against `main`, cold, no file / file | 69,715 / 10,894 (above) | 522 / 325 |
+| 601 branches against their upstream, cold, no file / file | 2,046 / 2,549 (above) | 274 / 75 |
 
 ## Big repository: 50,000 commits (`gitpoulpi_testkit::BigHistory`, `xtask perf --fixture ... --commits 50000`)
 

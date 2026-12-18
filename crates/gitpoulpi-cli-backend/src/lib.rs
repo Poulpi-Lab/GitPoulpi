@@ -5,6 +5,7 @@
 //! doesn't support well. Parses only machine-readable git output
 //! (`--porcelain=v2 -z`, NUL-delimited log formats) -- never human text.
 
+mod ahead_behind;
 mod branch;
 mod cancel_cleanup;
 mod checkout;
@@ -105,6 +106,11 @@ use gitpoulpi_core::{GitBackend, Result};
 /// libgit2 and must reach the identical verdict - the rule that a
 /// differing oid does *not* count as pushed lives in exactly one place,
 /// not once per backend.
+pub use ahead_behind::{
+    forget_all as forget_ahead_behind_memo, memo_counts as ahead_behind_memo_counts,
+    memo_len as ahead_behind_memo_len, memo_read_commits as ahead_behind_memo_read_commits,
+    memo_reads as ahead_behind_memo_reads,
+};
 pub use cancel_cleanup::remove_stale_transfer_files;
 pub use command_run::{run_command, CommandOutput, CommandRunError};
 pub use content::{body_of, lfs_local_object};

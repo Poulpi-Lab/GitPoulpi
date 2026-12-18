@@ -129,7 +129,7 @@ jobs:
           foreach ($f in 'gitpoulpi-desktop.exe','THIRD-PARTY-LICENSES-DESKTOP.txt','THIRD-PARTY-NOTICES-DESKTOP.md') {
             Set-Content -Path "$src\$f" -Value "dummy"
           }
-          Copy-Item assets/logo/gitpoulpi.ico "$src\gitpoulpi-desktop.ico"
+          Copy-Item assets/logo/gitpoulpi-desktop.ico "$src\gitpoulpi-desktop.ico"
           Set-Content -Path "$PWD\marker-desktop-msi" -Value "channel=msi"
       - name: Inno Setup
         shell: pwsh
@@ -191,9 +191,9 @@ jobs:
             echo dummy > "$stage/$f"
           done
           cp packaging/linux/gitpoulpi-desktop.desktop "$stage/share/applications/"
-          cp assets/logo/gitpoulpi.png "$stage/share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png"
-          cp assets/logo/gitpoulpi-512.png "$stage/share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png"
-          cp assets/logo/gitpoulpi.svg "$stage/share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg"
+          cp assets/logo/gitpoulpi-desktop-256.png "$stage/share/icons/hicolor/256x256/apps/gitpoulpi-desktop.png"
+          cp assets/logo/gitpoulpi-desktop-512.png "$stage/share/icons/hicolor/512x512/apps/gitpoulpi-desktop.png"
+          cp assets/logo/gitpoulpi-desktop.svg "$stage/share/icons/hicolor/scalable/apps/gitpoulpi-desktop.svg"
           cargo deb -p gitpoulpi-cli --variant desktop --no-build --no-strip -o target/dummy-out/
 
   build:

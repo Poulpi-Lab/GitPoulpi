@@ -978,7 +978,9 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
     }
     let desktop_nuspec =
         std::fs::read_to_string(out.join("chocolatey-desktop/gitpoulpi-desktop.nuspec")).unwrap();
-    assert!(desktop_nuspec.contains(&format!("GitPoulpi@{sha}/assets/logo/")));
+    assert!(desktop_nuspec.contains(&format!(
+        "<iconUrl>https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@{sha}/assets/logo/gitpoulpi-desktop-512.png</iconUrl>"
+    )));
     let desktop_script =
         std::fs::read_to_string(out.join("chocolatey-desktop/tools/chocolateyinstall.ps1"))
             .unwrap();
@@ -1448,6 +1450,29 @@ fn the_release_workflow_builds_and_packs_the_desktop() {
     assert!(linux.contains("cargo deb -p gitpoulpi-cli --variant desktop --no-build"));
     let windows = job(&yml, "installers-windows");
     assert!(windows.contains("wix build packaging/msi/gitpoulpi-desktop.wxs -arch x64"));
+    // The desktop installers embed the desktop's own icon files, never the terminal logo.
+    assert!(windows.contains("assets/logo/gitpoulpi-desktop.ico \"$src\\gitpoulpi-desktop.ico\""));
+    for (file, size) in [
+        ("gitpoulpi-desktop-256.png", "256x256"),
+        ("gitpoulpi-desktop-512.png", "512x512"),
+        ("gitpoulpi-desktop.svg", "scalable"),
+    ] {
+        assert!(
+            linux.contains(&format!(
+                "cp assets/logo/{file} \"$stage/share/icons/hicolor/{size}/apps/"
+            )),
+            "{file}"
+        );
+    }
+    for tui in [
+        "gitpoulpi.ico",
+        "gitpoulpi.png",
+        "gitpoulpi-512.png",
+        "gitpoulpi.svg",
+    ] {
+        assert!(!windows.contains(&format!("assets/logo/{tui}")), "{tui}");
+        assert!(!linux.contains(&format!("assets/logo/{tui}")), "{tui}");
+    }
     // The desktop's own supply-chain check and SBOM.
     let preflight = job(&yml, "preflight");
     assert!(preflight.contains("manifest-path: desktop/Cargo.toml"));

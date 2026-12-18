@@ -26,6 +26,13 @@
 //!   page with the kept walk dropped shows what a miss costs, without and
 //!   with a commit-graph file.
 //!
+//! - **after a commit**: a clone, its first page, a commit, the first page
+//!   again (the daemon answers it from the Log it holds), then the next page
+//!   through the daemon: the kept walk is continued over the commit
+//!   (`reads/walk_extend.rs`), no full walk (budgeted, and at most
+//!   [`BUDGET_AFTER_COMMIT_RATIO`] of the same page with the kept walk
+//!   dropped), without and with a commit-graph file.
+//!
 //! Every page read is asked with a different limit, so neither the daemon's
 //! read cache nor a repeat answers it.
 
@@ -46,6 +53,12 @@ use serde_json::{json, Value};
 /// loaded machine; well above the 2026-12-18 runs (perf-budgets.md) and well
 /// under a full layout of the deep row, so laying everything out again fails.
 const BUDGET_APPEND_MS: f64 = 10.0;
+
+/// The page after a commit, continued from the kept walk, against the same
+/// page walked from scratch without a commit-graph file in the same run: a
+/// ratio, as the absolute values move with the host's load. Measured
+/// 0.05-0.07 (perf-budgets.md); a full walk is 1.
+const BUDGET_AFTER_COMMIT_RATIO: f64 = 0.25;
 
 pub const USAGE: &str = "\
 Usage: cargo run --release -p xtask -- perf --log-end [options]
@@ -110,19 +123,30 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         .map_err(|e| e.to_string())?;
     let rows = rt.block_on(measure(&fixture, reps))?;
 
-    println!("{:<52} {:>9}", "End in the Log, 50k commits (median)", "ms");
+    println!("{:<60} {:>9}", "End in the Log, 50k commits (median)", "ms");
     let mut over = Vec::new();
     for (name, value, budget) in &rows {
+        // Counts and ratios carry no unit; a ratio needs its decimals.
+        let ratio = name.contains("(ratio)");
+        let unit = if ratio || name.contains("(must be") {
+            ""
+        } else {
+            " ms"
+        };
         let note = match budget {
             Some(b) => {
                 if value > b {
-                    over.push(format!("{name}: {value:.1} ms > {b:.0} ms"));
+                    over.push(format!("{name}: {value:.3}{unit} > {b}{unit}"));
                 }
-                format!("  <= {b:.0} ms")
+                format!("  <= {b}{unit}")
             }
             None => String::new(),
         };
-        println!("{name:<52} {value:>9.1}{note}");
+        if ratio {
+            println!("{name:<60} {value:>9.3}{note}");
+        } else {
+            println!("{name:<60} {value:>9.1}{note}");
+        }
     }
     if over.is_empty() {
         println!("perf --log-end: ok");
@@ -262,6 +286,115 @@ async fn after_packing(
     ])
 }
 
+/// End after a commit (see the module docs): a fresh clone per sample, its first page held by the
+/// daemon, a commit, the first page again, then the next page.
+async fn after_commit(
+    be: &Arc<dyn GitBackend>,
+    ipc: &mut Ipc<'_>,
+    fixture: &std::path::Path,
+    reps: usize,
+) -> Result<Rows, String> {
+    let scratch = gitpoulpi_testkit::process_tempdir().map_err(|e| e.to_string())?;
+    let page_args = |skip: u32, limit: u32| json!({ "opts": LogOptions { limit: Some(limit), skip, all_refs: true, ..LogOptions::default() } });
+    let fixture_repo = ipc.repo.clone();
+    let commit = |dir: &std::path::Path, k: u32| {
+        git(
+            dir,
+            &[
+                "-c",
+                "user.name=Perf",
+                "-c",
+                "user.email=perf@example.com",
+                "commit",
+                "-q",
+                "--allow-empty",
+                "-m",
+                &format!("after {k}"),
+            ],
+        )
+    };
+    let mut rows = Rows::new();
+    let mut miss_no_file = 0.0;
+    for with_file in [false, true] {
+        let (mut hit, mut miss, mut walks) = (vec![], vec![], 0u64);
+        let continued = gitpoulpi_git2_backend::log_continued_walks();
+        for k in 0..reps as u32 {
+            let clone = scratch.path().join(format!("commit-{with_file}-{k}"));
+            let out = std::process::Command::new("git")
+                .args(["clone", "-q", "--shared"])
+                .arg(fixture)
+                .arg(&clone)
+                .output()
+                .map_err(|e| e.to_string())?;
+            if !out.status.success() {
+                return Err(format!("clone: {}", String::from_utf8_lossy(&out.stderr)));
+            }
+            if with_file {
+                git(&clone, &["commit-graph", "write", "--reachable"])?;
+            }
+            ipc.repo = RepoId(
+                be.discover(&clone)
+                    .map_err(|e| e.to_string())?
+                    .repo
+                    .id
+                    .0
+                    .clone(),
+            );
+            ipc.call(OperationKind::Log, page_args(0, FIRST)).await?;
+            commit(&clone, k)?;
+            ipc.call(OperationKind::Log, page_args(0, FIRST)).await?;
+            let before = gitpoulpi_git2_backend::log_full_walks();
+            let t0 = Instant::now();
+            ipc.call(OperationKind::Log, page_args(FIRST, PAGE)).await?;
+            hit.push(ms(t0));
+            walks += gitpoulpi_git2_backend::log_full_walks() - before;
+            // The same page with the kept walk dropped: what it cost before.
+            gitpoulpi_git2_backend::forget_kept_log_walks();
+            let t0 = Instant::now();
+            ipc.call(OperationKind::Log, page_args(FIRST, PAGE + 1))
+                .await?;
+            miss.push(ms(t0));
+        }
+        let continued = gitpoulpi_git2_backend::log_continued_walks() - continued;
+        let state = if with_file {
+            "commit-graph file"
+        } else {
+            "no commit-graph"
+        };
+        let (hit, miss) = (median(&mut hit), median(&mut miss));
+        if !with_file {
+            miss_no_file = miss;
+        }
+        rows.push((
+            format!("page of {PAGE} after a commit, {state}: kept walk"),
+            hit,
+            None,
+        ));
+        rows.push((
+            "  full walks it ran (must be 0)".into(),
+            walks as f64,
+            Some(0.0),
+        ));
+        rows.push((
+            "  samples whose kept walk was not continued (must be 0)".into(),
+            (reps as u64).abs_diff(continued) as f64,
+            Some(0.0),
+        ));
+        rows.push((
+            format!("  the same page, kept walk dropped ({state})"),
+            miss,
+            None,
+        ));
+        rows.push((
+            "  kept walk / no commit-graph walk (ratio)".into(),
+            hit / miss_no_file,
+            Some(BUDGET_AFTER_COMMIT_RATIO),
+        ));
+    }
+    ipc.repo = fixture_repo;
+    Ok(rows)
+}
+
 async fn measure(dir: &std::path::Path, reps: usize) -> Result<Rows, String> {
     let be: Arc<dyn GitBackend> = Arc::new(Git2Backend::new());
     let repo = be
@@ -364,6 +497,7 @@ async fn measure(dir: &std::path::Path, reps: usize) -> Result<Rows, String> {
     }
 
     rows.extend(after_packing(&be, &mut ipc_call, dir, reps).await?);
+    rows.extend(after_commit(&be, &mut ipc_call, dir, reps).await?);
 
     // The layout, near the top and deep in the history: what a page costs
     // laid out again with everything held, and continued.

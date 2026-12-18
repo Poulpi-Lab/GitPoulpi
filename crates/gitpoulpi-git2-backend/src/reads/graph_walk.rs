@@ -14,15 +14,22 @@
 //! which is not stable: equal dates come out in its order, not insertion order). The tests compare it
 //! with libgit2's own walk on histories full of equal dates.
 //!
-//! `None` (the caller runs libgit2's walk) whenever the answer could differ: no readable file, a
-//! shallow repository or grafts (libgit2 rewrites parents for both), a tip or a commit it cannot
-//! resolve the way libgit2 would.
+//! Without a readable file the Log's walk ([`walk`] with `without_file`) runs the same steps with
+//! every commit parsed through libgit2: what libgit2's own walk parses too, so it costs the same
+//! (about 290 ms either way on 50,000 commits), and it leaves the dates and parents by row that a
+//! kept walk is continued from after a commit (`walk_extend.rs`). The in-process count still needs
+//! the file ([`order`]): without it libgit2 counts unsorted, which is cheaper.
+//!
+//! `None` (the caller runs libgit2's walk) whenever the answer could differ: a shallow repository or
+//! grafts (libgit2 rewrites parents for both), a tip or a commit it cannot resolve the way libgit2
+//! would.
 
 use std::collections::HashMap;
 
 use gitpoulpi_core::domain::LogOptions;
 
 use super::commit_graph::CommitGraphFile;
+use super::walk_extend::WalkGraph;
 
 /// One commit of the walk. Positions below the graph's length are the graph's own; the commits it
 /// does not hold follow.
@@ -39,7 +46,8 @@ struct Node {
 
 struct Walk<'r> {
     repo: &'r git2::Repository,
-    graph: CommitGraphFile,
+    /// `None`: no usable file, every commit is parsed through libgit2.
+    graph: Option<CommitGraphFile>,
     nodes: Vec<Node>,
     parents: Vec<u32>,
     extra: HashMap<git2::Oid, u32>,
@@ -47,8 +55,13 @@ struct Walk<'r> {
 }
 
 impl<'r> Walk<'r> {
+    /// How many positions the file holds (0 without one).
+    fn graph_len(&self) -> u32 {
+        self.graph.as_ref().map_or(0, CommitGraphFile::len)
+    }
+
     fn node_of(&mut self, oid: git2::Oid) -> u32 {
-        if let Some(pos) = self.graph.find(oid.as_bytes()) {
+        if let Some(pos) = self.graph.as_ref().and_then(|g| g.find(oid.as_bytes())) {
             return pos;
         }
         if let Some(&i) = self.extra.get(&oid) {
@@ -62,12 +75,12 @@ impl<'r> Walk<'r> {
     }
 
     fn oid(&self, node: u32) -> Option<git2::Oid> {
-        if node < self.graph.len() {
-            git2::Oid::from_bytes(self.graph.oid(node)?).ok()
-        } else {
-            self.extra_ids
-                .get((node - self.graph.len()) as usize)
-                .copied()
+        match &self.graph {
+            Some(graph) if node < graph.len() => git2::Oid::from_bytes(graph.oid(node)?).ok(),
+            _ => self
+                .extra_ids
+                .get((node - self.graph_len()) as usize)
+                .copied(),
         }
     }
 
@@ -76,8 +89,9 @@ impl<'r> Walk<'r> {
         if self.nodes[node as usize].parsed {
             return Some(());
         }
-        let (time, parents) = if node < self.graph.len() {
-            let entry = self.graph.entry(node)?;
+        let in_file = self.graph.as_ref().filter(|g| node < g.len());
+        let (time, parents) = if let Some(graph) = in_file {
+            let entry = graph.entry(node)?;
             (entry.time, entry.parents)
         } else {
             let commit = self.repo.find_commit(self.oid(node)?).ok()?;
@@ -133,8 +147,10 @@ impl<'r> Walk<'r> {
         Some(out)
     }
 
-    /// `sort_in_topological_order` with the time comparator.
-    fn topo_sort(&mut self, list: &[u32]) -> Vec<u32> {
+    /// `sort_in_topological_order` with the time comparator. Also says the last row whose commit was
+    /// taken from the heap while another commit of the same date waited in it: there the heap's layout
+    /// chose, everywhere else the newest commit whose children were all out (`walk_extend.rs`).
+    fn topo_sort(&mut self, list: &[u32]) -> (Vec<u32>, Option<u32>) {
         for &c in list {
             self.nodes[c as usize].in_degree = 1;
         }
@@ -153,7 +169,16 @@ impl<'r> Walk<'r> {
             }
         }
         let mut out = Vec::with_capacity(list.len());
+        let mut last_tie = None;
         while let Some(next) = heap.pop(&self.nodes) {
+            // The root after a pop is the newest commit left: the same date is a tie.
+            if heap
+                .0
+                .first()
+                .is_some_and(|&r| self.time(r) == self.time(next))
+            {
+                last_tie = Some(out.len() as u32);
+            }
             for i in self.parents_of(next) {
                 let p = self.parents[i];
                 let degree = &mut self.nodes[p as usize].in_degree;
@@ -168,7 +193,32 @@ impl<'r> Walk<'r> {
             self.nodes[next as usize].in_degree = 0;
             out.push(next);
         }
-        out
+        (out, last_tie)
+    }
+
+    /// The walked commits' dates and parents by row of `sorted` (`walk_extend::WalkGraph`); `None` if a
+    /// parent was not walked (never, with nothing hidden).
+    fn graph_of(&self, sorted: &[u32], last_tie: Option<u32>) -> Option<WalkGraph> {
+        let mut row_of = vec![u32::MAX; self.nodes.len()];
+        for (row, &node) in sorted.iter().enumerate() {
+            row_of[node as usize] = row as u32;
+        }
+        let mut times = Vec::with_capacity(sorted.len());
+        let mut parent_at = Vec::with_capacity(sorted.len() + 1);
+        let mut parents = Vec::with_capacity(sorted.len() + sorted.len() / 8);
+        for &node in sorted {
+            times.push(self.time(node));
+            parent_at.push(parents.len() as u32);
+            for i in self.parents_of(node) {
+                let row = row_of[self.parents[i] as usize];
+                if row == u32::MAX {
+                    return None;
+                }
+                parents.push(row);
+            }
+        }
+        parent_at.push(parents.len() as u32);
+        Some(WalkGraph::new(times, parent_at, parents, last_tie))
     }
 }
 
@@ -354,21 +404,35 @@ pub(crate) fn all_refs_pushes(
 }
 
 /// The whole order of `prepared_walk(repo, opts)`, from the commit-graph file; `None` when it cannot
-/// be answered from it exactly.
+/// be answered from it exactly (the in-process count: without the file libgit2 counts unsorted).
 pub(super) fn order(repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
-    order_from(repo, pushes(repo, opts)?)
+    walk(repo, pushes(repo, opts)?, false).map(|w| w.order)
 }
 
-/// [`order`] of the walk that starts from `pushes` (what [`pushes`] gives).
-pub(super) fn order_from(
+/// A walk's whole order and the commits' dates and parents by row (what `walk_extend` continues
+/// from; `None` when a row's parent was not walked).
+pub(super) struct Walked {
+    pub order: Vec<git2::Oid>,
+    pub graph: Option<WalkGraph>,
+}
+
+/// [`order`] of the walk that starts from `pushes` (what [`pushes`] gives), with the graph it went
+/// over. `without_file`: with no readable commit-graph file, every commit is parsed through libgit2
+/// (what libgit2's walk does too, so it costs about the same) instead of answering `None`.
+pub(super) fn walk(
     repo: &git2::Repository,
     pushes: Vec<git2::Oid>,
-) -> Option<Vec<git2::Oid>> {
+    without_file: bool,
+) -> Option<Walked> {
     if !enabled() || repo.is_shallow() || repo.commondir().join("info/grafts").exists() {
         return None;
     }
-    let graph = CommitGraphFile::open(&repo.commondir().join("objects"))?;
-    let len = graph.len() as usize;
+    let graph = CommitGraphFile::open(&repo.commondir().join("objects"));
+    if graph.is_none() && !without_file {
+        return None;
+    }
+    let from_file = graph.is_some();
+    let len = graph.as_ref().map_or(0, |g| g.len() as usize);
     let mut walk = Walk {
         repo,
         graph,
@@ -389,12 +453,13 @@ pub(super) fn order_from(
         }
     }
     let list = walk.limit_list(initial)?;
-    let sorted = walk.topo_sort(&list);
-    let order: Option<Vec<git2::Oid>> = sorted.into_iter().map(|n| walk.oid(n)).collect();
-    if order.is_some() {
+    let (sorted, last_tie) = walk.topo_sort(&list);
+    let order: Vec<git2::Oid> = sorted.iter().map(|&n| walk.oid(n)).collect::<Option<_>>()?;
+    let graph = walk.graph_of(&sorted, last_tie);
+    if from_file {
         WALKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
-    order
+    Some(Walked { order, graph })
 }
 
 static WALKS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);

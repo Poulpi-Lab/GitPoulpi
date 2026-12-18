@@ -5,6 +5,7 @@ mod messages;
 mod refs;
 mod stat_cache;
 pub(crate) mod walk_cache;
+mod walk_extend;
 
 #[cfg(feature = "submodule")]
 pub use files::submodules;
@@ -352,14 +353,32 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
         return Ok(CommitGraph { nodes });
     }
     if let (Some(key), Some(pushes)) = (key, pushes) {
-        if let Some(order) = full_order(&git_repo, opts, pushes) {
-            let order = std::sync::Arc::new(order);
-            walk_cache::put(key, order.clone());
-            let nodes = walk_cache::page(&order, opts.skip, opts.limit)
+        let page = |order: &[git2::Oid]| {
+            walk_cache::page(order, opts.skip, opts.limit)
                 .iter()
                 .map(|&oid| commit_node(&git_repo, oid, mailmap.as_ref()))
-                .collect::<Result<Vec<_>>>()?;
-            return Ok(CommitGraph { nodes });
+                .collect::<Result<Vec<_>>>()
+        };
+        // The walk of the same kind kept from other starts (before a commit, an amend, a
+        // fast-forward), continued when that is proven to be this walk.
+        if let Some((old_key, old_order, graph)) = walk_cache::take_other_start(&key) {
+            if let Some((order, graph)) =
+                walk_extend::extend(&git_repo, &old_order, graph, old_key.pushes(), &pushes)
+            {
+                walk_cache::note_continued();
+                let order = std::sync::Arc::new(order);
+                walk_cache::put(key, order.clone(), Some(graph));
+                return Ok(CommitGraph {
+                    nodes: page(&order)?,
+                });
+            }
+        }
+        if let Some(walked) = full_order(&git_repo, opts, pushes) {
+            let order = std::sync::Arc::new(walked.order);
+            walk_cache::put(key, order.clone(), walked.graph);
+            return Ok(CommitGraph {
+                nodes: page(&order)?,
+            });
         }
     }
     walk_page(&git_repo, opts, mailmap.as_ref())
@@ -411,18 +430,21 @@ fn prepared_walk<'r>(
 }
 
 /// Every commit of the walk, in its order, for [`walk_cache`]; `None` when the walk is empty or any step
-/// of it fails (then [`walk_page`] runs it as it always did, errors included).
+/// of it fails (then [`walk_page`] runs it as it always did, errors included). Walked by `graph_walk`
+/// (libgit2's order, from the commit-graph file or else commit by commit), which also gives what
+/// continuing the walk needs; libgit2's own walk where that one cannot answer (shallow, grafts).
 fn full_order(
     git_repo: &git2::Repository,
     opts: &LogOptions,
     pushes: Vec<git2::Oid>,
-) -> Option<Vec<git2::Oid>> {
+) -> Option<graph_walk::Walked> {
     walk_cache::note_full_walk();
-    if let Some(order) = graph_walk::order_from(git_repo, pushes) {
-        return Some(order);
+    if let Some(walked) = graph_walk::walk(git_repo, pushes, true) {
+        return Some(walked);
     }
     let revwalk = prepared_walk(git_repo, opts).ok()??;
-    revwalk.collect::<std::result::Result<Vec<_>, _>>().ok()
+    let order = revwalk.collect::<std::result::Result<Vec<_>, _>>().ok()?;
+    Some(graph_walk::Walked { order, graph: None })
 }
 
 /// One page of the walk, walked from the top (what [`log`] did for every page before [`walk_cache`]).

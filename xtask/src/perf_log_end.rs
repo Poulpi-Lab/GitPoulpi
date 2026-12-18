@@ -19,6 +19,13 @@
 //!   did) and the page continued from the held walk (`LaneLayout::update`,
 //!   what they do now). Budgeted: it is pure CPU on one thread.
 //!
+//! - **after the refs were packed**: a clone, its first page, `git pack-refs
+//!   --all` (what `git maintenance run --auto` does after the fetch GitPoulpi
+//!   runs when a repository opens), then the next page through the daemon:
+//!   it must continue the kept walk (no full walk; budgeted), and the same
+//!   page with the kept walk dropped shows what a miss costs, without and
+//!   with a commit-graph file.
+//!
 //! Every page read is asked with a different limit, so neither the daemon's
 //! read cache nor a repeat answers it.
 
@@ -159,6 +166,102 @@ impl Ipc<'_> {
 
 type Rows = Vec<(String, f64, Option<f64>)>;
 
+fn git(dir: &std::path::Path, args: &[&str]) -> Result<(), String> {
+    let out = std::process::Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .map_err(|e| e.to_string())?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "git {args:?}: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))
+    }
+}
+
+/// End in a repository whose refs were packed after the first page (see the module docs): a fresh
+/// clone per sample, so each one starts with the clone's loose branch.
+async fn after_packing(
+    be: &Arc<dyn GitBackend>,
+    ipc: &mut Ipc<'_>,
+    fixture: &std::path::Path,
+    reps: usize,
+) -> Result<Rows, String> {
+    let scratch = gitpoulpi_testkit::process_tempdir().map_err(|e| e.to_string())?;
+    let page_args = |skip: u32, limit: u32| json!({ "opts": LogOptions { limit: Some(limit), skip, all_refs: true, ..LogOptions::default() } });
+    let fixture_repo = ipc.repo.clone();
+    let (mut hit, mut miss, mut rewalks) = (vec![], vec![], 0u64);
+    let mut clone = std::path::PathBuf::new();
+    for k in 0..reps as u32 {
+        clone = scratch.path().join(format!("clone-{k}"));
+        let out = std::process::Command::new("git")
+            .args(["clone", "-q", "--shared"])
+            .arg(fixture)
+            .arg(&clone)
+            .output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(format!("clone: {}", String::from_utf8_lossy(&out.stderr)));
+        }
+        ipc.repo = RepoId(
+            be.discover(&clone)
+                .map_err(|e| e.to_string())?
+                .repo
+                .id
+                .0
+                .clone(),
+        );
+        ipc.call(OperationKind::Log, page_args(0, FIRST)).await?;
+        git(&clone, &["pack-refs", "--all"])?;
+        let walks = gitpoulpi_git2_backend::log_full_walks();
+        let t0 = Instant::now();
+        ipc.call(OperationKind::Log, page_args(FIRST, PAGE)).await?;
+        hit.push(ms(t0));
+        rewalks += gitpoulpi_git2_backend::log_full_walks() - walks;
+        gitpoulpi_git2_backend::forget_kept_log_walks();
+        let t0 = Instant::now();
+        ipc.call(OperationKind::Log, page_args(FIRST, PAGE + 1))
+            .await?;
+        miss.push(ms(t0));
+    }
+    // The last clone with a commit-graph file: a miss walks over it (`reads/graph_walk.rs`).
+    git(&clone, &["commit-graph", "write", "--reachable"])?;
+    let mut miss_file = vec![];
+    for k in 0..reps as u32 {
+        gitpoulpi_git2_backend::forget_kept_log_walks();
+        let t0 = Instant::now();
+        ipc.call(OperationKind::Log, page_args(FIRST, PAGE + 2 + k))
+            .await?;
+        miss_file.push(ms(t0));
+    }
+    ipc.repo = fixture_repo;
+    Ok(vec![
+        (
+            format!("page of {PAGE} after the refs were packed: kept walk"),
+            median(&mut hit),
+            None,
+        ),
+        (
+            "  full walks it ran (must be 0)".into(),
+            rewalks as f64,
+            Some(0.0),
+        ),
+        (
+            "  the same page, kept walk dropped: no commit-graph".into(),
+            median(&mut miss),
+            None,
+        ),
+        (
+            "  the same page, kept walk dropped: commit-graph file".into(),
+            median(&mut miss_file),
+            None,
+        ),
+    ])
+}
+
 async fn measure(dir: &std::path::Path, reps: usize) -> Result<Rows, String> {
     let be: Arc<dyn GitBackend> = Arc::new(Git2Backend::new());
     let repo = be
@@ -259,6 +362,8 @@ async fn measure(dir: &std::path::Path, reps: usize) -> Result<Rows, String> {
             None,
         ));
     }
+
+    rows.extend(after_packing(&be, &mut ipc_call, dir, reps).await?);
 
     // The layout, near the top and deep in the history: what a page costs
     // laid out again with everything held, and continued.

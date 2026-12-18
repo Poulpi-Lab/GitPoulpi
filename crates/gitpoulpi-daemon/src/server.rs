@@ -141,6 +141,23 @@ fn timing_label(request_id: u64, command: OperationKind) -> String {
     format!("#{request_id} {command:?}")
 }
 
+/// ` skip=S limit=L` of a `Log` read, for its timing line.
+fn log_page_label(request: &Request) -> Option<String> {
+    if request.command != OperationKind::Log {
+        return None;
+    }
+    let opts = request.args.get("opts")?;
+    let skip = opts
+        .get("skip")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0);
+    let limit = opts.get("limit").and_then(serde_json::Value::as_u64);
+    Some(match limit {
+        Some(limit) => format!(" skip={skip} limit={limit}"),
+        None => format!(" skip={skip}"),
+    })
+}
+
 /// Runs the daemon's accept loop until `shutdown` resolves, *or* until a
 /// client sends `OperationKind::Shutdown` (reaching this loop through the
 /// `internal_shutdown` channel). Binds an ephemeral loopback port and
@@ -900,6 +917,11 @@ fn run_admitted(
     } = admitted;
     let (request_id, command) = (request.id, request.command);
     let transfer = matches!(admission, Admission::Transfer(_));
+    // Which page a `Log` read asked for, for the timing line (a first page and the next one are told
+    // apart only by this).
+    let page = gitpoulpi_ipc::timing::enabled()
+        .then(|| log_page_label(&request))
+        .flatten();
     tokio::spawn(async move {
         let _inflight = inflight;
         // How the work was answered, for a client that asked.
@@ -1017,8 +1039,9 @@ fn run_admitted(
         let waited = started - received;
         gitpoulpi_ipc::timing::record("daemon", || {
             format!(
-                "{} {label}: waited {} ran {}",
+                "{}{} {label}: waited {} ran {}",
                 timing_label(request_id, command),
+                page.as_deref().unwrap_or_default(),
                 gitpoulpi_ipc::timing::ms(waited),
                 gitpoulpi_ipc::timing::ms(started.elapsed()),
             )

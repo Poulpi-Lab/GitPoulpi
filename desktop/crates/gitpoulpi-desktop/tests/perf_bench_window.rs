@@ -326,11 +326,20 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         "commits loaded after the page steps".into(),
         loaded.to_string(),
     ));
-    let end = until(cx, window, "a page at the end", |cx| {
-        key(cx, window, "end");
+    // One press, then the window runs until the page is in. Not a press per turn of the wait: each
+    // press is a key, a run until parked and a frame (40-90 ms on a loaded machine) and asks the
+    // selected commit's diff again, so the row counted whole turns of that loop on top of the page
+    // (180 ms for a page the daemon answered in about 20).
+    let t = Instant::now();
+    let press = key(cx, window, "end");
+    until(cx, window, "a page at the end", |cx| {
         ws.read_with(cx, |ws, cx| ws.log.read(cx).loaded_commits()) > loaded
     });
-    report.push(("End: the next page shown".into(), format!("{end:.1} ms")));
+    let end = ms(t.elapsed());
+    report.push((
+        "End: the next page shown".into(),
+        format!("{end:.1} ms (the key and its frame {press:.1} ms)"),
+    ));
     take_cpu();
     let mut far: Vec<f64> = (0..30).map(|_| key(cx, window, "pageup")).collect();
     report.push(("PageUp x30 deep in the graph".into(), keys_line(&mut far)));

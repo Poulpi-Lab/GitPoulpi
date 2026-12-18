@@ -213,15 +213,19 @@ pub fn open_with_state(
     let picker = picker::open(window, cx, palette_texts(), provider);
     picker.update(cx, |p, cx| {
         p.mark_palette();
-        // "Command Palette (33/937)": the whole catalogue, whatever this window leaves out, as the terminal
-        // UI counts it.
-        p.set_total(
-            gitpoulpi_app::palette::PALETTE_COMMANDS.len()
-                + gitpoulpi_app::settings::palette_rows::listed_count(),
-            cx,
-        );
+        p.set_total(title_total(), cx);
     });
     picker
+}
+
+/// The total of "Command Palette (33/937)", by the terminal UI's rule: every row an empty query can list
+/// when nothing in the window hides one (AI off, undo off only remove rows), so the shown count never
+/// exceeds it. That is the shared catalogue the desktop runs, its generated rows (flow, jobs, sequences)
+/// and `Settings: ...` rows included, plus the desktop's own rows (zoom, desktop-only settings).
+pub fn title_total() -> usize {
+    gitpoulpi_app::palette::palette_total(|e| op_for(Command::Palette(e.command)).is_some())
+        + zoom_rows("").len()
+        + desktop_setting_rows("").len()
 }
 
 /// The key action the palette row labelled `label` is bound through (what Alt+K sets the shortcut of):

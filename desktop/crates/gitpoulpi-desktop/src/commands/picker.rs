@@ -330,8 +330,8 @@ impl Picker {
         (self.texts.title)(self.rows.len(), self.total)
     }
 
-    /// The count the header shows after the slash (the command palette says how many commands exist, as the
-    /// terminal UI does, not how many this window lists).
+    /// The count the header shows after the slash (the command palette says how many rows it can list with
+    /// nothing hidden, as the terminal UI does, not how many this window lists now).
     pub fn set_total(&mut self, total: usize, cx: &mut Context<Self>) {
         self.total = total;
         cx.notify();

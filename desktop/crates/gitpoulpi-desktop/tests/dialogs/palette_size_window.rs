@@ -112,14 +112,26 @@ fn the_palette_field_is_empty_and_the_hint_is_the_band_under_the_list(cx: &mut T
     );
 }
 
+/// The title counts what the list can show: with nothing typed the shown count never exceeds the total
+/// (it read "Command Palette (1027/990)" when the total was the terminal UI's catalogue while the list
+/// held the desktop's own rows), and with nothing hidden (AI on) the two are equal.
 #[gpui_kit::test]
-fn the_count_is_the_whole_catalogue_of_a_full_build(cx: &mut TestAppContext) {
+fn the_count_is_every_row_an_empty_query_can_list(cx: &mut TestAppContext) {
     let (window, _dir, _repo) = setup(cx);
     press(cx, window, "ctrl-p");
     let title = cx.update(|cx| picker::current(cx).unwrap().read(cx).title_text());
-    let total = PALETTE_COMMANDS.len() + gitpoulpi_app::settings::palette_rows::listed_count();
-    assert!(title.ends_with(&format!("/{total})")), "{title}");
-    // The same formula as the terminal UI's title: nothing is left out of the count.
+    let (shown, total) = title
+        .rsplit_once('(')
+        .and_then(|(_, n)| n.trim_end_matches(')').split_once('/'))
+        .map(|(a, b)| (a.parse::<usize>().unwrap(), b.parse::<usize>().unwrap()))
+        .unwrap_or_else(|| panic!("no count in {title}"));
+    assert!(shown <= total, "{title}");
+    let ai_on = gitpoulpi_app::palette::PaletteContext {
+        ai_enabled: true,
+        ..Default::default()
+    };
+    let all = cx.update(|_| gitpoulpi_desktop::commands::palette::rows("", ai_on).len());
+    assert_eq!(all, total, "{title}");
     assert!(total > 900, "{total}");
 }
 

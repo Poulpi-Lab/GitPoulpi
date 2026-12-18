@@ -587,15 +587,15 @@ fn the_palette_header_counts_the_whole_catalogue_as_the_terminal_ui_does(cx: &mu
     let picker = cx
         .update(|cx| gitpoulpi_desktop::commands::picker::current(cx))
         .expect("the palette is open");
-    let total = gitpoulpi_app::palette::PALETTE_COMMANDS.len()
-        + gitpoulpi_app::settings::palette_rows::listed_count();
+    let total = cx.update(|_| gitpoulpi_desktop::commands::palette::title_total());
     let (title, listed) = picker.read_with(cx, |p, _| (p.title_text(), p.rows().len()));
     assert_eq!(
         title,
         gitpoulpi_i18n::msg::palette::title(listed as u64, total as u64),
-        "`Command Palette (listed/total)`, the total being the whole catalogue"
+        "`Command Palette (listed/total)`, the total being every row an empty query can list"
     );
     assert!(listed > 500);
+    assert!(listed <= total, "{title}");
 }
 
 // -- leftovers: the Home footer follows the search box, the Pull and Push dropdowns ------------------------

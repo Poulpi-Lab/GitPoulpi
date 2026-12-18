@@ -1566,7 +1566,9 @@ pub use bindings::command_id;
 pub use bindings::{palette_action_defs, palette_entry};
 pub use catalog::PALETTE_COMMANDS;
 pub use families::{install_families, Families};
-pub use matching::{needs_repository, palette_matches, score, score_lower, PaletteMatch};
+pub use matching::{
+    needs_repository, palette_matches, palette_total, score, score_lower, PaletteMatch,
+};
 pub use sequences::SeqOp;
 
 #[cfg(test)]

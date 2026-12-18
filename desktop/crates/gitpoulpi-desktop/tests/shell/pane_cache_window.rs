@@ -7,7 +7,7 @@
 //!
 //! Falsified: the workspace not counting its own notifies (`Workspace::changes`) leaves the right pane on
 //! the commit selected before; the pointer rule of `pane_cache::Gate` left out leaves a hover behind when
-//! the ref menu opens. The other rules of the gate (the keyboard in a pane, a carry, a command run, the
+//! the ref menu opens; the language epoch left out of `Outside` leaves the English words. The other rules of the gate (the keyboard in a pane, a carry, a command run, the
 //! look globals observed) are a second net: each one left out alone, these checks stay green (a refresh
 //! or a notify of the pane covers them today).
 
@@ -255,10 +255,11 @@ fn the_selection_the_look_and_the_layout_are_followed(cx: &mut TestAppContext) {
     quiet(cx);
     fresh_cached(cx, window, &ws, "after the zoom reset");
 
-    // The language.
-    cx.update(|cx| gitpoulpi_desktop::app::set_language(gitpoulpi_i18n::Lang::Fr, cx));
+    // The language, on this test's thread only (the language is process-wide, and the other tests of the
+    // binary read English): nothing refreshes the window or notifies a pane, only the words change.
+    let french = gitpoulpi_i18n::override_lang(gitpoulpi_i18n::Lang::Fr);
     fresh(cx, window, &ws, "in French");
-    cx.update(|cx| gitpoulpi_desktop::app::set_language(gitpoulpi_i18n::Lang::En, cx));
+    drop(french);
     fresh_cached(cx, window, &ws, "back in English");
 
     // The Refs pane's width, by its divider.

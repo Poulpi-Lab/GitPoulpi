@@ -94,3 +94,18 @@ fn the_row_reads_in_the_ui_language() {
     // An English query still finds it.
     assert_eq!(rows("sequence: name of pal-fr").len(), 1);
 }
+
+/// The title's total counts the generated rows too: with sequences defined,
+/// an empty query never shows more rows than "Command Palette (shown/total)"
+/// says exist (it read "(1027/990)" when the total left them out).
+#[test]
+fn the_title_total_counts_the_sequence_rows() {
+    refresh_defs(&[test_def("pal-count-a"), test_def("pal-count-b")]);
+    let ai_on = PaletteContext {
+        ai_enabled: true,
+        ..PaletteContext::default()
+    };
+    let shown = palette_matches("", ai_on).len();
+    assert_eq!(shown, title_total());
+    assert!(palette_matches("", PaletteContext::default()).len() <= title_total());
+}

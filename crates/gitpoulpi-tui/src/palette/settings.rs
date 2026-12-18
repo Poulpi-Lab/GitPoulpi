@@ -12,7 +12,9 @@ use crate::preferences::palette_settings::{self as ps, Current, Edit};
 pub(crate) use gitpoulpi_app::palette::SettingOp;
 #[cfg(test)]
 pub(crate) use gitpoulpi_app::settings::palette_rows::entries;
-pub(crate) use gitpoulpi_app::settings::palette_rows::{listed_count, sub_query};
+#[cfg(test)]
+pub(crate) use gitpoulpi_app::settings::palette_rows::listed_count;
+pub(crate) use gitpoulpi_app::settings::palette_rows::sub_query;
 use gitpoulpi_i18n::msg;
 use std::collections::HashMap;
 use std::sync::Mutex;

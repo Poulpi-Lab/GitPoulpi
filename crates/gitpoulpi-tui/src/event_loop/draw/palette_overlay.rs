@@ -52,10 +52,7 @@ pub(crate) fn render_command_palette(
             Block::default()
                 .title(format!(
                     " {} ",
-                    gitpoulpi_i18n::msg::palette::title(
-                        matches.len(),
-                        palette::PALETTE_COMMANDS.len() + palette::settings_listed_count()
-                    )
+                    gitpoulpi_i18n::msg::palette::title(matches.len(), palette::title_total())
                 ))
                 .border_type(BorderType::Rounded)
                 .borders(Borders::ALL)

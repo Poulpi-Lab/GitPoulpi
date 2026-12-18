@@ -213,6 +213,27 @@ pub fn palette_matches(query: &str, ctx: PaletteContext) -> Vec<PaletteMatch> {
         .collect()
 }
 
+/// The total in the palette title (`Command Palette (shown/total)`): every
+/// row the palette lists for an empty query when nothing in the window hides
+/// one, the generated families (flow, jobs, sequences) and the `Settings: ...`
+/// rows included, the choice rows and the commands of a feature this build
+/// lacks left out. The window only removes rows (AI off, undo off), so what an
+/// empty query shows never exceeds it. `keep` drops the entries a frontend
+/// never lists (the desktop's terminal-only commands).
+pub fn palette_total(keep: impl Fn(&PaletteEntry) -> bool) -> usize {
+    sequences::sync();
+    let prefixes = crate::settings::palette_rows::prefixes();
+    Lists::now(sequences::entries())
+        .iter()
+        .filter(|e| settings_listed(e, "", prefixes))
+        .filter(|e| {
+            crate::features::offered(e.requires)
+                && crate::features::offered(super::command_requires(&e.command))
+        })
+        .filter(|e| keep(e))
+        .count()
+}
+
 /// Whether a command acts on an open repository (its graph, refs, working
 /// tree or remotes). On the Home tab there is none, so these are grayed
 /// out with "needs an open repository" rather than offered as live.

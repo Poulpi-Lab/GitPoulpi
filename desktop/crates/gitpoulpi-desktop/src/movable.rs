@@ -30,7 +30,7 @@ use std::path::PathBuf;
 use crate::util::grab::Grab as _;
 use crate::zoom::zpx;
 use gitpoulpi_config::DialogGeometry;
-use gpui_kit::component::dialog::Dialog;
+use gpui_kit::component::dialog::{Dialog, DialogEntrance};
 use gpui_kit::{
     canvas, deferred, div, px, App, AppContext as _, Bounds, Context, Global,
     InteractiveElement as _, IntoElement, MouseButton, ParentElement as _, Pixels, Point, Render,
@@ -629,6 +629,10 @@ where
         if g.sized {
             dialog = dialog.w(px(g.w)).h(px(g.h));
         }
+        // The toolkit's opening slide moves the top it puts the dialog at in every frame, and the margin is
+        // worked out from the top read in the frame before: the dialog the user placed would bounce while it
+        // slides in (and on its way out). It fades in and out where it was put instead.
+        dialog = dialog.entrance(DialogEntrance::Fade);
         dialog = dialog.ml(px(g.x - left_default));
         dialog = dialog.mt(px(g.y - top_default));
         store(cx).applied_top.insert(id, g.y - top_default);

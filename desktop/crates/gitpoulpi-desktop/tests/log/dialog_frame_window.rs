@@ -6,7 +6,7 @@
 //! forgotten when the dialog closes (`never`). Real mouse and keys on the headless window.
 
 use crate::commit_ops_common;
-use crate::gesture_common::{bounds, drag, drawn};
+use crate::gesture_common::{bounds, drag, drawn, let_transition_end};
 
 use commit_ops_common::*;
 use gitpoulpi_desktop::prefs::PrefsStore;
@@ -124,6 +124,7 @@ fn the_grips_of_a_resizable_dialog_resize_it_within_its_minimum(cx: &mut TestApp
 fn the_arrange_mode_moves_resizes_resets_and_leaves(cx: &mut TestAppContext) {
     let repo = linear();
     let (window, _ws) = open_reword(cx, &repo);
+    let_transition_end(cx, window);
     let start = surface(cx, window);
     run(cx, window, "nav_prefix.arrange_dialog");
     assert!(
@@ -306,6 +307,7 @@ fn alt_g_and_ctrl_n_m_arrange_the_palette_with_real_keys(cx: &mut TestAppContext
     roomy(cx, window);
     press(cx, window, "ctrl-p");
     assert!(dialog_open(cx, window), "the palette is open");
+    let_transition_end(cx, window);
     let start = surface(cx, window);
     press(cx, window, "alt-g");
     assert!(arrange_started(cx, window), "Alt+G started the mode");
@@ -361,6 +363,88 @@ fn dragging_the_palette_title_strip_moves_it(cx: &mut TestAppContext) {
         (moved.top() - (start.top() + px(50.0))).abs() <= px(2.0),
         "{start:?} {moved:?}"
     );
+}
+
+/// Runs `frames` frames of 16 ms with the pointer resting at `at` (a remote desktop sends the same place
+/// again and again; each event, as a caret blink, draws a frame), and gives where the dialog on top was
+/// drawn in each.
+fn idle_frames(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    at: Point<Pixels>,
+    frames: usize,
+) -> Vec<Rect> {
+    (0..frames)
+        .map(|_| {
+            cx.executor()
+                .advance_clock(std::time::Duration::from_millis(16));
+            let mut v = gpui_kit::VisualTestContext::from_window(window, cx);
+            v.simulate_mouse_move(at, None, gpui_kit::Modifiers::default());
+            cx.update_window(window, |_, w, _| w.refresh()).ok();
+            cx.run_until_parked();
+            gpui_kit::VisualTestContext::from_window(window, cx)
+                .debug_bounds("dialog-0")
+                .expect("the palette is drawn")
+        })
+        .collect()
+}
+
+/// A palette the user moved opens again at its place and stays there, frame after frame, the pointer
+/// resting (the reported jitter: its margin was worked out from where the toolkit's opening slide had put it
+/// the frame before, so it went down tens of pixels and back up, a step per frame, and half a pixel up and
+/// down in every frame while the slide was held); a smaller window keeps it at its place too.
+#[gpui_kit::test]
+fn a_moved_palette_opens_at_its_place_and_stays_still(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    roomy(cx, window);
+    press(cx, window, "ctrl-p");
+    let rest = Point::new(px(900.0), px(600.0));
+    let_transition_end(cx, window);
+    let bar = bounds(cx, window, "dialog-bar-palette");
+    let from = Point::new(bar.left() + px(120.0), bar.top() + px(4.0));
+    drag(
+        cx,
+        window,
+        from,
+        Point::new(from.x + px(60.0), from.y + px(40.0)),
+    );
+    let moved = surface(cx, window);
+    press(cx, window, "escape");
+    let_transition_end(cx, window);
+    assert!(!dialog_open(cx, window));
+
+    press(cx, window, "ctrl-p");
+    let frames = idle_frames(cx, window, rest, 40);
+    for (i, f) in frames.iter().enumerate() {
+        assert!(
+            (f.top() - moved.top()).abs() <= px(1.0) && (f.left() - moved.left()).abs() <= px(1.0),
+            "frame {i}: drawn at {f:?}, kept at {moved:?}"
+        );
+        // Not a pixel either way from one frame to the next.
+        assert_eq!(*f, frames[0], "frame {i} moved: {frames:?}");
+    }
+
+    // A smaller window: the palette (72% of the window's height) gets shorter and keeps its top, in the
+    // frames the resize itself brings (no input, no refresh).
+    gpui_kit::VisualTestContext::from_window(window, cx)
+        .simulate_resize(gpui_kit::size(px(1920.0), px(1101.0)));
+    for _ in 0..3 {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(16));
+        cx.run_until_parked();
+    }
+    let resized = gpui_kit::VisualTestContext::from_window(window, cx)
+        .debug_bounds("dialog-0")
+        .expect("the palette is drawn");
+    assert!(
+        (resized.top() - moved.top()).abs() <= px(1.0),
+        "after the resize: drawn at {resized:?}, kept at {moved:?}"
+    );
+    let after = idle_frames(cx, window, rest, 20);
+    for (i, f) in after.iter().enumerate() {
+        assert_eq!(*f, after[0], "frame {i} after the resize moved: {after:?}");
+    }
 }
 
 // -- the body follows the frame ------------------------------------------------------------------------------

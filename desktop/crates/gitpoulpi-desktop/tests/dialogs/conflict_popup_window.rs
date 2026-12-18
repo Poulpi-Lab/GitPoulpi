@@ -217,6 +217,7 @@ fn dragging_the_title_bar_moves_the_popup_like_the_terminal_uis_movable_window(
         v.run_until_parked();
     }
     open_popup(cx, window);
+    crate::gesture_common::let_transition_end(cx, window);
     let before = bounds(cx, window, "dialog-0");
     let bar = bounds(cx, window, "dialog-bar-conflict_popup");
     // The strip lies inside the popup's one pixel border, along its top.

@@ -132,7 +132,7 @@ pub use rename::{
     RENAME_THRESHOLD,
 };
 pub use repo::{
-    CommitGraph, CommitNode, DiscoveredRepo, Oid, Remote, RepoId, RepoRef, WorkingTree,
+    CommitGraph, CommitNode, DiscoveredRepo, Oid, OidHex, Remote, RepoId, RepoRef, WorkingTree,
 };
 pub use repo_auth::{
     command_sha256, ActiveIdentity, AuthOverride, HttpsAuth, HttpsIdentity, HttpsOrigin,

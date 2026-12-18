@@ -95,7 +95,7 @@ pub struct Oid(pub [u8; 20]);
 /// Both directions live here so the wire format cannot disagree with itself.
 impl serde::Serialize for Oid {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.to_hex())
+        serializer.serialize_str(self.hex().as_str())
     }
 }
 
@@ -122,13 +122,38 @@ impl Oid {
     }
 
     pub fn to_hex(self) -> String {
-        self.0.iter().map(|b| format!("{b:02x}")).collect()
+        self.hex().as_str().to_owned()
+    }
+
+    /// The 40 hex digits, on the stack. Every id of every answer the daemon
+    /// sends goes through here (a Log page of 1,000 commits holds about
+    /// 2,000): a `format!` per byte made encoding a page cost ten times its
+    /// JSON (4 ms for 1,000 commits).
+    pub fn hex(self) -> OidHex {
+        const DIGITS: &[u8; 16] = b"0123456789abcdef";
+        let mut out = [0u8; 40];
+        for (i, b) in self.0.iter().enumerate() {
+            out[2 * i] = DIGITS[usize::from(b >> 4)];
+            out[2 * i + 1] = DIGITS[usize::from(b & 0x0f)];
+        }
+        OidHex(out)
+    }
+}
+
+/// An [`Oid`] in hex ([`Oid::hex`]), without an allocation.
+#[derive(Clone, Copy)]
+pub struct OidHex([u8; 40]);
+
+impl OidHex {
+    pub fn as_str(&self) -> &str {
+        // Only ASCII hex digits are ever written.
+        std::str::from_utf8(&self.0).unwrap_or_default()
     }
 }
 
 impl std::fmt::Display for Oid {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.to_hex())
+        f.write_str(self.hex().as_str())
     }
 }
 
@@ -192,6 +217,24 @@ mod tests {
             root.canonicalize().unwrap(),
             dir.path().canonicalize().unwrap()
         );
+    }
+
+    /// The table-driven hex writes what `{:02x}` per byte wrote, for every byte value, in the
+    /// string, the `Display` and the JSON.
+    #[test]
+    fn an_oids_hex_is_two_lowercase_digits_per_byte() {
+        for start in (0u8..=255).step_by(20) {
+            let bytes: [u8; 20] = std::array::from_fn(|i| start.wrapping_add(i as u8));
+            let oid = Oid(bytes);
+            let expected: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(oid.to_hex(), expected);
+            assert_eq!(oid.to_string(), expected);
+            assert_eq!(
+                serde_json::to_string(&oid).unwrap(),
+                format!("\"{expected}\"")
+            );
+            assert_eq!(Oid::from_hex(&expected), Some(oid));
+        }
     }
 
     #[test]

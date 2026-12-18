@@ -10,7 +10,7 @@ přetahovat a otevírat pravým tlačítkem, paletu příkazů ovládanou z klá
 jež dosáhne na každou funkci, integraci s hostingy kódu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; v cloudu i self-managed) a s issue trackery (Jira, Trello, Linear, YouTrack, Redmine nebo složkou poznámek v Markdownu) a stejné
 operace jako skriptovatelné CLI a jako MCP server, takže jej AI agent ovládá
 úplně stejně jako vy. GitPoulpi je inspirován GitKrakenem a od základu
-přepsán v Rustu: nativní binární soubory, nenáročné na disk i paměť, bez Electronu, bez účtu a bez telemetrie. Běží ve vašem oblíbeném terminálu ([v kterém?](../../docs/user/cs/terminals.md)), protože někteří z nás v něm bydlí.
+přepsán v Rustu: nativní binární soubory, nenáročné na disk i paměť, bez Electronu, bez účtu a bez telemetrie. Běží ve vašem oblíbeném terminálu ([v kterém?](../../docs/user/cs/terminals.md)), protože někteří z nás v něm bydlí. Pro ostatní je tu [GitPoulpi Desktop](../../docs/user/cs/desktop.md): stejný klient ve vlastním nativním okně.
 
 ![GitPoulpi zobrazující graf commitů s větvemi, tagy a stashem, vlevo postranní panel Refs a vpravo rozpracované změny s formulářem commitu](../../docs/user/images/hero.png)
 

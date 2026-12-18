@@ -10,7 +10,7 @@ faire un clic droit, une palette de commandes pilotée au clavier qui atteint
 chaque fonction, l’intégration des hébergeurs de code (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit, dans le cloud ou auto-hébergés) et des outils de suivi de tickets (Jira, Trello, Linear, YouTrack, Redmine, ou un dossier de notes Markdown), et les mêmes
 opérations en CLI scriptable et en serveur MCP, pour qu’un agent IA le pilote
 exactement comme vous. GitPoulpi s’inspire de GitKraken et a été entièrement
-réécrit en Rust : des binaires natifs, légers sur le disque et en mémoire, sans Electron, sans compte, sans télémétrie. Il tourne dans votre terminal préféré ([lequel ?](../../docs/user/fr/terminals.md)), parce que certains d’entre nous y vivent.
+réécrit en Rust : des binaires natifs, légers sur le disque et en mémoire, sans Electron, sans compte, sans télémétrie. Il tourne dans votre terminal préféré ([lequel ?](../../docs/user/fr/terminals.md)), parce que certains d’entre nous y vivent. Pour les autres, il y a [GitPoulpi Desktop](../../docs/user/fr/desktop.md) : le même client, dans une vraie fenêtre.
 
 ![GitPoulpi affichant le graphe de commits avec branches, tags et un stash, le panneau Refs à gauche, et les modifications locales avec le formulaire de commit à droite](../../docs/user/images/hero.png)
 

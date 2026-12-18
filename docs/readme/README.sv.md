@@ -8,7 +8,7 @@
 ger dig en fullständig commit-graf som du kan klicka i, dra i och högerklicka
 på, en tangentbordsstyrd kommandopalett som når varje funktion, integration med kodvärdar (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; i molnet eller egna installationer) och ärendehanterare (Jira, Trello, Linear, YouTrack, Redmine eller en mapp med Markdown-anteckningar), och samma operationer som en skriptbar CLI och en MCP-server, så att en
 AI-agent kan styra det precis som du. GitPoulpi är inspirerat av GitKraken och
-omskrivet från grunden i Rust: nativa binärer, lätta på disk och i minne, inget Electron, inget konto, ingen telemetri. Det körs i din favoritterminal ([vilken?](../../docs/user/sv/terminals.md)), för en del av oss bor där.
+omskrivet från grunden i Rust: nativa binärer, lätta på disk och i minne, inget Electron, inget konto, ingen telemetri. Det körs i din favoritterminal ([vilken?](../../docs/user/sv/terminals.md)), för en del av oss bor där. För alla andra finns [GitPoulpi Desktop](../../docs/user/sv/desktop.md): samma klient i ett eget inbyggt fönster.
 
 ![GitPoulpi visar commit-grafen med grenar, tags och en stash, sidopanelen Refs till vänster och arbetsändringarna med commit-formuläret till höger](../../docs/user/images/hero.png)
 

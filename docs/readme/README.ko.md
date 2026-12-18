@@ -8,7 +8,7 @@
 드래그하고 오른쪽 클릭할 수 있는 완전한 commit 그래프, 모든 기능에 닿는
 키보드 중심의 명령 팔레트, 코드 호스팅(GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit, 클라우드 및 자체 호스팅)과 이슈 트래커(Jira, Trello, Linear, YouTrack, Redmine, Markdown 노트 폴더) 연동, 그리고 같은 작업을 스크립트로 쓸 수 있는 CLI와 MCP
 서버로 제공하므로 AI 에이전트가 여러분과 똑같이 GitPoulpi를 조작할 수 있습니다.
-GitPoulpi는 GitKraken에서 영감을 받아 Rust로 처음부터 다시 작성되었습니다: 네이티브 바이너리, 디스크와 메모리에 가벼움, Electron 없음, 계정 불필요, 원격 측정 없음. 좋아하는 터미널([어느 것?](../../docs/user/ko/terminals.md))에서 실행됩니다. 우리 중에는 그 안에서 사는 사람도 있으니까요.
+GitPoulpi는 GitKraken에서 영감을 받아 Rust로 처음부터 다시 작성되었습니다: 네이티브 바이너리, 디스크와 메모리에 가벼움, Electron 없음, 계정 불필요, 원격 측정 없음. 좋아하는 터미널([어느 것?](../../docs/user/ko/terminals.md))에서 실행됩니다. 우리 중에는 그 안에서 사는 사람도 있으니까요. 그렇지 않은 분들을 위해 같은 클라이언트를 자체 네이티브 창에서 쓸 수 있는 [GitPoulpi Desktop](../../docs/user/ko/desktop.md)도 있습니다.
 
 ![왼쪽의 Refs 사이드바, 가운데의 branch, tag, stash가 있는 commit 그래프, 오른쪽의 작업 중인 변경 사항과 commit 폼을 보여 주는 GitPoulpi](../../docs/user/images/hero.png)
 

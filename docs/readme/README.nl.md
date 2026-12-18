@@ -9,7 +9,7 @@ geeft je een volledige commitgrafiek waarin je kunt klikken, slepen en
 rechtsklikken, een opdrachtenpalet voor het toetsenbord dat elke functie
 bereikt, integratie met codehostingdiensten (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; in de cloud of zelf beheerd) en issuetrackers (Jira, Trello, Linear, YouTrack, Redmine of een map met Markdown-notities), en dezelfde handelingen als scriptbare CLI en
 als MCP-server, zodat een AI-agent het precies zo kan bedienen als jij. GitPoulpi is
-geïnspireerd door GitKraken en helemaal opnieuw in Rust geschreven: native binaries, zuinig met schijfruimte en geheugen, geen Electron, geen account, geen telemetrie. Het draait in je favoriete terminal ([welke?](../../docs/user/nl/terminals.md)), want sommigen van ons wonen daarin.
+geïnspireerd door GitKraken en helemaal opnieuw in Rust geschreven: native binaries, zuinig met schijfruimte en geheugen, geen Electron, geen account, geen telemetrie. Het draait in je favoriete terminal ([welke?](../../docs/user/nl/terminals.md)), want sommigen van ons wonen daarin. Voor alle anderen is er [GitPoulpi Desktop](../../docs/user/nl/desktop.md): dezelfde client in een eigen native venster.
 
 ![GitPoulpi toont de commitgrafiek met branches, tags en een stash, links de zijbalk Refs en rechts de werkwijzigingen met het commitformulier](../../docs/user/images/hero.png)
 

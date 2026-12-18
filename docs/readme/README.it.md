@@ -9,7 +9,7 @@ offre un grafo dei commit completo su cui puoi cliccare, trascinare e usare il
 clic destro, una palette dei comandi pensata per la tastiera che raggiunge ogni
 funzione, l’integrazione con servizi di hosting del codice (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit, in cloud o self-hosted) e con issue tracker (Jira, Trello, Linear, YouTrack, Redmine o una cartella di note Markdown), e le stesse operazioni come CLI scriptabile e come
 server MCP, così un agente IA può pilotarlo esattamente come fai tu. GitPoulpi
-è ispirato a GitKraken e riscritto da zero in Rust: binari nativi, leggeri su disco e in memoria, senza Electron, nessun account, nessuna telemetria. Funziona nel tuo terminale preferito ([quale?](../../docs/user/it/terminals.md)), perché alcuni di noi ci vivono dentro.
+è ispirato a GitKraken e riscritto da zero in Rust: binari nativi, leggeri su disco e in memoria, senza Electron, nessun account, nessuna telemetria. Funziona nel tuo terminale preferito ([quale?](../../docs/user/it/terminals.md)), perché alcuni di noi ci vivono dentro. Per tutti gli altri c’è [GitPoulpi Desktop](../../docs/user/it/desktop.md): lo stesso client, in una finestra nativa tutta sua.
 
 ![GitPoulpi mostra il grafo dei commit con branch, tag e uno stash, la barra laterale Refs a sinistra e le modifiche in corso con il modulo di commit a destra](../../docs/user/images/hero.png)
 

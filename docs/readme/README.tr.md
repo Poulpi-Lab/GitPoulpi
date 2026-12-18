@@ -10,7 +10,7 @@ tam bir commit grafiği, her özelliğe ulaşan klavye öncelikli bir komut pale
 kod barındırma hizmetleri (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; bulutta veya kendi barındırdığınız) ve issue takipçileri (Jira, Trello, Linear, YouTrack, Redmine ya da bir Markdown notları klasörü) entegrasyonu ve aynı işlemlerin betiklenebilir bir CLI ile bir MCP
 sunucusu olarak sunulmasını sağlar; böylece bir YZ ajanı onu tıpkı sizin gibi
 yönetebilir. GitPoulpi, GitKraken'dan esinlenmiştir ve baştan sona Rust ile
-yeniden yazılmıştır: yerel ikili dosyalar, diskte ve bellekte hafif, Electron yok, hesap yok, telemetri yok. En sevdiğiniz terminalde çalışır ([hangisi?](../../docs/user/tr/terminals.md)), çünkü bazılarımız orada yaşıyor.
+yeniden yazılmıştır: yerel ikili dosyalar, diskte ve bellekte hafif, Electron yok, hesap yok, telemetri yok. En sevdiğiniz terminalde çalışır ([hangisi?](../../docs/user/tr/terminals.md)), çünkü bazılarımız orada yaşıyor. Diğerleri için [GitPoulpi Desktop](../../docs/user/tr/desktop.md) var: aynı istemci, kendi yerel penceresinde.
 
 ![GitPoulpi: dal, tag ve bir stash içeren commit grafiği, solda Refs kenar çubuğu, sağda commit formuyla birlikte çalışma değişiklikleri](../../docs/user/images/hero.png)
 

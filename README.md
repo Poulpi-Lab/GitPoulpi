@@ -11,7 +11,7 @@ code hosts (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit, in
 the cloud or self-hosted) and issue trackers (Jira, Trello, Linear, YouTrack,
 Redmine, or a folder of Markdown notes), and the same operations as a
 scriptable CLI and an MCP server, so an AI agent can drive it exactly like you
-do. GitPoulpi is inspired by GitKraken, rewritten from scratch in Rust: native binaries, light on disk and in memory, no Electron, no account, no telemetry. It runs in your favorite terminal ([which one?](docs/user/terminals.md), [inside tmux or zellij?](docs/user/multiplexers.md)), because some of us live in there.
+do. GitPoulpi is inspired by GitKraken, rewritten from scratch in Rust: native binaries, light on disk and in memory, no Electron, no account, no telemetry. It runs in your favorite terminal ([which one?](docs/user/terminals.md), [inside tmux or zellij?](docs/user/multiplexers.md)), because some of us live in there. For everyone else, there is [GitPoulpi Desktop](docs/user/desktop.md): the same client in a native window.
 
 ![GitPoulpi showing the commit graph with branches, tags and a stash, the Refs sidebar on the left, and the working changes with the commit form on the right](docs/user/images/hero.png)
 

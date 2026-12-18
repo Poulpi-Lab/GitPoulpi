@@ -238,6 +238,26 @@ fn frames_of(
     )
 }
 
+/// [`frames_of`] with the side panes' cache off, then on, then off again (`util::pane_cache`): the same
+/// input three times, so the first pass warms what the input reads (a commit's files, the rows' layout)
+/// and the two passes compared run on the same warm state.
+fn frames_ab(
+    cx: &mut TestAppContext,
+    window: AnyWindowHandle,
+    n: usize,
+    mut input: impl FnMut(&mut VisualTestContext, usize),
+) -> String {
+    use gitpoulpi_desktop::util::pane_cache::set_enabled;
+    set_enabled(false);
+    let _warm = frames_of(cx, window, n, &mut input);
+    set_enabled(true);
+    let on = frames_of(cx, window, n, &mut input);
+    set_enabled(false);
+    let off = frames_of(cx, window, n, &mut input);
+    set_enabled(true);
+    format!("pane cache on: {on}\n      pane cache off: {off}")
+}
+
 /// A wheel notch (`notches` > 0 scrolls down) at `at`, with no pointer move.
 fn wheel(v: &mut VisualTestContext, at: Point<Pixels>, notches: f32) {
     v.simulate_event(ScrollEvent {
@@ -392,19 +412,19 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         .read_with(cx, |ws, cx| ws.log.read(cx).list_bounds())
         .expect("the Log's rows drawn");
     let mid = list.center();
-    let line = frames_of(cx, window, 120, |v, i| {
+    let line = frames_ab(cx, window, 120, |v, i| {
         wheel(v, mid, if i < 60 { 1.0 } else { -1.0 })
     });
     report.push(("frames: Log wheel x120 (down, up)".into(), line));
     let top = list.origin.y + px(4.0);
     let x = list.origin.x + list.size.width * 0.45;
-    let line = frames_of(cx, window, 400, |v, i| {
+    let line = frames_ab(cx, window, 400, |v, i| {
         let step = if i < 200 { i } else { 399 - i } as f32;
         v.simulate_mouse_move(point(x, top + px(3.0 * step)), None, Modifiers::default());
     });
     report.push(("frames: pointer over 27 Log rows, 3 px steps".into(), line));
     let was = cx.update_window(window, |_, w, _| w.bounds().size).unwrap();
-    let line = frames_of(cx, window, 40, |v, i| {
+    let line = frames_ab(cx, window, 40, |v, i| {
         let dw = if i % 2 == 0 {
             -8.0 * (i as f32 + 1.0)
         } else {
@@ -416,7 +436,7 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
     VisualTestContext::from_window(window, cx).simulate_resize(was);
     cx.run_until_parked();
     // The pointer moving within one row: the frames of entering it, then none.
-    let line = frames_of(cx, window, 20, |v, i| {
+    let line = frames_ab(cx, window, 20, |v, i| {
         v.simulate_mouse_move(
             point(x + px(i as f32), top + px(1.0)),
             None,
@@ -424,6 +444,14 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         );
     });
     report.push(("frames: pointer moves inside one row x20".into(), line));
+    // The Log's keys: the selection moves, the right pane shows the commit (it renders: its input changed).
+    let line = frames_ab(cx, window, 40, |v, i| {
+        let k = if i < 20 { "down" } else { "up" };
+        v.update(|w, cx| {
+            w.dispatch_keystroke(Keystroke::parse(k).unwrap(), cx);
+        });
+    });
+    report.push(("frames: Log keys down/up x40".into(), line));
 
     // -- moving through the graph -------------------------------------------------------------------
     take_cpu();
@@ -680,7 +708,7 @@ fn desktop_perf_bench(cx: &mut TestAppContext) {
         warm.push(ms(t.elapsed()));
     }
     report.push(("switch to a warm tab".into(), spread(&mut warm)));
-    let line = frames_of(cx, window, 12, |v, i| {
+    let line = frames_ab(cx, window, 12, |v, i| {
         let to = [2usize, 3][i % 2];
         v.update(|w, cx| shell.update(cx, |s, cx| s.activate(Which::Repo(to), w, cx)));
     });

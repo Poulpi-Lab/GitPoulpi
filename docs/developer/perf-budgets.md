@@ -126,10 +126,40 @@ What git's commit-graph file (kept by the daemon, `git.commit_graph_maintenance`
 What it says:
 
 - **The commit-graph is git's gain, and a large one**: the system backend's first log page is 3-6x faster, a 200-commit page 4-40x (`--topo-order` streams with generation numbers instead of walking the whole history first), the commit total 4-8x. Since the git2 backend counts with system git, its status bar total gains as well.
-- **libgit2 1.9.7 does not gain**: it has a reader for the single file (`git_commit_list_parse` takes parents and dates from it, never from a split chain), yet its log and its in-process count measure the same with and without the file (within noise, both systems); its topological sort and the commit objects it still loads dominate. That is why the daemon writes the single file (both read it) rather than relying on `fetch.writeCommitGraph` (split, libgit2 ignores it), and why `count_commits` stays on system git for both backends.
+- **libgit2 1.9.7 did not gain** (the git2 columns above, measured before "The first Log page" below): its reader refuses any file holding a chunk it does not know, and git writes the generation-data chunk (`GDA2`) by default, so libgit2 walked without the file. The git2 backend now reads the file itself; see the next section.
 - **The write is background work**: a first write of 1.4-8 s (the changed-path filters of every commit; low priority, a few seconds after the first request, never on a request's path), then a few hundred ms after new commits (git reuses the filters it has). The check that decides there is nothing to write costs well under 2 ms and no process.
 - **The monitor and the untracked cache are no sure win, which is why they stay an explicit per-repository switch**: libgit2 reads neither (its column moves only with load), so they matter only where System git runs the status (the Status row of Settings > Git backend). On Linux they took the system status of the 100,000-file tree from 72 to 55 ms (-24%) and changed nothing at 20,000 files. On the Windows VM they made it slower in every run (109 to 185 ms at 100,000 files; three runs, the same direction each time): its disk is a virtual one excluded from scanning, where a plain status already costs little and the monitor's round trip shows. They are expected to pay off where reading the working tree is expensive (a physical disk, a scanned folder, several hundred thousand files); that was not measured here. The Settings hint appears from 10,000 tracked files (`LARGE_REPO_INDEX_ENTRIES`) and only says the switches "can" help; revisit the threshold with a measurement on such a machine.
 - **Upkeep never runs in tests or in the other perf rows**: `isolate_process_env` and `xtask perf` / `perf --search` set `GITPOULPI_GIT_COMMIT_GRAPH_MAINTENANCE=false`, so the fixtures keep whatever the rows above were measured with (none: the perf fixture's history is fast-imported and has no commit-graph file, which is what the "no commit-graph" rows are).
+
+## The first Log page (`xtask perf --first-page`, `xtask/src/perf_first_page.rs`)
+
+```
+cargo run --release -p xtask -- perf --first-page     # 50,000 commits, 2,000 files, the --tuning fixture
+```
+
+libgit2's date + topological walk (`TIME | TOPOLOGICAL`, what the git2 Log asks) parses every commit the tips reach before it gives the first one. libgit2 1.9 refuses git's commit-graph file (it errors on the `GDA2` chunk git writes by default since 2.36), so it inflated 50,000 commit objects before the first row: 0.5-1 s. `reads/commit_graph.rs` reads the file itself (the single file, else a split chain; only `OIDF`, `OIDL`, `CDAT`, `EDGE`) and `reads/graph_walk.rs` runs libgit2's walk over it, step for step (push order, `limit_list`, `sort_in_topological_order` with libgit2's unstable binary heap), so the order is libgit2's with or without the file. Commits newer than the file are parsed through libgit2, as git does. Shallow repositories, grafts, SHA-256, or a file that does not add up walk with libgit2 as before. The in-process commit count (`log.commit_count = "libgit2"`) uses the same walk.
+
+Release, 2026-12-18, git 2.56, all refs, each git2 sample a first walk (the kept walks dropped). Machine under heavy load (load average 14-40, other builds and the VM sharing the host), so read the ranking and the ratios, not the absolute values. "first" is the first sample of a fresh process, then the median of 7. Windows: the local VM (8 cores), git 2.56.0.windows.3, the fixture on a drive the on-access file scanner inspects (`C:`), real-time scanning on; ms:
+
+| first page (5,000), with the commit-graph file | Linux | Windows (two runs) |
+|---|---|---|
+| git2, libgit2's walk (before) | 345 / 505 | 502 / 579, 404 / 919 |
+| git2, commit-graph reader (after) | 51 / 68 | 75 / 108, 55 / 137 |
+| system git (`git log --topo-order`) | 36 / 77 | 214 / 163, 109 / 195 |
+| `git --version` (one process start) | 1 / 1.7 | 56 / 56, 47 / 70 |
+
+| other rows, medians | Linux | Windows (two runs) |
+|---|---|---|
+| first page, no file: git2 (libgit2's walk either way) / system git | 435-587 / 326 | 538-913 / 422-781 |
+| whole history (50,500 nodes), file: git2 before / after / system git | 864 / 793 / 739 | 753-1005 / 705-861 / 928-1188 |
+
+What it says:
+
+- **With the file, the reader is the winner on both systems**: 7-8x faster than libgit2's walk, level with system git on Linux (no spawn costs there), ahead of it on Windows, where each process start costs 45-110 ms more with on-access scanning. No setting: `git_backend.operations.log = "system-git"` stays the way to send the Log to git.
+- **Without the file**, system git is faster than libgit2 by about a third; that state is short-lived, since the daemon writes the file a few seconds after the first request (`git.commit_graph_maintenance`, on by default).
+- **The whole history** is dominated by turning 50,000 commit objects into rows (message decoding), not by the walk; the Log never asks for it at once (pages of `general.initial_commits_in_graph`, then paging from the kept walk).
+
+Enforced by the task (`--no-budget` prints only): the git2 first page with the file at most 0.4x libgit2's walk measured in the same run (measured 0.13 on Linux, 0.15-0.19 on Windows; a ratio because the absolute values moved 2-3x with the host's load and the ratio did not), and the reader's order equal to libgit2's over the whole fixture. Deterministic guard: `crates/gitpoulpi-git2-backend/tests/graph_walk_order.rs` (random histories full of equal dates and older-than-parent dates, octopus merges, several roots, tags of tags, trees and blobs, a symbolic remote HEAD, a detached HEAD, a stale file and a two-layer split chain: the same order as libgit2's walk for every walk shape the Log asks, the reader counted as answering; a truncated file falls back).
 
 ## Stale stat cache (`xtask perf --stale-index`, `xtask/src/perf_stale_index.rs`)
 

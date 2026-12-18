@@ -57,7 +57,7 @@ fn file_of(n: usize, files: usize) -> String {
     format!("d{:03}/f{i}.txt", i % 200)
 }
 
-fn build(dir: &Path, commits: usize, files: usize) -> Result<(), String> {
+pub(crate) fn build(dir: &Path, commits: usize, files: usize) -> Result<(), String> {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     git(dir, &["init", "-q", "-b", "main"])?;

@@ -1,4 +1,6 @@
+mod commit_graph;
 mod files;
+pub(crate) mod graph_walk;
 mod messages;
 mod refs;
 mod stat_cache;
@@ -175,6 +177,10 @@ pub fn count_commits(repo: &RepoRef, opts: &LogOptions) -> Result<u64> {
         );
     }
     let git_repo = open(repo)?;
+    // The commit-graph file answers the same set without parsing a commit object.
+    if let Some(order) = graph_walk::order(&git_repo, opts) {
+        return Ok(order.len() as u64);
+    }
     let Ok(mut revwalk) = git_repo.revwalk() else {
         return Ok(0);
     };
@@ -273,6 +279,21 @@ fn push_all_refs(
             heads
         };
     }
+    let tips = visible_tips(git_repo, filter)?;
+    if tips.is_empty() {
+        return Err(git2::Error::from_str("no visible tip"));
+    }
+    for tip in tips {
+        revwalk.push(git2::Oid::from_bytes(&tip.0)?)?;
+    }
+    Ok(())
+}
+
+/// The tips a walk with a non-empty ref filter starts from (`push_all_refs`, `graph_walk`).
+fn visible_tips(
+    git_repo: &git2::Repository,
+    filter: &gitpoulpi_core::domain::RefFilter,
+) -> std::result::Result<Vec<Oid>, git2::Error> {
     let mut refs: Vec<(String, Oid)> = Vec::new();
     for pattern in ["refs/heads/*", "refs/tags/*", "refs/remotes/*"] {
         for reference in git_repo.references_glob(pattern)?.flatten() {
@@ -295,14 +316,7 @@ fn push_all_refs(
         .ok()
         .and_then(|h| h.peel_to_commit().ok())
         .and_then(|c| to_domain_oid(c.id()).ok());
-    let tips = gitpoulpi_core::domain::visible_tips(filter, &refs, head);
-    if tips.is_empty() {
-        return Err(git2::Error::from_str("no visible tip"));
-    }
-    for tip in tips {
-        revwalk.push(git2::Oid::from_bytes(&tip.0)?)?;
-    }
-    Ok(())
+    Ok(gitpoulpi_core::domain::visible_tips(filter, &refs, head))
 }
 
 pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
@@ -380,8 +394,11 @@ fn prepared_walk<'r>(
 /// Every commit of the walk, in its order, for [`walk_cache`]; `None` when the walk is empty or any step
 /// of it fails (then [`walk_page`] runs it as it always did, errors included).
 fn full_order(git_repo: &git2::Repository, opts: &LogOptions) -> Option<Vec<git2::Oid>> {
-    let revwalk = prepared_walk(git_repo, opts).ok()??;
     walk_cache::note_full_walk();
+    if let Some(order) = graph_walk::order(git_repo, opts) {
+        return Some(order);
+    }
+    let revwalk = prepared_walk(git_repo, opts).ok()??;
     revwalk.collect::<std::result::Result<Vec<_>, _>>().ok()
 }
 

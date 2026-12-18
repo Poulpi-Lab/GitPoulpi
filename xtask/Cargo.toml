@@ -32,6 +32,9 @@ gitpoulpi-config.workspace = true
 gitpoulpi-daemon = { workspace = true, features = ["default"] }
 gitpoulpi-cli-backend = { workspace = true, features = ["default"] }
 gitpoulpi-git2-backend = { workspace = true, features = ["default"] }
+# `perf --log-end`: the 50k history and the graph layout the frontends share.
+gitpoulpi-testkit.workspace = true
+gitpoulpi-app.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 portable-pty.workspace = true

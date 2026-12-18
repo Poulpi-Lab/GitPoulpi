@@ -5815,6 +5815,7 @@ name = "xtask"
 version = "1.8.0"
 dependencies = [
  "flate2",
+ "gitpoulpi-app",
  "gitpoulpi-cli-backend",
  "gitpoulpi-config",
  "gitpoulpi-core",
@@ -5823,6 +5824,7 @@ dependencies = [
  "gitpoulpi-ipc",
  "gitpoulpi-logo-build",
  "gitpoulpi-pty",
+ "gitpoulpi-testkit",
  "minisign",
  "portable-pty",
  "semver",

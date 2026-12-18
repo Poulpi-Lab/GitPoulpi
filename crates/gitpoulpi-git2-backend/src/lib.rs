@@ -18,6 +18,7 @@ mod predict;
 mod reads;
 mod reflog_ops;
 mod repo;
+pub use reads::graph_walk::{set_enabled as set_commit_graph_walk, walks as commit_graph_walks};
 pub use reads::walk_cache::{forget_all as forget_kept_log_walks, full_walks as log_full_walks};
 pub use repo::{kept_open_count, open_count, release_kept};
 mod reword;
@@ -202,16 +203,17 @@ impl GitBackend for Git2Backend {
         // about 12 ms where a libgit2 revwalk (oids only, no commit object
         // loaded by us, still parsed by libgit2 to follow parents) takes
         // about 210 ms. With the commit-graph file the daemon keeps, git
-        // counts 50,000 commits in about 20 ms; libgit2 1.9 has a reader for
-        // the single file in its revision walk but measured no faster with it
-        // ("Repository tuning" in docs/developer/perf-budgets.md). One spawn,
-        // off the request path.
+        // counts 50,000 commits in about 20 ms. libgit2 1.9 refuses the file
+        // git writes (its generation-data chunk); the in-process count reads
+        // it through our own reader (`reads/graph_walk.rs`) when it is there.
+        // One spawn, off the request path.
         // Path filters need history simplification, which git does too.
         self.fallback.count_commits(repo, opts)
     }
     /// System git writes the file (libgit2 1.9 can write a commit-graph but
-    /// not the changed-path filters `git log -- <path>` uses); libgit2 reads
-    /// the single file it leaves in its revision walk.
+    /// not the changed-path filters `git log -- <path>` uses); the Log walk
+    /// reads it with `reads/commit_graph.rs` (libgit2 refuses git's
+    /// generation-data chunk).
     fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome> {
         self.fallback.maintain_commit_graph(repo)
     }

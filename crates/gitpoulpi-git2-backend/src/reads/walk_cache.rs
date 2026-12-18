@@ -7,7 +7,8 @@
 //! repository every page cost 0.5-1 s. The walk is the same whenever its inputs are: the same tips pushed
 //! in the same order over the same (immutable) commits. So the whole order is recorded the first time
 //! (iterating past the page is cheap once the walk is prepared) and a later page, or the same walk with
-//! another limit, is a slice of it.
+//! another limit, is a slice of it. The first walk itself reads git's commit-graph file when there is
+//! one (`graph_walk.rs`, same order), so the file being written or not never changes a key.
 //!
 //! The key holds everything the walk's order depends on: the options that pick the tips, the refs it can
 //! start from (branches, tags, remote branches; every ref for a walk from one start ref) in the order

@@ -5,12 +5,11 @@
 //! reachable when it was written with its parents, commit date and
 //! generation number. `git log --topo-order` and `git rev-list --count` then
 //! walk without inflating commit objects, and the topological order streams
-//! instead of walking the whole history first. libgit2 1.9 reads the same
-//! file in its revision walk (`git_commit_list_parse`), but only the single
-//! file: a split chain (`objects/info/commit-graphs/`, what
-//! `fetch.writeCommitGraph` and `git maintenance` write) is ignored by it, so
-//! GitPoulpi writes the single file and checks only that one. (Measured,
-//! libgit2's own walks are no faster with it; the gain is git's.)
+//! instead of walking the whole history first. libgit2 1.9 refuses the file
+//! git writes (its generation-data chunk); the git2 backend reads it itself
+//! for the Log walk (`gitpoulpi-git2-backend` `reads/commit_graph.rs`, the
+//! single file or a split chain). GitPoulpi writes the single file and checks
+//! only that one.
 //!
 //! Whether the file is current is decided here without a process: every
 //! branch tip (local and remote-tracking, plus a detached `HEAD`) must be in

@@ -258,6 +258,8 @@ fn the_open_in_button_lists_the_entries_with_the_default_marked_and_configure_op
 ) {
     let repo = repo();
     let (window, _ws) = open(cx, &repo);
+    // Room for the whole path and the button, however long the temp folder makes the fixture's path.
+    crate::gesture_common::widen_for(cx, window, repo.root());
     let at = center(cx, window, "title-open-in");
     click(cx, window, at);
     let shell = cx.update(|cx| gitpoulpi_desktop::app::tabs::shell_of(cx).expect("the shell"));

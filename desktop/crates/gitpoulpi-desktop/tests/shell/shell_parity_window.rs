@@ -216,6 +216,8 @@ fn the_title_carries_the_build_hash_the_path_and_open_in_only_on_a_repository(
     wait_until(cx, "the tab", |cx| {
         w.shell.read_with(cx, |s, _| s.tab_count()) == 1
     });
+    // Room for the whole path and Open in, however long the temp folder makes the fixture's path.
+    crate::gesture_common::widen_for(cx, w.window, a.root());
     draw(cx, w.window);
     assert!(bounds(cx, w.window, "title-path").is_some());
     let open_in = must(cx, w.window, "title-open-in");

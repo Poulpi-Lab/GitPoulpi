@@ -2,7 +2,7 @@
 //! tab bar, when `ui.statusbar_position = top` (the last row otherwise), and the "Open in" popup hangs under
 //! its button, not at the pointer. Real clicks on the headless window.
 
-use crate::gesture_common::{bounds, click_at, drawn, settle};
+use crate::gesture_common::{bounds, click_at, drawn, settle, wide_for};
 use crate::tabs_common::*;
 
 use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext, VisualTestContext};
@@ -18,8 +18,10 @@ fn with_ui(cx: &mut TestAppContext, line: &str) -> Win {
     let repo = repo_with(2);
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("desktop.toml"), format!("[ui]\n{line}\n")).unwrap();
+    // Room for the whole path and "Open in", however long the temp folder makes the fixture's path.
+    let width = wide_for(repo.root(), 1600.0);
     let w = open_on_in(cx, repo.root(), dir).keeping(repo);
-    resize(cx, w.window, 1600.0, 900.0);
+    resize(cx, w.window, width, 900.0);
     w
 }
 

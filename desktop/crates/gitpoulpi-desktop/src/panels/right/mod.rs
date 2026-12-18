@@ -813,6 +813,7 @@ impl RightPanel {
 
 impl Render for RightPanel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::util::render_count::note(crate::util::render_count::Pane::Right);
         let skin = cx.global::<Skin>().clone();
         self.persist_file_views();
         self.composer_has_focus = self.composer_focused(window, cx);

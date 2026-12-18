@@ -193,7 +193,7 @@ impl Workspace {
     }
 
     fn badge_strip(&self, cx: &mut Context<Self>) -> Option<Strip> {
-        let head = gitpoulpi_app::ref_rules::head_oid(&self.refs.read(cx).snapshot().refs);
+        let head = self.refs.read(cx).head_oid();
         let p = self.badge.shown(head)?;
         Some(Strip {
             id: "conflict-badge",

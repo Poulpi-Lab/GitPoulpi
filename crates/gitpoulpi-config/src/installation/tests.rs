@@ -1441,3 +1441,46 @@ fn cargo_test_folders_are_never_installations() {
 
 mod desktop_color;
 mod desktop_merge;
+
+#[test]
+fn desktop_logo_color_matches_the_effective_one() {
+    let mut cases = Vec::new();
+    for kind in [Kind::Dev, Kind::Install] {
+        for primary in [false, true] {
+            for ui in ["", "ocean"] {
+                for own in ["", "berry"] {
+                    for desk in ["", "lime"] {
+                        cases.push((kind, primary, ui, own, desk));
+                    }
+                }
+            }
+        }
+    }
+    for (kind, primary, ui, own, desk) in cases {
+        let identity = Identity {
+            id: "abc".to_string(),
+            kind,
+            root: "/x".to_string(),
+            channel: None,
+        };
+        let mut config = Config::default();
+        config.ui.logo_color = ui.to_string();
+        if primary {
+            config.installation.primary = Some("abc".to_string());
+        }
+        if !(own.is_empty() && desk.is_empty()) {
+            let entry = config
+                .installation
+                .settings
+                .entry("abc".to_string())
+                .or_default();
+            entry.logo_color = own.to_string();
+            entry.desktop_logo_color = desk.to_string();
+        }
+        assert_eq!(
+            desktop_logo_color(&config, &identity),
+            effective(&config, &identity).desktop_logo_color,
+            "{kind:?} primary {primary} ui {ui:?} own {own:?} desk {desk:?}"
+        );
+    }
+}

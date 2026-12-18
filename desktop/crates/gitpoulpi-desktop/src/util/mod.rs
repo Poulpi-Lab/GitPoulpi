@@ -10,6 +10,7 @@ pub mod info_hint;
 pub mod md_alerts;
 pub mod patch;
 pub mod path_label;
+pub mod render_count;
 pub mod select_text;
 pub mod side_wheel;
 pub mod splitter;

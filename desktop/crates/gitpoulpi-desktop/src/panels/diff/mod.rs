@@ -861,6 +861,12 @@ impl DiffPane {
         self.loading
     }
 
+    /// Where the body was last painted (the perf bench points the wheel there: a release build records
+    /// no `debug_selector`).
+    pub fn body_bounds(&self) -> gpui_kit::Bounds<gpui_kit::Pixels> {
+        self.body_bounds.get()
+    }
+
     pub fn focus_diff(&self, window: &mut Window, cx: &mut App) {
         self.focus.focus(window, cx);
     }

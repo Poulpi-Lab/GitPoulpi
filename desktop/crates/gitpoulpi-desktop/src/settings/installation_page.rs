@@ -355,7 +355,8 @@ impl SettingsView {
 /// title bar, the launchers): the entry's `desktop_logo_color`, else the terminal colour. Never the
 /// terminal UI's own setting once either was picked: the two are independent.
 pub fn logo_color(cx: &gpui_kit::App) -> String {
-    effective(PrefsStore::get(cx)).desktop_logo_color
+    let store = PrefsStore::get(cx);
+    installation::desktop_logo_color(store.common(), store.identity())
 }
 
 /// Saves `slug` as the desktop program's colourway (About, Settings): this installation's entry's

@@ -612,7 +612,7 @@ impl RefsPanel {
             .rows
             .iter()
             .enumerate()
-            .max_by_key(|(_, r)| model::shown_label(r).chars().count() + usize::from(r.depth) * 3)
+            .max_by_key(|(_, r)| model::shown_label_chars(r) + usize::from(r.depth) * 3)
             .map(|(ix, _)| ix);
         let list = uniform_list(
             SharedString::from(format!("refs-{ki}")),

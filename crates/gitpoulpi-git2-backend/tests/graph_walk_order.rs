@@ -299,6 +299,9 @@ fn the_commit_graph_walk_gives_libgit2s_order() {
     }
 }
 
+/// Without a file (or with one that does not add up) the reader is not used: the walk parses every
+/// commit through libgit2 (`graph_walk::walk` without a file, which the kept walk continues from), in
+/// libgit2's order.
 #[test]
 fn no_file_or_a_broken_one_walks_with_libgit2() {
     let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
@@ -306,8 +309,23 @@ fn no_file_or_a_broken_one_walks_with_libgit2() {
     let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let root = dir.path();
     git(root, &["init", "-q", "-b", "main", "."]);
-    import(root, &mut Rng(3), 0, 50);
+    import(root, &mut Rng(3), 0, 400);
+    git(root, &["checkout", "-q", "main"]);
+    git(root, &["update-ref", "refs/remotes/origin/main", "main~2"]);
     let backend = Git2Backend::new();
+    // Every walk shape, on a history full of equal dates, without a file.
+    for (name, opts) in walks_to_compare() {
+        set_commit_graph_walk(false);
+        let libgit2 = ids(&backend, root, &opts);
+        set_commit_graph_walk(true);
+        let before = commit_graph_walks();
+        assert_eq!(ids(&backend, root, &opts), libgit2, "no file, {name}");
+        assert_eq!(
+            commit_graph_walks(),
+            before,
+            "no file, {name}: no file read"
+        );
+    }
     let all = LogOptions {
         all_refs: true,
         ..Default::default()
@@ -315,21 +333,14 @@ fn no_file_or_a_broken_one_walks_with_libgit2() {
     set_commit_graph_walk(false);
     let expected = ids(&backend, root, &all);
     set_commit_graph_walk(true);
-
     let before = commit_graph_walks();
-    assert_eq!(ids(&backend, root, &all), expected, "no file");
-    assert_eq!(commit_graph_walks(), before, "no file: libgit2 walked");
 
-    // A truncated file: unreadable, so libgit2 walks; never a wrong or a failed Log.
+    // A truncated file: unreadable, so it is not used; never a wrong or a failed Log.
     git(root, &["commit-graph", "write", "--reachable"]);
     let file = root.join(".git/objects/info/commit-graph");
     let bytes = std::fs::read(&file).unwrap();
     std::fs::remove_file(&file).unwrap();
     std::fs::write(&file, &bytes[..bytes.len() / 2]).unwrap();
     assert_eq!(ids(&backend, root, &all), expected, "truncated file");
-    assert_eq!(
-        commit_graph_walks(),
-        before,
-        "truncated file: libgit2 walked"
-    );
+    assert_eq!(commit_graph_walks(), before, "truncated file: not read");
 }

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use gitpoulpi_core::domain::{LogOptions, Oid, RefFilter, RepoRef};
 use gitpoulpi_core::GitBackend;
-use gitpoulpi_git2_backend::{log_full_walks, Git2Backend};
+use gitpoulpi_git2_backend::{log_continued_walks, log_full_walks, Git2Backend};
 use gitpoulpi_testkit::{isolate_process_env, BigHistory};
 
 /// The walk the backend runs without the kept order, done here from scratch every time: libgit2's
@@ -100,13 +100,31 @@ fn the_same_walk_asked_again_walks_nothing() {
     let o = opts(true, 1500, 500);
     assert_eq!(backend_page(&backend, root, &o), fresh_page(root, &o));
     assert_eq!(log_full_walks(), walks, "a bookkeeping ref walked again");
-    // A new commit moves a tip: walked again, once.
+    // A new commit moves a tip: the kept walk is continued (`walk_extend.rs`), not walked again.
     std::process::Command::new("git")
         .args(["commit", "-q", "--allow-empty", "-m", "new"])
         .current_dir(root)
         .output()
         .unwrap();
-    let o = opts(true, 0, 500);
+    let continued = log_continued_walks();
+    for (skip, limit) in [(0, 500), (500, 500)] {
+        let o = opts(true, skip, limit);
+        assert_eq!(backend_page(&backend, root, &o), fresh_page(root, &o));
+    }
+    assert_eq!(
+        log_full_walks(),
+        walks,
+        "the page after a commit walked again"
+    );
+    assert_eq!(log_continued_walks(), continued + 1);
+    // A commit dated before its parent is not proven: walked again, once.
+    std::process::Command::new("git")
+        .args(["commit", "-q", "--allow-empty", "-m", "old"])
+        .env("GIT_COMMITTER_DATE", "1500000000 +0000")
+        .current_dir(root)
+        .output()
+        .unwrap();
+    let o = opts(true, 500, 500);
     assert_eq!(backend_page(&backend, root, &o), fresh_page(root, &o));
     assert_eq!(log_full_walks(), walks + 1);
 }

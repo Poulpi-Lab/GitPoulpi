@@ -19,12 +19,18 @@
 //! repository opens) reordered it with no ref changed, and the next page walked the whole history again.
 //! Nor the ref names: a branch made, renamed or deleted on a commit another ref already starts the walk
 //! from changes nothing. A key that cannot be read is no key: the walk runs as before.
+//!
+//! A walk that starts elsewhere (a commit moved HEAD) misses the key, but the kept walk of the same
+//! kind is continued when that is proven to give a fresh walk's order (`walk_extend.rs`: a commit, an
+//! amend, a fast-forward, a new branch), so the page after a commit does not walk again either.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use gitpoulpi_core::domain::LogOptions;
+
+use super::walk_extend::WalkGraph;
 
 /// How many walks are kept (one per repository a session shows, a few tabs).
 const KEPT: usize = 8;
@@ -44,6 +50,8 @@ pub(super) struct Key {
 struct Entry {
     key: Key,
     order: std::sync::Arc<Vec<git2::Oid>>,
+    /// What continuing the walk needs (`walk_extend.rs`); `None` when libgit2 walked.
+    graph: Option<WalkGraph>,
 }
 
 static WALKS: Mutex<Vec<Entry>> = Mutex::new(Vec::new());
@@ -53,6 +61,17 @@ static FULL_WALKS: AtomicU64 = AtomicU64::new(0);
 
 pub fn full_walks() -> u64 {
     FULL_WALKS.load(Ordering::Relaxed)
+}
+
+/// Kept walks continued to new starts (`walk_extend.rs`) instead of a full walk.
+static CONTINUED: AtomicU64 = AtomicU64::new(0);
+
+pub fn continued_walks() -> u64 {
+    CONTINUED.load(Ordering::Relaxed)
+}
+
+pub(super) fn note_continued() {
+    CONTINUED.fetch_add(1, Ordering::Relaxed);
 }
 
 /// Drops every kept walk (`xtask perf`: a cold read must walk).
@@ -119,16 +138,42 @@ pub(super) fn get(key: &Key) -> Option<std::sync::Arc<Vec<git2::Oid>>> {
     Some(order)
 }
 
-/// Keeps `order` as the walk `key` names, replacing an older walk of the same repository.
-pub(super) fn put(key: Key, order: std::sync::Arc<Vec<git2::Oid>>) {
+impl Key {
+    /// The same walk but for where it starts (`pushes`).
+    fn same_kind(&self, other: &Key) -> bool {
+        self.root == other.root
+            && self.all_refs == other.all_refs
+            && self.start_ref == other.start_ref
+            && self.hidden == other.hidden
+    }
+
+    pub(super) fn pushes(&self) -> &[git2::Oid] {
+        &self.pushes
+    }
+}
+
+/// Takes out the kept walk of the kind `key` names that started elsewhere, with its graph, to be
+/// continued (`walk_extend.rs`); `None` when there is none, or nothing but its starts may differ
+/// (another replacement ref, a `shallow` or `info/grafts` file that changed) or libgit2 walked it.
+pub(super) fn take_other_start(
+    key: &Key,
+) -> Option<(Key, std::sync::Arc<Vec<git2::Oid>>, WalkGraph)> {
     let mut walks = WALKS.lock().unwrap_or_else(|e| e.into_inner());
-    walks.retain(|e| {
-        !(e.key.root == key.root
-            && e.key.all_refs == key.all_refs
-            && e.key.start_ref == key.start_ref
-            && e.key.hidden == key.hidden)
-    });
-    walks.push(Entry { key, order });
+    let at = walks.iter().position(|e| {
+        e.key.same_kind(key)
+            && e.key.replace == key.replace
+            && e.key.stamps == key.stamps
+            && e.graph.is_some()
+    })?;
+    let entry = walks.remove(at);
+    Some((entry.key, entry.order, entry.graph?))
+}
+
+/// Keeps `order` (and its `graph`) as the walk `key` names, replacing an older walk of the same kind.
+pub(super) fn put(key: Key, order: std::sync::Arc<Vec<git2::Oid>>, graph: Option<WalkGraph>) {
+    let mut walks = WALKS.lock().unwrap_or_else(|e| e.into_inner());
+    walks.retain(|e| !e.key.same_kind(&key));
+    walks.push(Entry { key, order, graph });
     let extra = walks.len().saturating_sub(KEPT);
     walks.drain(..extra);
 }

@@ -19,7 +19,10 @@ mod reads;
 mod reflog_ops;
 mod repo;
 pub use reads::graph_walk::{set_enabled as set_commit_graph_walk, walks as commit_graph_walks};
-pub use reads::walk_cache::{forget_all as forget_kept_log_walks, full_walks as log_full_walks};
+pub use reads::walk_cache::{
+    continued_walks as log_continued_walks, forget_all as forget_kept_log_walks,
+    full_walks as log_full_walks,
+};
 pub use repo::{kept_open_count, open_count, release_kept};
 mod reword;
 mod snapshot_ops;

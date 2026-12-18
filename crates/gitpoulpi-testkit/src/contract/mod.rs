@@ -16,6 +16,7 @@ mod history;
 mod journal_plumbing;
 mod lfs;
 mod locked_folder;
+mod log_continue;
 mod log_hidden;
 mod log_refs;
 mod mailmap;
@@ -66,6 +67,7 @@ pub use history::*;
 pub use journal_plumbing::*;
 pub use lfs::*;
 pub use locked_folder::*;
+pub use log_continue::*;
 pub use log_hidden::*;
 pub use log_refs::*;
 pub use mailmap::*;
@@ -131,6 +133,7 @@ macro_rules! for_each_contract_check {
             check_log_all_refs_includes_every_branch_tip,
             check_log_skip_pages_history,
             check_commit_nodes_match_the_log,
+            check_log_pages_after_a_commit_amend_branch_and_fetch,
             check_log_all_refs_includes_a_detached_head_no_ref_reaches,
             check_log_hidden_drops_commits_only_hidden_refs_reach,
             check_log_hidden_keeps_head_even_if_its_branch_is_hidden,
@@ -792,6 +795,7 @@ mod meta_tests {
         let source = [
             include_str!("cancel.rs"),
             include_str!("log_refs.rs"),
+            include_str!("log_continue.rs"),
             include_str!("log_hidden.rs"),
             include_str!("staging.rs"),
             include_str!("stat_cache.rs"),

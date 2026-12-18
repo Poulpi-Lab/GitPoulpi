@@ -18,7 +18,9 @@ pub mod stash;
 pub mod total;
 pub mod walk_filter;
 
-pub use layout::{build_graph_grid_themed, GraphGrid, GraphRow, WipAnchor};
+pub use layout::{
+    build_graph_grid_themed, GraphGrid, GraphRow, GraphTail, LaneLayout, Relaid, WipAnchor,
+};
 pub use load::LogLoadSettings;
 pub use paging::{lookahead_rows, LazyLog, LogPageRequest};
 pub use part::{ColorRef, NodeKind, Sides, TreeCell, TreePart};
@@ -28,5 +30,7 @@ pub use stash::{place_stashes, GraphStash, LogEntry, LogRows, StashSlot};
 pub use total::{refs_key, CommitTotal, TotalShown};
 pub use walk_filter::{load_walk_filter, walk_filter};
 
+#[cfg(test)]
+mod incremental_tests;
 #[cfg(test)]
 mod tests;

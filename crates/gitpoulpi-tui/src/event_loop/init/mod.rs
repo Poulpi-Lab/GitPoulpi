@@ -559,6 +559,7 @@ pub(super) fn init(
         // extended) or another input changes -- see `graph::LogLayoutCache`.
         log_layout: graph::LogLayoutCache::default(),
         log_gen: 0,
+        log_replaced_gen: 0,
         refs_gen: 0,
         merge_names: Default::default(),
         merge_names_gen: 0,

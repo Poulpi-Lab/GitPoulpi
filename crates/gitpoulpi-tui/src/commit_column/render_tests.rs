@@ -90,6 +90,7 @@ fn layout_cache_with(
         &LayoutInputs {
             log: &log,
             log_gen: 1,
+            log_replaced_gen: 1,
             refs: &refs,
             refs_gen: 1,
             merge_names: &merge_names,

@@ -52,6 +52,8 @@ Usage: cargo run -p xtask -- perf [options]
                      checkout) and the statuses after it; see --stale-index --help
   --tui              measure the real TUI binary instead (idle CPU, terminal
                      bytes, held key, key latency); see --tui --help
+  --log-end          time End in the Log on a 50k-commit repository (IPC,
+                     decode, graph layout); see --log-end --help
   --rewrite          time the history rewrite content engine (remove a path,
                      replace text) against the plan's targets; see
                      --rewrite --help";
@@ -1104,6 +1106,10 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     if args.iter().any(|a| a == "--tuning") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--tuning").cloned().collect();
         return crate::perf_tuning::run(&rest);
+    }
+    if args.iter().any(|a| a == "--log-end") {
+        let rest: Vec<String> = args.iter().filter(|a| *a != "--log-end").cloned().collect();
+        return crate::perf_log_end::run(&rest);
     }
     if args.iter().any(|a| a == "--tui") {
         let rest: Vec<String> = args.iter().filter(|a| *a != "--tui").cloned().collect();

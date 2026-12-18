@@ -323,6 +323,30 @@ Linux, release, 2026-12-17, load average 11-45 (other builds running), ms:
 
 **Fixed: the next page walked the whole history again.** libgit2 has no `--skip`, so page `n` re-ran the walk and dropped the first `n` pages: on 50,000 commits each scroll to the end of the Log (desktop and terminal UI alike) cost a full cold walk (307-683 ms per page in the desktop bench's daemon log, under load). `reads/walk_cache.rs` now keeps the whole order of the last walks (8, one per repository and walk kind; 20 bytes a commit): a page, or the same walk with another limit, is a slice of it, and only its commits are read. The key is what the order depends on: the walk options, the refs the walk starts from (branches, tags, remote branches, `refs/replace/`; every ref for a walk from one start ref) with their targets in libgit2's listing order, `HEAD`, and the `shallow` / `info/grafts` files. GitPoulpi's own refs (`refs/gitpoulpi/...`: the remote-tag mirror a fetch rewrites, the undo journal) are not in it, or the first fetch after start would throw the kept walk away. Guards: `tests/walk_cache.rs` (every page of three sizes, both walk kinds, equal to a fresh walk after a branch is made, deleted, moved, the refs packed, a commit on a detached HEAD, a tag deleted; dropping the refs from the key turns it red) and `tests/walk_cache_count.rs` (the next pages and another limit walk nothing, a bookkeeping ref walks nothing, a new commit walks once; a kept walk never served turns it red). `xtask perf` clears the kept walks before each cold row (`forget_kept_log_walks`) so the cold rows stay cold, and reports the next page as its own row.
 
+## End in the Log (`xtask perf --log-end`, `xtask/src/perf_log_end.rs`)
+
+End scrolls to the last held commit, which asks the next page (`general.commits_per_lazy_page`, 1,000 by default, after the first 5,000). `cargo run --release -p xtask -- perf --log-end` measures each part on the 50,000-commit `BigHistory`, in an in-process daemon on the libgit2 backend: the backend's read of the page, the same page through the daemon up to the parsed reply (with the encoding and the parse of the same bytes timed apart), the decode into `CommitGraph`, and the lane layout with 5,000 and 45,000 commits held, laid out again and continued. Budget: a continued page of 1,000 under 10 ms (pure CPU, so it holds on a loaded machine; laying out 46,000 commits again does not).
+
+Linux, release, 2026-12-18, load average 9-16, median of 7, ms:
+
+| row | page of 1,000 | page of 5,000 |
+|---|---|---|
+| backend read (kept walk, a slice) | 9.9 | 34.4 |
+| through the daemon, reply parsed | 18.6 (296 KiB JSON) | 58.6 (1,367 KiB) |
+| of which: encode / parse the bytes | 0.3 / 1.2 | 1.1 / 4.6 |
+| decode the value into `CommitGraph` | 0.8 | 3.4 |
+
+| layout | all again (before) | continued (after) |
+|---|---|---|
+| 5,000 held + 1,000 (`gitpoulpi_app::graph`) | 0.9 | 0.3 |
+| 45,000 held + 1,000 (`gitpoulpi_app::graph`) | 8.2 | 1.0 |
+| 5,000 held + 1,000, terminal UI `LogLayoutCache` (lines, pills, ghosts) | 3.9 | 1.0 |
+| 45,000 held + 1,000, terminal UI `LogLayoutCache` | 28.4 | 5.7 |
+
+Desktop End row (`perf_bench_window`, `BENCH_SPLIT=1`), the parts on the client after the page arrived: appending it 12.9 -> 0.4 (the held list was copied by `Arc::make_mut` while the shown list shared it), the layout on the worker 4.9 -> 1.5, applying it 8.6 -> 1.2. The row itself (about 450 ms) is the daemon's answer: 180 ms when the kept walk serves the page, 410 ms in a run where it missed and the history was walked again.
+
+**Where End's time goes.** The client side was never the 300 ms: the transfer (encode, socket, parse, decode) is about 3 ms for a page of 1,000 and 10 ms for 5,000, and the JSON is compact (about 290 bytes a commit), so a smaller or delta answer would save little and change the protocol every client speaks; left as it is. What the client paid that grew with the history was laying out every held commit again on each page (O(held), 28 ms in the terminal UI with 45,000 held). `LaneLayout` (`gitpoulpi_app::graph::layout`) now keeps the lane walk after the last row and continues it over an appended page: the walk is prefix-stable (row `i` depends on the commits up to `i`), except when HEAD arrives in the new page (the WIP row goes on its lane at the top) or a stash whose base arrives in it is placed among the held rows; `LaneLayout::update` checks those, the held commits (a fingerprint of ids, parents and dates), the refs, the stashes and the palette, and lays everything out again otherwise. Guards: `graph/incremental_tests.rs` (400 random histories with merges, octopus merges, many branches, out-of-order dates and stashes, each page continued equal to a whole layout, in three WIP modes; dropping any of the checks turns it red), the terminal UI's `an_appended_page_continues_the_layout_and_draws_what_a_full_build_draws`, the desktop's `a_layout_relaid_over_an_appended_page_equals_a_whole_build`. The terminal UI continues only when the Log grew by a page (`log_replaced_gen` unchanged) and nothing is soloed; the desktop continues on its worker from the layout it holds, and lays out again if that layout was replaced meanwhile.
+
 ## Merge conflict editor budgets (`perf --tui`, `xtask/src/perf_merge.rs`, slice SP)
 
 `perf --tui` also opens the merge editor, in the real release TUI at 200x60, on two generated fixtures (`target/perf/merge-10000-50`, `target/perf/merge-100000-3`; built by `merge_fixture::build_big`, the same generator as `xtask merge-fixture --kind big --lines N --conflicts K`): a 10,000-line Rust file with about 50 conflicts and a 100,000-line one with 3. `--merge-only` runs just these, `--no-merge` skips them. Held keys run at 100 Hz (typing at 50 Hz); the figure is UI-thread CPU per key, so it is the frame cost, whatever the machine's key rate.

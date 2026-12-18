@@ -317,6 +317,27 @@ pub fn compute_layout(
     })
 }
 
+/// [`compute_layout`] on from `held`, the layout the Log holds ([`GraphLayout::relaid`]): a page
+/// appended under the commits laid out is all that is laid out. On a worker too.
+pub fn continue_layout(
+    held: &GraphLayout,
+    nodes: &[CommitNode],
+    refs: &[Ref],
+    stashes: &[Stash],
+    dirty: bool,
+    head: Option<Oid>,
+    palette_len: usize,
+) -> GraphLayout {
+    held.relaid(&GraphInput {
+        nodes,
+        refs,
+        stashes,
+        dirty,
+        head,
+        palette_len,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

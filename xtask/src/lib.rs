@@ -19,6 +19,7 @@ pub mod merge_fixture;
 pub mod mock_host;
 pub mod perf;
 pub mod perf_first_page;
+pub mod perf_log_end;
 pub mod perf_merge;
 pub mod perf_rewrite;
 pub mod perf_search;

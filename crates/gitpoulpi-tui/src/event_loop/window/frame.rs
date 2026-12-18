@@ -432,6 +432,7 @@ impl WindowState {
                     &graph::LayoutInputs {
                         log: &self.log_result,
                         log_gen: self.log_gen,
+                        log_replaced_gen: self.log_replaced_gen,
                         refs: &self.refs_result,
                         refs_gen: self.refs_gen,
                         merge_names: &self.merge_names,

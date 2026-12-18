@@ -50,6 +50,7 @@ struct World {
     merge_names: gitpoulpi_app::graph::ghost_ref::MergeNames,
     merge_names_gen: u64,
     log_gen: u64,
+    log_replaced_gen: u64,
 }
 
 impl World {
@@ -74,6 +75,7 @@ impl World {
             merge_names: Default::default(),
             merge_names_gen: 0,
             log_gen: 0,
+            log_replaced_gen: 0,
         }
     }
 
@@ -81,6 +83,7 @@ impl World {
         LayoutInputs {
             log: &self.log,
             log_gen: self.log_gen,
+            log_replaced_gen: self.log_replaced_gen,
             refs: &self.refs,
             refs_gen: 0,
             merge_names: &self.merge_names,
@@ -451,4 +454,79 @@ fn reflog_merge_names_name_a_deleted_branch_and_rebuild_the_layout() {
     assert!(ghost
         .tooltip()
         .starts_with("Branch desk-68 (deleted), via merge "));
+}
+
+/// End in the Log: a page appended to the held log continues the layout
+/// (the lane walk goes on from its last row) instead of laying the whole
+/// history out again, and draws exactly what a full build draws, a stash
+/// placed in the new page included. A replaced log starts over.
+#[test]
+fn an_appended_page_continues_the_layout_and_draws_what_a_full_build_draws() {
+    let whole = history(400).nodes;
+    let mut w = World::new(0);
+    w.log = Ok(CommitGraph {
+        nodes: whole[..200].to_vec(),
+    });
+    w.stashes = Ok(vec![Stash {
+        id: gitpoulpi_core::domain::StashId(0),
+        message: "WIP".into(),
+        branch_at_creation: "main".into(),
+        timestamp: whole[300].timestamp,
+        commit: Some(oid(10_000)),
+        base: Some(whole[310].id),
+    }]);
+    let s = GraphSettings::default();
+    let mut cache = LogLayoutCache::default();
+    cache.update(&w.inputs(s), None, &Default::default());
+    assert_eq!(
+        cache.layout().stash_rows.len(),
+        0,
+        "its base is not held yet"
+    );
+
+    // The page, appended in place as `LazyLog::on_page` does.
+    if let Ok(g) = w.log.as_mut() {
+        g.nodes.extend_from_slice(&whole[200..]);
+    }
+    w.log_gen += 1;
+    cache.update(&w.inputs(s), None, &Default::default());
+    assert_eq!(cache.layout_continued, 1, "the page continued the layout");
+    assert_eq!(cache.layout_builds, 2);
+
+    let full = build(&w.inputs(s));
+    let got = cache.layout();
+    assert_eq!(got.rows, full.rows);
+    assert_eq!(format!("{:?}", got.grid), format!("{:?}", full.grid));
+    assert_eq!(got.wip_line, full.wip_line);
+    assert_eq!(got.stash_lines, full.stash_lines);
+    assert_eq!(
+        got.stash_lines.len(),
+        1,
+        "the stash of the new page is drawn"
+    );
+    assert_eq!(
+        format!("{:?}", got.stash_rows),
+        format!("{:?}", full.stash_rows)
+    );
+    assert_eq!(got.order, full.order);
+    assert_eq!(got.stash_row_stashes.len(), full.stash_row_stashes.len());
+    let ids =
+        |l: &super::LogLayout| -> Vec<Oid> { l.nodes.iter().flatten().map(|n| n.id).collect() };
+    assert_eq!(ids(got), ids(&full));
+    assert_eq!(
+        (0..400)
+            .map(|k| got.ghost_for(k).map(|g| g.pill.name.clone()))
+            .collect::<Vec<_>>(),
+        (0..400)
+            .map(|k| full.ghost_for(k).map(|g| g.pill.name.clone()))
+            .collect::<Vec<_>>()
+    );
+
+    // A refresh replaces the log: built again from the top.
+    w.log = Ok(history(400));
+    w.log_gen += 1;
+    w.log_replaced_gen = w.log_gen;
+    cache.update(&w.inputs(s), None, &Default::default());
+    assert_eq!(cache.layout_continued, 1);
+    assert_eq!(cache.layout_builds, 3);
 }

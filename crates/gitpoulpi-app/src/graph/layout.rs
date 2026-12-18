@@ -35,7 +35,7 @@ use super::part::{ColorRef, NodeKind, Sides, TreeCell, TreePart};
 use super::stash::{place_stashes, GraphStash, LogRows, StashSlot};
 
 /// One laid-out commit row: its cells and the lane colour it carries.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GraphRow {
     /// Column `2*j` is lane `j`'s glyph, `2*j+1` the connector to its
     /// right. Rows can differ in length - the lane vector only ever grows -
@@ -50,7 +50,7 @@ pub struct GraphRow {
 
 /// The whole Graph column as parts. A frontend paints it: the terminal UI
 /// turns it into text or a bitmap, the desktop UI into vector strokes.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct GraphGrid {
     /// One per commit, in the order of the `nodes` handed in - the WIP
     /// row is **not** among them, so `rows[i]` is always `nodes[i]`.
@@ -156,101 +156,357 @@ pub fn build_graph_grid_themed(
     stashes: &[GraphStash],
     palette_len: usize,
 ) -> GraphGrid {
-    // One pass over the refs instead of one scan per commit: with thousands of
-    // refs the per-commit `any` dominated the fold.
-    let ref_targets: HashSet<Oid> = refs.iter().map(|r| r.target).collect();
-    let mut lanes: Vec<Option<Oid>> = Vec::new();
-    let mut lane_colors: Vec<ColorRef> = Vec::new();
-    let mut next_color = 0usize;
-    let mut rows: Vec<GraphRow> = Vec::with_capacity(nodes.len());
-    // Lanes carrying a stash's connector down to its base.
-    let mut stash_lanes: HashSet<usize> = HashSet::new();
-    // Lanes held for a base no lane expects yet; drawn as nothing until
-    // that commit arrives.
-    let mut reserved: HashSet<usize> = HashSet::new();
+    LaneLayout::build(nodes, refs, wip, stashes, palette_len).1
+}
 
-    // HEAD, only when it is actually among the rows: a connector aimed at
-    // a commit that is filtered out (solo) or not loaded yet would run to
-    // the bottom of the column and never land.
-    let wip_head: Option<Oid> = wip
-        .and_then(|w| w.head)
-        .filter(|head| nodes.iter().any(|n| n.id == *head));
-    // The lane carrying the WIP connector, while it is still on its way
-    // down to HEAD.
-    let mut wip_lane: Option<usize> = None;
-    let wip: Option<GraphRow> = wip.map(|_| match wip_head {
-        Some(head) => {
-            let color = ColorRef::Lane(0);
-            lanes.push(Some(head));
-            lane_colors.push(color);
-            next_color = 1;
-            wip_lane = Some(0);
-            let down = Sides::new(false, true, false, false);
-            let node = TreePart::Node {
-                kind: NodeKind::Wip,
-                sides: down,
-            };
-            GraphRow {
+/// What [`LaneLayout::update`] laid out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Relaid {
+    /// The rows laid out before stand as they were; these follow them
+    /// ([`GraphGrid::append`]).
+    Continued(GraphTail),
+    /// Laid out again from the top: every row may have changed.
+    Rebuilt(GraphGrid),
+}
+
+/// The rows a continued layout adds under the ones laid out before.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GraphTail {
+    /// The rows of the commits appended, in order: they follow the held
+    /// `rows`. Empty when nothing was appended.
+    pub rows: Vec<GraphRow>,
+    /// The stash rows placed among them, following the held `stashes`.
+    pub stashes: Vec<GraphRow>,
+    /// The whole slot list: the held slots, then the new ones.
+    pub stash_slots: Vec<StashSlot>,
+}
+
+impl GraphGrid {
+    /// Adds a continued layout's rows (see [`LaneLayout::update`]).
+    pub fn append(&mut self, tail: GraphTail) {
+        self.rows.extend(tail.rows);
+        self.stashes.extend(tail.stashes);
+        self.stash_slots = tail.stash_slots;
+    }
+}
+
+/// The lane walk, kept so it can be **continued**: its state after the
+/// last row it laid out, so a page appended under the held commits folds
+/// only the new commits instead of the whole history again (End in the Log
+/// on a big repository). Small (the lanes, the ref targets, the stashes):
+/// a frontend can clone it to a worker; the rows stay with the frontend.
+///
+/// The fold is prefix-stable (row `i` depends on `nodes[..=i]` and the
+/// other inputs only, see `paging.rs`), so continuing it gives exactly the
+/// rows a full layout would. Two things reach *above* a new row, and either
+/// one makes [`update`](LaneLayout::update) lay everything out again:
+/// HEAD arriving among the new commits (the WIP marker stood alone, now its
+/// connector runs down to HEAD), and a stash whose base arrives in the new
+/// commits but whose date places it among the old ones. So does any other
+/// change: other refs, stashes, WIP, palette, or held commits that are not
+/// the ones laid out (checked with a fingerprint of their ids, parents and
+/// dates, never taken on the caller's word).
+#[derive(Debug, Clone, Default)]
+pub struct LaneLayout {
+    fold: Fold,
+    from: Inputs,
+    /// Stash rows laid out, and where all the placed ones go.
+    stash_rows: usize,
+    stash_slots: Vec<StashSlot>,
+}
+
+/// The lane walk's state between two rows.
+#[derive(Debug, Clone, Default)]
+struct Fold {
+    lanes: Vec<Option<Oid>>,
+    lane_colors: Vec<ColorRef>,
+    next_color: usize,
+    /// Lanes carrying a stash's connector down to its base.
+    stash_lanes: HashSet<usize>,
+    /// Lanes held for a base no lane expects yet; drawn as nothing until
+    /// that commit arrives.
+    reserved: HashSet<usize>,
+    /// The lane carrying the WIP connector, while it is still on its way
+    /// down to HEAD.
+    wip_lane: Option<usize>,
+}
+
+/// What a [`LaneLayout`] was laid out from.
+#[derive(Debug, Clone, Default)]
+struct Inputs {
+    /// Commits laid out, and their fingerprint.
+    laid: usize,
+    prefix: u64,
+    ref_targets: HashSet<Oid>,
+    wip: Option<WipAnchor>,
+    /// HEAD, only when it is among the commits.
+    wip_head: Option<Oid>,
+    stashes: Vec<GraphStash>,
+    palette_len: usize,
+}
+
+const FINGERPRINT_SEED: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// Folds what the layout reads of each commit (id, parents, date) into
+/// `hash`: cheap enough to recheck 10,000 held commits on every update.
+fn fingerprint(mut hash: u64, nodes: &[CommitNode]) -> u64 {
+    fn mix(hash: &mut u64, word: u64) {
+        *hash = (*hash ^ word)
+            .wrapping_mul(0x0100_0000_01b3)
+            .rotate_left(29)
+            .wrapping_add(0x9e37_79b9_7f4a_7c15);
+    }
+    fn oid(hash: &mut u64, o: &Oid) {
+        let (a, rest) = o.0.split_at(8);
+        let (b, c) = rest.split_at(8);
+        mix(hash, u64::from_le_bytes(a.try_into().unwrap_or_default()));
+        mix(hash, u64::from_le_bytes(b.try_into().unwrap_or_default()));
+        mix(
+            hash,
+            u64::from(u32::from_le_bytes(c.try_into().unwrap_or_default())),
+        );
+    }
+    for n in nodes {
+        oid(&mut hash, &n.id);
+        mix(&mut hash, n.parents.len() as u64);
+        for p in &n.parents {
+            oid(&mut hash, p);
+        }
+        mix(&mut hash, n.timestamp as u64);
+    }
+    hash
+}
+
+/// HEAD, only when it is actually among the rows: a connector aimed at a
+/// commit that is filtered out (solo) or not loaded yet would run to the
+/// bottom of the column and never land.
+fn wip_head_of(wip: Option<WipAnchor>, nodes: &[CommitNode]) -> Option<Oid> {
+    wip.and_then(|w| w.head)
+        .filter(|head| nodes.iter().any(|n| n.id == *head))
+}
+
+impl LaneLayout {
+    /// The whole layout of `nodes` (see [`build_graph_grid_themed`]), and
+    /// the walk to continue it with.
+    pub fn build(
+        nodes: &[CommitNode],
+        refs: &[Ref],
+        wip: Option<WipAnchor>,
+        stashes: &[GraphStash],
+        palette_len: usize,
+    ) -> (LaneLayout, GraphGrid) {
+        // One pass over the refs instead of one scan per commit: with thousands of
+        // refs the per-commit `any` dominated the fold.
+        let ref_targets: HashSet<Oid> = refs.iter().map(|r| r.target).collect();
+        let wip_head = wip_head_of(wip, nodes);
+        let mut fold = Fold::default();
+        let wip_row = wip.map(|_| fold.wip_row(wip_head));
+        let mut walk = LaneLayout {
+            fold,
+            from: Inputs {
+                laid: 0,
+                prefix: FINGERPRINT_SEED,
+                ref_targets,
+                wip,
+                wip_head,
+                stashes: stashes.to_vec(),
+                palette_len,
+            },
+            stash_rows: 0,
+            stash_slots: place_stashes(nodes, stashes),
+        };
+        let tail = walk.fold_rest(nodes, stashes);
+        let grid = GraphGrid {
+            rows: tail.rows,
+            wip: wip_row,
+            stashes: tail.stashes,
+            stash_slots: tail.stash_slots,
+        };
+        (walk, grid)
+    }
+
+    /// Brings the layout up to `nodes` and the other inputs: continues the
+    /// walk over the commits appended since the last call when that gives
+    /// the rows a full layout would, else lays everything out again.
+    pub fn update(
+        &mut self,
+        nodes: &[CommitNode],
+        refs: &[Ref],
+        wip: Option<WipAnchor>,
+        stashes: &[GraphStash],
+        palette_len: usize,
+    ) -> Relaid {
+        match self.continued_slots(nodes, refs, wip, stashes, palette_len) {
+            Some(slots) => {
+                self.stash_slots = slots;
+                Relaid::Continued(self.fold_rest(nodes, stashes))
+            }
+            None => {
+                let (walk, grid) = LaneLayout::build(nodes, refs, wip, stashes, palette_len);
+                *self = walk;
+                Relaid::Rebuilt(grid)
+            }
+        }
+    }
+
+    /// The commits laid out so far.
+    pub fn laid(&self) -> usize {
+        self.from.laid
+    }
+
+    /// The stash slots for `nodes` when the layout can be continued over
+    /// them, `None` when it has to be laid out again.
+    fn continued_slots(
+        &self,
+        nodes: &[CommitNode],
+        refs: &[Ref],
+        wip: Option<WipAnchor>,
+        stashes: &[GraphStash],
+        palette_len: usize,
+    ) -> Option<Vec<StashSlot>> {
+        let was = &self.from;
+        let same = nodes.len() >= was.laid
+            && was.palette_len == palette_len
+            && was.wip == wip
+            && was.stashes == stashes
+            && fingerprint(FINGERPRINT_SEED, &nodes[..was.laid]) == was.prefix
+            && wip_head_of(wip, nodes) == was.wip_head
+            && refs.iter().map(|r| r.target).collect::<HashSet<Oid>>() == was.ref_targets;
+        if !same {
+            return None;
+        }
+        // A stash whose base just arrived goes at its date, which can be
+        // among the rows already laid out.
+        let slots = place_stashes(nodes, stashes);
+        let held = &self.stash_slots;
+        let kept = slots.len() >= held.len()
+            && slots[..held.len()] == held[..]
+            && slots[held.len()..].iter().all(|s| s.before >= was.laid);
+        kept.then_some(slots)
+    }
+
+    /// Folds the commits after the ones laid out, with the stash rows
+    /// placed among them.
+    fn fold_rest(&mut self, nodes: &[CommitNode], stashes: &[GraphStash]) -> GraphTail {
+        let start = self.from.laid;
+        let mut next_slot = self.stash_rows;
+        // Where each commit is, for a stash's look-ahead down first-parent
+        // chains (`stash_row`). Only built when there is a stash to place.
+        let index_of: HashMap<Oid, usize> = if next_slot >= self.stash_slots.len() {
+            HashMap::new()
+        } else {
+            nodes.iter().enumerate().map(|(i, n)| (n.id, i)).collect()
+        };
+        let mut rows = Vec::with_capacity(nodes.len().saturating_sub(start));
+        let mut stash_rows = Vec::new();
+        for (index, commit) in nodes.iter().enumerate().skip(start) {
+            // The stash rows placed right above this commit, folded first.
+            while let Some(slot) = self
+                .stash_slots
+                .get(next_slot)
+                .filter(|s| s.before == index)
+            {
+                next_slot += 1;
+                let base = stashes[slot.stash].base;
+                stash_rows.push(self.fold.stash_row(base, nodes, &index_of));
+            }
+            rows.push(self.fold.commit_row(
+                commit,
+                &self.from.ref_targets,
+                self.from.wip_head,
+                self.from.palette_len,
+            ));
+        }
+        self.stash_rows = next_slot;
+        self.from.prefix = fingerprint(self.from.prefix, &nodes[start..]);
+        self.from.laid = nodes.len();
+        GraphTail {
+            rows,
+            stashes: stash_rows,
+            stash_slots: self.stash_slots.clone(),
+        }
+    }
+}
+
+impl Fold {
+    /// The WIP row, laid out as the newest "commit" of all (see
+    /// [`build_graph_grid_themed`]).
+    fn wip_row(&mut self, wip_head: Option<Oid>) -> GraphRow {
+        match wip_head {
+            Some(head) => {
+                let color = ColorRef::Lane(0);
+                self.lanes.push(Some(head));
+                self.lane_colors.push(color);
+                self.next_color = 1;
+                self.wip_lane = Some(0);
+                let down = Sides::new(false, true, false, false);
+                let node = TreePart::Node {
+                    kind: NodeKind::Wip,
+                    sides: down,
+                };
+                GraphRow {
+                    cells: vec![
+                        TreeCell::new(node, color).with_dashed(down),
+                        TreeCell::empty(),
+                    ],
+                    lane: 0,
+                    color,
+                }
+            }
+            // Nothing to hang from: a lone marker, which reserves no lane and
+            // takes no palette color, so the commit rows below are laid out
+            // exactly as if it were not there.
+            None => GraphRow {
                 cells: vec![
-                    TreeCell::new(node, color).with_dashed(down),
+                    TreeCell::new(
+                        TreePart::Node {
+                            kind: NodeKind::Wip,
+                            sides: Sides::NONE,
+                        },
+                        ColorRef::Wip,
+                    ),
                     TreeCell::empty(),
                 ],
                 lane: 0,
-                color,
-            }
+                color: ColorRef::Wip,
+            },
         }
-        // Nothing to hang from: a lone marker, which reserves no lane and
-        // takes no palette color, so the commit rows below are laid out
-        // exactly as if it were not there.
-        None => GraphRow {
-            cells: vec![
-                TreeCell::new(
-                    TreePart::Node {
-                        kind: NodeKind::Wip,
-                        sides: Sides::NONE,
-                    },
-                    ColorRef::Wip,
-                ),
-                TreeCell::empty(),
-            ],
-            lane: 0,
-            color: ColorRef::Wip,
-        },
-    });
+    }
 
-    let stash_slots = place_stashes(nodes, stashes);
-    let mut stash_rows: Vec<GraphRow> = Vec::with_capacity(stash_slots.len());
-    let mut next_slot = 0usize;
-    // Where each commit is, for a stash's look-ahead down first-parent
-    // chains (`stash_row`). Only built when there is a stash to place.
-    let index_of: HashMap<Oid, usize> = if stash_slots.is_empty() {
-        HashMap::new()
-    } else {
-        nodes.iter().enumerate().map(|(i, n)| (n.id, i)).collect()
-    };
+    fn stash_row(
+        &mut self,
+        base: Oid,
+        nodes: &[CommitNode],
+        index_of: &HashMap<Oid, usize>,
+    ) -> GraphRow {
+        stash_row(
+            base,
+            nodes,
+            index_of,
+            &mut self.lanes,
+            &mut self.lane_colors,
+            &mut self.stash_lanes,
+            &mut self.reserved,
+            self.wip_lane,
+        )
+    }
 
-    for (index, commit) in nodes.iter().enumerate() {
-        // The stash rows placed right above this commit, folded first.
-        while let Some(slot) = stash_slots.get(next_slot).filter(|s| s.before == index) {
-            next_slot += 1;
-            stash_rows.push(stash_row(
-                stashes[slot.stash].base,
-                nodes,
-                &index_of,
-                &mut lanes,
-                &mut lane_colors,
-                &mut stash_lanes,
-                &mut reserved,
-                wip_lane,
-            ));
-        }
-
-        // Was a lane already waiting for this commit? That is also exactly
-        // the question "does this node's lane continue upwards" -- a fresh
-        // branch tip has nothing above it, and a node that claimed `up`
-        // with nothing above would fail the connectivity invariant. A
-        // stash's lane is never that lane (it converges instead), and a
-        // lane merely *reserved* for this commit has nothing above it.
+    /// One commit's row, and the lane state moved past it.
+    fn commit_row(
+        &mut self,
+        commit: &CommitNode,
+        ref_targets: &HashSet<Oid>,
+        wip_head: Option<Oid>,
+        palette_len: usize,
+    ) -> GraphRow {
+        let Fold {
+            lanes,
+            lane_colors,
+            next_color,
+            stash_lanes,
+            reserved,
+            wip_lane,
+        } = self;
         let expecting =
             (0..lanes.len()).find(|&j| lanes[j] == Some(commit.id) && !stash_lanes.contains(&j));
         let lane_continues_up = expecting.is_some_and(|j| !reserved.remove(&j));
@@ -263,13 +519,13 @@ pub fn build_graph_grid_themed(
                 // stash above it is taken as it is.
                 let i = match found {
                     Some(i) => i,
-                    None => free_lane(&mut lanes),
+                    None => free_lane(lanes),
                 };
                 if lane_colors.len() <= i {
                     lane_colors.resize(i + 1, ColorRef::Lane(0));
                 }
-                lane_colors[i] = ColorRef::Lane(next_color % palette_len);
-                next_color += 1;
+                lane_colors[i] = ColorRef::Lane(*next_color % palette_len);
+                *next_color += 1;
                 i
             }
         };
@@ -301,7 +557,7 @@ pub fn build_graph_grid_themed(
                     j
                 }
                 None => {
-                    let j = free_lane(&mut lanes);
+                    let j = free_lane(lanes);
                     lanes[j] = Some(parent);
                     j
                 }
@@ -310,8 +566,8 @@ pub fn build_graph_grid_themed(
             if lane_colors.len() <= lane_idx {
                 lane_colors.resize(lane_idx + 1, ColorRef::Lane(0));
             }
-            lane_colors[lane_idx] = ColorRef::Lane(next_color % palette_len);
-            next_color += 1;
+            lane_colors[lane_idx] = ColorRef::Lane(*next_color % palette_len);
+            *next_color += 1;
         }
         let is_merge = !new_parent_lanes.is_empty();
         let has_ref = ref_targets.contains(&commit.id);
@@ -425,7 +681,7 @@ pub fn build_graph_grid_themed(
                 // that connector's last stretch as well. The marker and
                 // every other stroke are history and stay solid.
                 let dashed = Sides::new(
-                    wip_lane == Some(my_lane) && wip_head == Some(commit.id),
+                    *wip_lane == Some(my_lane) && wip_head == Some(commit.id),
                     false,
                     arm_left && my_lane > 0 && !solid_connector.contains(&(my_lane - 1)),
                     arm_right && !solid_connector.contains(&my_lane),
@@ -488,7 +744,7 @@ pub fn build_graph_grid_themed(
                 // The WIP connector or a stash's passing a commit on its
                 // way down: only its vertical is pending, a run crossing
                 // it is history -- unless that run is a stash's too.
-                let pending_lane = wip_lane == Some(j) || stash_lanes.contains(&j);
+                let pending_lane = *wip_lane == Some(j) || stash_lanes.contains(&j);
                 let pending_run = crossed && !solid_crossing.contains(&j);
                 TreeCell::new(part, lane_colors[j]).with_dashed(Sides::new(
                     pending_lane,
@@ -527,16 +783,16 @@ pub fn build_graph_grid_themed(
             });
         }
 
-        rows.push(GraphRow {
+        let row = GraphRow {
             cells,
             lane: my_lane,
             color: my_color,
-        });
+        };
 
-        if wip_lane == Some(my_lane) && wip_head == Some(commit.id) {
+        if *wip_lane == Some(my_lane) && wip_head == Some(commit.id) {
             // The connector has arrived; from here down the lane is
             // HEAD's own history.
-            wip_lane = None;
+            *wip_lane = None;
         }
         lanes[my_lane] = next_target;
         // This lane now expects the first parent. A lane a stash reserved
@@ -559,13 +815,7 @@ pub fn build_graph_grid_themed(
             lanes[j] = None;
             stash_lanes.remove(&j);
         }
-    }
-
-    GraphGrid {
-        rows,
-        wip,
-        stashes: stash_rows,
-        stash_slots,
+        row
     }
 }
 

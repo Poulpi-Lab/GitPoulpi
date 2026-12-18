@@ -734,12 +734,7 @@ fn effective_from(
             name.to_string()
         }
     };
-    let kind_color = if kind == Kind::Dev {
-        DEV_LOGO_COLOR
-    } else {
-        ""
-    };
-    let logo_color = pick(&e.logo_color, &config.ui.logo_color, kind_color);
+    let (logo_color, desktop_logo_color) = logo_colors(config, id, kind);
     Effective {
         primary,
         // `GitPoulpi` belongs to the primary; the entry's name waits for the
@@ -755,11 +750,7 @@ fn effective_from(
             .remove(id)
             .unwrap_or_else(|| crate::desktop::WINDOW_NAME.to_string()),
         name_with_version: e.name_with_version,
-        desktop_logo_color: if e.desktop_logo_color.is_empty() {
-            logo_color.clone()
-        } else {
-            e.desktop_logo_color.clone()
-        },
+        desktop_logo_color,
         logo_color,
         look: LOOK_KEYS
             .iter()
@@ -788,6 +779,34 @@ fn effective_from(
         },
         mcp_bind: pick(&e.mcp_bind, "", &config.mcp.bind),
     }
+}
+
+/// `(logo_color, desktop_logo_color)` of [`Effective`] for installation `id`: the entry's, else the
+/// primary's `ui.logo_color`, else the kind's default; the desktop's falls back to the terminal one.
+fn logo_colors(config: &Config, id: &str, kind: Kind) -> (String, String) {
+    let e = config.installation.settings.get(id);
+    let own = e.map_or("", |e| e.logo_color.as_str());
+    let primary = config.installation.primary.as_deref() == Some(id);
+    let logo_color = if !own.is_empty() {
+        own.to_string()
+    } else if primary && !config.ui.logo_color.is_empty() {
+        config.ui.logo_color.clone()
+    } else if kind == Kind::Dev {
+        DEV_LOGO_COLOR.to_string()
+    } else {
+        String::new()
+    };
+    let desktop = match e.map(|e| e.desktop_logo_color.as_str()) {
+        Some(d) if !d.is_empty() => d.to_string(),
+        _ => logo_color.clone(),
+    };
+    (logo_color, desktop)
+}
+
+/// [`effective`]`(config, identity).desktop_logo_color` alone: the desktop's title bar asks on every
+/// frame, and the whole [`Effective`] serializes the `ui` table for its look keys.
+pub fn desktop_logo_color(config: &Config, identity: &Identity) -> String {
+    logo_colors(config, &identity.id, identity.kind).1
 }
 
 /// The values `identity` uses: its entry's field if set, else `ui.*` when it is

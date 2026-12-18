@@ -7,9 +7,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use gitpoulpi_app::palette::vocab::refs_sidebar::SidebarSection;
 use gitpoulpi_app::refs_sections::{linked_worktree_count, visible_sections_with};
 use gitpoulpi_app::refs_tree::{
-    folder_fully_in, group_refs, hidden_in_graph, hidden_through_remote,
-    ref_display_rows_with_flow, ref_full_name, refs_under_folder, remote_hidden, CollapsedFolders,
-    RefRowKind, RefTreeRow,
+    group_refs, hidden_in_graph, hidden_through_remote, ref_display_rows_with_flow, ref_full_name,
+    refs_under_folder, remote_hidden, CollapsedFolders, RefRowKind, RefTreeRow,
 };
 use gitpoulpi_app::tag_where::{snapshot_of, TagInfo};
 use gitpoulpi_core::domain::{
@@ -133,6 +132,17 @@ pub fn shown_label(row: &Row) -> String {
         } => format!("{}/", row.label),
         _ => row.label.clone(),
     }
+}
+
+/// How many characters [`shown_label`] has, without building it (the widest row of a section is looked
+/// for on every frame).
+pub fn shown_label_chars(row: &Row) -> usize {
+    let slash = matches!(
+        &row.kind,
+        RowKind::Folder { path, is_remote_root: false, .. }
+            if !gitpoulpi_app::flow::view::is_group_path(path)
+    );
+    row.label.chars().count() + usize::from(slash)
 }
 
 /// One drawn row.
@@ -413,15 +423,9 @@ pub fn row_hidden(section: &Section, row: &Row, hidden: &HashSet<String>) -> boo
             if remote_section && hidden_through_remote(hidden, path) {
                 return true;
             }
-            let under = refs_under_folder(
-                crate::flow::store::grouping().as_deref(),
-                &section.names,
-                path,
-            );
-            !under.is_empty()
-                && under
-                    .iter()
-                    .all(|n| hidden_in_graph(hidden, n, remote_section))
+            all_under_folder(section, path, |n| {
+                hidden_in_graph(hidden, n, remote_section)
+            })
         }
         _ => false,
     }
@@ -431,16 +435,39 @@ pub fn row_hidden(section: &Section, row: &Row, hidden: &HashSet<String>) -> boo
 pub fn row_soloed(section: &Section, row: &Row, solo: &HashSet<String>) -> bool {
     match &row.kind {
         RowKind::Ref { full_name, .. } => solo.contains(full_name),
-        RowKind::Folder { path, .. } if section.kind.ref_kind().is_some() => folder_fully_in(
-            solo,
-            &refs_under_folder(
-                crate::flow::store::grouping().as_deref(),
-                &section.names,
-                path,
-            ),
-        ),
+        RowKind::Folder { path, .. } if section.kind.ref_kind().is_some() => {
+            all_under_folder(section, path, |n| solo.contains(n))
+        }
         _ => false,
     }
+}
+
+/// Whether the folder `path` of `section` holds refs ([`refs_under_folder`]) and `each` holds for every
+/// one of them: `folder_fully_in` and the "every ref hidden" test without collecting the names. Every
+/// folder row on screen asks it twice a frame, and a remote folder covers all the remote's branches.
+fn all_under_folder(section: &Section, path: &str, each: impl Fn(&str) -> bool) -> bool {
+    if gitpoulpi_app::flow::view::is_group_path(path) {
+        let under = refs_under_folder(
+            crate::flow::store::grouping().as_deref(),
+            &section.names,
+            path,
+        );
+        return !under.is_empty() && under.iter().all(|n| each(n));
+    }
+    // `refs_under_folder`'s own test for a plain folder: the name starts with `<path>/`.
+    let mut any = false;
+    for n in &section.names {
+        let under = n
+            .strip_prefix(path)
+            .is_some_and(|rest| rest.starts_with('/'));
+        if under {
+            if !each(n) {
+                return false;
+            }
+            any = true;
+        }
+    }
+    any
 }
 
 /// How many refs are hidden: the set's own entries plus every remote branch a hidden remote covers.
@@ -871,5 +898,43 @@ TAGS (0)
         assert!(all.contains(&(RefRowKind::Remote, "origin/feature".into())));
         assert!(all.contains(&(RefRowKind::Tag, "releases".into())));
         assert_eq!(all.len(), 5, "{all:?}");
+    }
+
+    /// The per-frame folder checks agree with the shared helpers they replace (`folder_fully_in` over
+    /// `refs_under_folder`), and the label width with the label.
+    #[test]
+    fn folder_hide_and_solo_checks_match_the_shared_helpers() {
+        let sections = build(&refs(), &[], "", &CollapsedFolders::new());
+        let all: Vec<String> = sections.iter().flat_map(|s| s.names.clone()).collect();
+        let mut sets: Vec<HashSet<String>> = vec![HashSet::new()];
+        for n in &all {
+            sets.push(HashSet::from([n.clone()]));
+        }
+        sets.push(all.iter().cloned().collect());
+        sets.push(["feature/login".to_string(), "feature/signup".to_string()].into());
+        sets.push(["origin/".to_string()].into());
+        for section in &sections {
+            for row in &section.rows {
+                assert_eq!(shown_label_chars(row), shown_label(row).chars().count());
+                let RowKind::Folder { path, .. } = &row.kind else {
+                    continue;
+                };
+                if section.kind.ref_kind().is_none() {
+                    continue;
+                }
+                let under = refs_under_folder(None, &section.names, path);
+                let remote = section.kind == Kind::Remote;
+                for set in &sets {
+                    assert_eq!(
+                        row_soloed(section, row, set),
+                        gitpoulpi_app::refs_tree::folder_fully_in(set, &under),
+                        "solo {path} {set:?}"
+                    );
+                    let hidden =
+                        !under.is_empty() && under.iter().all(|n| hidden_in_graph(set, n, remote));
+                    assert_eq!(row_hidden(section, row, set), hidden, "hide {path} {set:?}");
+                }
+            }
+        }
     }
 }

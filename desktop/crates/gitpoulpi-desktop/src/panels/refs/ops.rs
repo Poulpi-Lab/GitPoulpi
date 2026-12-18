@@ -63,6 +63,12 @@ pub fn target_of(section: &Section, row: &Row) -> Option<RefTarget> {
 }
 
 impl RefsPanel {
+    /// The checked-out branch's commit, without the copy of every ref [`RefsPanel::snapshot`] makes
+    /// (the conflict badge asks on every frame).
+    pub fn head_oid(&self) -> Option<gitpoulpi_core::domain::Oid> {
+        gitpoulpi_app::ref_rules::head_oid(&self.refs)
+    }
+
     /// The refs and stashes as the panel shows them.
     pub fn snapshot(&self) -> Snapshot {
         let snap = Snapshot::new(self.refs.clone(), self.stashes.clone());

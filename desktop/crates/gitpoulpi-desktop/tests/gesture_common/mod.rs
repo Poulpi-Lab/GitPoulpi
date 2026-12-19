@@ -30,6 +30,19 @@ pub fn widen_for(cx: &mut TestAppContext, window: AnyWindowHandle, repo: &std::p
     settle(cx, window);
 }
 
+/// Lets the clock run until a dialog's opening (or closing) transition is over. The test clock only moves
+/// when a test moves it, so a dialog opened in a test stays where the toolkit's opening slide starts it: a
+/// test that moves a dialog the user would see still first lets it arrive (a dialog the frame keeps a place
+/// for fades in at that place, `movable::attach`).
+pub fn let_transition_end(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    for _ in 0..40 {
+        cx.executor()
+            .advance_clock(std::time::Duration::from_millis(16));
+        cx.update_window(window, |_, w, _| w.refresh()).ok();
+        cx.run_until_parked();
+    }
+}
+
 /// Redraws a few frames so the layout and the selectors settle.
 pub fn settle(cx: &mut TestAppContext, window: AnyWindowHandle) {
     for _ in 0..3 {

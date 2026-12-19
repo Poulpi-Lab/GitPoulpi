@@ -132,6 +132,7 @@ fn alt_g_and_ctrl_n_m_arrange_the_theme_picker_and_enter_keeps_the_place(cx: &mu
     roomy(cx, window);
     keys_in(cx, window, "ctrl-n t");
     assert!(dialog_open(cx, window), "the theme picker is open");
+    crate::gesture_common::let_transition_end(cx, window);
     assert!(drawn(cx, window, "dialog-bar-picker"), "the picker frame");
     let start = surface(cx, window);
     keys_in(cx, window, "alt-g");

@@ -19,16 +19,16 @@ use gitpoulpi_config::policy::EffectiveUpdates;
 use gitpoulpi_config::release::{InstallChannel, Product, DOCKER_IMAGE};
 use gitpoulpi_config::UpdateMode;
 
-use crate::channel::{Channel, Hive, Resolved};
+use crate::channel::{cargo_crate, product_of_exe, Channel, Hive, Resolved};
 
-/// The product of the resolved install (its marker's `product=`; no marker:
-/// the terminal product, the only one a cargo or dev build can be).
+/// The product of the resolved install: its marker's `product=`; no marker
+/// (a cargo or dev build): the program's name.
 fn product_of(resolved: &Resolved) -> Product {
     resolved
         .marker
         .as_ref()
         .map(|m| m.product)
-        .unwrap_or_default()
+        .unwrap_or_else(|| product_of_exe(&resolved.exe_name))
 }
 
 /// The AUR package of the binary release of `product`.
@@ -185,7 +185,7 @@ pub fn plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContext) -> P
         Channel::Dev => Procedure::Nothing(NothingReason::NoInstallRecord),
         Channel::LegacyReadOnly => announce(AnnounceReason::LegacyReadOnly, vec![], eff),
         Channel::Cargo => Procedure::Show {
-            commands: vec![cargo_command(v, ctx.binstall)],
+            commands: vec![cargo_command(product, v, ctx.binstall)],
         },
         Channel::Install(c) => match c {
             InstallChannel::Archive => Procedure::Swap {
@@ -264,11 +264,16 @@ pub fn plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContext) -> P
     apply_policy(procedure, eff)
 }
 
-fn cargo_command(version: &str, binstall: bool) -> String {
-    if binstall {
-        "cargo binstall gitpoulpi-cli".into()
-    } else {
-        format!("cargo install --locked --git {REPO_URL} --tag releases/v{version} gitpoulpi-cli")
+/// The terminal product installs from the release tag (or cargo-binstall);
+/// GitPoulpi Desktop from crates.io, which has its latest release.
+fn cargo_command(product: Product, version: &str, binstall: bool) -> String {
+    let krate = cargo_crate(product);
+    match product {
+        Product::Desktop => format!("cargo install --locked {krate}"),
+        Product::Terminal if binstall => format!("cargo binstall {krate}"),
+        Product::Terminal => {
+            format!("cargo install --locked --git {REPO_URL} --tag releases/v{version} {krate}")
+        }
     }
 }
 
@@ -303,9 +308,18 @@ pub fn revert_plan(resolved: &Resolved, eff: &EffectiveUpdates, ctx: &PlanContex
         Channel::Dev => Procedure::Nothing(NothingReason::NoInstallRecord),
         Channel::LegacyReadOnly => announce(AnnounceReason::LegacyReadOnly, vec![], eff),
         Channel::Cargo => Procedure::Show {
-            commands: vec![format!(
-                "cargo install --locked --git {REPO_URL} --tag releases/v{prev} gitpoulpi-cli"
-            )],
+            commands: vec![match product {
+                Product::Desktop => {
+                    format!(
+                        "cargo install --locked {} --version {prev}",
+                        cargo_crate(product)
+                    )
+                }
+                Product::Terminal => format!(
+                    "cargo install --locked --git {REPO_URL} --tag releases/v{prev} {}",
+                    cargo_crate(product)
+                ),
+            }],
         },
         Channel::Install(c) => match c {
             InstallChannel::Archive | InstallChannel::InnoUser | InstallChannel::InnoMachine => {

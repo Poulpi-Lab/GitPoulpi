@@ -533,11 +533,16 @@ fn run_check(force: bool) -> Outcome {
         pin: eff.pin.as_ref().map(ToString::to_string),
         keys: gitpoulpi_update::signing::release_keys(),
         download_base: eff.download_base.clone(),
-        // A GitPoulpi Desktop install looks for the desktop archive.
+        // A GitPoulpi Desktop install looks for the desktop archive (no
+        // marker, as with cargo: the program's name says which product).
         product: facts
             .as_ref()
-            .and_then(|f| f.resolved.marker.as_ref())
-            .map(|m| m.product)
+            .map(|f| {
+                f.resolved.marker.as_ref().map_or_else(
+                    || gitpoulpi_update::channel::product_of_exe(&f.resolved.exe_name),
+                    |m| m.product,
+                )
+            })
             .unwrap_or_default(),
     };
     let spec = plans::choose_source(

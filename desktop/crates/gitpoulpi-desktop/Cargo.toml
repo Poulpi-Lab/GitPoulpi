@@ -6,7 +6,10 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-publish.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+exclude.workspace = true
 description = "GitPoulpi desktop frontend: a native window over the same daemon the terminal UI uses."
 autotests = false
 
@@ -66,27 +69,29 @@ image = { version = "0.25", default-features = false }
 # Pinned exactly: the toolkit moves fast and its API changes between minors.
 gpui-kit = { version = "=0.11.0", features = ["tree-sitter-rust", "tree-sitter-toml", "tree-sitter-markdown", "tree-sitter-bash", "tree-sitter-yaml", "tree-sitter-javascript", "tree-sitter-typescript"] }
 
-gitpoulpi-core = { path = "../../../crates/gitpoulpi-core" }
+# The shared crates of the terminal workspace. The `version` next to each path is what the published package asks
+# crates.io for: a version bump changes these lines too (`util::tests` checks them against the workspace version).
+gitpoulpi-core = { version = "1.8.0", path = "../../../crates/gitpoulpi-core" }
 # The worktree, submodule and lfs features (here, and forwarded to the embedded daemon by the link) are what
 # lets the daemon list them and the shared section rule show those Refs sections.
-gitpoulpi-app = { path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "mcp", "conversation", "review", "board", "mermaid", "image-view", "workspaces", "global-search"] }
-gitpoulpi-config = { path = "../../../crates/gitpoulpi-config" }
+gitpoulpi-app = { version = "1.8.0", path = "../../../crates/gitpoulpi-app", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "azure-devops", "bitbucket", "jira", "trello", "gitea", "linear", "youtrack", "redmine", "gerrit", "local-issues", "mcp", "conversation", "review", "board", "mermaid", "image-view", "workspaces", "global-search"] }
+gitpoulpi-config = { version = "1.8.0", path = "../../../crates/gitpoulpi-config" }
 # Settings > Git backend: what the last look at git in WSL found (`wsl::check`).
-gitpoulpi-cli-backend = { path = "../../../crates/gitpoulpi-cli-backend", default-features = false }
+gitpoulpi-cli-backend = { version = "1.8.0", path = "../../../crates/gitpoulpi-cli-backend", default-features = false }
 # `join::run_add`: a second start with a folder opens a tab of the window that is already open.
-gitpoulpi-daemon = { path = "../../../crates/gitpoulpi-daemon", default-features = false }
+gitpoulpi-daemon = { version = "1.8.0", path = "../../../crates/gitpoulpi-daemon", default-features = false }
 # The File History step log counts the repositories the embedded daemon opened (`open_count`).
-gitpoulpi-git2-backend = { path = "../../../crates/gitpoulpi-git2-backend", default-features = false }
-gitpoulpi-i18n = { path = "../../../crates/gitpoulpi-i18n", default-features = false }
-gitpoulpi-ipc = { path = "../../../crates/gitpoulpi-ipc" }
-gitpoulpi-link = { path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review", "avatar-fetch"] }
-gitpoulpi-hosting = { path = "../../../crates/gitpoulpi-hosting" }
-gitpoulpi-log = { path = "../../../crates/gitpoulpi-log" }
-gitpoulpi-update = { path = "../../../crates/gitpoulpi-update" }
-gitpoulpi-session = { path = "../../../crates/gitpoulpi-session" }
+gitpoulpi-git2-backend = { version = "1.8.0", path = "../../../crates/gitpoulpi-git2-backend", default-features = false }
+gitpoulpi-i18n = { version = "1.8.0", path = "../../../crates/gitpoulpi-i18n", default-features = false }
+gitpoulpi-ipc = { version = "1.8.0", path = "../../../crates/gitpoulpi-ipc" }
+gitpoulpi-link = { version = "1.8.0", path = "../../../crates/gitpoulpi-link", features = ["worktree", "submodule", "lfs", "hosting", "radar", "github", "gitlab", "conversation", "review", "avatar-fetch"] }
+gitpoulpi-hosting = { version = "1.8.0", path = "../../../crates/gitpoulpi-hosting" }
+gitpoulpi-log = { version = "1.8.0", path = "../../../crates/gitpoulpi-log" }
+gitpoulpi-update = { version = "1.8.0", path = "../../../crates/gitpoulpi-update" }
+gitpoulpi-session = { version = "1.8.0", path = "../../../crates/gitpoulpi-session" }
 # The credential helper the Integrations page keeps tokens in (never displayed, never written to a file).
-gitpoulpi-secrets = { path = "../../../crates/gitpoulpi-secrets" }
-gitpoulpi-ai = { path = "../../../crates/gitpoulpi-ai", default-features = false, features = ["network", "terminal-agent", "conversation"], optional = true }
+gitpoulpi-secrets = { version = "1.8.0", path = "../../../crates/gitpoulpi-secrets" }
+gitpoulpi-ai = { version = "1.8.0", path = "../../../crates/gitpoulpi-ai", default-features = false, features = ["network", "terminal-agent", "conversation"], optional = true }
 async-trait = { version = "0.1", optional = true }
 serde_json = "1"
 # The Activity Log's application log: git timings write one line per git call (target `git`).

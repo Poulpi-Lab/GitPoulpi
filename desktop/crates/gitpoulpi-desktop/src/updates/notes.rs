@@ -22,8 +22,9 @@ use gpui_kit::{
 use crate::commands::status;
 use crate::theme::Skin;
 
-/// `CHANGELOG.md` of the repository, compiled into the build.
-const CHANGELOG: &str = include_str!("../../../../../CHANGELOG.md");
+/// `CHANGELOG.md` of the repository, compiled into the build: the crate's copy (a package cannot read outside its
+/// folder; `util::tests` checks that it matches the root file).
+const CHANGELOG: &str = include_str!("../../CHANGELOG.md");
 
 /// How often the open window looks at the state again.
 const REFRESH: std::time::Duration = std::time::Duration::from_millis(250);

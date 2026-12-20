@@ -24,6 +24,15 @@ const UNPUBLISHED: &[&str] = &[
 ];
 
 fn packages() -> Vec<Value> {
+    packages_of(&root())
+}
+
+/// The packages of the desktop workspace (`desktop/`, its own lock file).
+fn desktop_packages() -> Vec<Value> {
+    packages_of(&root().join("desktop"))
+}
+
+fn packages_of(workspace: &Path) -> Vec<Value> {
     let out = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
         .args([
             "metadata",
@@ -32,7 +41,7 @@ fn packages() -> Vec<Value> {
             "--no-deps",
             "--offline",
         ])
-        .current_dir(root())
+        .current_dir(workspace)
         .output()
         .expect("cargo metadata runs");
     assert!(
@@ -195,6 +204,72 @@ fn the_publish_script_lists_the_crates_in_dependency_order() {
             }
             let dep_at = order.iter().position(|n| *n == dep).unwrap();
             assert!(dep_at < at, "{dep} must be published before {}", name(p));
+        }
+    }
+}
+
+/// GitPoulpi Desktop is published from its own workspace after every crate of the terminal workspace: the
+/// script's `DESKTOP=( ... )` list is exactly the desktop workspace's published crates, each with the metadata
+/// crates.io asks for, and every shared crate it depends on is a published one asked at the same version.
+#[test]
+fn the_publish_script_publishes_the_desktop_after_the_shared_crates() {
+    let script = std::fs::read_to_string(root().join("scripts/publish-crates.sh")).unwrap();
+    let list = script
+        .split("\nDESKTOP=(")
+        .nth(1)
+        .and_then(|rest| rest.split(')').next())
+        .expect("a DESKTOP=( ... ) list");
+    let mut listed: Vec<&str> = list.split_whitespace().collect();
+    assert!(
+        script.contains("publish_one \"$crate\" --manifest-path desktop/Cargo.toml"),
+        "the desktop crates are published from desktop/Cargo.toml"
+    );
+
+    let desktop = desktop_packages();
+    let mut published: Vec<&str> = desktop
+        .iter()
+        .filter(|p| is_published(p))
+        .map(name)
+        .collect();
+    published.sort_unstable();
+    listed.sort_unstable();
+    assert_eq!(
+        listed, published,
+        "the script's DESKTOP list and the desktop workspace's published crates differ"
+    );
+
+    let shared = packages();
+    let shared_published: Vec<&str> = shared
+        .iter()
+        .filter(|p| is_published(p))
+        .map(name)
+        .collect();
+    let version = shared[0]["version"].as_str().unwrap();
+    for p in desktop.iter().filter(|p| is_published(p)) {
+        assert_eq!(p["version"].as_str(), Some(version), "{}: version", name(p));
+        for field in ["description", "license", "repository", "readme"] {
+            assert!(
+                p[field].as_str().is_some_and(|s| !s.is_empty()),
+                "{}: `{field}` is missing",
+                name(p)
+            );
+        }
+        for d in p["dependencies"].as_array().unwrap() {
+            let dep = d["name"].as_str().unwrap();
+            let req = d["req"].as_str().unwrap();
+            if d["path"].is_null() || (d["kind"].as_str() == Some("dev") && req == "*") {
+                continue;
+            }
+            assert!(
+                shared_published.contains(&dep),
+                "{}: depends on the unpublished {dep}",
+                name(p)
+            );
+            assert!(
+                req.contains(version),
+                "{}: its dependency {dep} asks `{req}`, the workspace version is {version}",
+                name(p)
+            );
         }
     }
 }

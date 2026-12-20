@@ -92,6 +92,22 @@ You need what the terminal UI needs (a system `git` 2.34 or newer, see
 [What you need](installation.md#what-you-need)), except the terminal and the
 Nerd Font.
 
+### From crates.io
+
+With a recent stable Rust toolchain:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+This compiles the `gitpoulpi-desktop` program into Cargo's `bin` folder. It
+needs nothing beside it: the window starts its own background service. The
+terminal UI launchers of its Settings look for `gitpoulpi` in the same folder;
+`cargo install --locked gitpoulpi-cli` puts it there. On Linux the build needs
+the development files of xcb and xkbcommon (Debian and Ubuntu:
+`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
+libvulkan-dev libfontconfig-dev`). To update, run the same command again.
+
 ### Building it from source
 
 You also need a recent stable Rust toolchain. Then, from a clone of the

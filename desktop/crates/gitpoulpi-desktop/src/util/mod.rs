@@ -45,4 +45,54 @@ mod tests {
             "desktop/Cargo.toml's [workspace.package] version must equal the root Cargo.toml's"
         );
     }
+
+    /// crates.io: every shared crate the published package depends on is asked at the release version (the
+    /// published manifest keeps only the `version`), so a version bump must touch these lines too. A path
+    /// dev-dependency without a version is dropped from the package and needs none.
+    #[test]
+    fn the_shared_crates_are_asked_at_the_workspace_version() {
+        let version = workspace_version("../../Cargo.toml");
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let doc: toml::Table = std::fs::read_to_string(&path).unwrap().parse().unwrap();
+        let mut tables = vec![doc.get("dependencies"), doc.get("build-dependencies")];
+        if let Some(targets) = doc.get("target").and_then(|t| t.as_table()) {
+            tables.extend(targets.values().map(|t| t.get("dependencies")));
+        }
+        let mut checked = 0;
+        for (name, spec) in tables
+            .into_iter()
+            .flatten()
+            .filter_map(|t| t.as_table())
+            .flatten()
+        {
+            if spec.get("path").is_none() {
+                continue;
+            }
+            let req = spec.get("version").and_then(|v| v.as_str()).unwrap_or("");
+            assert_eq!(
+                req, version,
+                "desktop/crates/gitpoulpi-desktop/Cargo.toml: {name} must carry `version = \"{version}\"` next to its path"
+            );
+            checked += 1;
+        }
+        assert!(checked > 0, "no path dependency found");
+    }
+
+    /// The files of the repository this crate compiles in have a copy inside the crate (a package cannot read
+    /// outside its folder); the original is the one people edit.
+    #[test]
+    fn the_embedded_copies_match_their_originals() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        for (original, copy) in [
+            ("../../../CHANGELOG.md", "CHANGELOG.md"),
+            ("../../THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md"),
+        ] {
+            let a = std::fs::read(dir.join(original)).unwrap();
+            let b = std::fs::read(dir.join(copy)).unwrap();
+            assert!(
+                a == b,
+                "desktop/crates/gitpoulpi-desktop/{copy} differs from {original} (from the crate): copy it again"
+            );
+        }
+    }
 }

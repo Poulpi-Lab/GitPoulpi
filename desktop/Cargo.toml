@@ -12,7 +12,12 @@ rust-version = "1.88"
 authors = ["Poulpi-Lab <poulpilab@gmail.com>"]
 license = "MIT"
 repository = "https://github.com/Poulpi-Lab/GitPoulpi"
-publish = false
+# The project README, as for the terminal workspace's crates (cargo copies it into the package).
+readme = "../README.md"
+keywords = ["git", "gui", "desktop", "git-client", "gpui"]
+categories = ["development-tools", "gui"]
+# Tests and golden files stay in the repository, as in the terminal workspace: a package holds what a build needs.
+exclude = ["tests/", "**/snapshots/", "**/golden/", "**/*.snap"]
 
 # Debug builds and tests carry no debug info: each window test links the whole toolkit, and with
 # debug info every test binary weighed about 1.5 GB (one full check filled ~180 GB of disk).

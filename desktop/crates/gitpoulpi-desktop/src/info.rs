@@ -43,8 +43,9 @@ use crate::theme::Skin;
 /// The third-party crates this build uses directly: `name version url license` per line
 /// (`build_crates.rs`).
 const CRATES: &str = include_str!(concat!(env!("OUT_DIR"), "/third_party_crates.txt"));
-/// The notices of the desktop frontend (its fonts), which the shared notices do not carry.
-const DESKTOP_NOTICES: &str = include_str!("../../../THIRD-PARTY-NOTICES.md");
+/// The notices of the desktop frontend (its fonts), which the shared notices do not carry: the crate's copy of
+/// `desktop/THIRD-PARTY-NOTICES.md` (a package cannot read outside its folder; `util::tests` checks it).
+const DESKTOP_NOTICES: &str = include_str!("../THIRD-PARTY-NOTICES.md");
 
 /// Side of the logo, in logical pixels.
 const LOGO: f32 = 128.0;

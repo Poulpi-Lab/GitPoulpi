@@ -1042,6 +1042,13 @@ jobs:
         if: env.HAS_TOKEN == 'true' || env.HAS_TRUSTED == 'true' || inputs.dry_run
         with:
           toolchain: stable
+      # gitpoulpi-desktop's verification build links the window's system libraries, as the Linux `build` row.
+      - name: Desktop build dependencies
+        if: env.HAS_TOKEN == 'true' || env.HAS_TRUSTED == 'true' || inputs.dry_run
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libfontconfig-dev
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
         if: env.HAS_TRUSTED == 'true'
@@ -1050,9 +1057,27 @@ jobs:
         env:
           # The short-lived token wins when Trusted Publishing is on.
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
-        run: bash scripts/publish-crates.sh
+          TRUSTED_PUBLISHING: ${{ env.HAS_TRUSTED }}
+        run: bash scripts/publish-crates.sh --terminal
+      # GitPoulpi Desktop (desktop/, its own workspace) after every crate it depends on, with a fresh Trusted
+      # Publishing token: one lives 30 minutes and the desktop's verification build is long. Its first version
+      # is published by hand (Trusted Publishing cannot create a crate); a version already there is skipped.
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth_desktop
+        if: env.HAS_TRUSTED == 'true'
+      - name: Publish GitPoulpi Desktop
+        if: env.HAS_TOKEN == 'true' || env.HAS_TRUSTED == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth_desktop.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+          TRUSTED_PUBLISHING: ${{ env.HAS_TRUSTED }}
+        run: bash scripts/publish-crates.sh --desktop
       # Dry run: every crate is packaged and built against the packaged siblings, nothing is uploaded and no
       # token is read. It cannot show crates.io's rate limit on new crates (scripts/publish-crates.sh waits it out).
       - name: Package and build every crate without publishing
         if: inputs.dry_run
         run: cargo publish --workspace --dry-run --exclude xtask --exclude gitpoulpi-testkit --exclude gitpoulpi-updater --exclude gitpoulpi-shim
+      # The desktop's package, built against the shared crates of this checkout (`[patch]` given on the command
+      # line, the manifest is untouched): their version is not on crates.io yet during a dry run.
+      - name: Package and build GitPoulpi Desktop without publishing
+        if: inputs.dry_run
+        run: bash scripts/package-desktop.sh

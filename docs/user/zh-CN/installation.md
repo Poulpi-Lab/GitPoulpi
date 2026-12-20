@@ -133,6 +133,7 @@ sudo apt update && sudo apt install gitpoulpi
 | **Homebrew**（macOS） | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | 同一个 tap 中的 cask。该应用没有使用 Developer ID 签名：cask 会替你清除隔离标志。 |
 | **apt**（Debian、Ubuntu，amd64） | 从 [apt 软件源](#aptdebian-和-ubuntu)运行 `sudo apt install gitpoulpi-desktop` | 程序位于 `/usr/lib/gitpoulpi-desktop`，另有 `/usr/bin/gitpoulpi-desktop` 链接、菜单条目和图标。每个发布版本还附带一个 `.deb`。 |
 | **AUR**（Arch） | `yay -S gitpoulpi-desktop-bin` | 来自发布压缩包；布局与 `.deb` 相同。 |
+| **cargo，来自 crates.io** | `cargo install --locked gitpoulpi-desktop` | 需要编译；需要 Rust 工具链。只安装 `gitpoulpi-desktop`，位于 Cargo 的 `bin` 文件夹；`cargo install --locked gitpoulpi-cli` 会添加终端程序。见 [GitPoulpi Desktop](desktop.md#从-cratesio-安装)。 |
 
 桌面版没有 Docker 镜像：容器没有可以绘制窗口的显示器，而终端产品的[镜像](docker.md)已经在容器中涵盖了 CLI 和 MCP 服务器。
 

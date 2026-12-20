@@ -104,6 +104,24 @@ Precisa do mesmo que a UI de terminal (um `git` do sistema 2.34 ou mais
 recente, consulte [O que precisa](installation.md#o-que-precisa)), exceto o
 terminal e a Nerd Font.
 
+### A partir do crates.io
+
+Com uma toolchain Rust estável e recente:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+Isto compila o programa `gitpoulpi-desktop` na pasta `bin` do Cargo. Não precisa
+de mais nada ao lado: a janela arranca ela própria o seu processo em segundo
+plano. Os lançadores da UI de terminal nas Definições procuram o `gitpoulpi` na
+mesma pasta; `cargo install --locked gitpoulpi-cli` coloca-o lá. No Linux, a
+compilação precisa dos ficheiros de desenvolvimento do xcb e do xkbcommon
+(Debian e Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+libwayland-dev libvulkan-dev libfontconfig-dev`). Para atualizar, execute
+novamente o mesmo comando; o painel de atualizações mostra-o quando sai uma nova
+versão.
+
 ### Compilar a partir do código-fonte
 
 Precisa também de uma toolchain Rust estável e recente. Depois, a partir de um

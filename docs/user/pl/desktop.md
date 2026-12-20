@@ -97,6 +97,23 @@ Potrzebujesz tego samego co interfejs terminalowy (systemowego `git` w wersji 2.
 nowszej, zobacz [Czego potrzeba](installation.md#czego-potrzeba)), z wyjątkiem
 terminala i czcionki Nerd Font.
 
+### Z crates.io
+
+Z aktualnym stabilnym toolchainem Rusta:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+To polecenie kompiluje program `gitpoulpi-desktop` do folderu `bin` Cargo. Nie
+potrzebuje niczego obok siebie: okno samo uruchamia swój proces w tle. Programy
+uruchamiające interfejs terminalowy w jego Ustawieniach szukają `gitpoulpi` w
+tym samym folderze; `cargo install --locked gitpoulpi-cli` go tam umieszcza. W
+Linuksie kompilacja wymaga plików deweloperskich xcb i xkbcommon (Debian i
+Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
+libvulkan-dev libfontconfig-dev`). Aby zaktualizować, uruchom to samo polecenie
+ponownie; panel aktualizacji pokazuje je, gdy wyjdzie nowe wydanie.
+
 ### Budowanie ze źródeł
 
 Potrzebujesz też aktualnego stabilnego toolchainu Rusta. Następnie, w klonie

@@ -44,7 +44,7 @@ GitPoulpi は新しいリリースを確認し、インストール方法に応�
 | Homebrew | GitHub のリリース | **更新を実行**が、このターミナルで `brew upgrade gitpoulpi` を実行します。 | パネルに `brew install gitpoulpi@<previous>` が表示されます。 |
 | apt | GitHub のリリース | パネルに `sudo apt update && sudo apt install --only-upgrade gitpoulpi` が表示され、**コマンドをコピー**と**ターミナルで開く**が使えます。GitPoulpi があなたに代わって `sudo` を実行することはありません。このコンピューターに GitPoulpi の apt リポジトリがない場合は、代わりに新しい `.deb` をダウンロードするよう案内されます。 | パネルに `sudo apt install gitpoulpi=<previous>` が表示されます。 |
 | MSI パッケージ | GitHub のリリース、または管理者の提供元 | 実行するものはありません：このインストールは管理者が管理しており、パネルには管理者のメッセージが表示されます。 | 提供されません。 |
-| cargo | GitHub のリリース | `cargo-binstall` があれば `cargo binstall gitpoulpi-cli`、なければ `cargo install --locked --git https://github.com/Poulpi-Lab/GitPoulpi --tag releases/v<version> gitpoulpi-cli` がパネルに表示されます。 | 前のタグを指定した同じコマンド。 |
+| cargo | GitHub のリリース | `cargo-binstall` があれば `cargo binstall gitpoulpi-cli`、なければ `cargo install --locked --git https://github.com/Poulpi-Lab/GitPoulpi --tag releases/v<version> gitpoulpi-cli` がパネルに表示されます。cargo でインストールした GitPoulpi Desktop では `cargo install --locked gitpoulpi-desktop` が表示されます。 | 前のタグを指定した同じコマンド。GitPoulpi Desktop では `--version <previous>` を付けた同じコマンド。 |
 | Docker イメージ | GitHub のリリース | 実行するものはありません：イメージは置き換えるものです。パネルに `docker pull poulpilab/gitpoulpi:<version>` と `:latest` が表示されます。[Docker で実行する](docker.md)を参照してください。 | パネルに `docker pull poulpilab/gitpoulpi:<previous>` が表示されます。 |
 | 書き込めないフォルダー内のリリースアーカイブ | GitHub のリリース | パネルには、GitPoulpi がそこでは自分を置き換えられないことと、**ダウンロード**への案内が表示されます。 | 提供されません。 |
 | 開発ビルド（`cargo build`） | なし | 更新しません。チップにはバージョンだけが表示され、パネルにはインストール記録がないと表示されます。 | 提供されません。 |

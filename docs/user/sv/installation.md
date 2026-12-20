@@ -165,6 +165,7 @@ så det är terminalinstallationens som ditt skal fortsätter att köra. Det du 
 | **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | En cask i samma tap. Appen är inte signerad med ett Developer ID: casken tar bort karantänflaggan åt dig. |
 | **apt** (Debian, Ubuntu, amd64) | `sudo apt install gitpoulpi-desktop` från [apt-repositoryt](#apt-debian-och-ubuntu) | Programmen i `/usr/lib/gitpoulpi-desktop`, en länk `/usr/bin/gitpoulpi-desktop`, menyposten och ikonerna. En `.deb` bifogas också varje release. |
 | **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Från releasearkivet; samma struktur som `.deb`. |
+| **cargo, från crates.io** | `cargo install --locked gitpoulpi-desktop` | Kompilerar; kräver en Rust-toolchain. Installerar bara `gitpoulpi-desktop`, i Cargos `bin`-mapp; `cargo install --locked gitpoulpi-cli` lägger till terminalprogrammen. Se [GitPoulpi Desktop](desktop.md#från-cratesio). |
 
 Det finns ingen Docker-avbildning av skrivbordsversionen: en container har ingen skärm att rita ett fönster på, och
 terminalproduktens [avbildning](docker.md) täcker redan CLI:t och MCP-servern där.

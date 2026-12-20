@@ -165,6 +165,7 @@ takže váš shell dál spouští ten z terminálové instalace. Potřebujete
 | **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Cask ve stejném tapu. Aplikace není podepsaná certifikátem Developer ID: cask za vás odstraní příznak karantény. |
 | **apt** (Debian, Ubuntu, amd64) | `sudo apt install gitpoulpi-desktop` z [repozitáře apt](#apt-debian-a-ubuntu) | Programy v `/usr/lib/gitpoulpi-desktop`, odkaz `/usr/bin/gitpoulpi-desktop`, položka nabídky a ikony. `.deb` je také přiložen ke každému vydání. |
 | **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Z archivu vydání; stejné rozložení jako `.deb`. |
+| **cargo, z crates.io** | `cargo install --locked gitpoulpi-desktop` | Kompiluje; potřebuje toolchain Rustu. Nainstaluje jen `gitpoulpi-desktop`, do složky `bin` nástroje Cargo; `cargo install --locked gitpoulpi-cli` přidá terminálové programy. Viz [GitPoulpi Desktop](desktop.md#z-cratesio). |
 
 Docker image desktopu neexistuje: kontejner nemá displej, na který by mohl vykreslit okno, a
 [image](docker.md) terminálového produktu tam už pokrývá CLI i server MCP.

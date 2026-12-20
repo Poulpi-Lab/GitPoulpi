@@ -165,6 +165,7 @@ così quello di un'installazione terminale resta quello che esegue la tua shell.
 | **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Un cask nello stesso tap. L'app non è firmata con un Developer ID: il cask rimuove per te l'attributo di quarantena. |
 | **apt** (Debian, Ubuntu, amd64) | `sudo apt install gitpoulpi-desktop` dal [repository apt](#apt-debian-e-ubuntu) | Programmi in `/usr/lib/gitpoulpi-desktop`, un link `/usr/bin/gitpoulpi-desktop`, la voce di menu e le icone. Un `.deb` è allegato anche a ogni release. |
 | **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Dall'archivio di release; la stessa struttura del `.deb`. |
+| **cargo, da crates.io** | `cargo install --locked gitpoulpi-desktop` | Compila; richiede una toolchain Rust. Installa solo `gitpoulpi-desktop`, nella cartella `bin` di Cargo; `cargo install --locked gitpoulpi-cli` aggiunge i programmi del terminale. Vedi [GitPoulpi Desktop](desktop.md#da-cratesio). |
 
 Non esiste un'immagine Docker del desktop: un container non ha uno schermo su cui disegnare una finestra, e
 l'[immagine](docker.md) del prodotto terminale copre già lì la CLI e il server MCP.

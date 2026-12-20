@@ -35,6 +35,16 @@ GitPoulpi Desktop は、専用のネイティブウィンドウで動く GitPoul
 
 必要なものはターミナル UI と同じ（システムの `git` 2.34 以降。[必要なもの](installation.md#必要なもの)を参照）ですが、ターミナルと Nerd Font は不要です。
 
+### crates.io から
+
+最近の安定版 Rust ツールチェーンがあれば、次を実行します。
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+これで `gitpoulpi-desktop` プログラムが Cargo の `bin` フォルダーにコンパイルされます。隣にほかのものは要りません。ウィンドウが自分のバックグラウンドプロセスを起動します。設定にあるターミナル UI のランチャーは、同じフォルダーで `gitpoulpi` を探します。`cargo install --locked gitpoulpi-cli` でそこに置かれます。Linux では、ビルドに xcb と xkbcommon の開発用ファイルが必要です（Debian と Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev`）。更新するには、同じコマンドをもう一度実行します。新しいリリースが出ると、更新パネルにこのコマンドが表示されます。
+
 ### ソースからビルドする
 
 ほかに、最近の安定版 Rust ツールチェーンが必要です。そのうえで、リポジトリのクローンから次を実行します。

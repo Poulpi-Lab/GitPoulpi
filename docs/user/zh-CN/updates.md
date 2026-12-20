@@ -44,7 +44,7 @@ GitPoulpi 会检查是否有更新的发布版本，并根据安装方式，要�
 | Homebrew | GitHub 发布版本 | **运行更新**会在此终端中运行 `brew upgrade gitpoulpi`。 | 面板显示 `brew install gitpoulpi@<previous>`。 |
 | apt | GitHub 发布版本 | 面板显示 `sudo apt update && sudo apt install --only-upgrade gitpoulpi`，并提供**复制命令**和**在终端中打开**。GitPoulpi 绝不会替你运行 `sudo`。如果这台电脑上没有 GitPoulpi 的 apt 软件源，面板会提示改为下载新的 `.deb`。 | 面板显示 `sudo apt install gitpoulpi=<previous>`。 |
 | MSI 软件包 | GitHub 发布版本，或你的管理员提供的来源 | 无需运行任何内容：此安装由你的管理员管理，面板会显示管理员的留言。 | 不提供。 |
-| cargo | GitHub 发布版本 | 已安装 `cargo-binstall` 时，面板显示 `cargo binstall gitpoulpi-cli`，否则显示 `cargo install --locked --git https://github.com/Poulpi-Lab/GitPoulpi --tag releases/v<version> gitpoulpi-cli`。 | 同样的命令，带上上一个标签。 |
+| cargo | GitHub 发布版本 | 已安装 `cargo-binstall` 时，面板显示 `cargo binstall gitpoulpi-cli`，否则显示 `cargo install --locked --git https://github.com/Poulpi-Lab/GitPoulpi --tag releases/v<version> gitpoulpi-cli`。用 cargo 安装的 GitPoulpi Desktop 显示 `cargo install --locked gitpoulpi-desktop`。 | 同样的命令，带上上一个标签。GitPoulpi Desktop 则是带 `--version <previous>` 的同样命令。 |
 | Docker 镜像 | GitHub 发布版本 | 无需运行任何内容：镜像是整体替换的。面板显示 `docker pull poulpilab/gitpoulpi:<version>` 和 `:latest`。参见[在 Docker 中运行](docker.md)。 | 面板显示 `docker pull poulpilab/gitpoulpi:<previous>`。 |
 | 放在你无法写入的文件夹中的发布压缩包 | GitHub 发布版本 | 面板会说明 GitPoulpi 无法在那里替换自身，并指向**下载**。 | 不提供。 |
 | 开发构建（`cargo build`） | 无 | 从不更新。标记只显示版本，没有别的；面板会说明没有安装记录。 | 不提供。 |

@@ -844,8 +844,22 @@ fn the_apt_repository_script_signs_and_keeps_five_versions() {
     assert!(sources.contains("Types: deb"));
 }
 
+/// The commit the Chocolatey icon URLs are pinned to: jsDelivr answers 403 for
+/// some commits of this repository, so the pin is a commit whose URLs were
+/// checked to answer 200 image/png, never the release commit. Move it only
+/// when an icon file changes (docs/developer/releasing.md).
+const ICON_COMMIT: &str = "5fa568b6ae69cbc1c87fd0fdeb1ffa4aa83ab64f";
+
+fn icon_url_of(nuspec: &str) -> &str {
+    nuspec
+        .split("<iconUrl>")
+        .nth(1)
+        .and_then(|s| s.split("</iconUrl>").next())
+        .unwrap()
+}
+
 #[test]
-fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_the_commit() {
+fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_a_fixed_commit() {
     let nuspec = read("packaging/chocolatey/gitpoulpi.nuspec");
     // Only the XML after the header comment counts (the comment names the forbidden host).
     let body = &nuspec[nuspec.find("<package").unwrap()..];
@@ -853,15 +867,34 @@ fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_the_commit() 
         !body.contains("githubusercontent"),
         "moderation rejects raw hosts"
     );
-    let icon = body
-        .split("<iconUrl>")
-        .nth(1)
-        .and_then(|s| s.split("</iconUrl>").next())
-        .unwrap();
-    assert_eq!(
-        icon,
-        "https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@@COMMIT@/assets/logo/gitpoulpi-512.png"
+    assert!(
+        !body.contains("@COMMIT@"),
+        "the icon never follows the release commit"
     );
+    assert_eq!(
+        icon_url_of(body),
+        format!("https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@{ICON_COMMIT}/assets/logo/gitpoulpi-512.png")
+    );
+    let desktop = read("packaging/chocolatey/gitpoulpi-desktop/gitpoulpi-desktop.nuspec");
+    let desktop_body = &desktop[desktop.find("<package").unwrap()..];
+    assert!(!desktop_body.contains("githubusercontent"));
+    assert!(!desktop_body.contains("@COMMIT@"));
+    assert_eq!(
+        icon_url_of(desktop_body),
+        format!("https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@{ICON_COMMIT}/assets/logo/gitpoulpi-desktop-512.png")
+    );
+    // The release checks both icon URLs before packing; the repush rewrites
+    // old tags' icon URLs to the same pin and checks it too.
+    let release = read(".github/workflows/release.yml");
+    assert!(release.contains("name: Check the icon URLs"));
+    assert!(release.contains(
+        "filled/chocolatey/gitpoulpi.nuspec filled/chocolatey-desktop/gitpoulpi-desktop.nuspec"
+    ));
+    assert!(release.contains("\"200 image/png\""));
+    let repush = read(".github/workflows/chocolatey-repush.yml");
+    assert!(repush.contains(&format!("ICON_COMMIT: {ICON_COMMIT}")));
+    assert!(repush.contains("name: Check the icon URL"));
+    assert!(repush.contains("\"200 image/png\""));
     for tag in [
         "packageSourceUrl",
         "projectSourceUrl",
@@ -874,13 +907,10 @@ fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_the_commit() 
             "{tag}"
         );
     }
-    assert!(read("packaging/fill-templates.sh").contains("\"COMMIT=$commit\""));
-    assert!(read(".github/workflows/release.yml")
-        .contains("COMMIT=$(git rev-parse HEAD) sh packaging/fill-templates.sh"));
 }
 
 #[test]
-fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
+fn filling_the_templates_leaves_no_placeholder_and_keeps_the_icon_pin() {
     // The script is POSIX sh: a Windows machine without one (no Git for
     // Windows on the PATH) cannot run it; Linux CI does.
     if std::process::Command::new("sh")
@@ -924,26 +954,25 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
         )
         .unwrap();
     }
-    let sha = "0123456789abcdef0123456789abcdef01234567";
-    let run = |commit: &str| {
-        std::process::Command::new("sh")
-            .arg(root().join("packaging/fill-templates.sh"))
-            .arg(v)
-            .arg(&dist)
-            .arg(dir.join("out"))
-            .env("SOURCE_SHA256", "cd".repeat(32))
-            .env("COMMIT", commit)
-            .output()
-            .unwrap()
-    };
-    let ok = run(sha);
+    // A COMMIT in the environment (older workflows set it) changes nothing.
+    let ok = std::process::Command::new("sh")
+        .arg(root().join("packaging/fill-templates.sh"))
+        .arg(v)
+        .arg(&dist)
+        .arg(dir.join("out"))
+        .env("SOURCE_SHA256", "cd".repeat(32))
+        .env("COMMIT", "0123456789abcdef0123456789abcdef01234567")
+        .output()
+        .unwrap();
     assert!(
         ok.status.success(),
         "{}",
         String::from_utf8_lossy(&ok.stderr)
     );
     let filled = std::fs::read_to_string(dir.join("out/chocolatey/gitpoulpi.nuspec")).unwrap();
-    assert!(filled.contains(&format!("GitPoulpi@{sha}/assets/logo/gitpoulpi-512.png")));
+    assert!(filled.contains(&format!(
+        "GitPoulpi@{ICON_COMMIT}/assets/logo/gitpoulpi-512.png"
+    )));
     assert!(!filled.contains("@COMMIT@"));
     assert!(filled.contains("<copyright>Copyright (c) 2026 Poulpi-Lab</copyright>"));
     let script =
@@ -979,7 +1008,7 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
     let desktop_nuspec =
         std::fs::read_to_string(out.join("chocolatey-desktop/gitpoulpi-desktop.nuspec")).unwrap();
     assert!(desktop_nuspec.contains(&format!(
-        "<iconUrl>https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@{sha}/assets/logo/gitpoulpi-desktop-512.png</iconUrl>"
+        "<iconUrl>https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@{ICON_COMMIT}/assets/logo/gitpoulpi-desktop-512.png</iconUrl>"
     )));
     let desktop_script =
         std::fs::read_to_string(out.join("chocolatey-desktop/tools/chocolateyinstall.ps1"))
@@ -988,10 +1017,6 @@ fn filling_the_templates_leaves_no_placeholder_and_pins_the_commit() {
         desktop_script.starts_with("# Chocolatey runs elevated"),
         "{desktop_script}"
     );
-    // A COMMIT that is not a full sha fails clearly.
-    let bad = run("main");
-    assert!(!bad.status.success());
-    assert!(String::from_utf8_lossy(&bad.stderr).contains("COMMIT"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

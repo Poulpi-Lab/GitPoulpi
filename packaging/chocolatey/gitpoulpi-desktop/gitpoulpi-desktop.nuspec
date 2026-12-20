@@ -2,7 +2,7 @@
 <!--
   Template filled at release time, see the release-and-packaging design ("Chocolatey") and
   packaging/chocolatey/gitpoulpi.nuspec (the terminal product's package, same rules).
-  packaging/fill-templates.sh fills the version, commit and checksum placeholders here and in tools/chocolateyinstall.ps1; then
+  packaging/fill-templates.sh fills the version and checksum placeholders here and in tools/chocolateyinstall.ps1; then
   `choco pack` in this folder and `choco install gitpoulpi-desktop -s . -y` in a VM before `choco push`.
   The package downloads the release's GitPoulpi Desktop Inno Setup installer; it embeds no binary.
   Uninstall goes through Chocolatey's automatic uninstaller (the installer's registry entry).
@@ -22,7 +22,7 @@
     <docsUrl>https://github.com/Poulpi-Lab/GitPoulpi/blob/main/docs/user/desktop.md</docsUrl>
     <licenseUrl>https://github.com/Poulpi-Lab/GitPoulpi/blob/main/LICENSE</licenseUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
-    <iconUrl>https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@@COMMIT@/assets/logo/gitpoulpi-desktop-512.png</iconUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@5fa568b6ae69cbc1c87fd0fdeb1ffa4aa83ab64f/assets/logo/gitpoulpi-desktop-512.png</iconUrl>
     <tags>git gui desktop version-control</tags>
     <summary>GitPoulpi in a native desktop window, with the same daemon as the terminal UI.</summary>
     <description>GitPoulpi Desktop is GitPoulpi in a native window, for those who prefer a desktop environment: the clickable commit graph, the command palette, pull and merge requests and issues from the main code hosts and issue trackers. It shares its sessions, settings and repositories with the GitPoulpi terminal UI and ships its command line. It needs a system git.</description>

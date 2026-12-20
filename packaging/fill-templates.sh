@@ -14,7 +14,6 @@
 #   SOURCE_SHA256     sha256 of the tag's source tarball, for aur/gitpoulpi (the folder is skipped without it)
 #   MAINTAINER        the PKGBUILD Maintainer line (default: Poulpi-Lab)
 #   CHOCOLATEY_USER   the nuspec owner (default: Poulpi-Lab)
-#   COMMIT            full sha of the release commit, for the nuspec icon URL (default: git rev-parse HEAD of the checkout)
 set -eu
 
 version="${1:?usage: fill-templates.sh VERSION DIST_DIR OUT_DIR}"
@@ -43,18 +42,11 @@ fill() {
     done
 }
 
-commit="${COMMIT:-}"
-[ -n "$commit" ] || commit=$(git -C "$here" rev-parse HEAD 2>/dev/null) || commit=""
-case "$commit" in
-    *[!0-9a-f]* | "") echo "fill-templates.sh: no commit sha: set COMMIT or run inside a git checkout" >&2; exit 1 ;;
-esac
-[ "${#commit}" -eq 40 ] || { echo "fill-templates.sh: COMMIT must be a full 40 character sha, got $commit" >&2; exit 1; }
-
 win="gitpoulpi-$version-x86_64-pc-windows-msvc"
 setup_sha=$(sha "$win-setup.exe")
 zip_sha=$(sha "$win.zip")
 
-fill "$here/chocolatey/gitpoulpi.nuspec" "$out/chocolatey/gitpoulpi.nuspec" "CHOCOLATEY_USER=$choco_user" "COMMIT=$commit"
+fill "$here/chocolatey/gitpoulpi.nuspec" "$out/chocolatey/gitpoulpi.nuspec" "CHOCOLATEY_USER=$choco_user"
 fill "$here/chocolatey/tools/chocolateyinstall.ps1" "$out/chocolatey/tools/chocolateyinstall.ps1" "SHA256_WINDOWS_SETUP=$setup_sha"
 # The published install script carries no template notes (the first lines, up to the first blank comment).
 sed -i '1,/^#$/{/^#$/!d}' "$out/chocolatey/tools/chocolateyinstall.ps1"
@@ -89,7 +81,7 @@ win_desktop="gitpoulpi-desktop-$version-x86_64-pc-windows-msvc"
 desktop_setup_sha=$(sha "$win_desktop-setup.exe")
 desktop_zip_sha=$(sha "$win_desktop.zip")
 
-fill "$here/chocolatey/gitpoulpi-desktop/gitpoulpi-desktop.nuspec" "$out/chocolatey-desktop/gitpoulpi-desktop.nuspec" "CHOCOLATEY_USER=$choco_user" "COMMIT=$commit"
+fill "$here/chocolatey/gitpoulpi-desktop/gitpoulpi-desktop.nuspec" "$out/chocolatey-desktop/gitpoulpi-desktop.nuspec" "CHOCOLATEY_USER=$choco_user"
 fill "$here/chocolatey/gitpoulpi-desktop/tools/chocolateyinstall.ps1" "$out/chocolatey-desktop/tools/chocolateyinstall.ps1" "SHA256_WINDOWS_DESKTOP_SETUP=$desktop_setup_sha"
 sed -i '1,/^#$/{/^#$/!d}' "$out/chocolatey-desktop/tools/chocolateyinstall.ps1"
 sed -i '1{/^#$/d}' "$out/chocolatey-desktop/tools/chocolateyinstall.ps1"

@@ -99,6 +99,23 @@ Terminal ve Nerd Font dışında terminal arayüzünün ihtiyaç duyduğu her ş
 [Nelere ihtiyacınız var](installation.md#nelere-ihtiyacınız-var)) ihtiyacınız
 vardır.
 
+### crates.io'dan
+
+Güncel, kararlı bir Rust araç zinciriyle:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+Bu komut `gitpoulpi-desktop` programını Cargo'nun `bin` klasörüne derler.
+Yanında başka bir şeye ihtiyacı yoktur: pencere kendi arka plan sürecini kendisi
+başlatır. Ayarlar'daki terminal arayüzü başlatıcıları `gitpoulpi` programını
+aynı klasörde arar; `cargo install --locked gitpoulpi-cli` onu oraya koyar.
+Linux'ta derleme, xcb ve xkbcommon geliştirme dosyalarına ihtiyaç duyar (Debian
+ve Ubuntu: `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
+libvulkan-dev libfontconfig-dev`). Güncellemek için aynı komutu yeniden
+çalıştırın; yeni bir sürüm çıktığında güncelleme paneli bu komutu gösterir.
+
 ### Kaynaktan derleme
 
 Ayrıca güncel, kararlı bir Rust araç zincirine ihtiyacınız vardır. Ardından

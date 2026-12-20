@@ -165,6 +165,7 @@ Nerd Font dışında [aynıdır](#nelere-ihtiyacınız-var).
 | **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Aynı tap içinde bir cask. Uygulama bir Developer ID ile imzalı değildir: cask karantina işaretini sizin yerinize kaldırır. |
 | **apt** (Debian, Ubuntu, amd64) | [apt deposundan](#apt-debian-ve-ubuntu) `sudo apt install gitpoulpi-desktop` | Programlar `/usr/lib/gitpoulpi-desktop` içinde, bir `/usr/bin/gitpoulpi-desktop` bağlantısı, menü girdisi ve simgeler. Her sürüme bir `.deb` de eklenir. |
 | **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Sürüm arşivinden; `.deb` ile aynı yerleşim. |
+| **cargo, crates.io'dan** | `cargo install --locked gitpoulpi-desktop` | Derler; bir Rust araç zinciri gerekir. Yalnızca `gitpoulpi-desktop` programını Cargo'nun `bin` klasörüne kurar; terminal programlarını `cargo install --locked gitpoulpi-cli` ekler. Bkz. [GitPoulpi Desktop](desktop.md#cratesiodan). |
 
 Masaüstünün Docker imajı yoktur: bir kapsayıcının pencere çizebileceği bir ekranı yoktur ve terminal
 ürününün [imajı](docker.md) orada CLI'ı ve MCP sunucusunu zaten karşılar.

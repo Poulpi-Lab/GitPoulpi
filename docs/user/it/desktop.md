@@ -105,6 +105,24 @@ Ti serve quello che serve all'interfaccia del terminale (un `git` di sistema
 2.34 o più recente, vedi [Cosa serve](installation.md#cosa-serve)), tranne il
 terminale e il Nerd Font.
 
+### Da crates.io
+
+Con una toolchain Rust stabile e recente:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+Questo compila il programma `gitpoulpi-desktop` nella cartella `bin` di Cargo.
+Non ha bisogno di nient'altro accanto: la finestra avvia da sé il proprio
+processo in background. I launcher dell'interfaccia del terminale nelle sue
+Impostazioni cercano `gitpoulpi` nella stessa cartella; `cargo install --locked
+gitpoulpi-cli` lo mette lì. Su Linux la compilazione richiede i file di sviluppo
+di xcb e xkbcommon (Debian e Ubuntu: `libxcb1-dev libxkbcommon-dev
+libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev`). Per
+aggiornare, esegui di nuovo lo stesso comando; il pannello degli aggiornamenti
+lo mostra quando esce una nuova versione.
+
 ### Compilarla dai sorgenti
 
 Ti serve anche una toolchain Rust stabile e recente. Poi, da un clone del

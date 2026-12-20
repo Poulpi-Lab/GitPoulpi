@@ -44,7 +44,7 @@ GitPoulpi는 새 릴리스가 있는지 확인하고, 설치된 방법에 따라
 | Homebrew | GitHub 릴리스 | **업데이트 실행**은 이 터미널에서 `brew upgrade gitpoulpi`를 실행합니다. | 패널에 `brew install gitpoulpi@<previous>`가 표시됩니다. |
 | apt | GitHub 릴리스 | 패널에 `sudo apt update && sudo apt install --only-upgrade gitpoulpi`가 **명령 복사**와 **터미널에서 열기**와 함께 표시됩니다. GitPoulpi는 `sudo`를 대신 실행하지 않습니다. 이 컴퓨터에 GitPoulpi apt 저장소가 없으면 대신 새 `.deb`를 다운로드하라고 안내합니다. | 패널에 `sudo apt install gitpoulpi=<previous>`가 표시됩니다. |
 | MSI 패키지 | GitHub 릴리스 또는 관리자의 소스 | 실행할 것이 없습니다. 설치본은 관리자가 관리하며 패널에 관리자의 메시지가 표시됩니다. | 제공되지 않습니다. |
-| cargo | GitHub 릴리스 | `cargo-binstall`이 설치되어 있으면 `cargo binstall gitpoulpi-cli`, 아니면 `cargo install --locked --git https://github.com/Poulpi-Lab/GitPoulpi --tag releases/v<version> gitpoulpi-cli`가 표시됩니다. | 이전 태그로 같은 명령. |
+| cargo | GitHub 릴리스 | `cargo-binstall`이 설치되어 있으면 `cargo binstall gitpoulpi-cli`, 아니면 `cargo install --locked --git https://github.com/Poulpi-Lab/GitPoulpi --tag releases/v<version> gitpoulpi-cli`가 표시됩니다. cargo로 설치한 GitPoulpi Desktop에서는 `cargo install --locked gitpoulpi-desktop`가 표시됩니다. | 이전 태그로 같은 명령. GitPoulpi Desktop은 `--version <previous>`을 붙인 같은 명령. |
 | Docker 이미지 | GitHub 릴리스 | 실행할 것이 없습니다. 이미지는 통째로 교체됩니다. 패널에 `docker pull poulpilab/gitpoulpi:<version>`과 `:latest`가 표시됩니다. [Docker에서 실행하기](docker.md)를 참고하세요. | 패널에 `docker pull poulpilab/gitpoulpi:<previous>`가 표시됩니다. |
 | 쓸 수 없는 폴더에 있는 릴리스 아카이브 | GitHub 릴리스 | 그 위치에서는 GitPoulpi가 스스로 교체할 수 없다고 알리고 **다운로드**를 안내합니다. | 제공되지 않습니다. |
 | 개발 빌드(`cargo build`) | 없음 | 업데이트하지 않습니다. 칩은 버전만 표시하고, 패널은 설치 기록이 없다고 알립니다. | 제공되지 않습니다. |

@@ -166,6 +166,7 @@ sudo apt update && sudo apt install gitpoulpi
 | **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | Cask в том же tap. Приложение не подписано сертификатом Developer ID: cask сам снимает с него флаг карантина. |
 | **apt** (Debian, Ubuntu, amd64) | `sudo apt install gitpoulpi-desktop` из [репозитория apt](#apt-debian-и-ubuntu) | Программы в `/usr/lib/gitpoulpi-desktop`, ссылка `/usr/bin/gitpoulpi-desktop`, пункт меню и значки. `.deb` также прилагается к каждому выпуску. |
 | **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | Из архива выпуска; та же структура, что у `.deb`. |
+| **cargo, из crates.io** | `cargo install --locked gitpoulpi-desktop` | Компилирует; нужен набор инструментов Rust. Устанавливает только `gitpoulpi-desktop`, в папку `bin` Cargo; `cargo install --locked gitpoulpi-cli` добавляет терминальные программы. См. [GitPoulpi Desktop](desktop.md#из-cratesio). |
 
 Образа Docker для настольной версии нет: в контейнере нет дисплея, на котором можно нарисовать окно, а
 [образ](docker.md) терминального продукта уже покрывает там CLI и MCP-сервер.

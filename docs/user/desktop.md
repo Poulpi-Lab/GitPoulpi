@@ -106,7 +106,8 @@ terminal UI launchers of its Settings look for `gitpoulpi` in the same folder;
 `cargo install --locked gitpoulpi-cli` puts it there. On Linux the build needs
 the development files of xcb and xkbcommon (Debian and Ubuntu:
 `libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
-libvulkan-dev libfontconfig-dev`). To update, run the same command again.
+libvulkan-dev libfontconfig-dev`). To update, run the same command again; the
+update panel shows it when a new release is out.
 
 ### Building it from source
 

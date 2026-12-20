@@ -19,7 +19,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gitpoulpi_config::release::{self, InstallChannel, Marker, MARKER_FILE};
+use gitpoulpi_config::release::{self, InstallChannel, Marker, Product, MARKER_FILE};
 
 use crate::fsops::FileOps;
 
@@ -130,7 +130,30 @@ fn same_dir(a: &str, b: &str) -> bool {
     norm(a) == norm(b)
 }
 
-fn cargo_recorded(fs: &dyn FileOps, cargo_home: &Path) -> bool {
+/// The product a program name belongs to, `.exe` or not: `gitpoulpi-desktop`
+/// is GitPoulpi Desktop, every other program the terminal product. Only for an
+/// install without a marker (cargo, dev builds); a marker's `product=` wins.
+pub fn product_of_exe(exe_name: &str) -> Product {
+    let stem = exe_name.strip_suffix(".exe").unwrap_or(exe_name);
+    if stem == Product::Desktop.package() {
+        Product::Desktop
+    } else {
+        Product::Terminal
+    }
+}
+
+/// The crate `cargo install` installs `product` from.
+pub fn cargo_crate(product: Product) -> &'static str {
+    match product {
+        Product::Terminal => "gitpoulpi-cli",
+        Product::Desktop => "gitpoulpi-desktop",
+    }
+}
+
+/// Whether cargo's record lists the crate of `product` (the key is
+/// `<crate> <version> (<source>)`).
+fn cargo_recorded(fs: &dyn FileOps, cargo_home: &Path, product: Product) -> bool {
+    let prefix = format!("{} ", cargo_crate(product));
     let Ok(text) = fs.read_to_string(&cargo_home.join(".crates2.json")) else {
         return false;
     };
@@ -139,7 +162,7 @@ fn cargo_recorded(fs: &dyn FileOps, cargo_home: &Path) -> bool {
     };
     json.get("installs")
         .and_then(|i| i.as_object())
-        .is_some_and(|installs| installs.keys().any(|k| k.starts_with("gitpoulpi-cli ")))
+        .is_some_and(|installs| installs.keys().any(|k| k.starts_with(&prefix)))
 }
 
 /// Resolves the channel of the build running as `exe`.
@@ -202,7 +225,9 @@ pub fn resolve(
     }
 
     if let Some(home) = env.cargo_home() {
-        if dir == home.join("bin") && cargo_recorded(fs, &home) {
+        // Each program is known by its own crate's record: a cargo-installed
+        // CLI says nothing about a desktop binary next to it, and back.
+        if dir == home.join("bin") && cargo_recorded(fs, &home, product_of_exe(&exe_name)) {
             return make(Channel::Cargo, How::CargoRecord, None);
         }
     }

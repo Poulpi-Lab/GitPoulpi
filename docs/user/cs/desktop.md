@@ -93,6 +93,23 @@ Potřebujete totéž co terminálové UI (systémový `git` 2.34 nebo novější
 [Co potřebujete](installation.md#co-potřebujete)), kromě terminálu a Nerd
 Fontu.
 
+### Z crates.io
+
+S aktuálním stabilním toolchainem Rustu:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+Tím se program `gitpoulpi-desktop` zkompiluje do složky `bin` nástroje Cargo.
+Nic dalšího vedle sebe nepotřebuje: okno si samo spustí svůj proces na pozadí.
+Spouštěče terminálového UI v jeho Nastavení hledají `gitpoulpi` ve stejné
+složce; `cargo install --locked gitpoulpi-cli` ho tam nainstaluje. Na Linuxu
+potřebuje sestavení vývojové soubory xcb a xkbcommon (Debian a Ubuntu:
+`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev
+libfontconfig-dev`). Pro aktualizaci spusťte stejný příkaz znovu; panel
+aktualizací ho ukáže, když vyjde nové vydání.
+
 ### Sestavení ze zdrojového kódu
 
 Potřebujete také aktuální stabilní toolchain Rustu. Pak v klonu repozitáře:

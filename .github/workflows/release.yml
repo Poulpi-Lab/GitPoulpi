@@ -540,9 +540,22 @@ jobs:
       - name: Fill the templates
         if: env.HAS == 'true' || inputs.dry_run
         shell: bash
+        run: sh packaging/fill-templates.sh "$VERSION" dist filled
+      # The nuspec iconUrl is pinned to a fixed commit (docs/developer/releasing.md); jsDelivr refuses some
+      # commits of this repository with a 403, so check that each icon is served before packing.
+      - name: Check the icon URLs
+        if: env.HAS == 'true' || inputs.dry_run
+        shell: bash
         run: |
-          # The job checked out the tag: HEAD is the tag commit, which the nuspec pins the jsDelivr icon URL to.
-          COMMIT=$(git rev-parse HEAD) sh packaging/fill-templates.sh "$VERSION" dist filled
+          for nuspec in filled/chocolatey/gitpoulpi.nuspec filled/chocolatey-desktop/gitpoulpi-desktop.nuspec; do
+            url=$(sed -n 's|.*<iconUrl>\(.*\)</iconUrl>.*|\1|p' "$nuspec")
+            got=$(curl -s -L --retry 3 -o /dev/null -w '%{http_code} %{content_type}' "$url" || true)
+            echo "$nuspec: $url -> $got"
+            if [ "$got" != "200 image/png" ]; then
+              echo "::error::$nuspec iconUrl $url answers '$got', not '200 image/png': move the pin to a commit whose URL answers 200 (docs/developer/releasing.md)"
+              exit 1
+            fi
+          done
       # Dry run: the package is built, never pushed.
       - name: Pack
         if: env.HAS == 'true' || inputs.dry_run

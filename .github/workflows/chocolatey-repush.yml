@@ -3,8 +3,9 @@ name: Chocolatey repush
 # Re-pushes the Chocolatey package of an already published release, with the same version, when the community
 # moderators ask for a metadata fix and a resubmission of that version. The package is built from the release's own
 # tag and its published .sha256 files, so the installer URL and checksum stay exactly as released. The one rewrite,
-# only for tags older than the jsDelivr template: an iconUrl on raw.githubusercontent.com (not allowed by
-# Chocolatey) becomes the same file on jsDelivr, pinned to the tag's commit (newer tags already have it).
+# only for tags older than the pinned icon: an iconUrl on raw.githubusercontent.com (not allowed by Chocolatey) or on
+# jsDelivr at the tag's commit (which jsDelivr refuses with a 403 for some commits) becomes the same file on jsDelivr
+# at ICON_COMMIT, the commit the current nuspec pins (newer tags already have it). The icon URL is then checked.
 # Later changes on main are never part of the repushed package.
 #
 #   gh workflow run chocolatey-repush.yml -f tag=releases/v1.0.0 -f dry_run=true   # pack only, nupkg as artifact
@@ -29,6 +30,8 @@ jobs:
     runs-on: windows-latest
     env:
       TAG: ${{ inputs.tag }}
+      # Keep in step with the iconUrl pin of packaging/chocolatey/gitpoulpi.nuspec on main.
+      ICON_COMMIT: 5fa568b6ae69cbc1c87fd0fdeb1ffa4aa83ab64f
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,9 +53,21 @@ jobs:
           nuspec=filled/chocolatey/gitpoulpi.nuspec
           commit=$(git rev-parse HEAD)
           COMMIT="$commit" sh packaging/fill-templates.sh "$version" dist filled
-          sed -i "s|<iconUrl>https://raw.githubusercontent.com/[^<]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${commit}/\1</iconUrl>|" "$nuspec"
+          sed -i "s|<iconUrl>https://raw.githubusercontent.com/[^<]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${ICON_COMMIT}/\1</iconUrl>|" "$nuspec"
+          sed -i "s|<iconUrl>https://cdn.jsdelivr.net/gh/[^@<]*@[0-9a-f]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${ICON_COMMIT}/\1</iconUrl>|" "$nuspec"
           grep -q 'https://raw.githubusercontent.com' "$nuspec" && { echo "::error::iconUrl still on raw.githubusercontent.com"; exit 1; }
           cat "$nuspec"
+      - name: Check the icon URL
+        shell: bash
+        run: |
+          nuspec=filled/chocolatey/gitpoulpi.nuspec
+          url=$(sed -n 's|.*<iconUrl>\(.*\)</iconUrl>.*|\1|p' "$nuspec")
+          got=$(curl -s -L --retry 3 -o /dev/null -w '%{http_code} %{content_type}' "$url" || true)
+          echo "$nuspec: $url -> $got"
+          if [ "$got" != "200 image/png" ]; then
+            echo "::error::$nuspec iconUrl $url answers '$got', not '200 image/png': move ICON_COMMIT and the nuspec pin to a commit whose URL answers 200 (docs/developer/releasing.md)"
+            exit 1
+          fi
       - name: Pack
         shell: bash
         working-directory: filled/chocolatey

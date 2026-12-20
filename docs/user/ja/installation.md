@@ -148,6 +148,7 @@ sudo apt update && sudo apt install gitpoulpi
 | **Homebrew**（macOS） | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | 同じ tap にある cask です。アプリは Developer ID で署名されていないため、cask が検疫フラグを代わりに外します。 |
 | **apt**（Debian、Ubuntu、amd64） | [apt リポジトリ](#aptdebian-と-ubuntu)から `sudo apt install gitpoulpi-desktop` | プログラムは `/usr/lib/gitpoulpi-desktop` に入り、`/usr/bin/gitpoulpi-desktop` のリンク、メニュー項目、アイコンが作られます。すべてのリリースに `.deb` も添付されています。 |
 | **AUR**（Arch） | `yay -S gitpoulpi-desktop-bin` | リリースアーカイブから作られ、配置は `.deb` と同じです。 |
+| **cargo（crates.io から）** | `cargo install --locked gitpoulpi-desktop` | コンパイルします。Rust ツールチェーンが必要です。`gitpoulpi-desktop` だけを Cargo の `bin` フォルダーにインストールします。ターミナルのプログラムは `cargo install --locked gitpoulpi-cli` で追加します。[GitPoulpi Desktop](desktop.md#cratesio-から)を参照してください。 |
 
 デスクトップ版の Docker イメージはありません。コンテナーにはウィンドウを描くディスプレイがなく、そこでの CLI と MCP サーバーはターミナル版の[イメージ](docker.md)がすでにカバーしています。
 

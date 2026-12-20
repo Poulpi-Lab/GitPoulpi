@@ -97,6 +97,23 @@ macOS на Apple silicon та Intel), інсталятор Windows і MSI, `inst
 новішої, див. [Що вам потрібно](installation.md#що-вам-потрібно)), крім
 термінала й Nerd Font.
 
+### З crates.io
+
+Зі свіжим стабільним тулчейном Rust:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+Ця команда компілює програму `gitpoulpi-desktop` у папку `bin` Cargo. Поруч їй
+нічого не потрібно: вікно саме запускає свій фоновий процес. Засоби запуску
+термінального UI в його Налаштуваннях шукають `gitpoulpi` у тій самій папці;
+`cargo install --locked gitpoulpi-cli` кладе його туди. У Linux для збірки
+потрібні файли розробки xcb і xkbcommon (Debian і Ubuntu: `libxcb1-dev
+libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev
+libfontconfig-dev`). Щоб оновитися, виконайте ту саму команду ще раз; панель
+оновлень показує її, коли виходить новий випуск.
+
 ### Збірка з вихідного коду
 
 Також потрібен свіжий стабільний тулчейн Rust. Потім у клоні репозиторію:

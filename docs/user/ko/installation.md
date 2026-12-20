@@ -162,6 +162,7 @@ Nerd Font를 빼면 [같습니다](#필요한-것).
 | **Homebrew** (macOS) | `brew install --cask Poulpi-Lab/gitpoulpi/gitpoulpi-desktop` | 같은 tap에 있는 cask입니다. 앱이 Developer ID로 서명되어 있지 않으므로 cask가 격리 플래그를 대신 지워 줍니다. |
 | **apt** (Debian, Ubuntu, amd64) | [apt 저장소](#apt-debian-ubuntu)에서 `sudo apt install gitpoulpi-desktop` | 프로그램은 `/usr/lib/gitpoulpi-desktop`에, `/usr/bin/gitpoulpi-desktop` 링크, 메뉴 항목과 아이콘. 모든 릴리스에 `.deb`도 첨부됩니다. |
 | **AUR** (Arch) | `yay -S gitpoulpi-desktop-bin` | 릴리스 아카이브에서 만들며, 배치는 `.deb`와 같습니다. |
+| **cargo, crates.io에서** | `cargo install --locked gitpoulpi-desktop` | 컴파일합니다. Rust 툴체인이 필요합니다. `gitpoulpi-desktop`만 Cargo의 `bin` 폴더에 설치합니다. 터미널 프로그램은 `cargo install --locked gitpoulpi-cli`로 추가합니다. [GitPoulpi Desktop](desktop.md#cratesio에서) 참고. |
 
 데스크톱용 Docker 이미지는 없습니다. 컨테이너에는 창을 그릴 디스플레이가 없고, 그곳의 CLI와 MCP 서버는
 터미널 제품의 [이미지](docker.md)가 이미 맡고 있습니다.

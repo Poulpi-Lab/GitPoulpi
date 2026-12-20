@@ -285,3 +285,38 @@ fn the_real_env_probes_writability_and_cleans_up() {
     assert_eq!(std::fs::read_dir(tmp.path()).unwrap().count(), 0);
     assert!(!RealEnv.dir_writable(&tmp.path().join("missing")));
 }
+
+#[test]
+fn a_cargo_installed_desktop_is_known_by_its_own_record_only() {
+    let desktop = Path::new("/home/u/.cargo/bin/gitpoulpi-desktop");
+    let cli = Path::new("/home/u/.cargo/bin/gitpoulpi");
+    let own = cargo_fs(
+        r#"{"installs":{"gitpoulpi-desktop 0.5.0 (registry+https://github.com/rust-lang/crates.io-index)":{"bins":["gitpoulpi-desktop"]}}}"#,
+    );
+    let r = resolve(&own, &NoRegistry, &env(true), desktop, LINUX);
+    assert_eq!((r.channel, r.how), (Channel::Cargo, How::CargoRecord));
+    // The desktop's record says nothing about a terminal binary next to it.
+    assert_eq!(
+        resolve(&own, &NoRegistry, &env(true), cli, LINUX).channel,
+        Channel::Dev
+    );
+    // A cargo-installed CLI does not make a desktop binary a cargo install.
+    let cli_only = cargo_fs(r#"{"installs":{"gitpoulpi-cli 0.5.0 (x)":{}}}"#);
+    assert_eq!(
+        resolve(&cli_only, &NoRegistry, &env(true), desktop, LINUX).channel,
+        Channel::Dev
+    );
+    assert_eq!(
+        resolve(&cli_only, &NoRegistry, &env(true), cli, LINUX).channel,
+        Channel::Cargo
+    );
+    // Windows names the binary with `.exe`.
+    let r = resolve(
+        &own,
+        &NoRegistry,
+        &env(true),
+        Path::new("/home/u/.cargo/bin/gitpoulpi-desktop.exe"),
+        LINUX,
+    );
+    assert_eq!(r.channel, Channel::Cargo);
+}

@@ -82,6 +82,23 @@ winget용 `GitPoulpi.GitPoulpiDesktop`, AUR의 `gitpoulpi-desktop-bin`입니다.
 [필요한 것](installation.md#필요한-것) 참고)이 필요하되 터미널과 Nerd Font는
 필요 없습니다.
 
+### crates.io에서
+
+최근의 안정 버전 Rust 툴체인으로 다음을 실행합니다.
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+이 명령은 `gitpoulpi-desktop` 프로그램을 Cargo의 `bin` 폴더에 컴파일합니다.
+옆에 다른 것이 필요 없습니다. 창이 자체 백그라운드 프로세스를 직접
+시작합니다. 설정의 터미널 UI 런처는 같은 폴더에서 `gitpoulpi`를 찾으며,
+`cargo install --locked gitpoulpi-cli`가 그곳에 설치합니다. Linux에서는
+빌드에 xcb와 xkbcommon의 개발 파일이 필요합니다(Debian과 Ubuntu:
+`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
+libvulkan-dev libfontconfig-dev`). 업데이트하려면 같은 명령을 다시
+실행하세요. 새 릴리스가 나오면 업데이트 패널이 이 명령을 보여 줍니다.
+
 ### 소스에서 빌드하기
 
 최근의 안정 버전 Rust 툴체인도 필요합니다. 그런 다음 저장소 클론에서 다음을

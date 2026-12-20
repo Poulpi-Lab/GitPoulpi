@@ -200,6 +200,45 @@ fn cargo_shows_binstall_when_present_else_install_git_with_the_tag() {
 }
 
 #[test]
+fn a_cargo_installed_desktop_shows_its_own_crate_and_the_terminal_keeps_its_hint() {
+    let mut r = resolved(Channel::Cargo);
+    r.exe_name = "gitpoulpi-desktop".into();
+    let mut c = ctx();
+    assert_eq!(
+        shown(&plan(&r, &eff(), &c)),
+        ["cargo install --locked gitpoulpi-desktop"]
+    );
+    // cargo-binstall on PATH changes nothing for the desktop.
+    c.binstall = true;
+    assert_eq!(
+        shown(&plan(&r, &eff(), &c)),
+        ["cargo install --locked gitpoulpi-desktop"]
+    );
+    c.previous_version = Some("1.4.1".into());
+    assert_eq!(
+        shown(&revert_plan(&r, &eff(), &c)),
+        ["cargo install --locked gitpoulpi-desktop --version 1.4.1"]
+    );
+    r.exe_name = "gitpoulpi-desktop.exe".into();
+    assert_eq!(
+        shown(&plan(&r, &eff(), &c)),
+        ["cargo install --locked gitpoulpi-desktop"]
+    );
+    // The terminal programs keep the git tag hint.
+    for exe in ["gitpoulpi", "gitpoulpi.exe", "gitpoulpi-tui"] {
+        let mut t = resolved(Channel::Cargo);
+        t.exe_name = exe.into();
+        assert_eq!(
+            shown(&plan(&t, &eff(), &ctx())),
+            [format!(
+                "cargo install --locked --git {REPO_URL} --tag releases/v1.4.2 gitpoulpi-cli"
+            )],
+            "{exe}"
+        );
+    }
+}
+
+#[test]
 fn aur_uses_the_first_helper_else_makepkg_and_never_pacman_sy() {
     let r = installed(InstallChannel::Aur);
     assert_eq!(shown(&plan(&r, &eff(), &ctx())), ["yay -S gitpoulpi-bin"]);

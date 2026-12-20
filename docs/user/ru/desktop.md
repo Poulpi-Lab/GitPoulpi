@@ -97,6 +97,23 @@ Homebrew (cask), `GitPoulpi.GitPoulpiDesktop` для winget и `gitpoulpi-deskto
 см. [Что вам нужно](installation.md#что-вам-нужно)), кроме терминала и Nerd
 Font.
 
+### Из crates.io
+
+Со свежим стабильным тулчейном Rust:
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+Эта команда компилирует программу `gitpoulpi-desktop` в папку `bin` Cargo. Рядом
+ей ничего не нужно: окно само запускает свой фоновый процесс. Средства запуска
+терминального UI в его Настройках ищут `gitpoulpi` в той же папке; `cargo
+install --locked gitpoulpi-cli` кладёт его туда. В Linux для сборки нужны файлы
+разработки xcb и xkbcommon (Debian и Ubuntu: `libxcb1-dev libxkbcommon-dev
+libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev`). Чтобы
+обновиться, выполните ту же команду ещё раз; панель обновлений показывает её,
+когда выходит новый выпуск.
+
 ### Сборка из исходников
 
 Также нужен свежий стабильный тулчейн Rust. Затем в клоне репозитория:

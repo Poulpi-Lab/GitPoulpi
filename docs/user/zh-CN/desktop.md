@@ -35,6 +35,16 @@ GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi。它不是一�
 
 你需要终端界面所需的一切（2.34 或更新版本的系统 `git`，见[你需要什么](installation.md#你需要什么)），但不需要终端和 Nerd Font。
 
+### 从 crates.io 安装
+
+有较新的稳定版 Rust 工具链时运行：
+
+```
+cargo install --locked gitpoulpi-desktop
+```
+
+这会把 `gitpoulpi-desktop` 程序编译到 Cargo 的 `bin` 文件夹中。它旁边不需要别的东西：窗口会自己启动后台进程。其设置中的终端界面启动器会在同一文件夹中查找 `gitpoulpi`；`cargo install --locked gitpoulpi-cli` 会把它放到那里。在 Linux 上，构建需要 xcb 和 xkbcommon 的开发文件（Debian 和 Ubuntu：`libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libfontconfig-dev`）。要更新，再次运行同一命令；有新版本发布时，更新面板会显示这条命令。
+
 ### 从源码构建
 
 你还需要一个较新的稳定版 Rust 工具链。然后在仓库的克隆中运行：

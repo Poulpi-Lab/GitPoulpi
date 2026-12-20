@@ -447,6 +447,65 @@ fn a_moved_palette_opens_at_its_place_and_stays_still(cx: &mut TestAppContext) {
     }
 }
 
+/// At a fractional scale (1.6, a 3200x2000 screen; a tiled window of 1992x1220) a palette moved by small
+/// drags, whole device pixels and fractions of one, stays still frame after frame where each drag left it,
+/// and opens again at that place, still too: not a device pixel up or down, nor left or right. The frame
+/// read where the toolkit put the dialog back from the drawing in logical pixels, less margins that were
+/// fractions of a device pixel, and fed it into the next frame's margins: the place flipped between two
+/// device pixels with every redraw (the text cursor's blink, twice a second).
+#[gpui_kit::test]
+fn a_moved_palette_holds_still_at_a_fractional_scale(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    cx.simulate_window_scale_factor_change(window, 1.6);
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(px(1992.0), px(1220.0)));
+    v.run_until_parked();
+    press(cx, window, "ctrl-p");
+    let rest = Point::new(px(1900.0), px(1180.0));
+    let_transition_end(cx, window);
+    // Drags in device pixels (a 1.6 screen reports the pointer in whole device pixels), and two that end
+    // between device pixels.
+    let drags: [(f32, f32); 10] = [
+        (3.0, 2.0),
+        (-5.0, 4.0),
+        (7.0, -3.0),
+        (1.0, 0.0),
+        (0.0, 1.0),
+        (63.0, 49.0),
+        (-13.0, -9.0),
+        (4.0, 11.0),
+        (0.5, 0.3),
+        (-2.7, 1.9),
+    ];
+    for (dx, dy) in drags {
+        let bar = bounds(cx, window, "dialog-bar-palette");
+        let from = Point::new(bar.left() + px(120.0), bar.top() + px(4.0));
+        drag(
+            cx,
+            window,
+            from,
+            Point::new(from.x + px(dx / 1.6), from.y + px(dy / 1.6)),
+        );
+        let still = idle_frames(cx, window, rest, 12);
+        for (i, f) in still.iter().enumerate() {
+            assert_eq!(*f, still[0], "drag {dx},{dy}: frame {i} moved: {still:?}");
+        }
+        press(cx, window, "escape");
+        let_transition_end(cx, window);
+        assert!(!dialog_open(cx, window));
+        press(cx, window, "ctrl-p");
+        let_transition_end(cx, window);
+        let frames = idle_frames(cx, window, rest, 12);
+        for (i, f) in frames.iter().enumerate() {
+            assert_eq!(
+                *f, still[0],
+                "drag {dx},{dy}, opened again: frame {i} is not where the drag left it: {frames:?}"
+            );
+        }
+    }
+}
+
 // -- the body follows the frame ------------------------------------------------------------------------------
 
 type Rect = Bounds<Pixels>;

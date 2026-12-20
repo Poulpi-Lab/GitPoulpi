@@ -12,8 +12,8 @@
 //!   also written to one file and restored at the next launch; `never`: forgotten as soon as the dialog
 //!   closes). One setting for every dialog, each dialog keyed by its own id.
 //!
-//! The toolkit's dialog only has a top margin and a width, so the place is the surface's margins, its size
-//! the dialog's width and height. A dialog adopts the frame with `.movable(..)` / `.resizable(..)` in its
+//! The toolkit's dialog only has a top margin and a width, so the place is an offset of the surface from
+//! where the toolkit puts it, its size the dialog's width and height. A dialog adopts the frame with `.movable(..)` / `.resizable(..)` in its
 //! `open_dialog` closure in place of `.content(..)`.
 //!
 //! * **The body follows the size** (the terminal's body follows the window rect): a resizable dialog's view
@@ -238,10 +238,10 @@ struct Store {
     leaving: HashSet<&'static str>,
     drag: Option<Drag>,
     arrange: Option<&'static str>,
-    /// The margin offsets the last render gave each dialog, and from them where its top stands with none
-    /// (the toolkit snaps a tall dialog to the window's edge margin, so the default is read, not computed).
-    applied_top: HashMap<&'static str, f32>,
-    top0: HashMap<&'static str, f32>,
+    /// The offsets the last render gave each dialog at a kept place, in whole device pixels.
+    applied: HashMap<&'static str, (f32, f32)>,
+    /// Where the toolkit puts each dialog's content with no offset, in device pixels: see [`Origin`].
+    origin0: HashMap<&'static str, Origin>,
     /// The framed dialogs this render built, in the toolkit's layer order (the one on top last). The
     /// toolkit calls every builder before it lays any dialog out, so a dialog's content reads here whether
     /// it is on top; the first paint clears it for the next render.
@@ -602,7 +602,7 @@ where
         }
         s.pass.push(id);
     }
-    store(cx).applied_top.remove(id);
+    store(cx).applied.remove(id);
     if let Some(mut g) = geo_of(cx, id) {
         let (vw, vh) = view_of(window);
         let area = Area::of(window, cx);
@@ -614,28 +614,35 @@ where
             }
         }
         let g = g.clamped(area, frame.min_px());
-        // The toolkit centres a dialog on its width and puts it a tenth of the window down (or centres it
-        // on its height): the margins carry the rest.
-        let top_default = store(cx)
-            .top0
-            .get(id)
-            .copied()
-            .unwrap_or(if frame.centered {
+        let scale = window.scale_factor();
+        // Where the toolkit puts the content with no offset: as drawn (see `Origin`), or, before the
+        // dialog was ever drawn, centred on its width and a tenth of the window down (or centred).
+        let origin0 = store(cx).origin0.get(id).copied().unwrap_or_else(|| {
+            let top = if frame.centered {
                 (vh - g.h) / 2.0
             } else {
                 vh / 10.0
-            });
-        let left_default = (vw - g.w) / 2.0;
+            };
+            Origin {
+                x: ((vw - g.w) / 2.0 + BORDER) * scale,
+                y: (top + BORDER) * scale,
+            }
+        });
         if g.sized {
             dialog = dialog.w(px(g.w)).h(px(g.h));
         }
-        // The toolkit's opening slide moves the top it puts the dialog at in every frame, and the margin is
-        // worked out from the top read in the frame before: the dialog the user placed would bounce while it
-        // slides in (and on its way out). It fades in and out where it was put instead.
+        // The toolkit's opening slide moves the place it puts the dialog at in every frame, and the offset
+        // is worked out from the place read in the frame before: the dialog the user placed would bounce
+        // while it slides in (and on its way out). It fades in and out where it was put instead.
         dialog = dialog.entrance(DialogEntrance::Fade);
-        dialog = dialog.ml(px(g.x - left_default));
-        dialog = dialog.mt(px(g.y - top_default));
-        store(cx).applied_top.insert(id, g.y - top_default);
+        // The offsets, in whole device pixels: the content lands on the device pixel nearest the place.
+        // Relative offsets, not margins: a margin makes the toolkit's box bigger, and the toolkit centres
+        // that box before it moves it to its place by a whole logical pixel, so a margin moved the dialog
+        // by more or less than itself depending on its fraction.
+        let dx = ((g.x + BORDER) * scale - origin0.x).round();
+        let dy = ((g.y + BORDER) * scale - origin0.y).round();
+        dialog = dialog.relative().left(px(dx / scale)).top(px(dy / scale));
+        store(cx).applied.insert(id, (dx, dy));
     }
     dialog.content(move |content, window, cx| {
         // The frame's state dies with the dialog: that is when `never` forgets and the open list drops it.
@@ -655,9 +662,12 @@ where
             // The view below may be squeezed under its content's height once the user sizes the dialog.
             .min_h_0()
             .child(
-                canvas(move |b, _, cx| record(cx, frame, b), |_, _, _, _| {})
-                    .absolute()
-                    .size_full(),
+                canvas(
+                    move |b, window, cx| record(cx, frame, b, window.scale_factor()),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
             )
             .child(grip(id, Grip::Title))
             .child(view.clone())
@@ -775,8 +785,28 @@ impl ResizeGrips for gpui_kit::component::dialog::DialogContent {
     }
 }
 
+/// Where the toolkit puts a dialog's content with no offset, in device pixels, as drawn.
+///
+/// The toolkit snaps every edge to a device pixel. The offsets are whole device pixels and relative (they
+/// leave the toolkit's own layout alone), so they move the content by exactly that many: the drawn place
+/// less the offsets is where the toolkit puts the content, whatever the offsets, and so whatever place the
+/// user chose. Nothing read here depends on the place it is used to reach.
+///
+/// It once did: the place was carried by margins of a fraction of a device pixel at a fractional scale
+/// (1.6), read back in logical pixels, and a margin also grows the box the toolkit centres before it
+/// moves it by a whole logical pixel. The reading moved with the margin, which moved the next margin, and
+/// a placed dialog went up and down or left and right by a device pixel or two with every redraw (the
+/// text cursor's blink, twice a second, for as long as the palette stayed open).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Origin {
+    x: f32,
+    y: f32,
+}
+
 /// Where the surface was drawn: what a drag starts from and the arrange mode steps from.
-fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
+///
+/// Where the toolkit puts the content with no offset ([`Origin`]) is read here too.
+fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>, scale: f32) {
     // The content sits inside the surface's border.
     let rect = Geo {
         x: b.origin.x.as_f32() - BORDER,
@@ -804,8 +834,14 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
     if s.leaving.contains(frame.id) {
         return;
     }
-    let applied = s.applied_top.get(frame.id).copied().unwrap_or(0.0);
-    s.top0.insert(frame.id, rect.y - applied);
+    let (dx, dy) = s.applied.get(frame.id).copied().unwrap_or((0.0, 0.0));
+    s.origin0.insert(
+        frame.id,
+        Origin {
+            x: b.origin.x.as_f32() * scale - dx,
+            y: b.origin.y.as_f32() * scale - dy,
+        },
+    );
     match s.live.iter_mut().find(|l| l.id == frame.id) {
         Some(l) => *l = live,
         None => s.live.push(live),

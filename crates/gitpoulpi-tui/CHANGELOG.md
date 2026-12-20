@@ -7,6 +7,24 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-20
+
+### GitPoulpi Desktop
+- **GitPoulpi Desktop installs from crates.io**: `cargo install --locked gitpoulpi-desktop`. A cargo install shows its own update command, `cargo install --locked gitpoulpi-desktop`, in the update panel. See [GitPoulpi Desktop](docs/user/desktop.md).
+- **The desktop packages carry the desktop icon** (the Windows installer and MSI, the `.deb`, the macOS app, Scoop, the AUR, Homebrew and Chocolatey) instead of the terminal one.
+- **A dialog you moved holds still.** At a fractional display scale (1.25, 1.5, 1.6...) or at 2, a command palette or dialog dragged to a new place moved back and forth by a pixel or two each time the window redrew, which looked like blinking while its text cursor blinked. It now stays where you left it, and opens there again with a fade instead of sliding in.
+- **The command palette's count never shows more rows than its total.** The total now counts every row an empty search can list, including sequences and the rows each interface adds; the terminal UI had the same fault once a sequence existed.
+- **Smoother frames.** The Refs and right panes are drawn from a cache while nothing they show changes, and the Refs rows, badges and title bar copy less per frame: a wheel step in the Log takes about 9-10 ms instead of 12-22 ms. `GITPOULPI_DESKTOP_PANE_CACHE=0` turns the cache off.
+
+### Changed
+- **The Log's first page comes faster.** With libgit2, the first walk reads git's commit-graph file when the repository has one: on a 5,000-commit page, about 505 to 68 ms on Linux and 580-920 to 108-137 ms on Windows.
+- **The Log's next pages stay fast after a commit, an amend, a fast-forward or ref packing.** The walk already made is continued instead of restarted when that gives the same result: a page after a commit went from about 300 to 14-22 ms on a repository without a commit-graph, and a page after git packed the refs from 307 to 24 ms.
+- **Reaching the end of a long Log is faster.** The graph's lanes continue over an appended page instead of being laid out again: from 28.4 to 5.7 ms in the terminal UI on a 45,000-commit history, and from 12.9 to 0.4 ms per appended page in the desktop.
+- **Ahead/behind counts on open are much faster.** The counts for every branch are computed over one shared commit memo, with libgit2 and with the system git backend alike: on a large repository with many branches, opening went from about 38 s to under half a second, and the system git backend starts 6 git processes instead of 306.
+
+### Docs
+- The README's introduction points to GitPoulpi Desktop, and the desktop guide has new screenshots.
+
 ## [1.8.0] - 2026-12-17
 
 ### GitPoulpi Desktop

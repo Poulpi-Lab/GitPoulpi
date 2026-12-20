@@ -241,7 +241,9 @@ struct Store {
     /// The margin offsets the last render gave each dialog, and from them where its top stands with none
     /// (the toolkit snaps a tall dialog to the window's edge margin, so the default is read, not computed).
     applied_top: HashMap<&'static str, f32>,
-    top0: HashMap<&'static str, f32>,
+    /// The readings fed back into the next frame's margins (the default top, the drawn width and height),
+    /// see [`Settled`].
+    settled: HashMap<(&'static str, Reading), Settled>,
     /// The framed dialogs this render built, in the toolkit's layer order (the one on top last). The
     /// toolkit calls every builder before it lays any dialog out, so a dialog's content reads here whether
     /// it is on top; the first paint clears it for the next render.
@@ -617,9 +619,9 @@ where
         // The toolkit centres a dialog on its width and puts it a tenth of the window down (or centres it
         // on its height): the margins carry the rest.
         let top_default = store(cx)
-            .top0
-            .get(id)
-            .copied()
+            .settled
+            .get(&(id, Reading::Top))
+            .map(|r| r.kept)
             .unwrap_or(if frame.centered {
                 (vh - g.h) / 2.0
             } else {
@@ -655,9 +657,12 @@ where
             // The view below may be squeezed under its content's height once the user sizes the dialog.
             .min_h_0()
             .child(
-                canvas(move |b, _, cx| record(cx, frame, b), |_, _, _, _| {})
-                    .absolute()
-                    .size_full(),
+                canvas(
+                    move |b, window, cx| record(cx, frame, b, window.scale_factor()),
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .size_full(),
             )
             .child(grip(id, Grip::Title))
             .child(view.clone())
@@ -775,16 +780,78 @@ impl ResizeGrips for gpui_kit::component::dialog::DialogContent {
     }
 }
 
+/// A reading the next frame's margins are worked out from, so it may not take every value it reads.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Reading {
+    /// Where the toolkit puts the dialog's top with no margin.
+    Top,
+    Width,
+    Height,
+}
+
+/// A reading that settles: the value kept and the one kept before it.
+///
+/// The toolkit snaps every edge to a device pixel. At a fractional scale (1.6: a device pixel is 0.625 of
+/// a logical one) the margin worked out from a reading moves the snapped edge, which changes the next
+/// reading, which moves the margin back: the reading flipped between two values a device pixel apart,
+/// frame after frame, and a dialog the user had placed went up and down by a device pixel or two with
+/// every redraw (the text cursor's blink, twice a second, for as long as the palette stayed open). A
+/// reading that comes back to the value kept before the current one, within the snapping's slack, is that
+/// flip: the current value stays. Any other reading is taken, so a reading that converges (the end of a
+/// slide, a resized window) still ends exact.
+#[derive(Debug, Clone, Copy)]
+struct Settled {
+    kept: f32,
+    before: Option<f32>,
+}
+
+/// How far apart (in device pixels) two readings of the same place may be from the snapping alone.
+const SNAP_SLACK: f32 = 2.0;
+
+fn settle(store: &mut Store, key: (&'static str, Reading), new: f32, scale: f32) -> f32 {
+    let near = |a: f32, b: f32, dp: f32| (a - b).abs() * scale <= dp + 0.01;
+    match store.settled.get_mut(&key) {
+        Some(r) if r.before.is_some_and(|b| near(new, b, 0.0)) && near(new, r.kept, SNAP_SLACK) => {
+            r.kept
+        }
+        Some(r) => {
+            if !near(new, r.kept, 0.0) {
+                r.before = Some(r.kept);
+                r.kept = new;
+            }
+            new
+        }
+        None => {
+            store.settled.insert(
+                key,
+                Settled {
+                    kept: new,
+                    before: None,
+                },
+            );
+            new
+        }
+    }
+}
+
 /// Where the surface was drawn: what a drag starts from and the arrange mode steps from.
-fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
+///
+/// The default top and the size are read back from this drawing and fed into the next frame's margins
+/// ([`attach`]): they settle ([`Settled`]).
+fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>, scale: f32) {
     // The content sits inside the surface's border.
-    let rect = Geo {
+    let mut rect = Geo {
         x: b.origin.x.as_f32() - BORDER,
         y: b.origin.y.as_f32() - BORDER,
         w: b.size.width.as_f32() + 2.0 * BORDER,
         h: b.size.height.as_f32() + 2.0 * BORDER,
         sized: false,
     };
+    {
+        let s = store(cx);
+        rect.w = settle(s, (frame.id, Reading::Width), rect.w, scale);
+        rect.h = settle(s, (frame.id, Reading::Height), rect.h, scale);
+    }
     let live = Live {
         id: frame.id,
         rect,
@@ -805,7 +872,7 @@ fn record(cx: &mut App, frame: Frame, b: Bounds<Pixels>) {
         return;
     }
     let applied = s.applied_top.get(frame.id).copied().unwrap_or(0.0);
-    s.top0.insert(frame.id, rect.y - applied);
+    settle(s, (frame.id, Reading::Top), rect.y - applied, scale);
     match s.live.iter_mut().find(|l| l.id == frame.id) {
         Some(l) => *l = live,
         None => s.live.push(live),

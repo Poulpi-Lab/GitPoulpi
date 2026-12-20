@@ -447,6 +447,54 @@ fn a_moved_palette_opens_at_its_place_and_stays_still(cx: &mut TestAppContext) {
     }
 }
 
+/// At a fractional scale (1.6, a 3200x2000 screen) a palette moved by a drag that ends between device
+/// pixels opens again still: no device pixel up or down, nor left or right, from one frame to the next.
+/// The toolkit snaps each edge to a device pixel; the frame read the default top back from where the
+/// dialog was drawn (snapped) and its width from the drawn (snapped) width, and fed both into the next
+/// frame's margins: the place flipped between two device pixels in every frame, a blink with the text
+/// cursor's every redraw.
+#[gpui_kit::test]
+fn a_moved_palette_holds_still_at_a_fractional_scale(cx: &mut TestAppContext) {
+    let repo = linear();
+    let (window, _ws) = open_log(cx, &repo, 3);
+    cx.simulate_window_scale_factor_change(window, 1.6);
+    let v = gpui_kit::VisualTestContext::from_window(window, cx);
+    v.simulate_resize(gpui_kit::size(px(2000.0), px(1250.0)));
+    v.run_until_parked();
+    press(cx, window, "ctrl-p");
+    let rest = Point::new(px(900.0), px(600.0));
+    let_transition_end(cx, window);
+    let bar = bounds(cx, window, "dialog-bar-palette");
+    let from = Point::new(bar.left() + px(120.0), bar.top() + px(4.0));
+    // Pointer places as a 1.6 screen reports them: whole device pixels, a fraction of a logical one.
+    drag(
+        cx,
+        window,
+        from,
+        Point::new(from.x + px(63.0 / 1.6), from.y + px(49.0 / 1.6)),
+    );
+    let still = idle_frames(cx, window, rest, 20);
+    for (i, f) in still.iter().enumerate() {
+        assert_eq!(*f, still[0], "frame {i} after the drag moved: {still:?}");
+    }
+    press(cx, window, "escape");
+    let_transition_end(cx, window);
+    assert!(!dialog_open(cx, window));
+
+    press(cx, window, "ctrl-p");
+    let_transition_end(cx, window);
+    let frames = idle_frames(cx, window, rest, 40);
+    for (i, f) in frames.iter().enumerate() {
+        assert!(
+            (f.top() - still[0].top()).abs() <= px(1.0)
+                && (f.left() - still[0].left()).abs() <= px(1.0),
+            "frame {i}: drawn at {f:?}, kept at {:?}",
+            still[0]
+        );
+        assert_eq!(*f, frames[0], "frame {i} moved: {frames:?}");
+    }
+}
+
 // -- the body follows the frame ------------------------------------------------------------------------------
 
 type Rect = Bounds<Pixels>;

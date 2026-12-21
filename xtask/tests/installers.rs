@@ -884,7 +884,7 @@ fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_a_fixed_commi
         format!("https://cdn.jsdelivr.net/gh/Poulpi-Lab/GitPoulpi@{ICON_COMMIT}/assets/logo/gitpoulpi-desktop-512.png")
     );
     // The release checks both icon URLs before packing; the repush rewrites
-    // old tags' icon URLs to the same pin and checks it too.
+    // old tags' icon URLs to the same pin and checks each packed one too.
     let release = read(".github/workflows/release.yml");
     assert!(release.contains("name: Check the icon URLs"));
     assert!(release.contains(
@@ -893,7 +893,8 @@ fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_a_fixed_commi
     assert!(release.contains("\"200 image/png\""));
     let repush = read(".github/workflows/chocolatey-repush.yml");
     assert!(repush.contains(&format!("ICON_COMMIT: {ICON_COMMIT}")));
-    assert!(repush.contains("name: Check the icon URL"));
+    assert!(repush.contains("name: Check the icon URLs"));
+    assert!(repush.contains("for nuspec in $NUSPECS; do"));
     assert!(repush.contains("\"200 image/png\""));
     for tag in [
         "packageSourceUrl",
@@ -907,6 +908,48 @@ fn the_chocolatey_nuspec_never_uses_raw_hosts_and_pins_the_icon_to_a_fixed_commi
             "{tag}"
         );
     }
+}
+
+#[test]
+fn the_chocolatey_repush_handles_the_terminal_and_the_desktop_package() {
+    let repush = read(".github/workflows/chocolatey-repush.yml");
+    // `package` picks the package(s); the default keeps the terminal-only repush.
+    let input =
+        &repush[repush.find("      package:").unwrap()..repush.find("      dry_run:").unwrap()];
+    assert!(input.contains("type: choice"));
+    for option in ["- gitpoulpi\n", "- gitpoulpi-desktop\n", "- both\n"] {
+        assert!(input.contains(option), "{option}");
+    }
+    assert!(input.contains("default: gitpoulpi\n"));
+    // Tags older than the desktop package fail before anything is filled.
+    assert!(repush.contains("first shipped in releases/v1.8.0"));
+    assert!(
+        repush.find("name: Check the inputs").unwrap()
+            < repush.find("uses: actions/checkout@").unwrap()
+    );
+    // Each package is packed and pushed only when chosen, the push never in a dry run.
+    for (step, skip_when) in [
+        ("name: Pack\n", "gitpoulpi-desktop"),
+        ("name: Pack the desktop package\n", "gitpoulpi"),
+        ("name: Push\n", "gitpoulpi-desktop"),
+        ("name: Push the desktop package\n", "gitpoulpi"),
+    ] {
+        let at = repush.find(step).unwrap_or_else(|| panic!("{step}"));
+        let condition = repush[at..].lines().nth(1).unwrap();
+        assert!(
+            condition.contains(&format!("inputs.package != '{skip_when}'")),
+            "{step}: {condition}"
+        );
+        assert_eq!(
+            step.starts_with("name: Push"),
+            condition.contains("!inputs.dry_run"),
+            "{step}: {condition}"
+        );
+    }
+    assert!(repush.contains("working-directory: filled/chocolatey-desktop"));
+    assert!(repush.contains("choco push \"gitpoulpi.$VERSION.nupkg\""));
+    assert!(repush.contains("choco push \"gitpoulpi-desktop.$VERSION.nupkg\""));
+    assert!(repush.contains("filled/chocolatey-desktop/*.nupkg"));
 }
 
 #[test]

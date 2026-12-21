@@ -1,21 +1,32 @@
 name: Chocolatey repush
 
-# Re-pushes the Chocolatey package of an already published release, with the same version, when the community
-# moderators ask for a metadata fix and a resubmission of that version. The package is built from the release's own
-# tag and its published .sha256 files, so the installer URL and checksum stay exactly as released. The one rewrite,
-# only for tags older than the pinned icon: an iconUrl on raw.githubusercontent.com (not allowed by Chocolatey) or on
-# jsDelivr at the tag's commit (which jsDelivr refuses with a 403 for some commits) becomes the same file on jsDelivr
-# at ICON_COMMIT, the commit the current nuspec pins (newer tags already have it). The icon URL is then checked.
-# Later changes on main are never part of the repushed package.
+# Re-pushes the Chocolatey package(s) of an already published release, with the same version, when the community
+# moderators ask for a metadata fix and a resubmission of that version, or when a push was held or refused (for
+# example while an earlier version was still in moderation). `package` picks the terminal package `gitpoulpi`, the
+# desktop package `gitpoulpi-desktop` (first shipped in releases/v1.8.0) or both. Each package is built from the
+# release's own tag and its published .sha256 files, so the installer URL and checksum stay exactly as released. The
+# one rewrite, only for tags older than the pinned icon: an iconUrl on raw.githubusercontent.com (not allowed by
+# Chocolatey) or on jsDelivr at the tag's commit (which jsDelivr refuses with a 403 for some commits) becomes the same
+# file on jsDelivr at ICON_COMMIT, the commit the current nuspecs pin (newer tags already have it). Each packed
+# nuspec's icon URL is then checked. Later changes on main are never part of the repushed package.
 #
 #   gh workflow run chocolatey-repush.yml -f tag=releases/v1.0.0 -f dry_run=true   # pack only, nupkg as artifact
-#   gh workflow run chocolatey-repush.yml -f tag=releases/v1.0.0                   # pack and push
+#   gh workflow run chocolatey-repush.yml -f tag=releases/v1.0.0                   # pack and push gitpoulpi
+#   gh workflow run chocolatey-repush.yml -f tag=releases/v1.8.1 -f package=gitpoulpi-desktop
 on:
   workflow_dispatch:
     inputs:
       tag:
         description: 'Published release tag, e.g. releases/v1.0.0'
         required: true
+      package:
+        description: 'Package(s) to repush (gitpoulpi-desktop needs releases/v1.8.0 or later)'
+        type: choice
+        options:
+          - gitpoulpi
+          - gitpoulpi-desktop
+          - both
+        default: gitpoulpi
       dry_run:
         description: 'Pack only, push nothing'
         type: boolean
@@ -30,9 +41,32 @@ jobs:
     runs-on: windows-latest
     env:
       TAG: ${{ inputs.tag }}
-      # Keep in step with the iconUrl pin of packaging/chocolatey/gitpoulpi.nuspec on main.
+      PACKAGE: ${{ inputs.package }}
+      # Keep in step with the iconUrl pin of packaging/chocolatey/gitpoulpi.nuspec and
+      # packaging/chocolatey/gitpoulpi-desktop/gitpoulpi-desktop.nuspec on main.
       ICON_COMMIT: 5fa568b6ae69cbc1c87fd0fdeb1ffa4aa83ab64f
     steps:
+      - name: Check the inputs
+        shell: bash
+        run: |
+          case "$TAG" in releases/v*) ;; *) echo "::error::not a release tag: $TAG"; exit 1 ;; esac
+          version="${TAG#releases/v}"
+          # The filled nuspec of each chosen package (where fill-templates.sh writes it).
+          case "$PACKAGE" in
+            gitpoulpi) nuspecs="filled/chocolatey/gitpoulpi.nuspec" ;;
+            gitpoulpi-desktop) nuspecs="filled/chocolatey-desktop/gitpoulpi-desktop.nuspec" ;;
+            both) nuspecs="filled/chocolatey/gitpoulpi.nuspec filled/chocolatey-desktop/gitpoulpi-desktop.nuspec" ;;
+            *) echo "::error::unknown package: $PACKAGE"; exit 1 ;;
+          esac
+          if [ "$PACKAGE" != gitpoulpi ]; then
+            oldest=$(printf '%s\n%s\n' "$version" 1.8.0 | sort -V | head -n 1)
+            if [ "$version" != 1.8.0 ] && [ "$oldest" = "$version" ]; then
+              echo "::error::$TAG is older than the gitpoulpi-desktop Chocolatey package (first shipped in releases/v1.8.0): run with package=gitpoulpi"
+              exit 1
+            fi
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "NUSPECS=$nuspecs" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag }}
@@ -41,45 +75,60 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          case "$TAG" in releases/v*) ;; *) echo "::error::not a release tag: $TAG"; exit 1 ;; esac
           mkdir dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.sha256' --dir dist
           ls dist
-      - name: Fill the templates and fix the icon URL
+      - name: Fill the templates and fix the icon URLs
         shell: bash
         run: |
-          version="${TAG#releases/v}"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          nuspec=filled/chocolatey/gitpoulpi.nuspec
           commit=$(git rev-parse HEAD)
-          COMMIT="$commit" sh packaging/fill-templates.sh "$version" dist filled
-          sed -i "s|<iconUrl>https://raw.githubusercontent.com/[^<]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${ICON_COMMIT}/\1</iconUrl>|" "$nuspec"
-          sed -i "s|<iconUrl>https://cdn.jsdelivr.net/gh/[^@<]*@[0-9a-f]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${ICON_COMMIT}/\1</iconUrl>|" "$nuspec"
-          grep -q 'https://raw.githubusercontent.com' "$nuspec" && { echo "::error::iconUrl still on raw.githubusercontent.com"; exit 1; }
-          cat "$nuspec"
-      - name: Check the icon URL
+          COMMIT="$commit" sh packaging/fill-templates.sh "$VERSION" dist filled
+          for nuspec in $NUSPECS; do
+            [ -f "$nuspec" ] || { echo "::error::$nuspec was not filled from $TAG"; exit 1; }
+            sed -i "s|<iconUrl>https://raw.githubusercontent.com/[^<]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${ICON_COMMIT}/\1</iconUrl>|" "$nuspec"
+            sed -i "s|<iconUrl>https://cdn.jsdelivr.net/gh/[^@<]*@[0-9a-f]*/\(assets/[^<]*\)</iconUrl>|<iconUrl>https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${ICON_COMMIT}/\1</iconUrl>|" "$nuspec"
+            grep -q 'https://raw.githubusercontent.com' "$nuspec" && { echo "::error::$nuspec iconUrl still on raw.githubusercontent.com"; exit 1; }
+            cat "$nuspec"
+          done
+      - name: Check the icon URLs
         shell: bash
         run: |
-          nuspec=filled/chocolatey/gitpoulpi.nuspec
-          url=$(sed -n 's|.*<iconUrl>\(.*\)</iconUrl>.*|\1|p' "$nuspec")
-          got=$(curl -s -L --retry 3 -o /dev/null -w '%{http_code} %{content_type}' "$url" || true)
-          echo "$nuspec: $url -> $got"
-          if [ "$got" != "200 image/png" ]; then
-            echo "::error::$nuspec iconUrl $url answers '$got', not '200 image/png': move ICON_COMMIT and the nuspec pin to a commit whose URL answers 200 (docs/developer/releasing.md)"
-            exit 1
-          fi
+          for nuspec in $NUSPECS; do
+            url=$(sed -n 's|.*<iconUrl>\(.*\)</iconUrl>.*|\1|p' "$nuspec")
+            got=$(curl -s -L --retry 3 -o /dev/null -w '%{http_code} %{content_type}' "$url" || true)
+            echo "$nuspec: $url -> $got"
+            if [ "$got" != "200 image/png" ]; then
+              echo "::error::$nuspec iconUrl $url answers '$got', not '200 image/png': move ICON_COMMIT and the nuspec pins to a commit whose URL answers 200 (docs/developer/releasing.md)"
+              exit 1
+            fi
+          done
       - name: Pack
+        if: ${{ inputs.package != 'gitpoulpi-desktop' }}
         shell: bash
         working-directory: filled/chocolatey
+        run: choco pack
+      - name: Pack the desktop package
+        if: ${{ inputs.package != 'gitpoulpi' }}
+        shell: bash
+        working-directory: filled/chocolatey-desktop
         run: choco pack
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: chocolatey-nupkg
-          path: filled/chocolatey/*.nupkg
+          path: |
+            filled/chocolatey/*.nupkg
+            filled/chocolatey-desktop/*.nupkg
       - name: Push
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && inputs.package != 'gitpoulpi-desktop' }}
         shell: bash
         working-directory: filled/chocolatey
         env:
           CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
         run: choco push "gitpoulpi.$VERSION.nupkg" --source https://push.chocolatey.org/ --api-key "$CHOCO_API_KEY"
+      - name: Push the desktop package
+        if: ${{ !inputs.dry_run && inputs.package != 'gitpoulpi' }}
+        shell: bash
+        working-directory: filled/chocolatey-desktop
+        env:
+          CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
+        run: choco push "gitpoulpi-desktop.$VERSION.nupkg" --source https://push.chocolatey.org/ --api-key "$CHOCO_API_KEY"

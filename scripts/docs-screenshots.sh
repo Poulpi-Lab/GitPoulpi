@@ -2,9 +2,14 @@
 # Retakes the user-guide screenshots (docs/user/images/*.png) from a
 # reproducible state.
 #
-#   scripts/docs-screenshots.sh [--list] [--keep] [--out DIR] [shot ...]
+#   scripts/docs-screenshots.sh [--list] [--keep] [--lang CODE] [--out DIR] [shot ...]
 #
-# With no shot names it takes every shot. See docs/developer/visual-verification.md
+# With no shot names it takes every shot. --lang sets the UI language the way a
+# user does (`[ui] language` in the temp config; codes are the catalogs in
+# crates/gitpoulpi-i18n/locales); the shots then look for their labels in that
+# language (l10n.py). Another language than en writes to target/docs-images/CODE
+# unless --out is given, and skips the theme-* shots (the theme gallery is
+# English only) unless they are named. See docs/developer/visual-verification.md
 # for why (and how) a real window is used at all.
 #
 # What it does, in order:
@@ -35,30 +40,47 @@ repo=$(cd "$here/.." && pwd)
 # shellcheck source=docs-screenshots/lib.sh
 source "$here/docs-screenshots/lib.sh"
 
-keep=0; list=0; GPD_OUT="$repo/docs/user/images"; wanted=()
+keep=0; list=0; GPD_OUT=""; GPD_LANG=en; wanted=()
 while [ $# -gt 0 ]; do
   case $1 in
     --keep) keep=1 ;;
     --list) list=1 ;;
     --out) GPD_OUT=$2; shift ;;
-    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+    --lang) GPD_LANG=$2; shift ;;
+    -h|--help) sed -n '2,35p' "$0"; exit 0 ;;
     *) wanted+=("$1") ;;
   esac
   shift
 done
+
+[ -f "$repo/crates/gitpoulpi-i18n/locales/$GPD_LANG.toml" ] || die "unknown language $GPD_LANG (see crates/gitpoulpi-i18n/locales)"
+export GPD_LANG
+if [ -z "$GPD_OUT" ]; then
+  [ "$GPD_LANG" = en ] && GPD_OUT="$repo/docs/user/images" || GPD_OUT="$repo/target/docs-images/$GPD_LANG"
+fi
 
 TUI="${GPD_TUI:-$repo/target/release/gitpoulpi-tui}"
 CLI="${GPD_CLI:-$repo/target/release/gitpoulpi}"
 source "$here/docs-screenshots/shots.sh"
 
 if [ $list = 1 ]; then printf '%s\n' "${ALL_SHOTS[@]}"; exit 0; fi
-[ ${#wanted[@]} -eq 0 ] && wanted=("${ALL_SHOTS[@]}")
+if [ ${#wanted[@]} -eq 0 ]; then
+  for s in "${ALL_SHOTS[@]}"; do
+    [ "$GPD_LANG" != en ] && [[ $s == theme-* ]] && continue
+    wanted+=("$s")
+  done
+fi
 for t in "$TUI" "$CLI"; do [ -x "$t" ] || die "missing $t (cargo build --release -p gitpoulpi-tui -p gitpoulpi-cli)"; done
 command -v kitten >/dev/null && command -v grim >/dev/null && command -v jq >/dev/null || die "need kitty, grim and jq"
 mkdir -p "$GPD_OUT"
 
 GPD_ROOT=${GPD_ROOT:-/tmp/gp-doc}   # fixed: it shows in the window title
 rm -rf "$GPD_ROOT"; mkdir -p "$GPD_ROOT"
+# Run copies from outside the checkout: a binary under target/ is a dev build
+# (yellow octopus, the checkout path on the Launcher page), not what users see.
+mkdir -p "$GPD_ROOT/app"
+cp "$TUI" "$GPD_ROOT/app/gitpoulpi-tui"; cp "$CLI" "$GPD_ROOT/app/gitpoulpi"
+TUI="$GPD_ROOT/app/gitpoulpi-tui"; CLI="$GPD_ROOT/app/gitpoulpi"
 GPD_WORK="$GPD_ROOT/work"; GPD_SOCK=""
 export GITPOULPI_CONFIG_DIR="$GPD_ROOT/config"
 cleanup() {

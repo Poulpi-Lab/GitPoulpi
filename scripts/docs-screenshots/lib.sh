@@ -13,6 +13,9 @@
 : "${GPD_KITTY_FONT_SIZE:=11}"
 : "${GPD_W:=1800}"
 : "${GPD_H:=1060}"
+: "${GPD_LANG:=en}"
+GPD_SCRIPTS=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+GPD_LOCALES="$GPD_SCRIPTS/../../crates/gitpoulpi-i18n/locales"
 
 kk() { kitten @ --to "unix:$GPD_SOCK" "$@"; }
 
@@ -131,27 +134,53 @@ hover()       { raw "\e[<35;$1;$2M"; sleep "${GPD_HOVER:-1.2}"; }   # tooltips n
 wheel()       { raw "\e[<$((64 + ${3:-0}));$1;$2M"; }               # 0 up, 1 down
 
 screen() { kk get-text --extent screen; }
+# l10n <english text>: the strings to look for on screen in the UI language
+# (GPD_LANG), tab-separated, best first, the English text itself last (see
+# l10n.py). Cached per run: shots call it in subshells.
+l10n() {
+  if [ "${GPD_LANG:-en}" = en ]; then printf '%s\n' "$1"; return; fi
+  local f="$GPD_ROOT/l10n/$(printf %s "$1" | md5sum | cut -c1-16)"
+  if [ ! -f "$f" ]; then
+    mkdir -p "$GPD_ROOT/l10n"
+    python3 "$GPD_SCRIPTS/l10n.py" "$GPD_LOCALES" "$GPD_LANG" "$1" > "$f.tmp" && mv "$f.tmp" "$f"
+  fi
+  cat "$f"
+}
+# on_screen <english text>: whether the screen shows it (in the UI language).
+on_screen() {
+  local s c; s=$(screen)
+  while IFS= read -r c; do grep -qF -- "$c" <<<"$s" && return 0; done < <(l10n "$1" | tr '\t' '\n')
+  return 1
+}
 # wait_text <fixed string> [seconds]: poll the screen, never sleep blindly.
 wait_text() {
   local want=$1 limit=${2:-15} i
   for i in $(seq 1 $((limit * 10))); do
-    screen | grep -qF -- "$want" && return 0
+    on_screen "$want" && return 0
     sleep 0.1
   done
-  echo "timed out waiting for: $want" >&2; screen >&2; return 1
+  echo "timed out waiting for: $(l10n "$want")" >&2; screen >&2; return 1
 }
 # find_text <fixed string> [n]: prints "col row" (1-based terminal cells) of the
 # n-th (default first) match, counting double-width characters as two cells.
+# The text is looked for in the UI language first (l10n), then as given.
+# GPD_MAXCOL / GPD_ROW keep only matches left of a column / on one row.
 find_text() {
+  local c
+  while IFS= read -r c; do find_text_exact "$c" "${2:-1}" && return 0; done < <(l10n "$1" | tr '\t' '\n')
+  return 1
+}
+find_text_exact() {
   screen | python3 -c '
 import sys, unicodedata
 want, nth = sys.argv[1], int(sys.argv[2])
-maxcol = int(sys.argv[3])
+maxcol, onrow = int(sys.argv[3]), int(sys.argv[4])
 def w(c):
     if unicodedata.category(c) in ("Mn", "Me", "Cf") or c == "\ufe0e" or c == "\ufe0f": return 0
     return 2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
 n = 0
 for row, line in enumerate(sys.stdin.read().split("\n"), 1):
+    if onrow and row != onrow: continue
     start = 0
     while (i := line.find(want, start)) >= 0:
         col = sum(w(c) for c in line[:i]) + 1
@@ -162,7 +191,7 @@ for row, line in enumerate(sys.stdin.read().split("\n"), 1):
             print(col, row); sys.exit(0)
         continue
         start = i + 1
-sys.exit(1)' "$1" "${2:-1}" "${GPD_MAXCOL:-9999}"
+sys.exit(1)' "$1" "${2:-1}" "${GPD_MAXCOL:-9999}" "${GPD_ROW:-0}"
 }
 # click_text <text> [n] [dx]: click on a label found on screen.
 click_text() { local p; p=$(find_text "$1" "${2:-1}") || die "no '$1' on screen"; set -- $p "${3:-1}"; click $(($1 + $3)) "$2"; }

@@ -164,7 +164,7 @@ wait_text() {
 # find_text <fixed string> [n]: prints "col row" (1-based terminal cells) of the
 # n-th (default first) match, counting double-width characters as two cells.
 # The text is looked for in the UI language first (l10n), then as given.
-# GPD_MAXCOL / GPD_ROW keep only matches left of a column / on one row.
+# GPD_MAXCOL / GPD_MINCOL / GPD_ROW keep only matches left / right of a column, or on one row.
 find_text() {
   local c
   while IFS= read -r c; do find_text_exact "$c" "${2:-1}" && return 0; done < <(l10n "$1" | tr '\t' '\n')
@@ -174,7 +174,7 @@ find_text_exact() {
   screen | python3 -c '
 import sys, unicodedata
 want, nth = sys.argv[1], int(sys.argv[2])
-maxcol, onrow = int(sys.argv[3]), int(sys.argv[4])
+maxcol, onrow, mincol = int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
 def w(c):
     if unicodedata.category(c) in ("Mn", "Me", "Cf") or c == "\ufe0e" or c == "\ufe0f": return 0
     return 2 if unicodedata.east_asian_width(c) in ("W", "F") else 1
@@ -185,13 +185,11 @@ for row, line in enumerate(sys.stdin.read().split("\n"), 1):
     while (i := line.find(want, start)) >= 0:
         col = sum(w(c) for c in line[:i]) + 1
         start = i + 1
-        if col > maxcol: continue
+        if col > maxcol or col < mincol: continue
         n += 1
         if n == nth:
             print(col, row); sys.exit(0)
-        continue
-        start = i + 1
-sys.exit(1)' "$1" "${2:-1}" "${GPD_MAXCOL:-9999}" "${GPD_ROW:-0}"
+sys.exit(1)' "$1" "${2:-1}" "${GPD_MAXCOL:-9999}" "${GPD_ROW:-0}" "${GPD_MINCOL:-0}"
 }
 # click_text <text> [n] [dx]: click on a label found on screen.
 click_text() { local p; p=$(find_text "$1" "${2:-1}") || die "no '$1' on screen"; set -- $p "${3:-1}"; click $(($1 + $3)) "$2"; }

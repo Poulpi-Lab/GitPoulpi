@@ -427,7 +427,10 @@ shot_blame-card() { blame_open; key n; key n; key i; sleep 1; shot blame-card; e
 history_open() {
   restart_tui 'avatars = "graph"
 minimap = true'
-  select_wip; click_text "planet.rs" 1 1; wait_text "Blame"; click_text "File" 2 1; sleep 1.2
+  select_wip; click_text "planet.rs" 1 1; wait_text "Blame"
+  # the File tab is the first "File" right of Blame (File View can be "File..." too)
+  local b; b=$(find_text "Blame") || die "no diff toolbar"; set -- $b
+  GPD_ROW=$2 GPD_MINCOL=$1 click_text "File" 1 1; sleep 1.2
   key Down; key Down; sleep 1
 }
 shot_file-history()       { history_open; shot file-history; esc_all; restart_tui ""; }
@@ -453,7 +456,10 @@ ai_send() {
     sleep 0.1
   done
 }
-shot_composer()     { select_wip; click_text "Compose commits with AI" 1 2; ai_send; wait_text "The AI proposes"; shot composer; esc_all; }
+shot_composer()     {   # a long translation shows the short label
+  select_wip
+  if on_screen "Compose commits with AI"; then click_text "Compose commits with AI" 1 2; else click_text "Compose with AI" 1 2; fi
+  ai_send; wait_text "The AI proposes"; shot composer; esc_all; }
 shot_ai-commit-message() {
   select_wip; click_text "✦ 72" 1 0; ai_send; wait_text "status section" 15; shot ai-commit-message
 }
@@ -461,7 +467,7 @@ shot_ai-explain()   { select_wip; key ctrl+g; key w; ai_send; wait_text "double-
 shot_help()         { esc_all; text "?"; wait_text "Hosting"; click_text "Keys" 1 1; wait_text "Mouse"; shot help; esc_all; }
 shot_help-hosting() { esc_all; text "?"; wait_text "Hosting"; click_text "Hosting" 1 1; wait_text "Link a repository"; shot help-hosting; esc_all; }
 about_open() {
-  esc_all; key ctrl+p; wait_text "Command Palette"; text "About"; wait_text "About GitPoulpi"; key Return
+  esc_all; key ctrl+p; wait_text "Command Palette"; text "About"; wait_text "Help: About GitPoulpi"; key Return
   wait_text "Third-party crates"
 }
 shot_about() { about_open; shot about; esc_all; }
@@ -525,6 +531,10 @@ settings_page() {
   on_screen "Settings - Tab" || settings_open
   local c p=""
   while IFS= read -r c; do p=$(GPD_MAXCOL=28 find_text_exact "  $c" "${2:-1}") && break; done < <(l10n "$1" | tr '\t' '\n')
+  # a long label is cut with an ellipsis in the sidebar: match its start
+  [ -n "$p" ] || while IFS= read -r c; do
+    [ ${#c} -gt 20 ] && p=$(GPD_MAXCOL=28 find_text_exact "  ${c:0:18}" "${2:-1}") && break
+  done < <(l10n "$1" | tr '\t' '\n')
   [ -n "$p" ] || die "no '$1' settings page"
   set -- $p; click $(($1 + 5)) "$2"; sleep 0.7
 }
@@ -545,7 +555,7 @@ shot_settings-conflict-prevention() {   # the global Conflict prevention page
   settings_open; settings_page "Conflict prevention"; sleep 0.6
   shot settings-conflict-prevention
 }
-shot_settings-search()   { click_text "Search settings" 1 2; text "diff"; sleep 0.8; shot settings-search; esc; esc; }
+shot_settings-search()   { on_screen "Settings - Tab" || settings_open; click_text "Search settings" 1 2; text "diff"; sleep 0.8; shot settings-search; esc; esc; }
 shot_settings-profiles() {   # two identity profiles defined, the first selected
   GPD_CONFIG_EXTRA=$(printf '\n[[profiles]]\nid = "work"\nname = "Work"\nauthor_name = "Mara Vance"\nauthor_email = "mara@orbit.example"\n\n[[profiles]]\nid = "personal"\nname = "Personal"\nauthor_name = "Mara Vance"\nauthor_email = ""\n'); export GPD_CONFIG_EXTRA
   restart_tui ""
@@ -554,8 +564,11 @@ shot_settings-profiles() {   # two identity profiles defined, the first selected
 }
 shot_settings-ssh()      { settings_page "SSH"; shot settings-ssh; }
 shot_settings-integrations() { settings_page "Integrations"; shot settings-integrations; }
-shot_settings-connect()  { settings_page "Integrations"; local p q n; for n in 1 2 3 4; do q=$(find_text "Connect" $n) && p=$q || break; done   # the button: the last "Connect", below help text that may say it too
-  set -- $p; click $(($1 + 2)) "$2"; sleep 0.8; shot settings-connect; click_text "Cancel" 1 2; }
+shot_settings-connect()  { settings_page "Integrations"; local p="" q n; for n in 1 2 3 4; do q=$(find_text "Connect" $n) && p=$q || break; done   # the button: the last "Connect", below help text that may say it too
+  [ -n "$p" ] || die "no 'Connect' button"
+  set -- $p; click $(($1 + 2)) "$2"; sleep 0.8; shot settings-connect
+  # a long translation can push Cancel below the panel's fold
+  if on_screen "Cancel"; then click_text "Cancel" 1 2; else esc_all; fi; }
 shot_settings-ai()       { settings_page "AI"; settings_tab "General"; sleep 0.5; shot settings-ai; }
 shot_settings-ai-agent()    { settings_page "AI"; settings_tab "Profiles (connections)"; for i in 1 2 3 4 5 6 7 8; do wheel 100 30 1; done; sleep 0.5; shot settings-ai-agent; }
 shot_settings-appearance-theme() {
@@ -677,7 +690,10 @@ commit_column_open() {
   restart_tui 'commit_column_columns_visible = ["ref", "graph", "message", "author", "date"]'
   esc_all; click_text "0361f44" 1 1; sleep 1
   click_text "table.rs" 1 2; wait_text "Hunk"; sleep 0.6
-  click_text "All" 1 1; sleep 0.8   # the column's All mode (a no-op when it is on already)
+  # the column's All mode (a no-op when it is on already), on the diff toolbar
+  # right of Blame: a translated "All" can also start "Global search"
+  local b; b=$(find_text "Blame") || die "no diff toolbar"; set -- $b
+  GPD_ROW=$2 GPD_MINCOL=$1 click_text "All" 1 1; sleep 0.8
   # widen the column (drag the divider, the left border of the view, four cells
   # right of the column's close mark) so the Author part fits as well
   local p; p=$(GPD_MAXCOL=80 find_text "✕" 1) || die "no commit column"; set -- $p
@@ -693,7 +709,9 @@ shot_commit-column-menu() {
   # the Graph header of the column, on the row under its "Commits" title (a
   # short translated "Graph" can match elsewhere first)
   local r; r=$(GPD_MAXCOL=60 find_text "Commits") || die "no commit column"
-  GPD_ROW=$((${r#* } + 1)) rclick_text "Graph" 1 1; wait_text "Date"; sleep 0.6
+  # (a long translation is cut there, "Grafi…": then the Ref header, same menu)
+  local h=Graph; GPD_ROW=$((${r#* } + 1)) find_text Graph >/dev/null || h=Ref
+  GPD_ROW=$((${r#* } + 1)) rclick_text "$h" 1 1; wait_text "Date"; sleep 0.6
   shot commit-column-menu; esc; esc_all; restart_tui ""
 }
 shot_ignore-picker() {

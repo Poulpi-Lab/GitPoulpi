@@ -137,7 +137,10 @@ def main():
         for e in expand(ev, en_terms):
             pairs.append((e, xs))
     def upcase(x):
-        return x.replace("i", "İ").replace("ı", "I").upper() if lang == "tr" else x.upper()
+        # Turkish dotted capitals, and the plain upper() some headings use
+        if lang == "tr":
+            return [x.replace("i", "İ").replace("ı", "I").upper(), x.upper()]
+        return [x.upper()]
 
     def translate(want):
         cands = []
@@ -150,9 +153,7 @@ def main():
         for xs in exact:
             for x in xs:
                 x = anchor_of(x) if ARG.search(x) else x
-                if upper:
-                    x = upcase(x)
-                cands.append(x)
+                cands.extend(upcase(x) if upper else [x])
         if not exact:
             # a message with its placeholders filled in ("Ignore 'planet.rs'")
             for e, xs in pairs:
@@ -176,7 +177,7 @@ def main():
                 vals = dict(zip(names, m.groups()))
                 for x in xs:
                     x = ARG.sub(lambda a: vals.get(a.group(0), a.group(0)), x)
-                    cands.append(upcase(x) if up else x)
+                    cands.extend(upcase(x) if up else [x])
         if not exact and len(want) >= 4:
             # the English label is the start of a longer message
             pre = [xs for e, xs in pairs if e.startswith(want) and ARG.sub("", e) != ""]
@@ -220,6 +221,12 @@ def main():
                             seg = xp[xn.index(name) + 1].rstrip(" .,:;")
                             if seg.strip():
                                 cands.append(m.group(1) + seg)
+                            else:
+                                # the value ends the translation ("конфликтов: {n}"):
+                                # the words before it, from the last " - " on
+                                pre = xp[xn.index(name)].split(" - ")[-1].lstrip()
+                                if len(pre.strip()) >= 4:
+                                    cands.append(pre + m.group(1))
                 if len(cands) > 6:
                     break
         return cands

@@ -63,12 +63,12 @@ GitPoulpi는 다음 제품과 연결됩니다.
 3. **연결**을 누릅니다. 같은 제품의 계정을 하나 더 추가하려면 **+ 프로필 추가**를
    사용하세요.
 
-   ![연동 페이지: 왼쪽의 제품 목록과 GitHub용 연결 버튼](../images/settings-integrations.png)
+   ![연동 페이지: 왼쪽의 제품 목록과 GitHub용 연결 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-integrations.png)
 
 4. 양식을 채우고 토큰을 붙여넣습니다. 토큰은 입력하는 동안 그대로 표시되므로
    주변에 보는 사람이 없는지 확인하세요. 양식에는 필요한 범위가 나열됩니다.
 
-   ![연결 양식: 개인 액세스 토큰 입력란, 범위 repo, read:user, admin:public_key, github.com에서 토큰을 생성하는 링크, 연결 및 취소 버튼](../images/settings-connect.png)
+   ![연결 양식: 개인 액세스 토큰 입력란, 범위 repo, read:user, admin:public_key, github.com에서 토큰을 생성하는 링크, 연결 및 취소 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-connect.png)
 
 5. **연결**을 누릅니다. GitPoulpi가 백그라운드에서 호스트에 토큰을 확인합니다.
    그러면 페이지에 이름과 로그인이 적힌 카드, 녹색의 *연결됨*, SSH 키 섹션이
@@ -254,11 +254,11 @@ CLI에서는 `gitpoulpi hosting link pulls --id <profile>`(또는 `issues`), 연
 
 연결된 프로필(GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit)은 **클론** 대화상자의 소스이기도 합니다(Home 탭의 **클론** 버튼, 또는 그곳에서 `c`). 각 프로필은 **URL로 클론** 아래에 독립된 소스로 나열됩니다(`GitHub · name`, `GitLab · name`). GitHub와 GitLab은 절대 섞이지 않습니다. 하나를 고르면 그 저장소들이 소유자별로 묶여 불러와집니다. 먼저 내 계정, 그다음 조직이나 그룹마다 섹션 하나(GitLab 하위 그룹은 `quarry/tools`)이며, 각 섹션은 개수가 적힌 머리글 아래에 있습니다. 자물쇠는 비공개 저장소를 표시합니다.
 
-![연결된 GitHub 계정의 클론 대화상자: 소유자별 섹션과 비공개 저장소의 자물쇠](../images/clone-hosted.png)
+![연결된 GitHub 계정의 클론 대화상자: 소유자별 섹션과 비공개 저장소의 자물쇠](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/clone-hosted.png)
 
 검색창은 모든 섹션에 걸쳐 걸러 냅니다(이름, 전체 경로, 설명). 일치하는 항목이 없는 섹션은 사라집니다. 행에서 `Enter`를 누르면 그 저장소의 HTTPS URL과 폴더 이름이 클론 입력란에 채워집니다.
 
-![검색으로 목록을 조직 하나로 좁힌 클론 대화상자](../images/clone-hosted-search.png)
+![검색으로 목록을 조직 하나로 좁힌 클론 대화상자](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/clone-hosted-search.png)
 
 이전에 연 적이 있는 프로필의 목록은 저장된 사본으로 바로 표시되고, 그동안 호스트에 다시 묻습니다(레이블 옆의 *새로 고치는 중...*). 응답이 도착하면 새 저장소가 나타나고 사라진 저장소는 없어지며, 강조 표시된 저장소와 선택한 저장소는 그대로 유지됩니다. 새로 고침에 실패하면 저장된 목록이 메모와 함께 남고, 이유는 활동 로그에 있습니다.
 

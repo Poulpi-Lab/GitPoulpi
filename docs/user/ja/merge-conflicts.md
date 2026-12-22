@@ -13,17 +13,17 @@ merge、cherry-pick、revert、rebase が競合で止まると、ログにバナ
 
 自動で開くことはありません。止まった操作では、バナーと `!` の行が表示されるだけです。
 
-![merge の競合で止まったリポジトリのログ：Resolve conflicts と Abort merge のあるバナー、赤い ! が付いた 2 つの競合ファイル](../images/conflict-banner.png)
+![merge の競合で止まったリポジトリのログ：Resolve conflicts と Abort merge のあるバナー、赤い ! が付いた 2 つの競合ファイル](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/conflict-banner.png)
 
 エディターはウィンドウの全幅を使います。開いている間は Refs サイドバーと右パネルが隠れ、閉じると戻ります（その間は `F9` で表示と非表示を切り替えられます）。エディターの幅が `merge.side_by_side_min_width` 桁以上（既定は 100。設定 > diffとエディター。`0` は常に左右表示）なら、A と B は左右に並びます。それより狭いと、タブの後ろに 1 度に 1 つの側だけが表示されます。長い行は A と B が一緒に横へスクロールし（`Shift+←` / `Shift+→`、Shift+ホイール、または横ホイール）、折り返されることはありません。
 
-![mergeエディター：出力の上に A（現在）と B（取り込み）が左右に並び、競合 1 は A から、競合 2 は B から採用済みで、競合 3 はまだ選択待ち](../images/merge-editor.png)
+![mergeエディター：出力の上に A（現在）と B（取り込み）が左右に並び、競合 1 は A から、競合 2 は B から採用済みで、競合 3 はまだ選択待ち](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor.png)
 
 ## 選択する
 
 各競合は A と B の中で枠で囲まれたブロックになっており、ヘッダーにチェックボックスが、各行の先頭に `+` / `✓` が付きます。チャンクを右クリックすると、その競合の選択肢が出ます。
 
-![mergeエディターの競合 2 の右クリックメニュー：A のみ採用、B のみ採用、A、次に B、B、次に A、どちらも採用しない、選択を解除、出力で編集、解決案を提案](../images/merge-editor-chunk-menu.png)
+![mergeエディターの競合 2 の右クリックメニュー：A のみ採用、B のみ採用、A、次に B、B、次に A、どちらも採用しない、選択を解除、出力で編集、解決案を提案](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor-chunk-menu.png)
 
 | やりたいこと | キー | マウス |
 |---|---|---|
@@ -57,15 +57,15 @@ merge、cherry-pick、revert、rebase が競合で止まると、ログにバナ
 
 両方を採用する（**A、次に B**）と、出力の競合のマーカーの位置に A の行、続いて B の行が、それぞれの側の印付きで書き込まれます。2 つのチャンクの `1st` / `2nd` のバッジが順序を示し、`s` で入れ替えられます。
 
-![両側から採用した競合 2：A の行と B の行にチェックが付き、出力にはそれらが A と B の印付きで続けて並び、競合 1 と 3 はまだ選択待ち](../images/merge-editor-take-both.png)
+![両側から採用した競合 2：A の行と B の行にチェックが付き、出力にはそれらが A と B の印付きで続けて並び、競合 1 と 3 はまだ選択待ち](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor-take-both.png)
 
 **全体** は、競合だけでなくすべての diff を色付けして、A と B にファイル全体を表示します。
 
-![全体モード：A と B にファイル全体が表示され、変更が色付けされている](../images/merge-editor-full-file.png)
+![全体モード：A と B にファイル全体が表示され、変更が色付けされている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor-full-file.png)
 
 出力は本物のエディターです。クリックして入力し、選択、切り取り、貼り付けができ、`Ctrl+F` で検索できます。手で編集した競合に対して選択を行うと、その編集は置き換えられます（`Ctrl+Z` で元に戻せます）。何も選択されていない競合があるまま、またはまだ競合マーカーに見える行が残ったまま保存しようとすると、先に確認が表示されます。
 
-![すべての競合を処理したmergeエディター：競合 1 は A から、競合 2 は両側から採用し、競合 3 は出力で手入力して（鉛筆の印が付き、編集済みとして数えられる）、ツールバーの「保存して解決済みにする」ボタンが強調されている](../images/merge-editor-output-edited.png)
+![すべての競合を処理したmergeエディター：競合 1 は A から、競合 2 は両側から採用し、競合 3 は出力で手入力して（鉛筆の印が付き、編集済みとして数えられる）、ツールバーの「保存して解決済みにする」ボタンが強調されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor-output-edited.png)
 
 ### ✦ 解決案を提案（AI）
 
@@ -73,21 +73,21 @@ AI をオンにしている場合（設定 > AI。[AI アシスタント](ai.md)
 
 **保存して解決済みにする** を実行すると、そのファイルはステージされ、競合ファイルの一覧に戻ります。次のファイルは自分で開いてください。`Ctrl+Z`（または「元に戻す」ボタン）で、直前の「解決済みにする」を取り消せます。
 
-![「保存して解決済みにする」のあと：バナーには「Mergeの途中 · 競合 1 ファイル」と表示され、orbit.rs はステージ済みのファイルに移り、logo.bin だけが赤い ! 付きで未ステージのファイルに残っている](../images/conflict-file-resolved.png)
+![「保存して解決済みにする」のあと：バナーには「Mergeの途中 · 競合 1 ファイル」と表示され、orbit.rs はステージ済みのファイルに移り、logo.bin だけが赤い ! 付きで未ステージのファイルに残っている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/conflict-file-resolved.png)
 
 merge が止まっている間（競合で止まったとき、または `git merge --no-commit` の後）、commit メッセージ欄には git の merge メッセージ（`Merge branch 'feature'` など）が入っていて、そのまま編集できます。欄が空のときだけ入力されるので、自分で入力したメッセージは保たれます。merge を中止すると、手を付けていなければメッセージは消去されます。
 
 ファイルが残っていなければ、バナーに **Mergeをcommit**（cherry-pick、revert、rebase の場合は **続行**）と **Mergeを中止** が表示されます。後者は先に確認を求め、HEAD、インデックス、作業ツリーを元の状態に戻します。
 
-![すべてのファイルを解決したあとのバナー：「Mergeの途中 · すべての競合を解決済み」に「Mergeをcommit」と「Mergeを中止」のボタンがあり、解決したファイルはステージ済みのファイルにある](../images/conflict-commit-merge.png)
+![すべてのファイルを解決したあとのバナー：「Mergeの途中 · すべての競合を解決済み」に「Mergeをcommit」と「Mergeを中止」のボタンがあり、解決したファイルはステージ済みのファイルにある](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/conflict-commit-merge.png)
 
 rebase も同じように、1 ステップずつ止まります。そのバナーにはブランチと rebase 先が表示され、**競合を解決...**、**続行**、**スキップ**、**中止** があります。
 
-![2 つの競合で止まった rebase のバナー：feature/cleanup を ... へ rebase 中。競合を解決...、続行、スキップ、中止のボタンがあり、Status ペインに 2 つの競合ファイルが並ぶ](../images/conflict-banner-rebase.png)
+![2 つの競合で止まった rebase のバナー：feature/cleanup を ... へ rebase 中。競合を解決...、続行、スキップ、中止のボタンがあり、Status ペインに 2 つの競合ファイルが並ぶ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/conflict-banner-rebase.png)
 
 最後のファイルを解決すると、同じバナーで **続行** できる状態になります。
 
-![両方のファイルを解決したあとの rebase のバナー：続行、スキップ、中止だけが残り、両方のファイルがステージ済みのファイルにある](../images/conflict-banner-continue.png)
+![両方のファイルを解決したあとの rebase のバナー：続行、スキップ、中止だけが残り、両方のファイルがステージ済みのファイルにある](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/conflict-banner-continue.png)
 
 結果が HEAD と同じになる merge（すべてで自分たちの側を採用した場合）では、ステージされたものも変更されたファイルもありませんが、それでも完了できます。**Mergeをcommit** で merge メッセージ付きの commit 入力が開き、その commit は 2 つの親を持ちます。同様に、merge が止まっている間は、何もステージされていなくても、コンポーザーの Commit ボタンが有効になります。
 
@@ -104,11 +104,11 @@ rebase も同じように、1 ステップずつ止まります。そのバナ�
 | 名前変更の残り（パスが片側にしか存在しない） | **ファイルを残す**（`k`）、**ファイルを削除**（`Shift+D`） |
 | シンボリックリンク、サブモジュール、ファイルモード | **A を残す**、**B を採用**、**ベースを採用** |
 
-![A で変更され B で削除されたファイルのカード：A のボックスにはファイルのサイズとモード、B のボックスには「ファイルなし（削除）」、ベースのボックスには元のファイルが表示され、ボタンは「ファイルを残す」と「削除を受け入れる」](../images/merge-editor-deleted-card.png)
+![A で変更され B で削除されたファイルのカード：A のボックスにはファイルのサイズとモード、B のボックスには「ファイルなし（削除）」、ベースのボックスには元のファイルが表示され、ボタンは「ファイルを残す」と「削除を受け入れる」](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor-deleted-card.png)
 
 ファイルが画像（PNG、JPEG、GIF、WebP、BMP、ICO）の場合、ボックスには A、B、ベースの画像も、収まるように調整された読み取り専用の状態で、十分な幅のウィンドウに表示されます。[画像](image-view.md#merge-エディター内)を参照してください。
 
-![バイナリの競合のカード：A、B、ベースの内容と、Keep A、Take B、Take Base、Open in merge tool のボタン](../images/merge-editor-card.png)
+![バイナリの競合のカード：A、B、ベースの内容と、Keep A、Take B、Take Base、Open in merge tool のボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/merge-editor-card.png)
 
 `Esc` を押すと、選択せずにカードを閉じます。外部 merge ツールは、設定 > diffとエディターの `general.external_merge_tool` です（`{base}`、`{local}` = A、`{remote}` = B、`{merged}`。空の場合は `git mergetool`）。ツールが正常終了すると、そのファイルはステージされます。
 

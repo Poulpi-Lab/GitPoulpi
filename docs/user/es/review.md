@@ -10,9 +10,9 @@ aprobación y peticiones de cambios. Necesita un perfil de uno de esos hosts (ve
 revisiones. Se respetan los límites de cada host: GitLab no tiene el veredicto *Solicitar cambios* y admite una línea por comentario.
 Esta página llama a todas ellas una *solicitud*.
 
-![La vista de revisión, página Resumen: la cabecera de la solicitud con sus botones de metadatos, la descripción, un hilo de código sin resolver y otro resuelto, los comentarios y la caja de comentario](../images/review-overview.png)
+![La vista de revisión, página Resumen: la cabecera de la solicitud con sus botones de metadatos, la descripción, un hilo de código sin resolver y otro resuelto, los comentarios y la caja de comentario](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/review-overview.png)
 
-![La página Archivos: los archivos cambiados con sus casillas de visto, el diff con un hilo de comentarios bajo su línea, y un hilo resuelto fuera de las líneas mostradas](../images/review-files.png)
+![La página Archivos: los archivos cambiados con sus casillas de visto, el diff con un hilo de comentarios bajo su línea, y un hilo resuelto fuera de las líneas mostradas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/review-files.png)
 
 ## Abrir una revisión
 
@@ -241,7 +241,7 @@ requests (`#7`, chip `GR`) y se revisan en la misma vista, con las diferencias q
 
 ## Borrador de revisión con IA
 
-![Dos sugerencias ✦ bajo sus líneas en la página Archivos, cada una con Aceptar, Editar y Descartar, junto a un hilo existente](../images/review-ai.png)
+![Dos sugerencias ✦ bajo sus líneas en la página Archivos, cada una con Aceptar, Editar y Descartar, junto a un hilo existente](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/review-ai.png)
 
 Con la IA activada (*Ajustes > IA*, ver [IA](ai.md)) la cabecera tiene un botón **`✦ Redactar revisión...`** (también **`s`**,
 y la fila de la paleta *Revisión: ✦ Redactar revisión...*). Abre las [opciones de la revisión](#opciones-de-la-revisión) y

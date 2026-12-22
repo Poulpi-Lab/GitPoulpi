@@ -25,7 +25,7 @@ dopo il `⌂`: un punto colorato e il nome dell'area di lavoro attiva, oppure «
 area di lavoro» (attenuato). Su una barra stretta si riduce al punto, e su una barra
 molto stretta sparisce.
 
-![Il menu a discesa delle aree di lavoro sopra la barra delle schede, con Nessuna area di lavoro, Orbit (spuntata), Side projects, Archive e Gestisci aree di lavoro, con il chip Orbit e il suo profilo «Work - dall'area di lavoro Orbit» nella barra degli strumenti](../images/workspace-switch.png)
+![Il menu a discesa delle aree di lavoro sopra la barra delle schede, con Nessuna area di lavoro, Orbit (spuntata), Side projects, Archive e Gestisci aree di lavoro, con il chip Orbit e il suo profilo «Work - dall'area di lavoro Orbit» nella barra degli strumenti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workspace-switch.png)
 
 - **Cliccalo**, premi `Alt+W`, oppure esegui `Area di lavoro: Cambia...` dalla palette
   per aprire un menu a discesa: le tue aree di lavoro, «Nessuna area di lavoro» e
@@ -53,7 +53,7 @@ con il suo punto colorato, il nome, quanti repository elenca (e quanti mancano),
 suo profilo predefinito, e «attiva» quando la finestra è in essa. `Destra`, `Space` o
 un clic la espande nei suoi repository.
 
-![La scheda Aree di lavoro: Orbit espansa nei suoi due repository, Side projects, e Archive segnata «1 mancanti»](../images/workspaces.png)
+![La scheda Aree di lavoro: Orbit espansa nei suoi due repository, Side projects, e Archive segnata «1 mancanti»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workspaces.png)
 
 | Per area di lavoro | Tasto | |
 |---|---|---|
@@ -74,7 +74,7 @@ e ogni azione è nella palette sotto `Area di lavoro:`.
 
 ## Il modulo Nuova / Modifica
 
-![Il modulo Modifica area di lavoro: nome, colore, descrizione, profilo predefinito e l'elenco di spunta dei repository](../images/workspace-edit.png)
+![Il modulo Modifica area di lavoro: nome, colore, descrizione, profilo predefinito e l'elenco di spunta dei repository](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workspace-edit.png)
 
 - **Nome**: obbligatorio, univoco.
 - **Colore**: un menu a discesa di colori del tema; il punto sul chip e sulle righe.

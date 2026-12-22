@@ -6,7 +6,7 @@
 `docs/issues/`)에 있어도 되고 디스크의 어디에 있어도 되며, 예를 들어 [Obsidian](https://obsidian.md) 볼트의 하위 폴더일 수 있습니다.
 GitPoulpi가 노트를 읽고 씁니다. Obsidian, 아무 편집기, 셸이 동시에 노트를 편집할 수 있으며 목록은 그 변경을 따라갑니다.
 
-![사이드바의 로컬 Markdown 이슈와 노트 하나의 행 메뉴: 노트 열기, 닫기, 레이블 또는 마일스톤 편집](../images/local-issues.png)
+![사이드바의 로컬 Markdown 이슈와 노트 하나의 행 메뉴: 노트 열기, 닫기, 레이블 또는 마일스톤 편집](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/local-issues.png)
 
 ## 설정
 
@@ -112,7 +112,7 @@ me = "kai"                                       # who "assigned to me" means
 
 ## 칸반 보드
 
-![노트 폴더의 보드: 상태마다 한 열, 담당자와 레이블, 마일스톤이 있는 카드](../images/issue-board.png)
+![노트 폴더의 보드: 상태마다 한 열, 담당자와 레이블, 마일스톤이 있는 카드](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/issue-board.png)
 
 혼자 일하거나 이슈를 코드 옆에 두는 팀이라면 폴더는 칸반 보드이기도 합니다. **이슈 머리글 > 보드** 또는 팔레트의 **이슈: 보드 열기**가
 창 위에 보드를 엽니다. `Esc`로 닫습니다.

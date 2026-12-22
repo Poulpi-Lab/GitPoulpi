@@ -10,7 +10,7 @@ demo deposu kullanır.
 içerir, ayrıca sekmelerin üstünde bir menü çubuğu vardır (varsayılan olarak `Alt`
 veya `F10` basılana kadar gizlidir).
 
-![Ana pencere ve alanları: sekme çubuğu, araç çubuğu, Refs kenar çubuğu, Log, çalışma değişiklikleri paneli, commit formu ve durum çubuğu](../images/hero.png)
+![Ana pencere ve alanları: sekme çubuğu, araç çubuğu, Refs kenar çubuğu, Log, çalışma değişiklikleri paneli, commit formu ve durum çubuğu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/hero.png)
 
 ## Çerçeve
 
@@ -50,9 +50,9 @@ küçült, büyüt ve kapat düğmeleri de bulunur ve Genel arama'nın hemen sol
 **Palet** düğmesi komut paletini açar (`Ctrl+P`); orada sekme satırında `⌘`
 düğmesi yoktur.
 
-![Ana pencerenin üzerindeki Hakkında penceresi: piksel ahtapot, sürüm, lisans, derleme özellikleri, bağlantılar ve crate sayısı](../images/about.png)
+![Ana pencerenin üzerindeki Hakkında penceresi: piksel ahtapot, sürüm, lisans, derleme özellikleri, bağlantılar ve crate sayısı](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/about.png)
 
-![Hakkında penceresindeki üçüncü taraf crate listesi: her satırda ad, sürüm, crate sayfasına bağlantı ve lisans](../images/about-crates.png)
+![Hakkında penceresindeki üçüncü taraf crate listesi: her satırda ad, sürüm, crate sayfasına bağlantı ve lisans](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/about-crates.png)
 
 ### Durum çubuğu
 
@@ -126,7 +126,7 @@ rozet koyar.
   aramada `Esc`, `Ctrl+W`, `x`'i veya orta tık Yeni sekmeyi kapatır ve içinde
   olduğunuz sekmeye döner. Oturumunuza asla kaydedilmez.
 
-  ![Bir Yeni sekme: arama alanı hazır Ana görünüm, açık sekmelerin üzerinde](../images/new-tab.png)
+  ![Bir Yeni sekme: arama alanı hazır Ana görünüm, açık sekmelerin üzerinde](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/new-tab.png)
 - Sekme menüsü için bir sekmeye sağ tıklayın veya `Ctrl+T` tuşuna basın:
   **Yeni sekme**, **Sekmeyi kapat**, **Diğer sekmeleri kapat...**, **Sağdaki sekmeleri kapat...**,
   **Favorilere ekle** (veya **Favorilerden kaldır**), **Çalışma alanına ekle** (veya
@@ -151,7 +151,7 @@ rozet koyar.
   ad, ya da "Çalışma alanı yok") [çalışma alanını](workspaces.md) değiştirir:
   tıklayın veya `Alt+W` tuşuna basın. Bir çalışma alanınız olunca görünür.
 
-![Açık depoları listeleyen sekme seçici](../images/tab-picker.png)
+![Açık depoları listeleyen sekme seçici](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/tab-picker.png)
 
 **Sekmeleri hatırla** açıkken (varsayılan), sekmeleriniz bir sonraki açılışta
 geri gelir. Bir worktree kendi sekmesinde, deposunun sekmesinin hemen arkasında
@@ -185,7 +185,7 @@ Kilit simgesi özel bir depoyu işaretler. Arama kutusu tüm bölümlerde süzer
 eşleşmesi olmayan bölüm kaybolur. `Up` ve `Down` başlıkları atlar; `Home`,
 `End`, `PgUp` ve `PgDn` listede çalışır.
 
-![Ana sekme: açık, favori ve son depolar ile Gözat, Klonla ve Init düğmeleri](../images/home.png)
+![Ana sekme: açık, favori ve son depolar ile Gözat, Klonla ve Init düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/home.png)
 
 ## Araç çubuğu
 
@@ -215,7 +215,7 @@ bunları yazar. `Esc` seçimi yalnızca GitPoulpi içinde tutar. Palet:
 
 Her düğmenin bir palet komutu ve bir kısayolu vardır.
 
-![Araç çubuğunun altında açık Pull listesi: Fetch All ve pull yapmanın üç yolu](../images/pull-push-tooltip.png)
+![Araç çubuğunun altında açık Pull listesi: Fetch All ve pull yapmanın üç yolu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/pull-push-tooltip.png)
 
 ## Bannerlar
 
@@ -267,7 +267,7 @@ tıklayın. Kenar çubuğu başlığındaki `‹` kenar çubuğunu daraltır (`C
 
 ## Log (orta)
 
-![Log: sütun başlıklarından oluşan bir satır, en üstte çalışma değişiklikleri satırı, bir stash satırı, grafiğin solunda ref hapları](../images/log-graph.png)
+![Log: sütun başlıklarından oluşan bir satır, en üstte çalışma değişiklikleri satırı, bir stash satırı, grafiğin solunda ref hapları](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/log-graph.png)
 
 Her commit için bir satır, en yenisi en üstte. Sütunları göstermek veya
 gizlemek için başlığa sağ tıklayın. Bir sütunu yeniden boyutlandırmak için iki
@@ -289,7 +289,7 @@ Panelin başlığı yoktur: sütun başlıkları ne olduğunu söyler. Ref'i olm
 | **Değişim** | İsteğe bağlı: değişen dosyalar ve `+eklenen -silinen` satırlar. |
 | **SHA** | Kısa hash. |
 
-![Log başlığının sütun menüsü: Ref, Grafik, Mesaj, Yazar, Tarih, Değişim ve SHA onay kutuları](../images/log-columns-menu.png)
+![Log başlığının sütun menüsü: Ref, Grafik, Mesaj, Yazar, Tarih, Değişim ve SHA onay kutuları](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/log-columns-menu.png)
 
 Özel satırlar:
 
@@ -305,7 +305,7 @@ Panelin başlığı yoktur: sütun başlıkları ne olduğunu söyler. Ref'i olm
 Tam metni içeren bir araç ipucu için bir hücrenin üzerine gelin. [Commit
 menüsü](log-and-history.md#commit-menüsü) için bir satıra sağ tıklayın.
 
-![Bir commit'in sağ tık menüsü: cherry-pick, revert, reset, mesajı düzenle, açıkla, rebase, dal, tag, checkout, worktree, yama ve kopyalama eylemleri](../images/context-menu.png)
+![Bir commit'in sağ tık menüsü: cherry-pick, revert, reset, mesajı düzenle, açıkla, rebase, dal, tag, checkout, worktree, yama ve kopyalama eylemleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/context-menu.png)
 
 ## Sağ panel
 
@@ -365,7 +365,7 @@ birden çok dosya aynı anda seçilebilir (**Ctrl+tık**, **Shift+tık**); bkz.
 Değişen bir dosyaya tıklayın; görünümü Log'un yerini alır. `Esc` Log'u geri
 getirir. Üst kenar boyunca bir düğme çubuğu uzanır:
 
-![Diff olarak açık değiştirilmiş bir dosya, üstünde görünüm çubuğuyla: Dosya Görünümü, Blame, Geçmiş │ Tümü seçicisi, Düzenle, hunk gezinmesi, Satır, Bölme, Hunk, boşluk, Kaydır ve Harita](../images/diff.png)
+![Diff olarak açık değiştirilmiş bir dosya, üstünde görünüm çubuğuyla: Dosya Görünümü, Blame, Geçmiş │ Tümü seçicisi, Düzenle, hunk gezinmesi, Satır, Bölme, Hunk, boşluk, Kaydır ve Harita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/diff.png)
 
 | Düğme | Ne yapar |
 |---|---|
@@ -402,9 +402,9 @@ yerine kalın ve altı çizili gösterilir.
 düğmeleri vardır. Satır seçmek için `v` tuşuna basın, ardından yalnızca o
 satırları stage'leyin veya atın.
 
-![Bir dosyanın Blame'i: sözdizimi renkli kod ve sağda her hunk için avatar, yazar, yaş ve özet içeren bir ek açıklama sütunu, ayrıca yazar ve yaş şeritleri](../images/blame.png)
+![Bir dosyanın Blame'i: sözdizimi renkli kod ve sağda her hunk için avatar, yazar, yaş ve özet içeren bir ek açıklama sütunu, ayrıca yazar ve yaş şeritleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/blame.png)
 
-![Dosya geçmişi: solda dosyanın commit'leri, iki satır hâlinde, sağda seçili commit'in diff'i](../images/file-history.png)
+![Dosya geçmişi: solda dosyanın commit'leri, iki satır hâlinde, sağda seçili commit'in diff'i](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/file-history.png)
 
 Her iki görünüm de [Blame](log-and-history.md#blame) ve [Dosya geçmişi](log-and-history.md#dosya-geçmişi) bölümlerinde anlatılır.
 
@@ -412,7 +412,7 @@ Yerleşik **düzenleyicide** sözdizimi renkleri, satır numaraları, geri alma 
 bulma vardır; durum çubuğu satırı, sütunu, satır sonunu, girintiyi ve dili
 gösterir.
 
-![Sözdizimi renklendirmesi ve satır numaralarıyla bir Rust dosyasını gösteren yerleşik düzenleyici](../images/editor.png)
+![Sözdizimi renklendirmesi ve satır numaralarıyla bir Rust dosyasını gösteren yerleşik düzenleyici](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/editor.png)
 
 Bir resim dosyası resim olarak gösterilir: diff'te öncesi ve sonrası, Dosya
 görünümünde dosyanın kendisi. Bkz. [Görseller](image-view.md).
@@ -430,7 +430,7 @@ Bir commit'in dosyası diff olarak, Dosya Görünümü'nde veya Blame'de açıkk
 
 Görünümün düğme çubuğu her zaman sütunun üstünde tüm genişlik boyunca uzanır; bu yüzden sütun açılınca, kapanınca ya da liste değişince hiçbir düğme yer değiştirmez. Çubuktaki **`Geçmiş │ Tümü`** seçicisi (tek bir denetimin iki parçası, genişliği hep aynı) listeyi seçer: bir parçaya tıklamak o listeyi gösterir, sütun gizliyse onu açar; sütun görünürken zaten seçili olan parçaya tıklamak sütunu gizler. Ekrandaki listenin parçası vurgulanır; sütun gizliyken geri geleceği listenin parçasının altı çizilidir ve liste korunur. İpucu tıklamayı, seçili parçaya ikinci tıklamayı ve `Alt+C`'yi söyler. Dosya geçmişi her zamanki yerlerden de açılır (dosya menüleri, paletteki `Dosya Geçmişi: ...`).
 
-![Bir commit'in dosya diff'inin yanında Tümü durumundaki commit sütunu; başlığında Ref, Grafik, Mesaj, Yazar ve Tarih var, Ref bölümünde dal ve tag etiketleri görünüyor](../images/commit-column-all.png)
+![Bir commit'in dosya diff'inin yanında Tümü durumundaki commit sütunu; başlığında Ref, Grafik, Mesaj, Yazar ve Tarih var, Ref bölümünde dal ve tag etiketleri görünüyor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/commit-column-all.png)
 
 - **Göster veya gizle**: `Alt+C` (palette `Görünüm: Commit sütununu aç/kapat`), seçicinin seçili parçasına tıklama, sütundaki ✕ ya da `›` şeridi. Palette `Görünüm: Commit sütunu: gizle`, `...: dosya geçmişi` ve `...: tüm Commit'ler` bir durum seçer. Seçim, o andaki listesiyle birlikte sütunun diğer ayarlarıyla hatırlanır. Seçim yoksa liste **Dosya**'dır ve sütunun görünüp görünmeyeceğine terminalin genişliği karar verir: 140 sütun genişliğinden itibaren görünür. Yanındaki görünüme 30 sütundan az kalacaksa sütun çizilmez; Tümü grafiği de çalışma ağacının diff'i veya bir karşılaştırma için çizilmez (dosya geçmişi çizilir: commit gerektirmez).
 - **Genişlik**: sağ kenarını sürükleyin (aydınlık kenar işaretçiyi izler) ya da `Görünüm: Commit sütununu genişlet` ve `Görünüm: Commit sütununu daralt` kullanın. Merkez sütunun en fazla %70'ini alabilir (kalanı görünümün kalır, görünüm asla 30 sütunun altına bırakılmaz). Diğer boyutlarla birlikte hatırlanır.
@@ -444,7 +444,7 @@ Tümü listesi bir başlığın (Log'un kendi sütun adları) altında durur. Sa
 - **Bölümleri seçme**: başlığa sağ tıklamak, bölüm başına bir onay kutusu olan bir menü açar; Log'un sunduğu her sütun için: Ref, Grafik, Mesaj, Yazar, Tarih, Değişim ve SHA. Mesaj her zaman gösterilir. **Ref**, **Değişim** ve **SHA** varsayılan olarak kapalıdır; gösterilince Ref commit'in dal ve tag etiketlerini, Değişim dosyalarını ve `+eklenen -silinen` satırlarını, SHA kısa hash'ini taşır, hepsi Log'un kendi sütunları gibi. Ref gibi Değişim ve SHA de yer açmak için asla küçültülmez: satır bunun yerine yana kayar. Klavyeden `Görünüm: Commit sütunu: sütunları seç` aynı menüyü açar (oklar ve `Enter` satır seçer); `Görünüm: Commit sütunu: Ref sütununu aç/kapat`, `... Grafik sütununu aç/kapat`, `... Yazar sütununu aç/kapat`, `... Tarih sütununu aç/kapat`, `... Değişim sütununu aç/kapat` ve `... SHA sütununu aç/kapat` bir bölümü hemen çevirir. Gösterilen bölümler, sıraları ve genişlikleri yalnızca sütuna aittir: `tui.toml` içine yazılır (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`); Log'un kendi sütunlarından ayrıdır, onlar bunlarla asla değişmez, tersi de geçerlidir.
 - **Bölümleri taşıma**: bir bölümü oraya taşımak için başlıktaki bir adı başka bir adın üzerine sürükleyin, Log'da olduğu gibi (satır işaretçiyi izler; `ui.column_resize = "header"` ile bir adın ilk harfi boyutlandırma sınırıdır, bu yüzden adın geri kalanından basın). Her bölüm her yere gidebilir, şeritler ve Ref etiketleri dahil. Klavyeden `Tab` bölümü seçer, `<` / `>` onu gösterilenler arasında bir yer sola veya sağa taşır (palette `Görünüm: Commit sütunu: bölümü sola taşı` ve `... bölümü sağa taşı` vardır). Sıra hatırlanır.
 
-  ![Commit sütunu başlığının sağ tık menüsü: Ref, Grafik, Mesaj (her zaman gösterilir), Yazar, Tarih, Değişim ve SHA için birer onay kutusu](../images/commit-column-menu.png)
+  ![Commit sütunu başlığının sağ tık menüsü: Ref, Grafik, Mesaj (her zaman gösterilir), Yazar, Tarih, Değişim ve SHA için birer onay kutusu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/commit-column-menu.png)
 
 Fare hareketleri [Fare ve hareketler](mouse-and-gestures.md#commit-sütunu-tümü-listesi) sayfasında da listelenir.
 
@@ -487,9 +487,9 @@ düzenleyicisinde bir ayırıcıya çift tıklama veya `Alt+0`.
   değiştirin. Geçerli sekmeyi süzmek için yazın. `Ctrl+D` ya da alttaki
   bağlantıya tıklamak, bulunduğunuz sekmenin belge sayfasını açar.
 
-  ![Yardımın Barındırma sekmesi: her eyleme nasıl ulaşılacağını anlatan kısa bir kılavuz](../images/help-hosting.png)
+  ![Yardımın Barındırma sekmesi: her eyleme nasıl ulaşılacağını anlatan kısa bir kılavuz](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/help-hosting.png)
 
-  ![Yardım katmanı: Ctrl+P, Ctrl+N, Ctrl+G, ? ve hareket tuşlarını listeleyen Genel bölümü, ardından Fare temelleri bölümü](../images/help.png)
+  ![Yardım katmanı: Ctrl+P, Ctrl+N, Ctrl+G, ? ve hareket tuşlarını listeleyen Genel bölümü, ardından Fare temelleri bölümü](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/help.png)
 - **Arama çubuğu** (`f`): Log'un sağ üstünde. `n / N` eşleşmeyi gösterir.
 - **Bağlam menüleri**: sağ tıklayın veya seçili satırda `.` tuşuna basın.
   `›` olan bir satır, menünün yanında bir alt menü açar; menü açık kalır.
@@ -501,17 +501,17 @@ düzenleyicisinde bir ayırıcıya çift tıklama veya `Alt+0`.
   [Log ile çalışmak](log-and-history.md#etkileşimli-rebase) ve
   [Stage'leme ve commit'leme](staging-and-committing.md#commit-composer-değişikliklerinizi-commitlere-bölün).
 
-  ![Önerilen dört commit'i, her birinin dosyalarıyla birlikte inceleyen commit composer; Sıfırla, İptal ve 4 commit oluştur düğmeleri](../images/composer.png)
+  ![Önerilen dört commit'i, her birinin dosyalarıyla birlikte inceleyen commit composer; Sıfırla, İptal ve 4 commit oluştur düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/composer.png)
 
 - **Ayarlar** (`Ctrl+,` veya başlık çubuğundaki dişli): solda bir sayfa listesi, sağda sayfanın
   seçenekleri. Bkz. [Ayarlar](settings.md).
 
-  ![Ayarlar: solda üstünde arama kutusu olan sayfa listesi, sağda Genel sayfası](../images/settings.png)
+  ![Ayarlar: solda üstünde arama kutusu olan sayfa listesi, sağda Genel sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings.png)
 
 - Uzun yanıtlar için **açılır pencereler**; örneğin YZ **Değişiklikleri
   açıkla** penceresi (`↑` `↓` kaydır, `c` kopyala, `Esc` kapat).
 
-  ![Bir YZ açıklaması ve tekrar kontrol edilecek şeylerin listesiyle Çalışma değişikliklerini açıkla penceresi](../images/ai-explain.png)
+  ![Bir YZ açıklaması ve tekrar kontrol edilecek şeylerin listesiyle Çalışma değişikliklerini açıkla penceresi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/ai-explain.png)
 
 Açılır pencerelerdeki tüm listeler aynı şekilde çalışır. Bkz.
 [Klavye kısayolları](keybindings.md) ve [Fare ve hareketler](mouse-and-gestures.md).

@@ -10,7 +10,7 @@ pomocí AI a serverem CLI a MCP, které umějí vše, co rozhraní. Stránky jso
 řazeny v pořadí čtení: začněte nahoře a k referenčním stránkám skočte, až je
 budete potřebovat.
 
-![Hlavní okno GitPoulpi](../images/hero.png)
+![Hlavní okno GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/hero.png)
 
 ## Začněte zde
 

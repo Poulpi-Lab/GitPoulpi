@@ -14,7 +14,7 @@ komuttur.
   girişe tıklayın. Varsayılan giriş `•` ile işaretlidir; son satır
   **Yapılandır...**, [Ayarlar](settings.md#şurada-aç)'ı Şurada aç sayfasında açar.
 
-  ![Şurada aç listesi: Terminal, iki düzenleyici, bir Git aracı ve dosya yöneticisi; varsayılan bir noktayla işaretli ve sonda Yapılandır](../images/open-in-menu.png)
+  ![Şurada aç listesi: Terminal, iki düzenleyici, bir Git aracı ve dosya yöneticisi; varsayılan bir noktayla işaretli ve sonda Yapılandır](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/open-in-menu.png)
 
 - **Klavye**: `Alt+O` aynı listeyi açar (`Up`/`Down`, `Enter`, `Esc`; yediden
   fazla giriş varsa aramak için yazın). `Ctrl+Alt+O` varsayılan girişi hemen
@@ -115,7 +115,7 @@ yer alır. Her kategorinin içinde hemen kullanabileceğiniz hazır ayarlar önc
 yazın, örneğin `lazygit` veya `Git aracı:`. **Geçerli sekmede dene**, bir girdiye
 güvenmeden önce onu dener.
 
-![Şurada aç sayfasının + Ekle listesi: önce Algılanan girişler, sonra Gezgin, Çoklayıcı ve diğer kategoriler; her hazır ayarın başında kategorisi var](../images/settings-open-in-presets.png)
+![Şurada aç sayfasının + Ekle listesi: önce Algılanan girişler, sonra Gezgin, Çoklayıcı ve diğer kategoriler; her hazır ayarın başında kategorisi var](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-open-in-presets.png)
 
 "Bir bölmede araç çalıştır" hazır ayarları (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) yalnızca ev sahibi uygulama
@@ -182,7 +182,7 @@ Ayarlar araması bu sayfayı da bulur.
 
 `o` varsayılan uygulamayı çalıştırır, `Shift+O` listeyi açar. İkisi de komut paletindedir (*Dosya: Varsayılan Uygulamayla Aç*, *Dosya: Birlikte Aç...*); **Birlikte aç...** ayrıca durum panelindeki bir dosyanın ve bir commit'in dosya listesinin sağ tık menüsündedir. Arama arka planda, uzantı başına bir kez çalışır: bu sürede görünüm "uygulamalar aranıyor..." der. Sistemin hiçbir uygulama bilmediği türler ve düz metin, sade bildirimi korur ve düğmesi yoktur.
 
-![Dosya Görünümü'nde bir PDF ve Şununla aç listesi: önce nokta ile işaretli varsayılan uygulama, ardından sistemin bu tür için kayıtlı tuttuğu diğer uygulamalar](../images/open-with.png)
+![Dosya Görünümü'nde bir PDF ve Şununla aç listesi: önce nokta ile işaretli varsayılan uygulama, ardından sistemin bu tür için kayıtlı tuttuğu diğer uygulamalar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/open-with.png)
 
 Çalışma ağacındaki dosya uygulamaya olduğu gibi verilir. Bir commit'in (veya indeksin) sürümü, durum çubuğunda bir bildirimle birlikte **salt okunur geçici bir kopyaya** yazılır; böylece bir uygulama depoyu değiştiremez. İkisi de depoyu değiştirmez: günlük kaydı yok, Geri Al etkilenmez.
 

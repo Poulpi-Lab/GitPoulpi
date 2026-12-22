@@ -17,7 +17,7 @@
 
 `Ctrl+Z`는 GitPoulpi가 저장소에 대해 마지막으로 한 일을 되돌립니다. `Ctrl+Y`(또는 `Ctrl+Shift+Z`)는 다시 적용합니다. 도구 모음에는 **실행 취소**와 **다시 실행** 버튼이 있고, 팔레트에는 `편집: 실행 취소`와 `편집: 다시 실행`이 있으며, 각 버튼의 툴팁에는 무엇을 되돌릴지 표시됩니다("실행 취소: Commit \"fix typo\" (a81b9e4)").
 
-![모든 변경 사항 스테이징 후의 도구 모음: 실행 취소 버튼이 켜져 있고 툴팁에 되돌릴 작업이 표시됨](../images/undo-toolbar.png)
+![모든 변경 사항 스테이징 후의 도구 모음: 실행 취소 버튼이 켜져 있고 툴팁에 되돌릴 작업이 표시됨](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/undo-toolbar.png)
 
 다시 실행은 작업을 다시 실행하지 않습니다. 기록해 둔 상태를 복원하므로, 다시 실행한 commit은 id와 타임스탬프까지 똑같은 바로 그 commit입니다.
 
@@ -40,7 +40,7 @@
 [시퀀스](sequences.md)의 한 단계가 만든 행에는 `⟳ 백업` 같은 배지가 붙고, 세부 줄이 어느 단계였는지 알려 줍니다
 ("시퀀스 "백업"의 3/4단계에서 만들어졌습니다.").
 
-![브랜치 하나를 삭제하고 commit 두 개를 만든 뒤의 실행 취소 기록: 삭제한 브랜치의 행이 선택되어 있고 단독으로 복원할 수 있음](../images/undo-history.png)
+![브랜치 하나를 삭제하고 commit 두 개를 만든 뒤의 실행 취소 기록: 삭제한 브랜치의 행이 선택되어 있고 단독으로 복원할 수 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/undo-history.png)
 
 ## Reflog
 
@@ -48,13 +48,13 @@
 
 reflog는 한 번에 200개 위치씩 읽습니다. 더 긴 reflog는 저절로 이어집니다: 목록 끝 가까이로 커서를 옮기거나(또는 스크롤하면) 다음 페이지를 가져오고, 다음 페이지가 있는 동안 마지막 행에 **... 더 불러오기**가 표시됩니다. **더 불러오기**(`m`, 또는 팔레트의 `Reflog: 더 불러오기`)는 즉시 가져오며 상태 표시줄에 "불러온 위치: N"이라고 알려 줍니다. git의 reftable 형식을 쓰는 저장소도 다른 저장소와 똑같이 읽습니다.
 
-![main의 Reflog: 브랜치가 거쳐 간 모든 위치가 최신순으로 나오고, 선택한 위치의 설명이 오른쪽에 표시됨](../images/reflog.png)
+![main의 Reflog: 브랜치가 거쳐 간 모든 위치가 최신순으로 나오고, 선택한 위치의 설명이 오른쪽에 표시됨](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/reflog.png)
 
 ## 잃어버린 작업
 
 `편집: 잃어버린 Commits 복구...`(Log의 commit 메뉴에도 있음)는 어떤 브랜치, tag, stash에서도 닿지 않는 commit을 찾습니다. reflog가 아직 기억하는 것(삭제한 브랜치의 commit), 실행 취소 핀만 붙들고 있는 것, 어디에도 연결되지 않은(dangling) 것입니다. 목록은 즉시 나타나고, dangling commit을 찾는 더 느린 검색은 스피너가 도는 동안 채워지며, 인터페이스를 막지 않습니다.
 
-![잃어버린 작업: 삭제한 브랜치의 commit 두 개(reflog로 찾음)와 dangling commit](../images/lost-work.png)
+![잃어버린 작업: 삭제한 브랜치의 commit 두 개(reflog로 찾음)와 dangling commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/lost-work.png)
 
 **여기에 브랜치 만들기**(`b`)는 고른 이름으로 commit을 되찾고, **여기에 tag 만들기**(`t`)는 tag로 고정하며(기본 이름 `restored-<짧은 id>`), **Cherry-pick**(`c`)은 현재 브랜치에 적용합니다. 잃어버린 commit은 Log에 없으므로 이 보기에는 "Log에서 보기"가 없습니다(아직 닿을 수 있는 commit은 Reflog 보기에 있습니다).
 

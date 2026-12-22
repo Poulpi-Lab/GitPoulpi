@@ -59,7 +59,7 @@ meer selecteert, *Werkbank openen...*) en achter het akkoord.
 
 `Ctrl+N` toont een badge op elk bedieningselement van de werkbank (bereik, regels, velden, tabbladen, knoppen); een badge indrukken doet wat een klik op dat element doet, en `Esc` haalt de badges weg (zie [Badges](keybindings.md#badges)).
 
-![De werkbank voor het herschrijven van de geschiedenis: de bereikbalk, een lijst met twee regels Een auteur vervangen met de velden van de gekozen regel en de samenvatting van het voorbeeld met het aantal commits dat verandert](../images/history-rewrite.png)
+![De werkbank voor het herschrijven van de geschiedenis: de bereikbalk, een lijst met twee regels Een auteur vervangen met de velden van de gekozen regel en de samenvatting van het voorbeeld met het aantal commits dat verandert](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/history-rewrite.png)
 
 - **Bereikbalk:** welke refs verschuiven (huidige branch, alle lokale branches,
   gekozen branches en tags, de geselecteerde commits), het vakje *Tags* en, na

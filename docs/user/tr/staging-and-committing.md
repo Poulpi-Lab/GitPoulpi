@@ -13,7 +13,7 @@ Commit'lenmemiş iş, **Log'un ilk satırıdır** (kesik çizgili daire, `// WIP
 değiştirilenler için `✎ n` ve eklenenler için `+ n` sayaçlarıyla). Onu seçin; sağ
 panel çalışma değişikliklerini gösterir:
 
-![Çalışma değişiklikleri: sağda Unstaged ve Staged dosyalar, altında commit formu](../images/hero.png)
+![Çalışma değişiklikleri: sağda Unstaged ve Staged dosyalar, altında commit formu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/hero.png)
 
 - **Unstaged Dosyalar**: düzenlenmiş, eklenmiş (izlenmeyen) ve silinmiş, henüz
   sonraki commit'te olmayan dosyalar.
@@ -89,7 +89,7 @@ sayfasında ayarlanır) ve daha fazlası.
 
 Bir dosyaya sağ tıklayıp **Yok say** ile dosyayı veya uzantısını, ya da bir klasör satırında **Klasördeki tüm dosyaları yok say** ile klasörü yok sayın. GitPoulpi önce kuralın hangi dosyaya yazılacağını sorar: deponun `.gitignore` dosyası (varsayılan), dosyanın klasörüne kadar her klasörün `.gitignore` dosyası ya da `.git/info/exclude` (yalnızca bu klon, hiçbir zaman commit'lenmez). Henüz var olmayan dosyalar *yeni* olarak işaretlenir ve onaylayınca oluşturulur. Satır, seçilen dosyaya göreli yazılır: `src/a/b.txt`, `src/.gitignore` içinde `/a/b.txt` olur. Ok tuşlarıyla gezinin, listeyi daraltmak için yazın, `Enter` yazar, `Esc` iptal eder. `Ctrl+Z` bir `.gitignore` yazımını geri alır; `.git/info/exclude` çalışma ağacının dışındadır ve geri alınamaz.
 
-![Bir yok sayma kuralının hangi dosyaya yazılacağını soran liste: deponun .gitignore dosyası, dosyanın klasöründeki .gitignore veya .git/info/exclude, her biri yazılacak satırla birlikte](../images/ignore-picker.png)
+![Bir yok sayma kuralının hangi dosyaya yazılacağını soran liste: deponun .gitignore dosyası, dosyanın klasöründeki .gitignore veya .git/info/exclude, her biri yazılacak satırla birlikte](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/ignore-picker.png)
 
 Bir dosyaya sağ tıklayıp **İkili olarak ele al** (Git dosyayı zaten ikili olarak diff'liyorsa **Metin olarak ele al**) seçeneği bir `.gitattributes` kuralı yazar: `binary` ya da `text diff`. Dosyanın kendisini veya uzantısındaki tüm dosyaları seçin, ardından yazılacak `.gitattributes` dosyasını yukarıdaki listeyle seçin (yalnızca bu klon için `.git/info/attributes`). Aynı desen için zaten yazılmış bir kural değiştirilir, asla çelişkili bırakılmaz. Dosyanın diff'i hemen güncellenir ve durum çubuğu neyin nereye yazıldığını söyler (başka bir kural hâlâ öncelikliyse uyarır). Klasör satırında **Klasördeki dosyaları şöyle ele al** > **İkili** ya da **Metin** vardır. Aynısı komut paletinde (**Çalışma Değişiklikleri: Seçili Dosyayı İkili Olarak Ele Al...**) ve komut satırında (`gitpoulpi treat binary|text <yollar>`) bulunur. Dosya Görünümü de kurala uyar: metin olarak ele aldığınız bir dosya, NUL baytı içerse bile satırlarını gösterir; Git'in ikili olarak diff'lediği bir dosya ise ikili uyarısını gösterir.
 
@@ -101,7 +101,7 @@ Sağ paneldeki dosya listeleri (Unstaged, Staged, bir commit'in değişen dosyal
 - **Klasör satırı**: **Klasörü aç**, **Dosya yolunu kopyala**, **Klasördeki tüm dosyaları yok say**, **Klasördeki dosyaları şöyle ele al**, **Dönüştür**, **Bu klasörde dosya oluştur**.
 - **Listenin boş kısmı**: **Dosya Oluştur** ve **Depo klasörünü aç**. Unstaged listesi ayrıca **Tüm Değişiklikleri Stage'le** ve **Tüm değişiklikleri at...**, Staged listesi **Tüm Değişiklikleri Unstage'le** ekler.
 
-![Bir commit'in dosyasının sağ tık menüsü: diff'i, dosya geçmişini ve blame'i aç, düzenleyicide veya varsayılan programda aç, yolları kopyala, yok say, dönüştür, commit'ten geri yükle ve sil](../images/commit-file-menu.png)
+![Bir commit'in dosyasının sağ tık menüsü: diff'i, dosya geçmişini ve blame'i aç, düzenleyicide veya varsayılan programda aç, yolları kopyala, yok say, dönüştür, commit'ten geri yükle ve sil](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/commit-file-menu.png)
 
 ### Birden çok dosya seçme
 
@@ -109,7 +109,7 @@ Hareketler Log'dakilerle aynıdır. **Ctrl+tık** bir satırı seçime ekler vey
 
 Tüm seçimin menüsü için seçili bir satıra sağ tıklayın (veya `.` tuşuna basın); menünün başlığı **N dosya** olur: stage veya unstage, at, yok say, ikili ya da metin olarak ele al, dönüştür, yolları kopyala, commit'ten geri yükle, sil. Stage, unstage ve geri yükleme tek işlemdir; atma ve silme önce sorar ve kaç dosya olduğunu söyler. Seçimin dışındaki bir satıra sağ tıklamak seçimi o satırla yeniden başlatır.
 
-![Unstaged listesinde seçilen dört dosya ve 4 dosya başlıklı menü: stage'le, at, yok say, ikili veya metin olarak ele al, dönüştür, yolları kopyala ve sil](../images/file-pane-multiselect.png)
+![Unstaged listesinde seçilen dört dosya ve 4 dosya başlıklı menü: stage'le, at, yok say, ikili veya metin olarak ele al, dönüştür, yolları kopyala ve sil](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/file-pane-multiselect.png)
 
 ### Kodlama, satır sonu ve girintiyi dönüştürme
 
@@ -126,7 +126,7 @@ Tüm seçimin menüsü için seçili bir satıra sağ tıklayın (veya `.` tuşu
 Bir dosya adına tıklayın (ya da üzerinde `d` tuşuna basın); diff'i ortada Log'un
 yerini alır. `Esc` veya `q` Log'u geri getirir.
 
-![Her biri Hunk'ı At ve Hunk'ı Stage'le düğmeli iki hunk içeren bir diff](../images/diff.png)
+![Her biri Hunk'ı At ve Hunk'ı Stage'le düğmeli iki hunk içeren bir diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/diff.png)
 
 Üstündeki çubuk görünümü değiştirir:
 
@@ -155,7 +155,7 @@ yerini alır. `Esc` veya `q` Log'u geri getirir.
   görünümün kendi hunk'larıdır; bu yüzden stage'leme ve atma kapalıdır (yeniden stage'lemek için
   **Otomatik algıla**'yı seçin). Yavaş bir okuma, bir süre sonra başlıkta *... olarak okunuyor* yazar.
 
-![Aynı diff yan yana yerleşiminde, önce ve sonra yan yana](../images/diff-split.png)
+![Aynı diff yan yana yerleşiminde, önce ve sonra yan yana](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/diff-split.png)
 
 Metni fareyle seçebilir (sürükleyerek veya bir sözcüğe çift tıklayarak) ve `y` ya da
 `Ctrl+C` ile kopyalayabilirsiniz; yalnızca dosya metni kopyalanır, satır numaraları
@@ -182,7 +182,7 @@ bkz. [Görseller](image-view.md).
 Commit formu sağ panelin altındadır ve **Özet** alanı aynı zamanda Log'un çalışma
 değişiklikleri satırındaki alandır: ikisinden birine yazmak diğerinde görünür.
 
-![Bir YZ mesajıyla doldurulmuş commit formu: karakter sayaçlı özet, açıklama ve yeşil commit düğmesi](../images/ai-commit-message.png)
+![Bir YZ mesajıyla doldurulmuş commit formu: karakter sayaçlı özet, açıklama ve yeşil commit düğmesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/ai-commit-message.png)
 
 - **Özet** (sayaç 72 karakterden kaçının kaldığını gösterir) ve **Açıklama**.
   Özette `Enter` açıklamaya geçer, orada `Enter` bir satır ekler.
@@ -239,7 +239,7 @@ commit önerir; her değişen dosya tam olarak bir commit'tedir ve geçersiz bir
 modele bir kez geri gönderilir. Öneri, henüz hiçbir şeyin commit'lenmediği bir
 inceleme olarak açılır:
 
-![Commit composer: her biri dosyalarına genişletilebilen dört önerilen commit, yukarı, aşağı, düzenle ve at denetimleri ile Sıfırla, İptal ve 4 commit oluştur düğmeleri](../images/composer.png)
+![Commit composer: her biri dosyalarına genişletilebilen dört önerilen commit, yukarı, aşağı, düzenle ve at denetimleri ile Sıfırla, İptal ve 4 commit oluştur düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/composer.png)
 
 | Şunun için | Şunu yapın |
 |---|---|
@@ -282,7 +282,7 @@ küçük bir düzenleyicide açar: sözdizimi renkleri, satır numaraları, geri
 yineleme, bulma ve bir durum çubuğu (konum, satır sonu, girinti, dil). Eski bir
 commit'in diff'inden açmış olsanız bile her zaman çalışma kopyasını düzenler.
 
-![Sözdizimi vurgulu ve satır numaralı bir Rust dosyasını gösteren düzenleyici; araç çubuğunda Kaydet, Geri al, Yinele ve Bul var](../images/editor.png)
+![Sözdizimi vurgulu ve satır numaralı bir Rust dosyasını gösteren düzenleyici; araç çubuğunda Kaydet, Geri al, Yinele ve Bul var](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/editor.png)
 
 | Tuş | Eylem |
 |---|---|
@@ -306,9 +306,9 @@ liste açar (oklar veya tekerlek, süzmek için yazın, seçmek için `Enter`, k
 Değiştir*, *Düzenleyici: Kodlamayla Yeniden Aç*, *Düzenleyici: Kodlamaya Dönüştür*,
 *Düzenleyici: Satır Sonlarını Dönüştür*, *Düzenleyici: Girintiyi Değiştir*.
 
-![Çubuktaki UTF-8 düğmesinin altında açılan düzenleyici kodlama menüsü: dosyayı başka bir kodlamayla yeniden aç veya dönüştür](../images/editor-encoding-menu.png)
+![Çubuktaki UTF-8 düğmesinin altında açılan düzenleyici kodlama menüsü: dosyayı başka bir kodlamayla yeniden aç veya dönüştür](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/editor-encoding-menu.png)
 
-![LF düğmesinin altında açılan düzenleyici satır sonu menüsü: dosyayı LF, CRLF veya CR'ye dönüştür](../images/editor-eol-menu.png)
+![LF düğmesinin altında açılan düzenleyici satır sonu menüsü: dosyayı LF, CRLF veya CR'ye dönüştür](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/editor-eol-menu.png)
 
 - **Kodlama.** Dosya, kendi bildirdiği kodlamayla açılır (BOM: UTF-8 veya UTF-16), yoksa UTF-8, o da değilse
   Windows-1252 olarak; çubuk hangisi olduğunu söyler. **Kodlamayla Yeniden Aç** dosyanın baytlarını başka bir

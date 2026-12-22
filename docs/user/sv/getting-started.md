@@ -27,7 +27,7 @@ Ikonerna kräver ett Nerd Font eller ett typsnitt med emoji. Om du ser rutor, l�
 terminal, se [GitPoulpi Desktop](desktop.md). Resten av den här sidan gäller det
 oförändrat.
 
-![Huvudfönstret: sidopanelen Refs till vänster, Log-grafen i mitten och de lokala ändringarna med commit-formuläret till höger](../images/hero.png)
+![Huvudfönstret: sidopanelen Refs till vänster, Log-grafen i mitten och de lokala ändringarna med commit-formuläret till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/hero.png)
 
 ## 2. Tre tangenter som öppnar allt annat
 
@@ -41,7 +41,7 @@ Du kan göra allt med tangentbordet eller med musen. Paletten når varje
 kommando. Se [Kortkommandon](keybindings.md) och
 [Mus och gester](mouse-and-gestures.md).
 
-![Kommandopaletten filtrerad på ordet stage, med stage-kommandon och deras genvägar](../images/palette.png)
+![Kommandopaletten filtrerad på ordet stage, med stage-kommandon och deras genvägar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/palette.png)
 
 ## 3. Titta på historiken
 
@@ -54,7 +54,7 @@ och den korta hashen.
 - `j` / `k` eller piltangenterna flyttar markeringen. `f` söker i commits.
 - Högerklicka på en commit för dess meny.
 
-![Log med en merge-commit markerad: dess meddelande, författare och de två filer den lägger till till höger](../images/log-graph.png)
+![Log med en merge-commit markerad: dess meddelande, författare och de två filer den lägger till till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/log-graph.png)
 
 ## 4. Gör en ändring och stagea den
 
@@ -69,7 +69,7 @@ Den högra rutan visar **Unstaged-filer** och **Staged-filer**.
 
 Se [Stage och commit](staging-and-committing.md).
 
-![En diff av en ändrad fil, med knapparna Stage hunk och Förkasta hunken ovanför varje hunk](../images/diff.png)
+![En diff av en ändrad fil, med knapparna Stage hunk och Förkasta hunken ovanför varje hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/diff.png)
 
 ## 5. Commit
 
@@ -100,20 +100,20 @@ Fliken **Hem** listar dina öppna, favorit- och senaste repositories, med
 knapparna **Bläddra**, **Klona** och **Init**. Varje repository öppnas i en egen
 flik. `Ctrl+W` stänger den aktuella fliken.
 
-![Fliken Hem med de öppna och senaste repositoryna och knapparna Bläddra, Klona och Init](../images/home.png)
+![Fliken Hem med de öppna och senaste repositoryna och knapparna Bläddra, Klona och Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/home.png)
 
 **Klona** frågar efter en URL och en mapp, eller låter dig välja ett repository från ett anslutet konto (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; se [Klona från ett anslutet konto](hosting-integration.md#klona-från-ett-anslutet-konto)). **Init** gör en mapp till ett nytt
 repository.
 I alla tre dialogerna (och i mappväljaren de öppnar) visar `Ctrl+N` ett märke på varje fält och varje knapp: tryck på tecknet för att sätta markören i fältet eller trycka på knappen.
 
-| ![Klondialogen: vart du klonar, URL:en, mappnamnet och knapparna Avbryt och Klona](../images/clone.png) | ![Dialogen Initiera ett repository: mappen, namnet och första grenen](../images/init.png) |
+| ![Klondialogen: vart du klonar, URL:en, mappnamnet och knapparna Avbryt och Klona](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/clone.png) | ![Dialogen Initiera ett repository: mappen, namnet och första grenen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/init.png) |
 |---|---|
 
 ### Delvis utcheckning
 
 Ett stort repository behöver inte hamna på disken i sin helhet. Kryssa i dialogrutan Klona för **Delvis utcheckning (bara vissa kataloger)** och skriv de kataloger du vill ha, avgränsade med mellanslag eller kommatecken (`src docs/guide`). Bara de katalogerna och filerna i repositoryts rot checkas ut; hela historiken laddas ändå ner, så Log, blame och grenar fungerar som vanligt. Minst en katalog krävs så länge rutan är ikryssad.
 
-![Dialogrutan Delvis utcheckning med två inskrivna kataloger och knapparna Avbryt, Stäng av och Tillämpa](../images/sparse-checkout.png)
+![Dialogrutan Delvis utcheckning med två inskrivna kataloger och knapparna Avbryt, Stäng av och Tillämpa](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/sparse-checkout.png)
 
 Vilket repository som helst kan växlas senare: öppna kommandopaletten (`Ctrl+P`) och kör **Repository: Delvis utcheckning...**, eller använd **Delvis utcheckning...** i repositoryflikens meny. Dialogrutan listar de kataloger som just nu är utcheckade i ett enda fält: lägg till eller ta bort namn och tryck på **Tillämpa** (`Enter`), eller på **Stäng av (fullständig utcheckning)** för att få tillbaka alla filer. Så länge en arbetskatalog är delvis utcheckad visar statusraden ett litet märke `delvis`. Samma kontroller finns som en sida i *Inställningar > Delvis utcheckning* (en lista med sökvägar, en per rad, med knapparna **Starta**, **Stoppa** och **Uppdatera**).
 

@@ -9,7 +9,7 @@ można zrobić z commitami i refami. Obszary okna nazywa
 [Skrótach klawiszowych](keybindings.md), a gesty myszy w
 [Myszy i gestach](mouse-and-gestures.md).
 
-![Log z zaznaczonym merge commitem: jego szczegóły i pliki po prawej](../images/log-graph.png)
+![Log z zaznaczonym merge commitem: jego szczegóły i pliki po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/log-graph.png)
 
 ## Czytanie grafu
 
@@ -64,7 +64,7 @@ Przeciąganie nagłówka pokazuje duszka jego nazwy podążającego za wskaźnik
 
 Z klawiatury `Shift+C` (albo polecenie palety `Widok: Kolumna Logu: Wybierz kolumnę do przesunięcia lub zmiany szerokości`) wybiera kolumnę, a jej komórka nagłówka się podświetla. Potem `Tab` / `Shift+Tab` wybierają inną kolumnę, `<` / `>` przesuwają ją o jedno miejsce w lewo lub w prawo wśród pokazanych kolumn (klawiaturowy odpowiednik przeciągnięcia jej nagłówka), `]` / `[` poszerzają lub zwężają ją (odpowiednik przeciągnięcia jej granicy; ostatnia kolumna przesuwa swoją lewą krawędź), `0` przywraca wszystkim szerokościom wartość automatyczną, a `Esc` lub `Enter` kończy. Strzałki w tym czasie nadal poruszają się po commitach. Kolejność i szerokości są zapamiętywane tak jak po przeciągnięciu i należą do samego Logu: kolumna commitów obok diffa ma własną listę.
 
-![Log z widoczną kolumną Zmiany: każdy commit podaje liczbę plików oraz dodanych i usuniętych linii](../images/log-changes-column.png)
+![Log z widoczną kolumną Zmiany: każdy commit podaje liczbę plików oraz dodanych i usuniętych linii](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/log-changes-column.png)
 *Dopasowanie do zawartości.* **Dwukrotne kliknięcie** granicy kolumny dopasowuje kolumnę po jej lewej do jej najszerszej widocznej zawartości i nagłówka (szerokie znaki i emoji liczone według zajmowanych komórek). W układzie dopasowanym Log zawsze wypełnia swój panel, więc kolumna kończy na tym, na co panel ma miejsce, gdy **Opis** zachowa swoją część, a każda inna kolumna swoją najmniejszą szerokość: linia statusu mówi wtedy `Autor potrzebuje 34 komórek, mieści się 20.` To samo z klawiatury: przy wybranej kolumnie (`Shift+C`, `Tab`) `=` dopasowuje ją, a `+` dopasowuje każdą kolumnę; paleta ma `Widok: Kolumna Logu: Dopasuj kolumnę do zawartości` i `... Dopasuj wszystkie kolumny do zawartości`; okno wyboru otwarte prawym przyciskiem pod polami wyboru wymienia `Dopasuj <kolumna> do zawartości` (kolumna pod wskaźnikiem), `Dopasuj wszystkie kolumny do zawartości` i `Zresetuj szerokości kolumn`. **Opis** jest kolumną elastyczną i nie ma własnej szerokości do dopasowania: zajmuje miejsce, które zostawiają inne.
 
 *Przewijanie w poziomie.* Domyślnie każda kolumna mieści się w panelu. W układzie **scroll** (pole `Przewijaj w poziomie (kolumny zachowują szerokości)` w oknie wyboru, Ustawienia > Log i graf > Układ kolumn, polecenie palety `Widok: Log: Przełącz przewijanie kolumn w poziomie` albo `s` przy wybranej kolumnie) kolumny zachowują swoje szerokości, **Opis** też (ma tam własną szerokość, a jego dopasowanie bierze najszersze podsumowanie), nic nie ustępuje w wąskim oknie, a tabela może być szersza niż panel. Pasek na dolnej krawędzi przewija ją wtedy: przeciągnij suwak, naciśnij puste tło paska, by przenieść suwak pod wskaźnik, albo użyj strzałek na jego końcach. Z klawiatury `Shift+Left` / `Shift+Right` przewijają o cztery komórki (paleta ma `Widok: Log: Przewiń kolumny w lewo` / `w prawo`); to samo robią pozioma rolka lub `Shift`+rolka nad tabelą, a wybranie kolumny (`Shift+C`, `Tab`) przewija ją do widoku. Tabela węższa niż panel zostawia puste miejsce po prawej, a pasmo zaznaczonego wiersza biegnie do krawędzi. Każdy układ zachowuje własne szerokości (`ui.log_column_widths` i `ui.log_column_widths_scroll`); pierwsze przeciągnięcie, klawisz lub dopasowanie w układzie scroll zapisuje każdą kolumnę z szerokością, jaką ma, więc rusza się tylko ta, którą zmieniasz. W układzie dopasowanym dopasowanie, które nie mieści się w panelu, mówi o tym i wskazuje ten układ.
@@ -182,7 +182,7 @@ spodem:
 3. **Usuń lokalnie i w `<remote>`**: oba, po tym samym potwierdzeniu, więc fetch go nie przywróci.
    **Cofnięcie przywraca go w obu miejscach** (ten sam obiekt taga), w jednym kroku.
 
-![Okno Usuń tag z trzema wierszami: Usuń lokalnie, Usuń w origin i Usuń lokalnie i w origin, nad sekcją Tagi w panelu refs, w której każdy tag ma znacznik: tylko lokalnie albo także w origin](../images/tag-delete.png)
+![Okno Usuń tag z trzema wierszami: Usuń lokalnie, Usuń w origin i Usuń lokalnie i w origin, nad sekcją Tagi w panelu refs, w której każdy tag ma znacznik: tylko lokalnie albo także w origin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/tag-delete.png)
 
 Przy kilku zdalnych każde ma własne wiersze. Tag tylko tutaj zachowuje zwykłe potwierdzenie; tag tylko na
 jednym zdalnym przechodzi od razu do potwierdzenia dla tego zdalnego.
@@ -266,7 +266,7 @@ menu samej gałęzi, a `gitpoulpi merge --ff | --no-ff | --ff-only` wybiera spos
 Kliknij commit prawym przyciskiem (albo naciśnij na nim `.`), by zobaczyć jego
 menu:
 
-![Menu commita: cherry-pick, revert, reset, edycja opisu, wyjaśnienie przez AI, interaktywny rebase, utworzenie gałęzi, tag, checkout, worktree, patche i akcje kopiowania](../images/context-menu.png)
+![Menu commita: cherry-pick, revert, reset, edycja opisu, wyjaśnienie przez AI, interaktywny rebase, utworzenie gałęzi, tag, checkout, worktree, patche i akcje kopiowania](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/context-menu.png)
 
 | Pozycja | Co robi |
 |---|---|
@@ -379,7 +379,7 @@ gałęzi albo przeciągnij gałąź na inną i wybierz *Interaktywny rebase*. Lo
 zostaje zastąpiony ekranem przeglądu: jeden wiersz na commit, najnowszy na
 górze, każdy z uchwytem do przeciągania i rozwijaną listą akcji.
 
-![Ekran interaktywnego rebase: cztery commity, drugi ustawiony na Squash, trzeci na Drop, z przyciskami Resetuj, Anuluj rebase i Uruchom rebase](../images/rebase.png)
+![Ekran interaktywnego rebase: cztery commity, drugi ustawiony na Squash, trzeci na Drop, z przyciskami Resetuj, Anuluj rebase i Uruchom rebase](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/rebase.png)
 
 | Akcja | Klawisz | Efekt |
 |---|---|---|
@@ -409,7 +409,7 @@ się ten sam ekran przeglądu, z tymi samymi akcjami i zmianą kolejności, a
 
 ## Kopiowanie commitów jako gitGraph Mermaid
 
-![Okno Kopiuj jako gitGraph Mermaid nad trzema zaznaczonymi commitami: wybór zakresu, szczegółów i kierunku, opcja bloku kodu i podgląd na żywo](../images/log-mermaid.png)
+![Okno Kopiuj jako gitGraph Mermaid nad trzema zaznaczonymi commitami: wybór zakresu, szczegółów i kierunku, opcja bloku kodu i podgląd na żywo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/log-mermaid.png)
 
 Zaznacz commity w Logu (`Ctrl+klik`, `Shift+klik`, `Space`; albo zostaw kursor na jednym)
 i otwórz **Kopiuj jako gitGraph Mermaid...**: `Shift+Y` w Logu, podmenu **Kopiuj** menu
@@ -460,7 +460,7 @@ Zaznacz dwa lub więcej wierszy Logu: `Ctrl+klik` przełącza wiersz, `Shift+kli
 - kliknij kafelek, by przenieść kursor Logu do tego wiersza i sprawić, by mignął w grafie; zaznaczenie pozostaje nietknięte, więc `Space` usuwa potem ten wiersz z zaznaczenia;
 - pod nią zwykła lista zmienionych plików (widok ścieżek lub drzewa, filtr, sortowanie) wypisuje pliki, którymi się różnią. Kliknij plik albo naciśnij `Enter`, by otworzyć jego diff pośrodku, w tych samych układach unified lub split, z Blame, Historią pliku i widokiem pliku po nowszej stronie.
 
-![Trzy zaznaczone wiersze Logu: panel Porównanie wypisuje je jako kafelki z awatarami i etykietami Od / Do, nad zmienionymi plikami](../images/compare-cards.png)
+![Trzy zaznaczone wiersze Logu: panel Porównanie wypisuje je jako kafelki z awatarami i etykietami Od / Do, nad zmienionymi plikami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/compare-cards.png)
 
 To, co jest porównywane, zależy od zaznaczenia:
 
@@ -501,7 +501,7 @@ Blame pokazuje cały plik z numerami wierszy i kolorami składni oraz kolumnę a
 - **Paski.** Obok adnotacji: kolorowy pasek autora i **pasek wieku**: ciepłe kolory dla świeżych wierszy, zimne dla starych, względem najstarszego i najnowszego wiersza samego pliku (legenda jest w tytule). Wiersze jeszcze niezatwierdzone są kropkowane i mówią „Jeszcze nie zatwierdzono”.
 - **Karta.** Zatrzymaj wskaźnik na chwilę na adnotacji albo naciśnij `i`, aby zobaczyć kartę szczegółów hunka: pełny ID commita, autora i e-mail, datę, podsumowanie i jego akcje. Wybrany hunk jest podświetlony.
 
-  ![Blame z włączoną minimapą i kartą otwartą przy wybranym hunku](../images/blame-card.png)
+  ![Blame z włączoną minimapą i kartą otwartą przy wybranym hunku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/blame-card.png)
 - **Akcje** (wiersze karty, menu kontekstowe na hunku, klawisze i `Blame: ...` w palecie): pokaż commit w Logu (`Enter`), skopiuj jego SHA (`Shift+Y`), pokaż diff commita dla tego pliku (`d`), Blame na rodzicu commita (`b`, z podążaniem za zmianami nazw), otwórz Historię pliku (`Shift+H`).
 - **Poruszanie się.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` i kółko jak wszędzie; `n` / `p` następny / poprzedni hunk, `Shift+N` / `Shift+P` następny / poprzedni hunk tego samego commita, `g` przejdź do numeru wiersza.
 - **Wysokie hunki.** Pod podsumowaniem hunk o trzech lub więcej wierszach pokazuje krótki ID commita i pełną datę (przygaszone), żeby kolumna nie była pusta.
@@ -517,9 +517,9 @@ Otwórz ją segmentem `Plik` przełącznika `Plik │ Wszystkie` na pasku diffu,
 - **Diff / Plik / Blame.** Przyciski paska widoku **Widok pliku**, **Diff** i **Blame** wybierają, co prawa strona pokazuje dla wybranego commita: jego **widok Diff**, **widok pliku** (plik taki, jaki był w tym commicie) albo jego **Blame**, wszystko wewnątrz podziału, z listą po lewej, a segment `Plik` przełącznika kolumny pozostaje podświetlony. Wybrany tryb zostaje przy zmianie wiersza, a prawa strona podąża za zaznaczeniem. Klawisze `Alt+1` / `Alt+2` / `Alt+3` (na liście także `d` / `o` / `b`), z obu połówek, oraz wiersze `Historia pliku: ...` w palecie robią to samo; `Esc` wraca do Diff.
 - **Kolumna.** Lista to *kolumna commitów* pokazująca swoją listę **Plik**: ukrywanie, pokazywanie, rozmiary i przełącznik `Plik │ Wszystkie` opisano raz, w części [Kolumna commitów](interface-tour.md#kolumna-commitów). Kliknięcie `Wszystkie` opuszcza Historię pliku i zostawia widok przy zaznaczonym commicie.
 
-  ![Historia pliku z zaznaczonym commitem ze środka: jego diff po prawej](../images/file-history.png)
+  ![Historia pliku z zaznaczonym commitem ze środka: jego diff po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/file-history.png)
 
-  ![Historia pliku z prawą stroną w trybie Blame, blame pliku przy wybranym commicie](../images/file-history-blame.png)
+  ![Historia pliku z prawą stroną w trybie Blame, blame pliku przy wybranym commicie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/file-history-blame.png)
 - **Porównanie dwóch commitów.** `Shift+Up` / `Shift+Down` lub `Shift+kliknięcie` zaznaczają zakres; prawa strona pokazuje diff pliku między oboma końcami, każdy z własną ścieżką. `Esc` porzuca zakres.
 - **Fokus.** `Tab` (lub kliknięcie) oddaje klawiaturę diffowi i z powrotem; diff zachowuje własne klawisze.
 - **Akcje** (menu kontekstowe, klawisze i `Historia pliku: ...` w palecie): pokaż w Logu (`Enter`, dwukrotne kliknięcie; Log wczytuje się tak daleko wstecz, jak trzeba), skopiuj ID (`y`) lub podsumowanie (`Shift+Y`), pokaż diff (`d`), plik w tym commicie (`o`) lub jego blame (`b`) po prawej, porównaj z drzewem roboczym (`c`, ponownie, aby wrócić), przywróć plik do tej wersji (`Shift+R`, z potwierdzeniem).

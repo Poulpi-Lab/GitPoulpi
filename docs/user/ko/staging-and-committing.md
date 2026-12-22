@@ -8,7 +8,7 @@
 
 아직 commit하지 않은 작업은 **Log의 첫 번째 행**입니다(점선 원, `// WIP`, 수정된 파일 수 `✎ n`과 추가된 파일 수 `+ n` 카운터가 함께 표시됨). 이 행을 선택하면 오른쪽 창에 작업 변경 사항이 나타납니다.
 
-![작업 변경 사항: 오른쪽에 스테이징 안 된 파일과 스테이징된 파일, 아래에 commit 양식](../images/hero.png)
+![작업 변경 사항: 오른쪽에 스테이징 안 된 파일과 스테이징된 파일, 아래에 commit 양식](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/hero.png)
 
 - **스테이징 안 된 파일**: 다음 commit에 아직 들어가지 않은, 수정되거나 추가되거나(추적되지 않음) 삭제된 파일.
 - **스테이징된 파일**: 다음 commit에 들어갈 내용.
@@ -43,7 +43,7 @@
 
 파일을 마우스 오른쪽 버튼으로 클릭 > **무시**로 파일이나 확장자를 무시하고, 폴더 행에서는 **폴더의 모든 파일 무시**를 고릅니다. GitPoulpi는 먼저 규칙을 어느 파일에 쓸지 묻습니다. 저장소 루트의 `.gitignore`(기본값), 파일이 있는 폴더까지 각 폴더의 `.gitignore`, 또는 `.git/info/exclude`(이 클론에만 적용, commit되지 않음)입니다. 아직 없는 파일은 *새 파일*로 표시되고 확인하면 만들어집니다. 줄은 선택한 파일 기준 상대 경로로 기록되어, `src/a/b.txt`는 `src/.gitignore`에서 `/a/b.txt`가 됩니다. 화살표 키로 이동하고, 입력으로 목록을 좁히고, `Enter`로 기록하고, `Esc`로 취소합니다. `.gitignore`에 쓴 내용은 `Ctrl+Z`로 되돌릴 수 있고, `.git/info/exclude`는 작업 트리 밖에 있어 되돌릴 수 없습니다.
 
-![무시 규칙을 어느 파일에 쓸지 묻는 목록: 저장소의 .gitignore, 파일 폴더의 .gitignore 또는 .git/info/exclude, 각각 기록될 줄과 함께 표시](../images/ignore-picker.png)
+![무시 규칙을 어느 파일에 쓸지 묻는 목록: 저장소의 .gitignore, 파일 폴더의 .gitignore 또는 .git/info/exclude, 각각 기록될 줄과 함께 표시](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/ignore-picker.png)
 
 파일을 마우스 오른쪽 버튼으로 클릭 > **바이너리로 처리**(git이 이미 바이너리로 처리하면 **텍스트로 처리**)는 `.gitattributes` 규칙(`binary` 또는 `text diff`)을 기록합니다. 파일 자체 또는 같은 확장자의 모든 파일을 고른 다음, 위와 같은 목록에서 기록할 `.gitattributes`를 고릅니다(이 클론에만 적용하려면 `.git/info/attributes`). 같은 패턴에 이미 쓰인 규칙은 모순 없이 교체됩니다. 파일의 diff는 바로 갱신되고, 상태 표시줄에는 무엇을 어디에 썼는지가 표시됩니다(다른 규칙이 여전히 우선하면 경고도 합니다). 폴더 행에는 **폴더의 파일을 다음으로 처리** > **바이너리** / **텍스트**가 있습니다. 명령 팔레트(**작업 변경: 선택한 파일을 바이너리로 처리...**)와 명령줄(`gitpoulpi treat binary|text <경로>`)에도 같은 기능이 있습니다. 파일 보기도 이 규칙을 따릅니다. 텍스트로 처리한 파일은 NUL 바이트가 있어도 줄을 보여 줍니다.
 
@@ -55,7 +55,7 @@
 - **폴더 행**: **폴더 열기**, **파일 경로 복사**, **폴더의 모든 파일 무시**, **폴더의 파일을 다음으로 처리**, **변환**, **이 폴더에 파일 만들기**.
 - **목록의 빈 부분**: **파일 만들기**와 **저장소 폴더 열기**. 스테이징 안 된 파일 목록에는 **모두 스테이징**과 **모든 변경 사항 버리기...**가, 스테이징된 파일 목록에는 **모두 스테이징 해제**가 추가됩니다.
 
-![commit의 파일을 마우스 오른쪽 버튼으로 클릭한 메뉴: diff, 파일 기록, blame 열기, 편집기나 기본 프로그램으로 열기, 경로 복사, 무시, 변환, commit에서 복원, 삭제](../images/commit-file-menu.png)
+![commit의 파일을 마우스 오른쪽 버튼으로 클릭한 메뉴: diff, 파일 기록, blame 열기, 편집기나 기본 프로그램으로 열기, 경로 복사, 무시, 변환, commit에서 복원, 삭제](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/commit-file-menu.png)
 
 ### 여러 파일 선택
 
@@ -63,7 +63,7 @@
 
 선택된 행을 오른쪽 클릭(또는 `.`)하면 **파일 N개**라는 제목의 선택 전체 메뉴가 열립니다: 스테이징 또는 스테이징 해제, 버리기, 무시, 바이너리 또는 텍스트로 처리, 변환, 경로 복사, commit에서 복원, 삭제. 스테이징, 스테이징 해제, 복원은 각각 한 번의 동작이며, 버리기와 삭제는 먼저 묻고 파일 수를 알려 줍니다. 선택 밖의 행을 오른쪽 클릭하면 그 행으로 선택을 다시 시작합니다.
 
-![스테이징 안 된 파일 목록에서 파일 4개를 선택하고 "파일 4개" 제목의 메뉴를 연 모습: 스테이징, 버리기, 무시, 바이너리/텍스트로 처리, 변환, 경로 복사, 삭제](../images/file-pane-multiselect.png)
+![스테이징 안 된 파일 목록에서 파일 4개를 선택하고 "파일 4개" 제목의 메뉴를 연 모습: 스테이징, 버리기, 무시, 바이너리/텍스트로 처리, 변환, 경로 복사, 삭제](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/file-pane-multiselect.png)
 
 ### 인코딩, 줄 끝, 들여쓰기 변환
 
@@ -79,7 +79,7 @@
 
 파일 이름을 클릭하거나(또는 그 위에서 `d`를 누르면) 가운데에 있던 Log 대신 그 파일의 diff가 나타납니다. `Esc` 또는 `q`를 누르면 Log로 돌아옵니다.
 
-![hunk 두 개가 있는 diff. 각 hunk에 버리기와 스테이징 버튼이 있음](../images/diff.png)
+![hunk 두 개가 있는 diff. 각 hunk에 버리기와 스테이징 버튼이 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/diff.png)
 
 위쪽 바에서 보기를 전환합니다.
 
@@ -99,7 +99,7 @@
   [리뷰](review.md)에 모두 적용됩니다. 인코딩을 고른 동안의 hunk는 이 보기 자체의 것이므로 스테이징과 버리기는 꺼집니다(다시 스테이징하려면 **자동 감지**를
   고르세요). 느린 읽기는 잠시 후 제목에 *...(으)로 읽는 중*이라고 표시합니다.
 
-![분할 레이아웃으로 본 같은 diff. 변경 전과 후가 나란히 있음](../images/diff-split.png)
+![분할 레이아웃으로 본 같은 diff. 변경 전과 후가 나란히 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/diff-split.png)
 
 마우스로 텍스트를 선택(드래그 또는 단어 더블 클릭)하고 `y` 또는 `Ctrl+C`로 복사할 수 있습니다. 파일 텍스트만 복사되며 줄 번호나 `+`, `-` 표시는 복사되지 않습니다.
 
@@ -118,7 +118,7 @@ commit의 diff는 읽기 전용입니다. 변경된 그림은 그림으로 표�
 
 commit 양식은 오른쪽 창의 아래쪽에 있으며, 그 **요약**은 Log의 작업 변경 사항 행에 있는 필드이기도 합니다. 한쪽에 입력하면 다른 쪽에도 나타납니다.
 
-![AI가 작성한 메시지로 채운 commit 양식: 글자 수 카운터가 있는 요약, 설명, 초록색 commit 버튼](../images/ai-commit-message.png)
+![AI가 작성한 메시지로 채운 commit 양식: 글자 수 카운터가 있는 요약, 설명, 초록색 commit 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/ai-commit-message.png)
 
 - **요약**(카운터는 72자 중 남은 글자 수를 표시)과 **설명**. 요약에서 `Enter`를 누르면 설명으로 이동하고, 설명에서 `Enter`를 누르면 줄이 추가됩니다.
 - **변경 파일 N개 Commit**(초록색 버튼) 또는 `Ctrl+Enter`로 스테이징된 변경 사항을 commit합니다. 스테이징된 것이 없으면 버튼이 그렇게 알려 주고 아무 일도 하지 않습니다.
@@ -140,7 +140,7 @@ commit 양식은 오른쪽 창의 아래쪽에 있으며, 그 **요약**은 Log�
 
 *(AI를 켜야 합니다. [AI 지원](ai.md) 참고.)* **AI로 commit 구성**을 누릅니다(또는 `Ctrl+G C`, 혹은 작업 변경 사항 행을 마우스 오른쪽 버튼으로 클릭). 모델이 파일을 포함한 여러 commit을 제안합니다. 변경된 모든 파일은 정확히 하나의 commit에 들어가며, 유효하지 않은 계획은 모델에 한 번 되돌려 보냅니다. 제안은 아직 아무것도 commit되지 않은 검토 화면으로 열립니다.
 
-![commit 작성기: 제안된 commit 네 개, 각각 파일로 펼칠 수 있고 위, 아래, 편집, 삭제 컨트롤과 초기화, 취소, commit 4개 만들기 버튼이 있음](../images/composer.png)
+![commit 작성기: 제안된 commit 네 개, 각각 파일로 펼칠 수 있고 위, 아래, 편집, 삭제 컨트롤과 초기화, 취소, commit 4개 만들기 버튼이 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/composer.png)
 
 | 작업 | 방법 |
 |---|---|
@@ -168,7 +168,7 @@ commit을 만들 때는 먼저 모든 것을 스테이징 해제하고, 각 comm
 
 **편집**(`e`)은 파일의 *작업 디렉터리 사본*을 가운데 창 위에 뜨는 작은 편집기에서 엽니다. 구문 색상, 줄 번호, 실행 취소와 다시 실행, 찾기, 상태 표시줄(위치, 줄 끝, 들여쓰기, 언어)이 있습니다. 오래된 commit의 diff에서 열었더라도 항상 작업 사본을 편집합니다.
 
-![Rust 파일을 구문 강조와 줄 번호로 보여 주는 편집기. 도구 모음에 저장, 실행 취소, 다시, 찾기가 있음](../images/editor.png)
+![Rust 파일을 구문 강조와 줄 번호로 보여 주는 편집기. 도구 모음에 저장, 실행 취소, 다시, 찾기가 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/editor.png)
 
 | 키 | 동작 |
 |---|---|
@@ -187,9 +187,9 @@ commit을 만들 때는 먼저 모든 것을 스테이징 해제하고, 각 comm
 처음 세 가지는 버튼이며, 각각 드롭다운을 엽니다(화살표 또는 휠, 입력하여 필터링, `Enter`로 선택, `Esc`로 닫기).
 팔레트(`Ctrl+P`)에서도 같은 메뉴를 열 수 있습니다: *편집기: 인코딩 변경*, *편집기: 인코딩으로 다시 열기*, *편집기: 인코딩으로 변환*, *편집기: 줄바꿈 변환*, *편집기: 들여쓰기 변경*.
 
-![막대의 UTF-8 칩 아래에 열린 편집기의 인코딩 메뉴: 다른 인코딩으로 파일을 다시 열거나 변환합니다](../images/editor-encoding-menu.png)
+![막대의 UTF-8 칩 아래에 열린 편집기의 인코딩 메뉴: 다른 인코딩으로 파일을 다시 열거나 변환합니다](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/editor-encoding-menu.png)
 
-![LF 칩 아래에 열린 편집기의 줄 끝 메뉴: 파일을 LF, CRLF 또는 CR로 변환합니다](../images/editor-eol-menu.png)
+![LF 칩 아래에 열린 편집기의 줄 끝 메뉴: 파일을 LF, CRLF 또는 CR로 변환합니다](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/editor-eol-menu.png)
 
 - **인코딩.** 파일은 스스로 알리는 인코딩(BOM: UTF-8 또는 UTF-16)으로 열리고, 없으면 UTF-8, 그것도 아니면
   Windows-1252로 열리며, 상태 표시줄에 어느 것인지 표시됩니다. **인코딩으로 다시 열기**는 파일의 바이트를 다른

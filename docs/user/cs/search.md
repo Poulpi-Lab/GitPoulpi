@@ -17,7 +17,7 @@ ozubeného kola). Najde:
 - **pull nebo merge requesty** a **issues** (podle názvu, `#čísla`, autora a
   větve).
 
-![Okno hledání nad dvěma otevřenými repozitáři: větve, stash a commit odpovídající „main“, každý s repozitářem vpravo](../images/workspace-search.png)
+![Okno hledání nad dvěma otevřenými repozitáři: větve, stash a commit odpovídající „main“, každý s repozitářem vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workspace-search.png)
 
 Výsledky jsou seskupené podle druhu a uvnitř skupiny jde nejlepší shoda první.
 Každý řádek má ikonu druhu, zvýrazněné shodující se znaky, ztlumený detail

@@ -7,7 +7,7 @@ repositório (`docs/issues/`, com commit junto ao código) ou em qualquer sítio
 cofre do [Obsidian](https://obsidian.md). O GitPoulpi lê e escreve as notas. O Obsidian, qualquer editor ou uma shell podem
 editá-las ao mesmo tempo, e as listas acompanham.
 
-![Issues Markdown locais na barra lateral, com o menu da linha de uma nota: abrir a nota, fechá-la, editar as suas etiquetas ou o seu marco](../images/local-issues.png)
+![Issues Markdown locais na barra lateral, com o menu da linha de uma nota: abrir a nota, fechá-la, editar as suas etiquetas ou o seu marco](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/local-issues.png)
 
 ## Configurar
 
@@ -129,7 +129,7 @@ Os estados usados pelas notas mas não listados em `statuses` vêm a seguir aos 
 
 ## O quadro Kanban
 
-![O quadro de uma pasta de notas: uma coluna por estado, os cartões com os seus responsáveis, etiquetas e marco](../images/issue-board.png)
+![O quadro de uma pasta de notas: uma coluna por estado, os cartões com os seus responsáveis, etiquetas e marco](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/issue-board.png)
 
 Se trabalha sozinho, ou numa equipa que guarda as issues junto ao código, a pasta é também um quadro Kanban.
 **Cabeçalho ISSUES > Quadro**, ou **Issues: abrir quadro** da paleta, abre-o por cima da janela; `Esc` fecha-o.

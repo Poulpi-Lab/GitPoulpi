@@ -14,7 +14,7 @@ account attivati (vedi «Oltre l'ambito» più sotto). Un repository non
 collegato non viene mai interrogato: mostra invece una riga **Collega...** (vedi
 «Repository con qualcosa da dire» più sotto).
 
-![Il Radar su due repository: una richiesta fissata, poi In attesa della mia revisione, Le mie pull request, Assegnate a me, issue e lavoro in corso](../images/radar.png)
+![Il Radar su due repository: una richiesta fissata, poi In attesa della mia revisione, Le mie pull request, Assegnate a me, issue e lavoro in corso](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/radar.png)
 
 **Rivedi...** su una riga di pull o merge request (o `e`) apre il repository con la
 revisione nell'app della richiesta ([Rivedere una pull request](review.md)). Per una richiesta di un repository che hai clonato ma mai collegato all'host, il clone viene prima

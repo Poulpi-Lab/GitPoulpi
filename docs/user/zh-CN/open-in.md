@@ -8,7 +8,7 @@
 
 - **点击 打开方式 ▾**：会下拉出一个列表。点击条目即可运行。默认条目以 `•` 标记；最后一行 **配置…** 会打开[设置](settings.md#打开方式)中的“打开方式”页面。
 
-  ![“打开方式”列表：终端、两个编辑器、一个 Git 工具和文件管理器，默认项带圆点标记，末尾是“配置…”](../images/open-in-menu.png)
+  ![“打开方式”列表：终端、两个编辑器、一个 Git 工具和文件管理器，默认项带圆点标记，末尾是“配置…”](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/open-in-menu.png)
 
 - **键盘**：`Alt+O` 打开同一个列表（`Up`/`Down`、`Enter`、`Esc`；条目多于七个时，可输入文字搜索）。`Ctrl+Alt+O` 立即运行默认条目。命令面板（`Ctrl+P`）：`标签页：打开方式…` 和 `标签页：用默认方式打开`。即使标题栏放不下这个按钮，面板命令也照样可用。这两个键都可以重新绑定；参见[快捷键](keybindings.md)。
 - **按标签**：[序列](config-toml.md#sequences)的步骤 `tab_open_in` 会运行你指明 **标签** 的那个条目（`label = "VS Code"`），因此调整列表顺序绝不会改变它运行什么。未知的标签会让该步骤停止，并提示“没有标签为 ... 的‘打开方式’条目”。`标签页：在此打开终端`（命令面板）会在该文件夹中打开你的终端，即标签栏上原来的“在此打开终端”按钮。
@@ -75,7 +75,7 @@ command = "sh -c 'cd \"$GITPOULPI_CWD\" && git status; exec $SHELL'"
 
 设置 > 打开方式 > **添加预设** 只列出适用于你操作系统的现成条目（Windows 的预设绝不会在 Linux 上显示，依此类推），并按类别排列：每一行以类别开头，如 `资源管理器：...`、`多路复用器：...`、`终端：...`、`编辑器：...`、`Git 工具：...`、`AI 代理：...`、`网页：...`。最上面的**已检测**是计算得出的默认列表中的条目。在每个类别内部，可以立即使用的预设排在最前（你正运行在该多路复用器或终端内，且程序在 `PATH` 上），然后是已安装的，最后是其余的。在组合框中输入即可搜索，例如 `lazygit` 或 `Git 工具：`。依赖某个条目之前，可以先用**在当前标签页测试**试一试。
 
-![“打开方式”页面的“+ 添加”列表：先是已检测的条目，然后是资源管理器、多路复用器和其他类别，每个预设都以其类别为前缀](../images/settings-open-in-presets.png)
+![“打开方式”页面的“+ 添加”列表：先是已检测的条目，然后是资源管理器、多路复用器和其他类别，每个预设都以其类别为前缀](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-open-in-presets.png)
 
 “在窗格中运行工具”类预设（`lazygit in Herdr tab`、`yazi in tmux window`、`Claude Code in Herdr split` 等）只有在宿主（herdr、tmux、zellij、WezTerm、kitty、`xdg-terminal-exec`、Windows Terminal）和该工具都已安装时才会提供。`$EDITOR in ...` 会在 herdr 或 tmux 中运行由你的 `EDITOR` 变量指定的编辑器（在 herdr 中回退到 `vi`）。
 
@@ -120,7 +120,7 @@ Windows 上的 WSL：`wsl.exe --cd ${cwd}` 原样接受 Windows 路径，而 Win
 
 `o` 运行默认应用，`Shift+O` 打开列表。两者都在命令面板中（*文件：用默认应用打开*、*文件：打开方式...*），**打开方式...** 也在状态窗格中文件的右键菜单和 commit 的文件列表中。查找在后台进行，每个扩展名只做一次：查找期间视图显示“正在查找应用...”。系统不知道任何应用的类型以及纯文本，保持原来的提示，也没有按钮。
 
-![文件视图中的 PDF 及其“打开方式”列表：首先是以圆点标记的默认应用，然后是系统为该类型注册的其他应用](../images/open-with.png)
+![文件视图中的 PDF 及其“打开方式”列表：首先是以圆点标记的默认应用，然后是系统为该类型注册的其他应用](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/open-with.png)
 
 工作区中的文件按原样交给应用。commit（或索引）中的版本会写入一个 **只读临时副本**，并在状态栏给出提示，因此应用无法修改仓库。两种方式都不会改变仓库：没有日志条目，撤销不受影响。
 

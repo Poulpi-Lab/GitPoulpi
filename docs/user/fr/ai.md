@@ -49,7 +49,7 @@ Il y a deux façons d'utiliser l'IA avec GitPoulpi :
 
    **Préréglages** (vous pouvez toujours saisir une autre valeur) :
 
-   ![La liste Type d'agent d'un profil d'agent local, listant Claude Code, OpenAI Codex CLI, Gemini CLI, opencode et les autres CLI d'agents](../images/settings-ai-presets.png)
+   ![La liste Type d'agent d'un profil d'agent local, listant Claude Code, OpenAI Codex CLI, Gemini CLI, opencode et les autres CLI d'agents](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-ai-presets.png)
 
    - **Agent local > Type d'agent** est une liste des CLI d'agents courantes, les
      plus utilisées d'abord : Claude Code, OpenAI Codex CLI, Gemini CLI, opencode,
@@ -100,7 +100,7 @@ Il y a deux façons d'utiliser l'IA avec GitPoulpi :
 4. Avec plusieurs profils, choisissez le **Profil par défaut** en bas ; chaque
    action peut quand même nommer le sien.
 
-![La partie basse du bloc Profils de la page IA pour un agent local : Mode d'exécution, Arguments, Modèle, Dossier de travail, Délai, deux lignes Env, Ajouter une variable d'environnement et Tester la connexion](../images/settings-ai-agent.png)
+![La partie basse du bloc Profils de la page IA pour un agent local : Mode d'exécution, Arguments, Modèle, Dossier de travail, Délai, deux lignes Env, Ajouter une variable d'environnement et Tester la connexion](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-ai-agent.png)
 
 Les **clés d'API** se saisissent avec `Enter` sur la ligne **Clé d'API** et sont
 stockées dans l'assistant d'identifiants de votre système (Git Credential Manager,
@@ -237,7 +237,7 @@ sautent de mot en mot, `Home` / `End`, `PageUp` / `PageDown` et la molette
 parcourent un long texte. La page elle-même n'affiche qu'un aperçu de chaque
 instruction.
 
-![La page IA : instructions globales, puis les blocs Génération du message de commit et Expliquer les modifications avec une liste de profils et des instructions perso.](../images/settings-ai.png)
+![La page IA : instructions globales, puis les blocs Génération du message de commit et Expliquer les modifications avec une liste de profils et des instructions perso.](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-ai.png)
 
 **Par dépôt** : *Paramètres > Paramètres du dépôt > IA* (quand un dépôt est ouvert)
 contient les instructions du dépôt et, par action, un profil et des instructions
@@ -245,7 +245,7 @@ qui remplacent les globaux. Un champ vide utilise le paramètre global (affiché
 dedans) ; **Revenir au global** retire une surcharge. Enregistré dans le
 `.gitpoulpi/repo-state.toml` du dépôt, et respecté aussi par la CLI.
 
-![La page IA du dépôt : Instructions du dépôt avec la liste Combiner avec le global, puis un profil et des instructions pour chaque action](../images/settings-repo-ai.png)
+![La page IA du dépôt : Instructions du dépôt avec la liste Combiner avec le global, puis un profil et des instructions pour chaque action](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-repo-ai.png)
 
 ### Comment les niveaux se combinent
 
@@ -338,9 +338,9 @@ augmentez-la quand votre modèle a la place. Les contrôles sont masqués quand
 l'IA est désactivée, et une suggestion n'enregistre, ne stage ni ne résout jamais
 rien : relisez le Résultat, modifiez-le et enregistrez comme d'habitude.
 
-![Le formulaire de commit après le bouton étincelle : un résumé et une description écrits par le modèle, prêts à être modifiés](../images/ai-commit-message.png)
+![Le formulaire de commit après le bouton étincelle : un résumé et une description écrits par le modèle, prêts à être modifiés](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/ai-commit-message.png)
 
-![La fenêtre Expliquer les modifications locales : une explication et une liste de choses à revérifier](../images/ai-explain.png)
+![La fenêtre Expliquer les modifications locales : une explication et une liste de choses à revérifier](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/ai-explain.png)
 
 ### Le compositeur de commits
 
@@ -350,7 +350,7 @@ fichiers ont encore des conflits, rien n'est demandé : une boîte de dialogue 
 ouvre la vue de résolution des conflits, car le compositeur a besoin d'une arborescence
 sans conflit. Vous relisez le plan avant que quoi que ce soit soit commité :
 
-![La revue du compositeur : quatre commits proposés avec leurs fichiers, et les boutons Réinitialiser, Annuler et Créer 4 commits](../images/composer.png)
+![La revue du compositeur : quatre commits proposés avec leurs fichiers, et les boutons Réinitialiser, Annuler et Créer 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/composer.png)
 
 | Touche | Souris | Fait |
 |---|---|---|

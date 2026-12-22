@@ -19,7 +19,7 @@ escribiendo, debajo. Esta página es la versión corta; la lista completa de tec
 
 No se abre nada por sí solo: una operación detenida solo muestra el banner y las filas con `!`.
 
-![El Log de un repositorio detenido en un merge con conflictos: el banner Merge en curso con Resolver conflictos y Abortar merge, y dos archivos en conflicto marcados con una ! roja](../images/conflict-banner.png)
+![El Log de un repositorio detenido en un merge con conflictos: el banner Merge en curso con Resolver conflictos y Abortar merge, y dos archivos en conflicto marcados con una ! roja](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/conflict-banner.png)
 
 El editor ocupa todo el ancho de la ventana: la barra lateral Refs y el panel
 derecho se ocultan mientras está abierto y vuelven al cerrarlo (`F9` los muestra u oculta
@@ -29,14 +29,14 @@ siempre); si es más estrecho, ves un lado cada vez detrás de pestañas. Las l�
 desplazan en horizontal, A y B a la vez (`Shift+←` / `Shift+→`, Shift+rueda o una rueda
 horizontal), y nunca se parten.
 
-![El editor de merge: A (actual) y B (entrante) en paralelo sobre el Resultado, el conflicto 1 tomado de A y el conflicto 2 de B, el conflicto 3 aún por elegir](../images/merge-editor.png)
+![El editor de merge: A (actual) y B (entrante) en paralelo sobre el Resultado, el conflicto 1 tomado de A y el conflicto 2 de B, el conflicto 3 aún por elegir](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor.png)
 
 ## Elegir
 
 Cada conflicto es un bloque enmarcado en A y en B, con una casilla en su cabecera y un `+` /
 `✓` delante de cada línea. Haz clic derecho en un bloque para ver las opciones de ese conflicto:
 
-![Un menú contextual sobre el conflicto 2 del editor de merge: Tomar solo A, Tomar solo B, A y luego B, B y luego A, No tomar nada, Deshacer la elección, Editar en el resultado y Sugerir una resolución](../images/merge-editor-chunk-menu.png)
+![Un menú contextual sobre el conflicto 2 del editor de merge: Tomar solo A, Tomar solo B, A y luego B, B y luego A, No tomar nada, Deshacer la elección, Editar en el resultado y Sugerir una resolución](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor-chunk-menu.png)
 
 | Para... | Tecla | Ratón |
 |---|---|---|
@@ -73,18 +73,18 @@ pantalla, así que ahí el clic arrastra el tirador).
 
 Tomar ambos (**A y luego B**) escribe las líneas de A y después las de B bajo el marcador del conflicto en el Resultado, cada una etiquetada con su lado; las insignias `1.º` / `2.º` de los dos bloques indican el orden, y `s` lo intercambia:
 
-![El conflicto 2 tomado de ambos lados: sus líneas de A y de B están marcadas, y el Resultado las muestra una tras otra, etiquetadas A y B, mientras los conflictos 1 y 3 siguen esperando una elección](../images/merge-editor-take-both.png)
+![El conflicto 2 tomado de ambos lados: sus líneas de A y de B están marcadas, y el Resultado las muestra una tras otra, etiquetadas A y B, mientras los conflictos 1 y 3 siguen esperando una elección](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor-take-both.png)
 
 **Archivo entero** muestra el archivo completo en A y B con todas las diferencias coloreadas, no solo los conflictos:
 
-![Modo Archivo entero: el archivo completo en A y B, con los cambios coloreados](../images/merge-editor-full-file.png)
+![Modo Archivo entero: el archivo completo en A y B, con los cambios coloreados](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor-full-file.png)
 
 El Resultado es un editor de verdad: haz clic en él y escribe, selecciona, corta y pega, busca
 con `Ctrl+F`. Una elección sobre un conflicto que editaste a mano sustituye tu edición
 (`Ctrl+Z` la recupera). Guardar con un conflicto sin nada elegido, o con una línea que aún
 parece un marcador de conflicto, pregunta antes.
 
-![El editor de merge con todos los conflictos tratados: el conflicto 1 tomado de A, el 2 de ambos lados, el 3 escrito a mano en el Resultado (marcado con un lápiz y contado como editado), y el botón Guardar y marcar resuelto resaltado en la barra de herramientas](../images/merge-editor-output-edited.png)
+![El editor de merge con todos los conflictos tratados: el conflicto 1 tomado de A, el 2 de ambos lados, el 3 escrito a mano en el Resultado (marcado con un lápiz y contado como editado), y el botón Guardar y marcar resuelto resaltado en la barra de herramientas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor-output-edited.png)
 
 ### ✦ Sugerir una resolución (IA)
 
@@ -101,7 +101,7 @@ Tras **Guardar y marcar resuelto**, el archivo queda en stage y vuelve la lista 
 conflicto; abre tú el siguiente archivo. `Ctrl+Z` (o el botón Deshacer)
 revierte el último «marcar como resuelto».
 
-![Tras Guardar y marcar resuelto: el banner dice «Merge en curso, 1 archivo en conflicto», orbit.rs pasó a Archivos staged y logo.bin es el único archivo que queda en Archivos unstaged, marcado con una ! roja](../images/conflict-file-resolved.png)
+![Tras Guardar y marcar resuelto: el banner dice «Merge en curso, 1 archivo en conflicto», orbit.rs pasó a Archivos staged y logo.bin es el único archivo que queda en Archivos unstaged, marcado con una ! roja](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/conflict-file-resolved.png)
 
 Mientras un merge está detenido (por conflictos, o tras `git merge --no-commit`),
 el campo del mensaje de commit contiene el mensaje de merge de git, como
@@ -113,15 +113,15 @@ Cuando no queda ningún archivo, el banner ofrece
 **Commit merge** (o **Continuar** para un cherry-pick, un revert o un rebase) y **Abortar
 merge**, que pregunta antes: devuelve HEAD, el índice y el árbol de trabajo a como estaban.
 
-![El banner cuando todos los archivos están resueltos: «Merge en curso, todos los conflictos resueltos» con los botones Commit merge y Abortar merge, y el archivo resuelto en Archivos staged](../images/conflict-commit-merge.png)
+![El banner cuando todos los archivos están resueltos: «Merge en curso, todos los conflictos resueltos» con los botones Commit merge y Abortar merge, y el archivo resuelto en Archivos staged](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/conflict-commit-merge.png)
 
 Un rebase se detiene del mismo modo, paso a paso. Su banner nombra la rama y la base sobre la que se rebasa, y tiene **Resolver conflictos...**, **Continuar**, **Omitir** y **Abortar**:
 
-![El banner de un rebase detenido por dos conflictos: «Rebase de feature/cleanup sobre ...» con Resolver conflictos..., Continuar, Omitir y Abortar, y los dos archivos en conflicto en el panel Estado](../images/conflict-banner-rebase.png)
+![El banner de un rebase detenido por dos conflictos: «Rebase de feature/cleanup sobre ...» con Resolver conflictos..., Continuar, Omitir y Abortar, y los dos archivos en conflicto en el panel Estado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/conflict-banner-rebase.png)
 
 Cuando se resuelve el último archivo, el mismo banner queda listo para **Continuar**:
 
-![El banner del rebase tras resolver los dos archivos: solo quedan Continuar, Omitir y Abortar, y ambos archivos están en Archivos staged](../images/conflict-banner-continue.png)
+![El banner del rebase tras resolver los dos archivos: solo quedan Continuar, Omitir y Abortar, y ambos archivos están en Archivos staged](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/conflict-banner-continue.png)
 
 Un merge cuyo resultado es igual a HEAD (tomaste nuestro lado en todas partes) no tiene nada
 en stage ni ningún archivo modificado, y aun así se puede concluir: **Commit merge** abre el
@@ -149,13 +149,13 @@ botón por opción; al elegir, el archivo se resuelve y se pone en stage al inst
 | Resto de renombrado (la ruta existe solo en un lado) | **Conservar el archivo** (`k`), **Eliminar el archivo** (`Shift+D`) |
 | Enlace simbólico, submódulo, modo de archivo | **Quedarse con A**, **Tomar B**, **Tomar base** |
 
-![La tarjeta de un archivo modificado en A y eliminado en B: el recuadro A muestra el tamaño y el modo del archivo, el recuadro B dice «no hay archivo aquí (eliminado)», el recuadro base muestra el original, y los botones son Conservar el archivo y Aceptar la eliminación](../images/merge-editor-deleted-card.png)
+![La tarjeta de un archivo modificado en A y eliminado en B: el recuadro A muestra el tamaño y el modo del archivo, el recuadro B dice «no hay archivo aquí (eliminado)», el recuadro base muestra el original, y los botones son Conservar el archivo y Aceptar la eliminación](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor-deleted-card.png)
 
 Cuando el archivo es una imagen (PNG, JPEG, GIF, WebP, BMP, ICO), los recuadros muestran
 además las imágenes A, B y Base, ajustadas y de solo lectura, en una ventana lo bastante
 ancha; consulta [Imágenes](image-view.md#en-el-editor-de-merge).
 
-![La tarjeta de un conflicto binario: lo que contienen A, B y la base, y los botones Quedarse con A, Tomar B, Tomar base y Abrir en herramienta de merge](../images/merge-editor-card.png)
+![La tarjeta de un conflicto binario: lo que contienen A, B y la base, y los botones Quedarse con A, Tomar B, Tomar base y Abrir en herramienta de merge](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/merge-editor-card.png)
 
 `Esc` cierra la tarjeta sin elegir. La herramienta de merge externa es
 `general.external_merge_tool` en Ajustes > Diff y editor (`{base}`, `{local}` = A, `{remote}` = B,

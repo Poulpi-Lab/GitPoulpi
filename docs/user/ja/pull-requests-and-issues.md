@@ -23,7 +23,7 @@
 
 セクションのタイトルにはプロバイダー名が付きます：`GITHUB ISSUES`、`JIRA ISSUES` など。Azure DevOps では `... WORK ITEMS`、Trello では `... CARDS` となります。ドロップダウンの下に、検索ボックス、状態のドロップダウン（*オープン*、*自分に割り当て*、*クローズ*、*すべて*）、そして Issue が並びます。Jira の行は `ABC-12  title` の形式で、サイドバーが十分に広いときは種別と状態が薄く表示されます。
 
-![サイドバーの ISSUES セクション。Issue #7 の右クリックメニューが開き、先頭は会話を開く](../images/issues-sidebar.png)
+![サイドバーの ISSUES セクション。Issue #7 の右クリックメニューが開き、先頭は会話を開く](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/issues-sidebar.png)
 
 ### 行に対する操作
 

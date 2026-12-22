@@ -11,7 +11,7 @@ pensada para el teclado que da acceso a todas las funciones, integración con se
 servidor MCP, para que un agente de IA lo maneje igual que tú. GitPoulpi está
 inspirado en GitKraken y reescrito desde cero en Rust: binarios nativos, ligeros en disco y en memoria, sin Electron, sin cuenta y sin telemetría. Funciona en tu terminal favorita ([¿cuál?](../../docs/user/es/terminals.md)), porque algunos vivimos ahí dentro. Para los demás, existe [GitPoulpi Desktop](../../docs/user/es/desktop.md): el mismo cliente en su propia ventana nativa.
 
-![GitPoulpi mostrando el grafo de commits con ramas, tags y un stash, la barra lateral Refs a la izquierda y los cambios de trabajo con el formulario de commit a la derecha](../../docs/user/images/hero.png)
+![GitPoulpi mostrando el grafo de commits con ramas, tags y un stash, la barra lateral Refs a la izquierda y los cambios de trabajo con el formulario de commit a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/hero.png)
 
 - **Ratón y teclado, a partes iguales.** Haz clic, doble clic, clic derecho y
   arrastra refs sobre los commits; o pulsa `Ctrl+P` y escribe lo que quieres.
@@ -45,9 +45,9 @@ inspirado en GitKraken y reescrito desde cero en Rust: binarios nativos, ligeros
 
 | | |
 |---|---|
-| ![El grafo del Log con la paleta de carriles Material y el tinte de fila activado](../../docs/user/images/theme-material.png) **El grafo de commits**, aquí con la paleta de carriles Material y el tinte de fila. | ![El diff de un archivo modificado con botones Stage hunk y Descartar hunk en cada hunk](../../docs/user/images/diff.png) **El diff**, con stage y descarte por hunk o por línea. |
-| ![La paleta de comandos filtrada por la palabra stash](../../docs/user/images/palette.png) **La paleta de comandos** (`Ctrl+P`) da acceso a todos los comandos. | ![El compositor de commits proponiendo cuatro commits para los cambios de trabajo, listos para revisar](../../docs/user/images/composer.png) **El compositor de commits** revisa los commits propuestos por la IA antes de confirmar nada. |
-| ![El menú contextual de un commit con acciones de cherry-pick, revert, reset, rebase, rama y tag](../../docs/user/images/context-menu.png) **Clic derecho** en cualquier elemento para ver sus acciones. | ![La página IA de los Ajustes con perfiles, instrucciones por acción y el interruptor de activación](../../docs/user/images/settings-ai.png) **Los Ajustes**, con búsqueda, incluida la página opcional de IA. |
+| ![El grafo del Log con la paleta de carriles Material y el tinte de fila activado](../../docs/user/images/theme-material.png) **El grafo de commits**, aquí con la paleta de carriles Material y el tinte de fila. | ![El diff de un archivo modificado con botones Stage hunk y Descartar hunk en cada hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/diff.png) **El diff**, con stage y descarte por hunk o por línea. |
+| ![La paleta de comandos filtrada por la palabra stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/palette.png) **La paleta de comandos** (`Ctrl+P`) da acceso a todos los comandos. | ![El compositor de commits proponiendo cuatro commits para los cambios de trabajo, listos para revisar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/composer.png) **El compositor de commits** revisa los commits propuestos por la IA antes de confirmar nada. |
+| ![El menú contextual de un commit con acciones de cherry-pick, revert, reset, rebase, rama y tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/context-menu.png) **Clic derecho** en cualquier elemento para ver sus acciones. | ![La página IA de los Ajustes con perfiles, instrucciones por acción y el interruptor de activación](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-ai.png) **Los Ajustes**, con búsqueda, incluida la página opcional de IA. |
 
 Encontrarás más imágenes, con explicaciones, en la [documentación de usuario](../../docs/user/es/README.md).
 

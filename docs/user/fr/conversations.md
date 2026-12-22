@@ -25,9 +25,9 @@ Un ticket d'un hébergeur qui n'en a aucune à lire (Bitbucket et Gerrit n'ont p
 
 Une vue plein écran : l'en-tête (état, qui l'a ouvert et quand, les étiquettes, le nombre de commentaires, **Afficher les événements**, **Retour**, **Actualiser**, **Ouvrir dans le navigateur**), la ligne **Publication en tant que**, la chronologie, et dessous la zone de commentaire.
 
-![La conversation du ticket #7 : la description avec un lien vers #9, deux commentaires, un événement d'étiquette affiché par Afficher les événements, et la zone Nouveau commentaire vide avec Écrire, Aperçu et Côte à côte](../images/issue-conversation.png)
+![La conversation du ticket #7 : la description avec un lien vers #9, deux commentaires, un événement d'étiquette affiché par Afficher les événements, et la zone Nouveau commentaire vide avec Écrire, Aperçu et Côte à côte](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/issue-conversation.png)
 
-![La page Aperçu de la merge request !58 : la description, un fil de code non résolu et un résolu avec leurs liens de fichier et de ligne, les commentaires, Répondre et Citer sur le fil sélectionné, et la zone de commentaire](../images/pr-conversation.png)
+![La page Aperçu de la merge request !58 : la description, un fil de code non résolu et un résolu avec leurs liens de fichier et de ligne, les commentaires, Répondre et Citer sur le fil sélectionné, et la zone de commentaire](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/pr-conversation.png)
 
 - La chronologie se lit du plus ancien au plus récent et commence sur la fenêtre la plus récente (300 entrées au plus). **Charger les plus anciens** en haut (`m`, palette *Conversation : Charger les entrées plus anciennes*) lit la fenêtre précédente, avec le nombre restant quand l'hébergeur le dit.
 - Un commentaire montre son auteur, sa date, une pastille `modifié`, une pastille `bot` pour les bots, `interne` pour les notes privées, et les boutons **Répondre**, **Citer**, **Modifier**, **Supprimer** et **Liens** que permet l'entrée sélectionnée. Un fil sur du code montre `chemin:ligne`, `résolu` ou `non résolu`, `obsolète`, et ses commentaires. Une revue montre son verdict.
@@ -59,7 +59,7 @@ Une vue plein écran : l'en-tête (état, qui l'a ouvert et quand, les étiquet
 
 **Nouveau commentaire** (`c`, ou `Tab` jusqu'à la zone), **Répondre** (`r`), **Citer** (`Q`) et **Modifier** (`e`) utilisent le même éditeur Markdown : **Écrire**, **Aperçu** et **Côte à côte** (`Alt+P` alterne Écrire et Aperçu, `Alt+L` active Côte à côte et demande une fenêtre de 100 colonnes). `Ctrl+Enter` (aussi `Ctrl+S` et `Alt+Enter`) ou **Envoyer** publie, **Annuler** abandonne la zone, et `Alt+E` ouvre **Écrire avec l'IA** là où l'IA est activée ([le chapitre IA](ai.md#aide-à-la-rédaction-sur-un-hébergeur)). L'aperçu est mis en page par le même moteur de rendu que la chronologie, avec les mêmes références. Quand l'hébergeur n'accepte pas le Markdown, le pied nomme le balisage dans lequel le texte est envoyé (*Envoyé en wiki Jira*, *Envoyé en Textile*).
 
-![Une réponse à un ticket en cours d'écriture dans la vue Côte à côte : le brouillon Markdown à gauche, son aperçu rendu à droite, et Envoyer](../images/issue-reply-composer.png)
+![Une réponse à un ticket en cours d'écriture dans la vue Côte à côte : le brouillon Markdown à gauche, son aperçu rendu à droite, et Envoyer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/issue-reply-composer.png)
 
 - Le commentaire est ajouté à la chronologie aussitôt et prend sa place quand l'hébergeur répond. Si l'hébergeur refuse, l'entrée disparaît et la zone se rouvre avec votre texte et la raison.
 - Un texte non envoyé est gardé par élément (`remote-conversations.toml` dans le dossier de configuration) et le retrouve à la prochaine ouverture de cette zone ; l'envoyer ou l'abandonner le supprime. Fermer une zone qui contient du texte demande d'abord.

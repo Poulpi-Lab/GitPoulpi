@@ -35,7 +35,7 @@ Trello. Sous les listes déroulantes : une zone de recherche, la liste d'état
 lit `ABC-12  titre`, avec le type et le statut estompés quand le panneau latéral est
 assez large.
 
-![La section ISSUES du panneau latéral avec le menu clic droit du ticket #7 ouvert, Ouvrir la conversation en premier](../images/issues-sidebar.png)
+![La section ISSUES du panneau latéral avec le menu clic droit du ticket #7 ouvert, Ouvrir la conversation en premier](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/issues-sidebar.png)
 
 ### Actions sur une ligne
 

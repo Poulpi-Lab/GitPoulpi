@@ -8,7 +8,7 @@
 
 未 commit 的工作是**Log 的第一行**（虚线圆圈，`// WIP`，带有 `✎ n` 已修改和 `+ n` 已添加的计数）。选中它，右侧窗格就会显示工作更改：
 
-![工作更改：右侧是 unstaged 与 staged 的文件，下方是 commit 表单](../images/hero.png)
+![工作更改：右侧是 unstaged 与 staged 的文件，下方是 commit 表单](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/hero.png)
 
 - **unstaged 的文件**：已编辑、已添加（未跟踪）和已删除、但尚未进入下一次 commit 的文件。
 - **staged 的文件**：下一次 commit 将包含的内容。
@@ -39,7 +39,7 @@ stage 一个文件、一个文件夹或全部内容之前，会先检查它将�
 
 右键点击文件 > **忽略**，可忽略该文件或其扩展名；在文件夹行上选择 **忽略文件夹中的所有文件**。GitPoulpi 会先询问规则写入哪个文件：仓库根目录的 `.gitignore`（默认）、从根目录到该文件所在文件夹每一级的 `.gitignore`，或 `.git/info/exclude`（仅此克隆，永远不会被 commit）。尚不存在的文件标为*新建*，确认时才会创建。写入的行相对于所选文件：`src/a/b.txt` 在 `src/.gitignore` 中写作 `/a/b.txt`。用方向键移动，输入文字可缩小列表，`Enter` 写入，`Esc` 取消。写入 `.gitignore` 可用 `Ctrl+Z` 撤销；`.git/info/exclude` 位于工作区之外，无法撤销。
 
-![询问忽略规则写入哪个文件的列表：仓库的 .gitignore、该文件所在文件夹的 .gitignore 或 .git/info/exclude，每项都附有将写入的那一行](../images/ignore-picker.png)
+![询问忽略规则写入哪个文件的列表：仓库的 .gitignore、该文件所在文件夹的 .gitignore 或 .git/info/exclude，每项都附有将写入的那一行](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/ignore-picker.png)
 
 右键点击文件 > **视为二进制**（git 已将其视为二进制时则是 **视为文本**），会写入一条 `.gitattributes` 规则：`binary` 或 `text diff`。先选择文件本身或所有同扩展名的文件，再用同样的列表选择要写入的 `.gitattributes`（仅此克隆则选 `.git/info/attributes`）。已为同一模式写过的规则会被替换，而不会互相矛盾。文件的 diff 会立即更新，状态栏会说明写入了什么、写到了哪里（若另一条规则仍然优先，还会给出警告）。文件夹行有 **将文件夹中的文件视为** > **二进制** / **文本**。命令面板（`工作区更改：将所选文件视为二进制…`）和命令行（`gitpoulpi treat binary|text <paths>`）中也有同样的功能。文件视图同样遵循这条规则：被视为文本的文件即使含有 NUL 字节，也会显示其各行；git 视为二进制的文件则显示二进制提示。
 
@@ -51,7 +51,7 @@ stage 一个文件、一个文件夹或全部内容之前，会先检查它将�
 - **文件夹行**：**打开文件夹**、**复制文件路径**、**忽略文件夹中的所有文件**、**将文件夹中的文件视为**、**转换**、**在此文件夹中创建文件**。
 - **列表的空白处**：**创建文件** 和 **打开仓库文件夹**。unstaged 列表另有 **全部 stage** 和 **丢弃所有更改…**，staged 列表另有 **全部 unstage**。
 
-![commit 中某个文件的右键菜单：打开 diff、文件历史和 blame，用编辑器或默认程序打开，复制路径，忽略，转换，从该 commit 恢复和删除](../images/commit-file-menu.png)
+![commit 中某个文件的右键菜单：打开 diff、文件历史和 blame，用编辑器或默认程序打开，复制路径，忽略，转换，从该 commit 恢复和删除](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/commit-file-menu.png)
 
 ### 选择多个文件
 
@@ -59,7 +59,7 @@ stage 一个文件、一个文件夹或全部内容之前，会先检查它将�
 
 在选中的行上右键点击（或按 `.`）可打开整个选择的菜单，标题为 **N 个文件**：stage 或 unstage、丢弃、忽略、视为二进制或文本、转换、复制路径、从 commit 恢复、删除。stage、unstage 和恢复各算一次操作；丢弃和删除会先询问并说明文件数量。在选择之外的行上右键点击，会以该行重新开始选择。
 
-![在 unstaged 列表中选中四个文件，并显示标题为“4 个文件”的菜单：stage、丢弃、忽略、视为二进制或文本、转换、复制路径和删除](../images/file-pane-multiselect.png)
+![在 unstaged 列表中选中四个文件，并显示标题为“4 个文件”的菜单：stage、丢弃、忽略、视为二进制或文本、转换、复制路径和删除](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/file-pane-multiselect.png)
 
 ### 转换编码、行尾和缩进
 
@@ -75,7 +75,7 @@ stage 一个文件、一个文件夹或全部内容之前，会先检查它将�
 
 点击文件名（或在其上按 `d`），它的 diff 就会取代中间的 Log。`Esc` 或 `q` 带回 Log。
 
-![带有两个 hunk 的 diff，每个 hunk 都有丢弃 Hunk 和 stage Hunk 按钮](../images/diff.png)
+![带有两个 hunk 的 diff，每个 hunk 都有丢弃 Hunk 和 stage Hunk 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/diff.png)
 
 其上方的栏用来切换视图：
 
@@ -88,7 +88,7 @@ stage 一个文件、一个文件夹或全部内容之前，会先检查它将�
 - `n` 和 `p`（或栏上的箭头）在 hunk 之间跳转。
 - **Auto**（最后一个按钮，`Shift+C`）是读取文件所用的编码。点击它（或按 `Shift+C`，或在命令面板中运行 *Diff：选择编码…*）并从列表中选一个：先是**自动检测**，然后是 UTF-8、UTF-8 BOM、UTF-16 LE 和 BE、Windows-1252、ISO-8859-1、ISO-8859-15、Windows-1250、Windows-1251、KOI8-R、Shift_JIS、EUC-JP、GBK、Big5 和 EUC-KR（输入可搜索列表）。文件的两侧会以精确的字节、按该编码重新读取，所以 Latin-1 文件能显示出重音字符，UTF-16 文件（git 视其为二进制）能显示出它的各行。这个选择会在你退出之前按该文件的路径记住，在此视图和[评审](review.md)中都有效。选择了编码时，hunk 是此视图自己的，所以 stage 和丢弃不可用（选择**自动检测**即可再次 stage）。读取较慢时，片刻之后标题中会显示*正在按 ... 读取*。
 
-![同一个 diff 的分栏布局，前后并排](../images/diff-split.png)
+![同一个 diff 的分栏布局，前后并排](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/diff-split.png)
 
 你可以用鼠标选择文本（拖动，或双击一个单词），并用 `y` 或 `Ctrl+C` 复制；只会复制文件文本，绝不包括行号或 `+` 和 `-` 标记。
 
@@ -107,7 +107,7 @@ commit 的 diff 是只读的。已更改的图片会显示为图片；参见[图
 
 commit 表单位于右侧窗格底部，它的 **摘要** 同时也是 Log 中工作更改行里的那个字段：在其中任何一处输入，另一处都会同步显示。
 
-![填写了 AI 所写消息的 commit 表单：带字符计数的摘要、描述，以及绿色的 commit 按钮](../images/ai-commit-message.png)
+![填写了 AI 所写消息的 commit 表单：带字符计数的摘要、描述，以及绿色的 commit 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/ai-commit-message.png)
 
 - **摘要**（计数器显示 72 个字符还剩多少）和 **描述**。在摘要中按 `Enter` 会移到描述，在描述中按 `Enter` 会增加一行。
 - **Commit N 个文件的更改**（绿色按钮）或 `Ctrl+Enter` commit staged 的更改。如果没有任何内容 staged，按钮会这样提示，并且什么也不做。
@@ -128,7 +128,7 @@ commit 表单位于右侧窗格底部，它的 **摘要** 同时也是 Log 中�
 
 *（需要开启 AI：参见 [AI 辅助](ai.md)。）*按下**用 AI 撰写 commits**（或 `Ctrl+G C`，或右键点击工作更改行）。模型会提出若干次 commit，每次附带其文件；每个已更改的文件恰好属于一次 commit，无效的方案会被退回给模型一次。方案会作为审阅界面打开，此时尚未 commit 任何内容：
 
-![commit 撰写器：四个建议的 commit，每个都可展开查看其文件，带有上移、下移、编辑和丢弃控件，以及重置、取消和创建 4 个 commit 按钮](../images/composer.png)
+![commit 撰写器：四个建议的 commit，每个都可展开查看其文件，带有上移、下移、编辑和丢弃控件，以及重置、取消和创建 4 个 commit 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/composer.png)
 
 | 想要 | 做法 |
 |---|---|
@@ -156,7 +156,7 @@ commit 表单位于右侧窗格底部，它的 **摘要** 同时也是 Log 中�
 
 **编辑**（`e`）会在中间窗格之上的一个小编辑器中打开文件的*工作副本*：语法着色、行号、撤销和重做、查找，以及状态栏（位置、行尾、缩进、语言）。它始终编辑工作副本，即使你是从旧 commit 的 diff 中打开的。
 
-![显示 Rust 文件的编辑器，带有语法高亮和行号；工具栏有保存、撤销、重做和查找](../images/editor.png)
+![显示 Rust 文件的编辑器，带有语法高亮和行号；工具栏有保存、撤销、重做和查找](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/editor.png)
 
 | 按键 | 动作 |
 |---|---|
@@ -175,9 +175,9 @@ commit 表单位于右侧窗格底部，它的 **摘要** 同时也是 Log 中�
 每个按钮打开一个下拉菜单（方向键或滚轮，输入文字过滤，`Enter` 选择，`Esc` 关闭）。
 命令面板（`Ctrl+P`）可以打开相同的菜单：`编辑器：更改编码`、`编辑器：用编码重新打开`、`编辑器：转换为编码`、`编辑器：转换换行符`、`编辑器：更改缩进`。
 
-![在栏上 UTF-8 标签下展开的编辑器编码菜单：用另一种编码重新打开文件，或转换编码](../images/editor-encoding-menu.png)
+![在栏上 UTF-8 标签下展开的编辑器编码菜单：用另一种编码重新打开文件，或转换编码](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/editor-encoding-menu.png)
 
-![在 LF 标签下展开的编辑器换行符菜单：把文件转换为 LF、CRLF 或 CR](../images/editor-eol-menu.png)
+![在 LF 标签下展开的编辑器换行符菜单：把文件转换为 LF、CRLF 或 CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/editor-eol-menu.png)
 
 - **编码。** 文件按自己声明的编码打开（BOM：UTF-8 或 UTF-16），否则按 UTF-8，再否则按
   Windows-1252，状态栏会告诉你是哪一种。**用编码重新打开**会用另一种编码重新读取文件的字节

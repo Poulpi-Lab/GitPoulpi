@@ -12,7 +12,7 @@
 - **commit**（件名で。commit の本文は、件名が一致せず、3 文字以上を入力したときだけ検索されます）
 - **pull request または merge request** と **Issue**（タイトル、`#番号`、作成者、ブランチで）
 
-![開いている 2 つのリポジトリの上に表示された検索ポップアップ：「main」に一致するブランチ、stash、commit が並び、それぞれ右側にリポジトリ名が表示されている](../images/workspace-search.png)
+![開いている 2 つのリポジトリの上に表示された検索ポップアップ：「main」に一致するブランチ、stash、commit が並び、それぞれ右側にリポジトリ名が表示されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workspace-search.png)
 
 結果は種類ごとにグループ化され、各グループの中では一致度の高いものが先頭に並びます。各行には、種類のアイコン、
 強調表示された一致文字、淡色の詳細（ブランチのアップストリーム、リクエストの作成者とブランチ、stash の位置）、

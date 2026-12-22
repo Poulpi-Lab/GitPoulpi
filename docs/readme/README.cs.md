@@ -12,7 +12,7 @@ operace jako skriptovatelné CLI a jako MCP server, takže jej AI agent ovládá
 úplně stejně jako vy. GitPoulpi je inspirován GitKrakenem a od základu
 přepsán v Rustu: nativní binární soubory, nenáročné na disk i paměť, bez Electronu, bez účtu a bez telemetrie. Běží ve vašem oblíbeném terminálu ([v kterém?](../../docs/user/cs/terminals.md)), protože někteří z nás v něm bydlí. Pro ostatní je tu [GitPoulpi Desktop](../../docs/user/cs/desktop.md): stejný klient ve vlastním nativním okně.
 
-![GitPoulpi zobrazující graf commitů s větvemi, tagy a stashem, vlevo postranní panel Refs a vpravo rozpracované změny s formulářem commitu](../../docs/user/images/hero.png)
+![GitPoulpi zobrazující graf commitů s větvemi, tagy a stashem, vlevo postranní panel Refs a vpravo rozpracované změny s formulářem commitu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/hero.png)
 
 - **Myš a klávesnice zcela rovnocenně.** Klikejte, dvakrát klikejte, otevírejte
   pravé tlačítko a přetahujte refs na commity; nebo stiskněte `Ctrl+P` a
@@ -45,9 +45,9 @@ přepsán v Rustu: nativní binární soubory, nenáročné na disk i paměť, b
 
 | | |
 |---|---|
-| ![Graf Logu s paletou drah Material a zapnutým podbarvením řádků](../../docs/user/images/theme-material.png) **Graf commitů**, zde s paletou drah Material a podbarvením řádků. | ![Diff změněného souboru s tlačítky Stage hunk a Zahodit hunk u každého hunku](../../docs/user/images/diff.png) **Diff** se stage a zahozením po hunku nebo po řádku. |
-| ![Paleta příkazů filtrovaná na slovo stash](../../docs/user/images/palette.png) **Paleta příkazů** (`Ctrl+P`) dosáhne na každý příkaz. | ![Editor commitů navrhující čtyři commity pro rozpracované změny, připravené ke kontrole](../../docs/user/images/composer.png) **Editor commitů** dá ke kontrole commity navržené AI, než se cokoli commitne. |
-| ![Nabídka pravého tlačítka u commitu s akcemi cherry-pick, revert, reset, rebase, větev a tag](../../docs/user/images/context-menu.png) **Pravé tlačítko** na čemkoli otevře jeho akce. | ![Stránka AI v Nastavení s profily, instrukcemi pro jednotlivé akce a přepínačem zapnutí](../../docs/user/images/settings-ai.png) **Nastavení** s hledáním, včetně volitelné stránky AI. |
+| ![Graf Logu s paletou drah Material a zapnutým podbarvením řádků](../../docs/user/images/theme-material.png) **Graf commitů**, zde s paletou drah Material a podbarvením řádků. | ![Diff změněného souboru s tlačítky Stage hunk a Zahodit hunk u každého hunku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/diff.png) **Diff** se stage a zahozením po hunku nebo po řádku. |
+| ![Paleta příkazů filtrovaná na slovo stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/palette.png) **Paleta příkazů** (`Ctrl+P`) dosáhne na každý příkaz. | ![Editor commitů navrhující čtyři commity pro rozpracované změny, připravené ke kontrole](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/composer.png) **Editor commitů** dá ke kontrole commity navržené AI, než se cokoli commitne. |
+| ![Nabídka pravého tlačítka u commitu s akcemi cherry-pick, revert, reset, rebase, větev a tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/context-menu.png) **Pravé tlačítko** na čemkoli otevře jeho akce. | ![Stránka AI v Nastavení s profily, instrukcemi pro jednotlivé akce a přepínačem zapnutí](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ai.png) **Nastavení** s hledáním, včetně volitelné stránky AI. |
 
 Další obrázky s vysvětlením najdete v [uživatelské dokumentaci](../../docs/user/cs/README.md).
 

@@ -7,7 +7,7 @@ repositoryt (`docs/issues/`, incheckad med koden) eller var som helst på disken
 [Obsidian](https://obsidian.md)-valv. GitPoulpi läser och skriver anteckningarna. Obsidian, vilken editor som helst eller ett skal kan redigera
 dem samtidigt, och listorna följer med.
 
-![Lokala Markdown-ärenden i sidofältet, med radmenyn för en anteckning: öppna anteckningen, stäng den, redigera dess etiketter eller milstolpe](../images/local-issues.png)
+![Lokala Markdown-ärenden i sidofältet, med radmenyn för en anteckning: öppna anteckningen, stäng den, redigera dess etiketter eller milstolpe](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/local-issues.png)
 
 ## Ställ in det
 
@@ -127,7 +127,7 @@ ordningen på [tavlans](#kanban-tavlan) kolumner (`gitpoulpi hosting issue optio
 
 ## Kanban-tavlan
 
-![Tavlan för en anteckningsmapp: en kolumn per status, korten med sina tilldelade, etiketter och milstolpe](../images/issue-board.png)
+![Tavlan för en anteckningsmapp: en kolumn per status, korten med sina tilldelade, etiketter och milstolpe](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/issue-board.png)
 
 Om du arbetar ensam, eller i ett team som håller sina ärenden bredvid koden, är mappen också en Kanban-tavla.
 **ÄRENDEN-huvudet > Tavla**, eller paletten **Ärenden: Öppna tavlan**, öppnar den över fönstret; `Esc` stänger den.

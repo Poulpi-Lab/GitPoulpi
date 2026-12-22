@@ -34,7 +34,7 @@ Under menyerna: en sökruta, tillståndsmenyn (*Öppna*,
 `ABC-12  titel`, med typ och status nedtonade när sidopanelen är tillräckligt
 bred.
 
-![Sektionen ÄRENDEN i sidopanelen med högerklicksmenyn för ärende #7 öppen, Öppna konversation först](../images/issues-sidebar.png)
+![Sektionen ÄRENDEN i sidopanelen med högerklicksmenyn för ärende #7 öppen, Öppna konversation först](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/issues-sidebar.png)
 
 ### Åtgärder på en rad
 

@@ -12,7 +12,7 @@ Operationen als skriptbare CLI und als MCP-Server, damit ein KI-Agent es
 genauso bedienen kann wie Sie. GitPoulpi ist von GitKraken inspiriert und
 vollständig in Rust neu geschrieben: native Binärdateien, sparsam bei Speicherplatz und Arbeitsspeicher, kein Electron, kein Konto, keine Telemetrie. Es läuft in Ihrem Lieblingsterminal ([welches?](../../docs/user/de/terminals.md)), denn manche von uns leben darin. Für alle anderen gibt es [GitPoulpi Desktop](../../docs/user/de/desktop.md): derselbe Client in einem eigenen nativen Fenster.
 
-![GitPoulpi zeigt den Commit-Graphen mit Branches, Tags und einem Stash, links die Refs-Seitenleiste, rechts die Änderungen mit dem Commit-Formular](../../docs/user/images/hero.png)
+![GitPoulpi zeigt den Commit-Graphen mit Branches, Tags und einem Stash, links die Refs-Seitenleiste, rechts die Änderungen mit dem Commit-Formular](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/hero.png)
 
 - **Maus und Tastatur, gleichberechtigt.** Klicken, doppelklicken, rechtsklicken
   und Refs per Drag & Drop auf Commits ziehen; oder `Ctrl+P` drücken und
@@ -46,9 +46,9 @@ vollständig in Rust neu geschrieben: native Binärdateien, sparsam bei Speicher
 
 | | |
 |---|---|
-| ![Der Log-Graph mit der Spurpalette Material und Zeilentönung](../../docs/user/images/theme-material.png) **Der Commit-Graph**, hier mit der Spurpalette Material und Zeilentönung. | ![Ein Diff einer geänderten Datei mit den Schaltflächen Hunk stagen und Hunk verwerfen an jedem Hunk](../../docs/user/images/diff.png) **Der Diff**, mit Stagen und Verwerfen pro Hunk oder pro Zeile. |
-| ![Die Befehlspalette, gefiltert nach dem Wort stash](../../docs/user/images/palette.png) **Die Befehlspalette** (`Ctrl+P`) erreicht jeden Befehl. | ![Der Commit-Composer schlägt vier Commits für die Änderungen vor, bereit zur Prüfung](../../docs/user/images/composer.png) **Der Commit-Composer** lässt von der KI vorgeschlagene Commits prüfen, bevor etwas committet wird. |
-| ![Das Rechtsklick-Menü eines Commits mit den Aktionen Cherry-Pick, Revert, Reset, Rebase, Branch und Tag](../../docs/user/images/context-menu.png) **Rechtsklick** auf alles zeigt seine Aktionen. | ![Die KI-Seite der Einstellungen mit Profilen, Anweisungen pro Aktion und dem Schalter zum Aktivieren](../../docs/user/images/settings-ai.png) **Die Einstellungen**, mit Suche, einschließlich der optionalen KI-Seite. |
+| ![Der Log-Graph mit der Spurpalette Material und Zeilentönung](../../docs/user/images/theme-material.png) **Der Commit-Graph**, hier mit der Spurpalette Material und Zeilentönung. | ![Ein Diff einer geänderten Datei mit den Schaltflächen Hunk stagen und Hunk verwerfen an jedem Hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/diff.png) **Der Diff**, mit Stagen und Verwerfen pro Hunk oder pro Zeile. |
+| ![Die Befehlspalette, gefiltert nach dem Wort stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/palette.png) **Die Befehlspalette** (`Ctrl+P`) erreicht jeden Befehl. | ![Der Commit-Composer schlägt vier Commits für die Änderungen vor, bereit zur Prüfung](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/composer.png) **Der Commit-Composer** lässt von der KI vorgeschlagene Commits prüfen, bevor etwas committet wird. |
+| ![Das Rechtsklick-Menü eines Commits mit den Aktionen Cherry-Pick, Revert, Reset, Rebase, Branch und Tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/context-menu.png) **Rechtsklick** auf alles zeigt seine Aktionen. | ![Die KI-Seite der Einstellungen mit Profilen, Anweisungen pro Aktion und dem Schalter zum Aktivieren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ai.png) **Die Einstellungen**, mit Suche, einschließlich der optionalen KI-Seite. |
 
 Weitere Bilder mit Erklärungen finden Sie in der [Benutzerdokumentation](../../docs/user/de/README.md).
 

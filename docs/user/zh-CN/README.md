@@ -6,7 +6,7 @@
 
 GitPoulpi 是一个终端 Git 客户端，拥有可点击的 commit 图、命令面板、托管平台和议题跟踪器集成、可选的 AI 辅助，以及能完成界面所做一切的 CLI 和 MCP 服务器。这些页面按阅读顺序排列：从顶部开始，需要时再跳到参考页面。
 
-![GitPoulpi 主窗口](../images/hero.png)
+![GitPoulpi 主窗口](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/hero.png)
 
 ## 从这里开始
 

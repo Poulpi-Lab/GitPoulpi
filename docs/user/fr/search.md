@@ -17,7 +17,7 @@ la barre de titre, juste à gauche de l'engrenage) l'ouvre aussi. Il trouve :
 - des **pull ou merge requests** et des **tickets** (par titre, `#numéro`, auteur
   et branche).
 
-![La fenêtre de recherche sur deux dépôts ouverts : des branches, un stash et un commit correspondant à « main », chacun avec son dépôt à droite](../images/workspace-search.png)
+![La fenêtre de recherche sur deux dépôts ouverts : des branches, un stash et un commit correspondant à « main », chacun avec son dépôt à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/workspace-search.png)
 
 Les résultats sont groupés par type, le meilleur en premier dans chaque groupe.
 Chaque ligne a l'icône du type, les caractères correspondants en surbrillance, un

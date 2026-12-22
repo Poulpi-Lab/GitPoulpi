@@ -21,7 +21,7 @@ MCP(`gitpoulpi workspace ...`, [CLI 참조](cli-reference.md) 참고)가 공유�
 활성 워크스페이스의 이름, 또는 "워크스페이스 없음"(흐리게)입니다. 표시줄이 좁으면
 점만 남고, 아주 좁으면 사라집니다.
 
-![탭 표시줄 위의 워크스페이스 드롭다운: 워크스페이스 없음, Orbit(체크됨), Side projects, Archive, 워크스페이스 관리 항목, 그리고 도구 모음의 Orbit 칩과 프로필 "Work - 워크스페이스 Orbit에서"](../images/workspace-switch.png)
+![탭 표시줄 위의 워크스페이스 드롭다운: 워크스페이스 없음, Orbit(체크됨), Side projects, Archive, 워크스페이스 관리 항목, 그리고 도구 모음의 Orbit 칩과 프로필 "Work - 워크스페이스 Orbit에서"](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/workspace-switch.png)
 
 - **칩을 클릭**하거나 `Alt+W`를 누르거나 팔레트에서 `워크스페이스: 전환...`을
   실행하면 드롭다운이 열립니다. 내 워크스페이스, "워크스페이스 없음", "워크스페이스
@@ -45,7 +45,7 @@ MCP(`gitpoulpi workspace ...`, [CLI 참조](cli-reference.md) 참고)가 공유�
 누락된 수), 기본 프로필이 표시되는 한 행이며, 창이 그 워크스페이스에 있으면 "활성"이
 붙습니다. `Right`, `Space` 또는 클릭으로 펼치면 그 저장소들이 보입니다.
 
-![워크스페이스 탭: 저장소 두 개로 펼쳐진 Orbit, Side projects, 그리고 "1개 누락"으로 표시된 Archive](../images/workspaces.png)
+![워크스페이스 탭: 저장소 두 개로 펼쳐진 Orbit, Side projects, 그리고 "1개 누락"으로 표시된 Archive](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/workspaces.png)
 
 | 워크스페이스별 | 키 | |
 |---|---|---|
@@ -65,7 +65,7 @@ MCP(`gitpoulpi workspace ...`, [CLI 참조](cli-reference.md) 참고)가 공유�
 
 ## 새로 만들기 / 편집 양식
 
-![워크스페이스 편집 양식: 이름, 색상, 설명, 기본 프로필, 저장소 체크 목록](../images/workspace-edit.png)
+![워크스페이스 편집 양식: 이름, 색상, 설명, 기본 프로필, 저장소 체크 목록](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/workspace-edit.png)
 
 - **이름**: 필수이며 고유해야 합니다.
 - **색상**: 테마 색의 드롭다운입니다. 칩과 행의 점 색입니다.

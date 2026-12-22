@@ -13,7 +13,7 @@ O trabalho por commitar é a **primeira linha do Log** (círculo tracejado,
 `// WIP`, com os contadores `✎ n` modificados e `+ n` adicionados). Selecione-a
 e o painel direito mostra as alterações em curso:
 
-![As alterações em curso: ficheiros Unstaged e Staged à direita, com o formulário de commit por baixo](../images/hero.png)
+![As alterações em curso: ficheiros Unstaged e Staged à direita, com o formulário de commit por baixo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/hero.png)
 
 - **Ficheiros unstaged**: ficheiros editados, adicionados (não acompanhados) e
   eliminados que ainda não estão no próximo commit.
@@ -85,7 +85,7 @@ externo, ferramenta de diff ou gestor de ficheiros (definidos em
 
 Clique com o botão direito num ficheiro > **Ignorar** para o ignorar ou ignorar a sua extensão, ou numa linha de pasta > **Ignorar todos os ficheiros da pasta**. O GitPoulpi pergunta primeiro em que ficheiro vai a regra: o `.gitignore` da raiz do repositório (predefinição), o `.gitignore` de cada pasta até à do ficheiro, ou `.git/info/exclude` (apenas este clone, nunca versionado). Os ficheiros que ainda não existem são marcados como *novo* e criados ao confirmar. A linha é escrita relativa ao ficheiro escolhido: `src/a/b.txt` passa a `/a/b.txt` em `src/.gitignore`. Mova-se com as setas, escreva para filtrar a lista, `Enter` escreve, `Esc` cancela. `Ctrl+Z` desfaz uma escrita num `.gitignore`; `.git/info/exclude` está fora da árvore de trabalho e não pode ser desfeito.
 
-![A lista que pergunta em que ficheiro vai uma regra de ignorar: o .gitignore do repositório, o .gitignore da pasta do ficheiro ou .git/info/exclude, cada um com a linha que seria escrita](../images/ignore-picker.png)
+![A lista que pergunta em que ficheiro vai uma regra de ignorar: o .gitignore do repositório, o .gitignore da pasta do ficheiro ou .git/info/exclude, cada um com a linha que seria escrita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/ignore-picker.png)
 
 Clique com o botão direito num ficheiro > **Tratar como binário** (ou **Tratar como texto** quando o git já o trata como binário) escreve uma regra de `.gitattributes`: `binary` ou `text diff`. Escolha o próprio ficheiro ou todos os ficheiros com a sua extensão e depois o `.gitattributes` onde escrever, com a mesma lista acima (e `.git/info/attributes` apenas para este clone). Uma regra já escrita para o mesmo padrão é substituída, nunca contradita. O diff do ficheiro atualiza-se de imediato e a barra de estado diz o que foi escrito e onde (e avisa se outra regra ainda prevalece). Uma linha de pasta tem **Tratar os ficheiros da pasta como** > **Binário** ou **Texto**. O mesmo existe na paleta de comandos (**Alterações: tratar o ficheiro selecionado como binário...**) e na linha de comandos (`gitpoulpi treat binary|text <caminhos>`). A vista de ficheiro também segue a regra: um ficheiro tratado como texto mostra as suas linhas mesmo com um byte NUL.
 
@@ -97,7 +97,7 @@ As listas de ficheiros do painel direito (Unstaged, Staged, os ficheiros alterad
 - **Uma linha de pasta**: **Abrir pasta**, **Copiar caminho do ficheiro**, **Ignorar todos os ficheiros da pasta**, **Tratar os ficheiros da pasta como**, **Converter**, **Criar um ficheiro nesta pasta**.
 - **A parte vazia de uma lista**: **Criar ficheiro** e **Abrir a pasta do repositório**. A lista Unstaged acrescenta **Stage tudo** e **Descartar todas as alterações...**, a lista Staged **Unstage tudo**.
 
-![O menu de contexto de um ficheiro de um commit: abrir o diff, o histórico e o blame do ficheiro, abrir num editor ou no programa predefinido, copiar caminhos, ignorar, converter, restaurar a partir do commit e eliminar](../images/commit-file-menu.png)
+![O menu de contexto de um ficheiro de um commit: abrir o diff, o histórico e o blame do ficheiro, abrir num editor ou no programa predefinido, copiar caminhos, ignorar, converter, restaurar a partir do commit e eliminar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/commit-file-menu.png)
 
 ### Selecionar vários ficheiros
 
@@ -105,7 +105,7 @@ Os gestos são os do Log. **Ctrl+clique** adiciona uma linha à seleção ou rem
 
 Clique com o botão direito numa linha selecionada (ou prima `.`) para o menu de toda a seleção, intitulado **N ficheiros**: stage ou unstage, descartar, ignorar, tratar como binário ou texto, converter, copiar os caminhos, restaurar do commit, eliminar. Stage, unstage e restaurar são uma ação cada; descartar e eliminar perguntam antes e indicam quantos ficheiros. Um clique com o botão direito numa linha fora da seleção recomeça a seleção com essa linha.
 
-![Quatro ficheiros selecionados na lista de não preparados, com o menu intitulado 4 ficheiros: preparar, descartar, ignorar, tratar como binário ou texto, converter, copiar os caminhos e eliminar](../images/file-pane-multiselect.png)
+![Quatro ficheiros selecionados na lista de não preparados, com o menu intitulado 4 ficheiros: preparar, descartar, ignorar, tratar como binário ou texto, converter, copiar os caminhos e eliminar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/file-pane-multiselect.png)
 
 ### Converter codificação, fins de linha e indentação
 
@@ -122,7 +122,7 @@ Os ficheiros da árvore de trabalho são reescritos em segundo plano com as mesm
 Clique no nome de um ficheiro (ou prima `d` sobre ele) e o seu diff substitui o
 Log ao centro. `Esc` ou `q` devolve o Log.
 
-![Um diff com dois hunks, cada um com os botões Descartar hunk e Stage hunk](../images/diff.png)
+![Um diff com dois hunks, cada um com os botões Descartar hunk e Stage hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/diff.png)
 
 A barra por cima muda a vista:
 
@@ -152,7 +152,7 @@ A barra por cima muda a vista:
   e descartar estão desativados (escolha **Deteção automática** para voltar a preparar). Uma leitura lenta diz *a ler como ...* no
   título passado um momento.
 
-![O mesmo diff no layout dividido, antes e depois lado a lado](../images/diff-split.png)
+![O mesmo diff no layout dividido, antes e depois lado a lado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/diff-split.png)
 
 Pode selecionar texto com o rato (arrastar, ou clique duplo numa palavra) e
 copiá-lo com `y` ou `Ctrl+C`; só o texto do ficheiro é copiado, nunca números de
@@ -180,7 +180,7 @@ O formulário de commit fica na parte de baixo do painel direito, e o seu
 **Resumo** é também o campo da linha das alterações em curso do Log: escrever
 num aparece no outro.
 
-![O formulário de commit preenchido com uma mensagem escrita por IA: resumo com um contador de carateres, descrição, e o botão verde de commit](../images/ai-commit-message.png)
+![O formulário de commit preenchido com uma mensagem escrita por IA: resumo com um contador de carateres, descrição, e o botão verde de commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/ai-commit-message.png)
 
 - **Resumo** (o contador mostra quantos dos 72 carateres restam) e
   **Descrição**. `Enter` no resumo passa à descrição, `Enter` aí acrescenta uma
@@ -237,7 +237,7 @@ ficheiros; cada ficheiro alterado está em exatamente um commit, e um plano
 inválido é devolvido uma vez ao modelo. A proposta abre-se como uma revisão em
 que nada foi ainda commitado:
 
-![O compositor de commits: quatro commits propostos, cada um expansível até aos seus ficheiros, com controlos de subir, descer, editar e drop, e os botões Repor, Cancelar e Criar 4 commits](../images/composer.png)
+![O compositor de commits: quatro commits propostos, cada um expansível até aos seus ficheiros, com controlos de subir, descer, editar e drop, e os botões Repor, Cancelar e Criar 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/composer.png)
 
 | Para | Faça |
 |---|---|
@@ -278,7 +278,7 @@ refazer, pesquisa e uma barra de estado (posição, fim de linha, indentação,
 linguagem). Edita sempre a cópia de trabalho, mesmo quando o abriu a partir do
 diff de um commit antigo.
 
-![O editor a mostrar um ficheiro Rust com realce de sintaxe e números de linha; a barra tem Guardar, Desfazer, Refazer e Pesquisar](../images/editor.png)
+![O editor a mostrar um ficheiro Rust com realce de sintaxe e números de linha; a barra tem Guardar, Desfazer, Refazer e Pesquisar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/editor.png)
 
 | Tecla | Ação |
 |---|---|
@@ -301,9 +301,9 @@ A barra de estado, à direita, mostra a **codificação**, as **quebras de linha
 botões: cada um abre uma lista pendente (setas ou roda, escreva para filtrar, `Enter`
 para escolher, `Esc` para fechar). A paleta (`Ctrl+P`) abre os mesmos menus: *Editor: alterar codificação*, *Editor: reabrir com codificação*, *Editor: converter para codificação*, *Editor: Converter quebras de linha*, *Editor: alterar indentação*.
 
-![O menu de codificação do editor aberto sob o botão UTF-8 da barra: reabrir o ficheiro com outra codificação ou convertê-lo](../images/editor-encoding-menu.png)
+![O menu de codificação do editor aberto sob o botão UTF-8 da barra: reabrir o ficheiro com outra codificação ou convertê-lo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/editor-encoding-menu.png)
 
-![O menu de fim de linha do editor aberto sob o botão LF: converter o ficheiro para LF, CRLF ou CR](../images/editor-eol-menu.png)
+![O menu de fim de linha do editor aberto sob o botão LF: converter o ficheiro para LF, CRLF ou CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/editor-eol-menu.png)
 
 - **Codificação.** Um ficheiro abre na codificação que anuncia (um BOM: UTF-8 ou
   UTF-16), senão em UTF-8, senão em Windows-1252, e a barra diz qual é. **Reabrir com

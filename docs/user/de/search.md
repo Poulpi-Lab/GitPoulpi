@@ -17,7 +17,7 @@ neben dem Zahnrad) öffnet sie ebenfalls. Sie findet:
 - **Pull oder Merge Requests** und **Issues** (nach Titel, `#Nummer`, Autor und
   Branch).
 
-![Das Suchfenster über zwei offenen Repositories: Branches, ein Stash und ein Commit, die auf „main“ passen, jeweils mit ihrem Repository rechts](../images/workspace-search.png)
+![Das Suchfenster über zwei offenen Repositories: Branches, ein Stash und ein Commit, die auf „main“ passen, jeweils mit ihrem Repository rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workspace-search.png)
 
 Die Ergebnisse sind nach Art gruppiert, in jeder Gruppe der beste Treffer zuerst.
 Jede Zeile hat das Symbol der Art, die passenden Zeichen hervorgehoben, ein

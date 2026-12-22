@@ -57,7 +57,7 @@ selecionados, *Abrir o painel...*) e atrás do atalho.
 
 `Ctrl+N` mostra um selo em cada controlo do painel (âmbito, regras, campos, separadores, botões); premir um selo faz o que um clique nesse controlo faz, e `Esc` retira os selos (consulte [Selos](keybindings.md#selos)).
 
-![O painel de reescrita do histórico: a barra de âmbito, uma lista de duas regras Substituir um autor com os campos da regra selecionada e o resumo da pré-visualização com quantos commits mudam](../images/history-rewrite.png)
+![O painel de reescrita do histórico: a barra de âmbito, uma lista de duas regras Substituir um autor com os campos da regra selecionada e o resumo da pré-visualização com quantos commits mudam](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/history-rewrite.png)
 
 - **Barra de âmbito:** que refs se movem (branch atual, todas as branches
   locais, branches e tags à escolha, os commits selecionados), a caixa *Tags* e,

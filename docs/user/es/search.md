@@ -16,7 +16,7 @@ en la barra de título, justo a la izquierda del engranaje) también lo abre. En
   no coincide y has escrito tres caracteres o más),
 - **pull o merge requests** e **issues** (por título, `#número`, autor y rama).
 
-![La ventana de búsqueda sobre dos repositorios abiertos: ramas, un stash y un commit que coinciden con "main", cada uno con su repositorio a la derecha](../images/workspace-search.png)
+![La ventana de búsqueda sobre dos repositorios abiertos: ramas, un stash y un commit que coinciden con "main", cada uno con su repositorio a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/workspace-search.png)
 
 Los resultados se agrupan por tipo, con la mejor coincidencia primero dentro de
 cada grupo. Cada fila tiene el icono del tipo, los caracteres coincidentes

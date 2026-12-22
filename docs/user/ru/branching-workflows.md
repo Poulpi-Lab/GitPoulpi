@@ -364,11 +364,11 @@ Gitea нет связей задач), пропускается; когда не
 
 ## В приложении
 
-![Боковая панель с рабочим процессом Git Flow: main и develop помечены как базовые ветки, ветки feature в папке Feature, остальные в разделе «Прочие»](../images/workflow-sidebar.png)
+![Боковая панель с рабочим процессом Git Flow: main и develop помечены как базовые ветки, ветки feature в папке Feature, остальные в разделе «Прочие»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/workflow-sidebar.png)
 
-![Начать Feature: тип, краткое имя, точка начала и имя ветки, которое будет создано](../images/workflow-start.png)
+![Начать Feature: тип, краткое имя, точка начала и имя ветки, которое будет создано](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/workflow-start.png)
 
-![Настройки > Настройки репозитория > Рабочий процесс: шаблон, определение и редактор базовых веток](../images/workflow-settings.png)
+![Настройки > Настройки репозитория > Рабочий процесс: шаблон, определение и редактор базовых веток](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/workflow-settings.png)
 
 Всё ниже появляется только у репозитория с рабочим процессом (`.gitpoulpi/workflow.toml` или ваше
 переопределение). Без него ничего не меняется: боковая панель - обычное дерево, кнопки `Flow` нет.

@@ -12,7 +12,7 @@ Radar はホームのすぐ右にある専用のタブで、**複数のリポジ
 リンクされていないリポジトリには問い合わせず、代わりに**連携...**の行が表示されます
 （下の「伝えたいことがあるリポジトリ」を参照）。
 
-![2 つのリポジトリにまたがる Radar：固定された 1 件のリクエスト、続いて自分のレビュー待ち、自分の pull request、自分に割り当て、Issue、作業中が並んでいる](../images/radar.png)
+![2 つのリポジトリにまたがる Radar：固定された 1 件のリクエスト、続いて自分のレビュー待ち、自分の pull request、自分に割り当て、Issue、作業中が並んでいる](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/radar.png)
 
 pull request / merge request の行の**レビュー...**（または `e`）は、そのリポジトリを開き、リクエストのアプリ内レビューを開きます（[pull request / merge request のレビュー](review.md)）。
 クローンしたもののホストには連携していないリポジトリのリクエストでは、先にそのクローンがリクエストのプロジェクトに連携されるので

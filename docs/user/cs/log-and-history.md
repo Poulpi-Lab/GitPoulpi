@@ -9,7 +9,7 @@ dělat s commity a refs. Oblasti jsou pojmenovány v
 [Klávesových zkratkách](keybindings.md) a gesta myší v
 [Myši a gestech](mouse-and-gestures.md).
 
-![Log s vybraným merge commitem: jeho detaily a soubory vpravo](../images/log-graph.png)
+![Log s vybraným merge commitem: jeho detaily a soubory vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/log-graph.png)
 
 ## Čtení grafu
 
@@ -69,7 +69,7 @@ Z klávesnice `Shift+C` (nebo `Zobrazení: Sloupec Logu: Vybrat sloupec k přesu
 
 *Úchyt posledního sloupce.* Poslední sloupec má úchyt také, na své poslední buňce (ne na okraji panelu, který dál mění velikost panelů): tažení ho posune o vzdálenost, kterou ukazatel urazil, a rozdíl převezme **Zpráva**. **SHA** je ve výchozím stavu široký 8 buněk (7 číslic a buňka úchytu).
 
-![Log se zobrazeným sloupcem Změny: každý commit uvádí počet souborů a přidaných a odebraných řádků](../images/log-changes-column.png)
+![Log se zobrazeným sloupcem Změny: každý commit uvádí počet souborů a přidaných a odebraných řádků](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/log-changes-column.png)
 
 ### Autoři a `.mailmap`
 
@@ -182,7 +182,7 @@ tagy na remote, proveďte fetch, abyste to viděli. Stejné informace jsou v
    fetch nemůže vrátit. **Příkaz Zpět ho obnoví na obou místech** (tentýž objekt
    tagu), jedním krokem.
 
-![Dialog Smazat tag se třemi řádky, Smazat lokálně, Smazat na origin a Smazat lokálně i na origin, nad sekcí Tagy v panelu refs, kde každý tag nese značku, zda je jen lokální, nebo i na origin](../images/tag-delete.png)
+![Dialog Smazat tag se třemi řádky, Smazat lokálně, Smazat na origin a Smazat lokálně i na origin, nad sekcí Tagy v panelu refs, kde každý tag nese značku, zda je jen lokální, nebo i na origin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/tag-delete.png)
 
 Při více remote má každý vlastní řádky. Tag jen tady si ponechá obyčejné
 potvrzení; tag jen na jednom remote jde rovnou k potvrzení pro tento remote.
@@ -266,7 +266,7 @@ a `gitpoulpi merge --ff | --no-ff | --ff-only` volí pro jednotlivý merge.
 
 Kliknutím pravým tlačítkem na commit (nebo `.` na něm) otevřete jeho nabídku:
 
-![Nabídka commitu: cherry-pick, revert, reset, úprava zprávy, vysvětlení pomocí AI, interaktivní rebase, vytvoření větve, tagu, checkout, worktree, patche a akce kopírování](../images/context-menu.png)
+![Nabídka commitu: cherry-pick, revert, reset, úprava zprávy, vysvětlení pomocí AI, interaktivní rebase, vytvoření větve, tagu, checkout, worktree, patche a akce kopírování](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/context-menu.png)
 
 | Položka | Co dělá |
 |---|---|
@@ -378,7 +378,7 @@ větve, nebo přetáhněte větev na jinou a zvolte *Interaktivní rebase*. Log 
 nahradí obrazovkou s kontrolou: jeden řádek na commit, nejnovější nahoře,
 každý s úchytem pro tažení a rozbalovacím seznamem akcí.
 
-![Obrazovka interaktivního rebase: čtyři commity, druhý nastavený na Squash a třetí na Drop, s tlačítky Obnovit, Zrušit rebase a Spustit rebase](../images/rebase.png)
+![Obrazovka interaktivního rebase: čtyři commity, druhý nastavený na Squash a třetí na Drop, s tlačítky Obnovit, Zrušit rebase a Spustit rebase](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/rebase.png)
 
 | Akce | Klávesa | Účinek |
 |---|---|---|
@@ -407,7 +407,7 @@ je přehraje popořadě.
 
 ## Kopírování commitů jako Mermaid gitGraph
 
-![Vyskakovací okno Zkopírovat jako Mermaid gitGraph nad třemi vybranými commity: volba rozsahu, detailu a směru, volba bloku a živý náhled](../images/log-mermaid.png)
+![Vyskakovací okno Zkopírovat jako Mermaid gitGraph nad třemi vybranými commity: volba rozsahu, detailu a směru, volba bloku a živý náhled](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/log-mermaid.png)
 
 Vyberte commity v Logu (`Ctrl+klik`, `Shift+klik`, `Space`; nebo nechte kurzor na jednom)
 a otevřete **Zkopírovat jako Mermaid gitGraph...**: `Shift+Y` v Logu, podnabídka **Kopírovat**
@@ -459,7 +459,7 @@ Vyberte dva nebo více řádků Logu: `Ctrl+klik` přepne řádek, `Shift+klik` 
 - kliknutím na dlaždici přesunete kurzor Logu na ten řádek a necháte ho v grafu zablikat; výběr se nezmění, takže `Space` pak ten řádek z výběru odebere;
 - pod tím obvyklý seznam změněných souborů (zobrazení cest nebo stromu, filtr, řazení) vypisuje soubory, ve kterých se liší. Kliknutím na soubor, nebo stiskem `Enter`, otevřete jeho diff uprostřed, ve stejných rozloženích sjednoceném nebo vedle sebe, s File Insight (blame, historie, zobrazení souboru) na novějším konci.
 
-![Tři vybrané řádky Logu: panel Porovnání je vypisuje jako dlaždice s avatary a štítky Od / Do nad změněnými soubory](../images/compare-cards.png)
+![Tři vybrané řádky Logu: panel Porovnání je vypisuje jako dlaždice s avatary a štítky Od / Do nad změněnými soubory](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/compare-cards.png)
 
 Co se porovnává, závisí na výběru:
 
@@ -500,7 +500,7 @@ Blame ukazuje celý soubor s čísly řádků a barvami syntaxe a sloupcem anota
 - **Pruhy.** Vedle anotace: barevný pruh autora a **pruh teploty stáří**: teplý pro nové řádky, studený pro staré, vztažený k nejstaršímu a nejnovějšímu řádku samotného souboru (legenda je v titulku). Řádky, které ještě nejsou v commitu, jsou tečkované a říkají „Zatím necommitnuto“.
 - **Karta.** Nechte ukazatel chvíli nad anotací, nebo stiskněte `i`, a uvidíte detailní kartu hunku: úplné ID commitu, autora a e-mail, datum, shrnutí a jeho akce. Vybraný hunk je podbarvený.
 
-  ![Blame se zapnutou minimapou a kartou otevřenou u vybraného hunku](../images/blame-card.png)
+  ![Blame se zapnutou minimapou a kartou otevřenou u vybraného hunku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/blame-card.png)
 - **Akce** (řádky karty, kontextová nabídka na hunku, klávesy a `Blame: ...` v paletě): ukázat commit v Logu (`Enter`), zkopírovat jeho ID (`Shift+Y`), ukázat diff commitu pro tento soubor (`d`), Blame na rodiči commitu (`b`, sleduje přejmenování), otevřít Historii souboru (`Shift+H`).
 - **Pohyb.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` a kolečko jako všude; `n` / `p` další / předchozí hunk, `Shift+N` / `Shift+P` další / předchozí hunk téhož commitu, `g` přejít na číslo řádku.
 - **Vysoké hunky.** Pod shrnutím ukazuje hunk o třech a více řádcích krátké ID commitu a celé datum (tlumeně), aby sloupec nezůstal prázdný.
@@ -516,9 +516,9 @@ Otevřete ji segmentem `Historie` přepínače `Historie │ Vše` v liště dif
 - **Diff / Soubor / Blame.** Tlačítka **Soubor**, **Diff** a **Blame** v liště zobrazení volí, co pravá strana pro vybraný commit ukazuje: jeho **zobrazení Diff**, **zobrazení Soubor** (soubor, jak vypadal v tom commitu) nebo jeho **Blame**, vše uvnitř rozdělení se seznamem vlevo, a segment `Historie` přepínače sloupce zůstává rozsvícený. Zvolený režim se při změně řádku zachová a pravá strana sleduje výběr. Klávesy `Alt+1` / `Alt+2` / `Alt+3` (v seznamu také `d` / `o` / `b`), z kterékoli poloviny, a řádky `Historie souboru: ...` v paletě dělají totéž; `Esc` vrátí k Diffu.
 - **Sloupec.** Seznam je *sloupec commitů* se seznamem **Historie**: skrytí, zobrazení, šířky a přepínač `Historie │ Vše` popisuje jedno místo, [Sloupec commitů](interface-tour.md#sloupec-commitů). Kliknutí na `Vše` opustí Historii souboru a ponechá pohled na vybraném commitu.
 
-  ![Historie souboru s vybraným commitem uprostřed: jeho diff vpravo](../images/file-history.png)
+  ![Historie souboru s vybraným commitem uprostřed: jeho diff vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/file-history.png)
 
-  ![Historie souboru s pravou stranou v režimu Blame, blame souboru ve vybraném commitu](../images/file-history-blame.png)
+  ![Historie souboru s pravou stranou v režimu Blame, blame souboru ve vybraném commitu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/file-history-blame.png)
 - **Porovnání dvou commitů.** `Shift+Up` / `Shift+Down` nebo `Shift+klik` vyberou rozsah; pravá strana ukáže diff souboru mezi oběma konci, každý s vlastní cestou. `Esc` rozsah zahodí.
 - **Fokus.** `Tab` (nebo klik) předá klávesnici diffu a zpět; diff si ponechá vlastní klávesy.
 - **Akce** (kontextová nabídka, klávesy a `Historie souboru: ...` v paletě): ukázat v Logu (`Enter`, dvojklik; Log se načte tak daleko, jak je třeba), zkopírovat ID (`y`) nebo shrnutí (`Shift+Y`), ukázat diff (`d`), soubor v tom commitu (`o`) nebo jeho blame (`b`) vpravo, porovnat s pracovním stromem (`c`, znovu pro návrat), obnovit soubor do té verze (`Shift+R`, s potvrzením).

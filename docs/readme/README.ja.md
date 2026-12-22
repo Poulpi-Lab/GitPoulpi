@@ -11,7 +11,7 @@ GitPoulpi には、クリック、ドラッグ、右クリックができる本�
 まったく同じように操作できます。GitPoulpi は GitKraken にインスピレーションを得て、Rust でゼロから書き直したものです。
 ネイティブのバイナリで、ディスクにもメモリにも軽く、Electron もアカウントもテレメトリーも不要です。お気に入りのターミナル（[どれ？](../../docs/user/ja/terminals.md)）で動きます。私たちの中には、そこに住んでいる人もいるので。そうでない方には、同じクライアントを専用のネイティブウィンドウで使える [GitPoulpi Desktop](../../docs/user/ja/desktop.md) もあります。
 
-![ブランチ、tag、stash を含む commit グラフ、左側の Refs サイドバー、右側の作業中の変更と commit フォームを表示する GitPoulpi](../../docs/user/images/hero.png)
+![ブランチ、tag、stash を含む commit グラフ、左側の Refs サイドバー、右側の作業中の変更と commit フォームを表示する GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/hero.png)
 
 - **マウスとキーボードを同等に。** クリック、ダブルクリック、右クリック、ref の commit へのドラッグ＆ドロップができます。
   または `Ctrl+P` を押して、やりたいことを入力します。すべてのマウス操作にキーボードの対応操作があり、
@@ -37,9 +37,9 @@ GitPoulpi には、クリック、ドラッグ、右クリックができる本�
 
 | | |
 |---|---|
-| ![Material レーンパレットと行の色付けを有効にした ログのグラフ](../../docs/user/images/theme-material.png) **commit グラフ**。ここでは Material レーンパレットと行の色付けを使っています。 | ![各ハンクにハンクをステージとハンクを破棄のボタンがある、変更したファイルの diff](../../docs/user/images/diff.png) **diff**。ハンク単位または行単位でステージと破棄ができます。 |
-| ![stash という語で絞り込んだコマンドパレット](../../docs/user/images/palette.png) **コマンドパレット**（`Ctrl+P`）から、すべてのコマンドに届きます。 | ![作業中の変更に対して 4 つの commit を提案し、確認できる状態の commit コンポーザー](../../docs/user/images/composer.png) **commit コンポーザー**は、AI が提案した commit を、何かを commit する前に確認できます。 |
-| ![cherry-pick、revert、reset、rebase、ブランチ、tag の操作がある commit の右クリックメニュー](../../docs/user/images/context-menu.png) どこでも**右クリック**すると、その操作が表示されます。 | ![プロファイル、操作ごとの指示、有効化スイッチがある設定の AI ページ](../../docs/user/images/settings-ai.png) **設定**には検索があり、任意の AI ページもあります。 |
+| ![Material レーンパレットと行の色付けを有効にした ログのグラフ](../../docs/user/images/theme-material.png) **commit グラフ**。ここでは Material レーンパレットと行の色付けを使っています。 | ![各ハンクにハンクをステージとハンクを破棄のボタンがある、変更したファイルの diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/diff.png) **diff**。ハンク単位または行単位でステージと破棄ができます。 |
+| ![stash という語で絞り込んだコマンドパレット](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/palette.png) **コマンドパレット**（`Ctrl+P`）から、すべてのコマンドに届きます。 | ![作業中の変更に対して 4 つの commit を提案し、確認できる状態の commit コンポーザー](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/composer.png) **commit コンポーザー**は、AI が提案した commit を、何かを commit する前に確認できます。 |
+| ![cherry-pick、revert、reset、rebase、ブランチ、tag の操作がある commit の右クリックメニュー](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/context-menu.png) どこでも**右クリック**すると、その操作が表示されます。 | ![プロファイル、操作ごとの指示、有効化スイッチがある設定の AI ページ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ai.png) **設定**には検索があり、任意の AI ページもあります。 |
 
 さらに多くの画像と説明は、[ユーザードキュメント](../../docs/user/ja/README.md)にあります。
 

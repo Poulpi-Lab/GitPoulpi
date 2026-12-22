@@ -177,7 +177,7 @@
 
 ## 任意主题搭配任意泳道调色板
 
-每个主题都自带 Log 图的泳道颜色，但你可以把任意主题与任意调色板组合：**设置 > 外观 > 图配色主题** 提供 **跟随主题**（默认），以及每个主题的每个泳道调色板（GitPoulpi Dark、GitPoulpi Light，然后是 Material、Serie 等，以及你自己主题文件中的 `graph_palette`，排在预设之后，列在主题名称下）。自定义主题会在下次打开列表时出现（那时会重新读取文件），选中一个会把它的文件名存入 `ui.graph_color_theme`（主安装存在 `[ui]` 中，其他安装存在各自的 `[installation.settings.<id>]` 条目中，与主题相同）。没有 `graph_palette` 的主题文件使用其 `base` 的泳道颜色（未指定时为默认预设），与文件中其他所有颜色的继承方式相同。与内置泳道调色板同名的自定义主题（例如 `gruvbox`）会替换列表中的那个调色板。如果已配置的名称不再存在（文件被删除或重命名），图会使用当前主题的泳道颜色，设置中会把该名称标为*未找到*，直到你选择另一个。![“外观”页上的“图配色主题”下拉列表：跟随主题，然后是每个泳道调色板及其若干颜色](../images/settings-log-graph-lanes.png)
+每个主题都自带 Log 图的泳道颜色，但你可以把任意主题与任意调色板组合：**设置 > 外观 > 图配色主题** 提供 **跟随主题**（默认），以及每个主题的每个泳道调色板（GitPoulpi Dark、GitPoulpi Light，然后是 Material、Serie 等，以及你自己主题文件中的 `graph_palette`，排在预设之后，列在主题名称下）。自定义主题会在下次打开列表时出现（那时会重新读取文件），选中一个会把它的文件名存入 `ui.graph_color_theme`（主安装存在 `[ui]` 中，其他安装存在各自的 `[installation.settings.<id>]` 条目中，与主题相同）。没有 `graph_palette` 的主题文件使用其 `base` 的泳道颜色（未指定时为默认预设），与文件中其他所有颜色的继承方式相同。与内置泳道调色板同名的自定义主题（例如 `gruvbox`）会替换列表中的那个调色板。如果已配置的名称不再存在（文件被删除或重命名），图会使用当前主题的泳道颜色，设置中会把该名称标为*未找到*，直到你选择另一个。![“外观”页上的“图配色主题”下拉列表：跟随主题，然后是每个泳道调色板及其若干颜色](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-log-graph-lanes.png)
 
 在 `tui.toml` 中：
 
@@ -268,7 +268,7 @@ border_focused = "#ffd700"
 
 ![从命令面板打开的“更改主题”列表，已选中“彩色”预筛选](../images/theme-picker.png)
 
-![主题下拉列表已打开且高亮“浅色”：设置界面已经以浅色绘制](../images/settings-appearance-theme.png)
+![主题下拉列表已打开且高亮“浅色”：设置界面已经以浅色绘制](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-appearance-theme.png)
 
 下拉列表下方有一排色块，显示当前生效的主题（背景、文本、柔和色、强调色、选中色、危险色、diff 新增、diff 删除，然后是前六种泳道颜色），并随预览变化。**外观** 页上的 **图配色主题** 下拉列表在每个调色板旁边显示若干泳道颜色，所选项会在设置关闭时应用。
 

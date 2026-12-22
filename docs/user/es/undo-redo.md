@@ -26,7 +26,7 @@ tengas asignada. El tooltip de Deshacer indica cuántas acciones puedes retroced
 **Rehacer**, la paleta tiene `Edición: Deshacer` y `Edición: Rehacer`, y el tooltip de cada
 botón dice qué revertiría («Deshacer commit “fix typo” (a81b9e4)»).
 
-![La barra de herramientas tras Stage todo: Deshacer está activo y su tooltip nombra la operación que revertiría](../images/undo-toolbar.png)
+![La barra de herramientas tras Stage todo: Deshacer está activo y su tooltip nombra la operación que revertiría](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/undo-toolbar.png)
 
 Rehacer nunca vuelve a ejecutar la operación. Restaura el estado que se registró, así que un
 commit rehecho es exactamente el mismo commit, con el mismo id y la misma marca de tiempo.
@@ -79,7 +79,7 @@ Una fila hecha por un paso de una [secuencia](sequences.md) lleva una insignia, 
 y su línea de detalle dice qué paso fue («Hecho por la secuencia "Backup",
 paso 3/4.»).
 
-![El Historial de deshacer tras eliminar una rama y hacer dos commits: la fila de la rama eliminada está seleccionada y se puede restaurar por sí sola](../images/undo-history.png)
+![El Historial de deshacer tras eliminar una rama y hacer dos commits: la fila de la rama eliminada está seleccionada y se puede restaurar por sí sola](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/undo-history.png)
 
 ## El Reflog
 
@@ -95,7 +95,7 @@ desplazarte) cerca del final de la lista trae la página siguiente, y la última
 paleta) la trae de inmediato y dice «posiciones cargadas: N» en la barra de estado. Los repositorios que
 usan el formato reftable de git se leen como cualquier otro.
 
-![El Reflog de main: todas las posiciones que ha tenido, de la más reciente a la más antigua, con la seleccionada descrita a la derecha](../images/reflog.png)
+![El Reflog de main: todas las posiciones que ha tenido, de la más reciente a la más antigua, con la seleccionada descrita a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/reflog.png)
 
 **Mostrar en el Log** (`l`), **Crear rama
 aquí** (`b`), **Crear tag aquí** (`t`), **Aplicar al árbol de trabajo** (`a`), **Guardar como
@@ -114,7 +114,7 @@ commits de una rama eliminada), los que solo conserva un pin de deshacer y los h
 lista aparece al instante y el análisis más lento de los commits huérfanos se completa
 mientras se muestra un indicador de progreso; nunca bloquea la interfaz.
 
-![Trabajo perdido: los dos commits de una rama eliminada (encontrados a través del reflog) y commits huérfanos](../images/lost-work.png)
+![Trabajo perdido: los dos commits de una rama eliminada (encontrados a través del reflog) y commits huérfanos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/lost-work.png)
 
 **Crear rama aquí**
 (`b`) recupera un commit con el nombre que elijas, **Crear tag aquí** (`t`) lo fija con un tag

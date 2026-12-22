@@ -34,7 +34,7 @@ Por baixo das listas pendentes: uma caixa de pesquisa, a lista pendente de estad
 `ABC-12  título`, com o tipo e o estado esbatidos quando a barra lateral é
 suficientemente larga.
 
-![A secção ISSUES da barra lateral com o menu de clique direito da issue #7 aberto, Abrir conversa em primeiro lugar](../images/issues-sidebar.png)
+![A secção ISSUES da barra lateral com o menu de clique direito da issue #7 aberto, Abrir conversa em primeiro lugar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/issues-sidebar.png)
 
 ### Ações sobre uma linha
 

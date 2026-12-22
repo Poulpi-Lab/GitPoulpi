@@ -10,7 +10,7 @@ IA facoltativo, e una CLI e un server MCP che fanno tutto ciò che fa la UI.
 Queste pagine sono in ordine di lettura: parti dall'inizio e passa alle pagine
 di riferimento quando ti servono.
 
-![La finestra principale di GitPoulpi](../images/hero.png)
+![La finestra principale di GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/hero.png)
 
 ## Da dove cominciare
 

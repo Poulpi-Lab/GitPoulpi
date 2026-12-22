@@ -34,7 +34,7 @@ Onder de keuzelijsten: een zoekvak, de statuskeuzelijst (*Open*,
 `ABC-12  title`, met het type en de status gedimd als de zijbalk breed genoeg
 is.
 
-![De sectie ISSUES van de zijbalk met het rechtsklikmenu van issue #7 open, Gesprek openen bovenaan](../images/issues-sidebar.png)
+![De sectie ISSUES van de zijbalk met het rechtsklikmenu van issue #7 open, Gesprek openen bovenaan](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/issues-sidebar.png)
 
 ### Acties op een rij
 

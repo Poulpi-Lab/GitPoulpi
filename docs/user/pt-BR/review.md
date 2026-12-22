@@ -10,9 +10,9 @@ comentários, aprovação e pedidos de alterações. Ela precisa de um perfil de
 oferecem revisões. Os limites de cada host são respeitados: o GitLab não tem o veredito *Solicitar alterações* e
 aceita uma linha por comentário. Esta página chama todos eles de *solicitação*.
 
-![A visualização de revisão, página Visão geral: o cabeçalho da solicitação com os botões de metadados, a descrição, uma thread de código não resolvida e uma resolvida, os comentários e a caixa de comentário](../images/review-overview.png)
+![A visualização de revisão, página Visão geral: o cabeçalho da solicitação com os botões de metadados, a descrição, uma thread de código não resolvida e uma resolvida, os comentários e a caixa de comentário](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/review-overview.png)
 
-![A página Arquivos: os arquivos alterados com as caixas de visualizado, o diff com uma thread de comentários sob a sua linha e uma thread resolvida fora das linhas mostradas](../images/review-files.png)
+![A página Arquivos: os arquivos alterados com as caixas de visualizado, o diff com uma thread de comentários sob a sua linha e uma thread resolvida fora das linhas mostradas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/review-files.png)
 
 ## Abrindo uma revisão
 
@@ -250,7 +250,7 @@ requests (`#7`, chip `GR`) e revisadas na mesma visualização, com as diferenç
 
 ## ✦ Rascunho de revisão da IA
 
-![Duas sugestões ✦ sob as suas linhas na página Arquivos, cada uma com Aceitar, Editar e Dispensar, ao lado de uma thread existente](../images/review-ai.png)
+![Duas sugestões ✦ sob as suas linhas na página Arquivos, cada uma com Aceitar, Editar e Dispensar, ao lado de uma thread existente](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/review-ai.png)
 
 Com a IA ativada (*Configurações > IA*, veja [IA](ai.md)) o cabeçalho tem um botão **`✦ Gerar rascunho...`** (também **`s`**,
 e a linha da paleta *Revisão: ✦ gerar rascunho de revisão...*). Ele abre as [opções de revisão](#opções-de-revisão) e

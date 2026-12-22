@@ -48,7 +48,7 @@ Há duas formas de usar a IA com o GitPoulpi:
 
    **Predefinições** (pode sempre escrever outro valor):
 
-   ![A lista Tipo de agente de um perfil de agente local, com o Claude Code, o OpenAI Codex CLI, o Gemini CLI, o opencode e as outras CLIs de agentes](../images/settings-ai-presets.png)
+   ![A lista Tipo de agente de um perfil de agente local, com o Claude Code, o OpenAI Codex CLI, o Gemini CLI, o opencode e as outras CLIs de agentes](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-ai-presets.png)
 
    - **Agente local > Tipo de agente** é uma lista das CLIs de agentes comuns,
      as mais usadas primeiro: Claude Code, OpenAI Codex CLI, Gemini CLI,
@@ -98,7 +98,7 @@ Há duas formas de usar a IA com o GitPoulpi:
 4. Com vários perfis, escolha o **Perfil predefinido** em baixo; cada ação pode
    continuar a indicar o seu.
 
-![A parte inferior do bloco Perfis da página de IA para um agente local: Modo de execução, Argumentos, Modelo, Pasta de trabalho, Tempo limite, duas linhas Env, Adicionar uma variável de ambiente e Testar ligação](../images/settings-ai-agent.png)
+![A parte inferior do bloco Perfis da página de IA para um agente local: Modo de execução, Argumentos, Modelo, Pasta de trabalho, Tempo limite, duas linhas Env, Adicionar uma variável de ambiente e Testar ligação](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-ai-agent.png)
 
 As **chaves de API** introduzem-se com `Enter` na linha **Chave de API** e são
 guardadas no credential helper do seu sistema (Git Credential Manager, libsecret
@@ -232,7 +232,7 @@ completo: um clique põe o cursor, um arrastamento ou `Shift`+setas selecionam,
 saltam palavras, e `Home` / `End`, `PageUp` / `PageDown` e a roda do rato percorrem
 textos longos. A própria página mostra apenas uma pré-visualização de cada instrução.
 
-![A página de IA: instruções globais, depois os blocos Geração de mensagem de commit e Explicar alterações com uma lista de perfil e instruções personalizadas](../images/settings-ai.png)
+![A página de IA: instruções globais, depois os blocos Geração de mensagem de commit e Explicar alterações com uma lista de perfil e instruções personalizadas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-ai.png)
 
 **Por repositório**: *Definições > Definições do repositório > IA* (com um
 repositório aberto) contém as instruções do repositório e, por ação, um perfil e
@@ -240,7 +240,7 @@ instruções que se sobrepõem às globais. Um campo vazio usa a definição glo
 (mostrada a cinzento nele); **Voltar ao global** remove uma substituição. Guardado
 no `.gitpoulpi/repo-state.toml` do repositório, e respeitado também pela CLI.
 
-![A página de IA do repositório: Instruções do repositório com a lista Combinar com o global, depois um perfil e instruções para cada ação](../images/settings-repo-ai.png)
+![A página de IA do repositório: Instruções do repositório com a lista Combinar com o global, depois um perfil e instruções para cada ação](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-repo-ai.png)
 
 ### Como se combinam os níveis
 
@@ -336,9 +336,9 @@ Os controlos ficam ocultos enquanto a IA está desativada, e uma sugestão nunca
 guarda, faz stage nem resolve nada: reveja o Output, edite-o e guarde como
 habitualmente.
 
-![O formulário de commit depois do botão de faísca: um resumo e uma descrição escritos pelo modelo, prontos a editar](../images/ai-commit-message.png)
+![O formulário de commit depois do botão de faísca: um resumo e uma descrição escritos pelo modelo, prontos a editar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/ai-commit-message.png)
 
-![A janela Explicar as alterações em curso: uma explicação e uma lista de coisas a verificar](../images/ai-explain.png)
+![A janela Explicar as alterações em curso: uma explicação e uma lista de coisas a verificar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/ai-explain.png)
 
 ### O compositor de commits
 
@@ -348,7 +348,7 @@ houver ficheiros com conflitos nada é pedido: um diálogo lista-os e abre a vis
 resolução de conflitos, porque o compositor precisa de uma árvore sem conflitos. Revê
 o plano antes de qualquer commit ser feito:
 
-![A revisão do compositor: quatro commits propostos com os seus ficheiros, e os botões Repor, Cancelar e Criar 4 commits](../images/composer.png)
+![A revisão do compositor: quatro commits propostos com os seus ficheiros, e os botões Repor, Cancelar e Criar 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/composer.png)
 
 | Tecla | Rato | Faz |
 |---|---|---|

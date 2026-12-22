@@ -22,7 +22,7 @@ Gdy masz już jakiś obszar roboczy, na pasku kart tuż za `⌂` pojawia się pl
 kolorowa kropka i nazwa aktywnego obszaru albo „Brak obszaru” (przygaszone). Na
 wąskim pasku kurczy się do kropki, a na bardzo wąskim znika.
 
-![Lista rozwijana obszarów roboczych nad paskiem kart: Brak obszaru, Orbit (zaznaczony), Side projects, Archive i Zarządzaj obszarami roboczymi, z plakietką Orbit i jej profilem „Work - z obszaru Orbit” na pasku narzędzi](../images/workspace-switch.png)
+![Lista rozwijana obszarów roboczych nad paskiem kart: Brak obszaru, Orbit (zaznaczony), Side projects, Archive i Zarządzaj obszarami roboczymi, z plakietką Orbit i jej profilem „Work - z obszaru Orbit” na pasku narzędzi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workspace-switch.png)
 
 - **Kliknij ją**, naciśnij `Alt+W` albo uruchom z palety `Obszar roboczy: Przełącz...`,
   by otworzyć listę: twoje obszary robocze, „Brak obszaru” i „Zarządzaj obszarami
@@ -49,7 +49,7 @@ z kolorową kropką, nazwą, liczbą repozytoriów, które wymienia (i ilu braku
 domyślnym profilem oraz napisem „aktywny”, gdy okno jest w nim. `Right`, `Space`
 albo kliknięcie rozwija go do jego repozytoriów.
 
-![Karta Obszary robocze: Orbit rozwinięty do dwóch repozytoriów, Side projects i Archive z oznaczeniem „brakuje: 1”](../images/workspaces.png)
+![Karta Obszary robocze: Orbit rozwinięty do dwóch repozytoriów, Side projects i Archive z oznaczeniem „brakuje: 1”](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workspaces.png)
 
 | Dla obszaru | Klawisz | |
 |---|---|---|
@@ -70,7 +70,7 @@ akcja jest w palecie pod `Obszar roboczy:`.
 
 ## Formularz Nowy / Edytuj
 
-![Formularz edycji obszaru roboczego: nazwa, kolor, opis, domyślny profil i lista kontrolna repozytoriów](../images/workspace-edit.png)
+![Formularz edycji obszaru roboczego: nazwa, kolor, opis, domyślny profil i lista kontrolna repozytoriów](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workspace-edit.png)
 
 - **Nazwa**: wymagana, unikalna.
 - **Kolor**: lista rozwijana kolorów motywu; kropka na plakietce i w wierszach.

@@ -16,7 +16,7 @@ koła zębatego) też ją otwiera. Znajduje:
   nie pasuje, a wpisałeś trzy znaki lub więcej),
 - **pull lub merge requesty** i **zgłoszenia** (po tytule, `#numerze`, autorze i gałęzi).
 
-![Okno wyszukiwania nad dwoma otwartymi repozytoriami: gałęzie, stash i commit pasujące do „main”, każdy z repozytorium po prawej](../images/workspace-search.png)
+![Okno wyszukiwania nad dwoma otwartymi repozytoriami: gałęzie, stash i commit pasujące do „main”, każdy z repozytorium po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workspace-search.png)
 
 Wyniki są pogrupowane według rodzaju, w każdej grupie od najlepszego dopasowania.
 Każdy wiersz ma ikonę rodzaju, podświetlone dopasowane znaki, przygaszony szczegół

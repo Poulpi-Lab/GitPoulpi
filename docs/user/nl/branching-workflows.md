@@ -378,11 +378,11 @@ offline (een GitLab-achtige API boven een echte bare repository, met de bot).
 
 ## In de app
 
-![De zijbalk met een Git Flow-workflow: main en develop gemarkeerd als basisbranches, featurebranches in een map Feature, de rest onder Overig](../images/workflow-sidebar.png)
+![De zijbalk met een Git Flow-workflow: main en develop gemarkeerd als basisbranches, featurebranches in een map Feature, de rest onder Overig](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workflow-sidebar.png)
 
-![Feature starten: het type, de slug, het startpunt en de branchnaam die het gaat maken](../images/workflow-start.png)
+![Feature starten: het type, de slug, het startpunt en de branchnaam die het gaat maken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workflow-start.png)
 
-![Instellingen > Repositoryspecifieke instellingen > Workflow, tabblad Algemeen: het sjabloon, de detectie uit de branches, de hooks en de issueflow, met het tabblad Regels ernaast](../images/workflow-settings.png)
+![Instellingen > Repositoryspecifieke instellingen > Workflow, tabblad Algemeen: het sjabloon, de detectie uit de branches, de hooks en de issueflow, met het tabblad Regels ernaast](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workflow-settings.png)
 
 Alles hieronder verschijnt alleen voor een repository die een workflow heeft (een `.gitpoulpi/workflow.toml`,
 of een override van jou). Zonder workflow verandert er niets: de zijbalk is de gewone boom en er is geen

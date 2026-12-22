@@ -11,7 +11,7 @@ bereikt, integratie met codehostingdiensten (GitHub, GitLab, Gitea, Forgejo, Azu
 als MCP-server, zodat een AI-agent het precies zo kan bedienen als jij. GitPoulpi is
 geïnspireerd door GitKraken en helemaal opnieuw in Rust geschreven: native binaries, zuinig met schijfruimte en geheugen, geen Electron, geen account, geen telemetrie. Het draait in je favoriete terminal ([welke?](../../docs/user/nl/terminals.md)), want sommigen van ons wonen daarin. Voor alle anderen is er [GitPoulpi Desktop](../../docs/user/nl/desktop.md): dezelfde client in een eigen native venster.
 
-![GitPoulpi toont de commitgrafiek met branches, tags en een stash, links de zijbalk Refs en rechts de werkwijzigingen met het commitformulier](../../docs/user/images/hero.png)
+![GitPoulpi toont de commitgrafiek met branches, tags en een stash, links de zijbalk Refs en rechts de werkwijzigingen met het commitformulier](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/hero.png)
 
 - **Muis en toetsenbord, even volwaardig.** Klik, dubbelklik, rechtsklik en
   sleep refs naar commits; of druk op `Ctrl+P` en typ wat je wilt. Elk
@@ -45,9 +45,9 @@ geïnspireerd door GitKraken en helemaal opnieuw in Rust geschreven: native bina
 
 | | |
 |---|---|
-| ![De Log-grafiek met het baanpalet Material en rijkleuring](../../docs/user/images/theme-material.png) **De commitgrafiek**, hier met het baanpalet Material en rijkleuring. | ![De diff van een gewijzigd bestand met knoppen Hunk stagen en Hunk verwerpen bij elke hunk](../../docs/user/images/diff.png) **De diff**, met stage en verwerpen per hunk of per regel. |
-| ![Het opdrachtenpalet gefilterd op het woord stash](../../docs/user/images/palette.png) **Het opdrachtenpalet** (`Ctrl+P`) bereikt elke opdracht. | ![De commitcomposer die vier commits voorstelt voor de werkwijzigingen, klaar om te controleren](../../docs/user/images/composer.png) **De commitcomposer** laat door AI voorgestelde commits controleren voordat er iets wordt gecommit. |
-| ![Het rechtsklikmenu van een commit met acties voor cherry-pick, revert, reset, rebase, branch en tag](../../docs/user/images/context-menu.png) **Rechtsklik** op alles voor de bijbehorende acties. | ![De pagina AI van de Instellingen met profielen, instructies per actie en de aan/uit-schakelaar](../../docs/user/images/settings-ai.png) **De Instellingen**, met zoekfunctie, inclusief de optionele pagina AI. |
+| ![De Log-grafiek met het baanpalet Material en rijkleuring](../../docs/user/images/theme-material.png) **De commitgrafiek**, hier met het baanpalet Material en rijkleuring. | ![De diff van een gewijzigd bestand met knoppen Hunk stagen en Hunk verwerpen bij elke hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/diff.png) **De diff**, met stage en verwerpen per hunk of per regel. |
+| ![Het opdrachtenpalet gefilterd op het woord stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/palette.png) **Het opdrachtenpalet** (`Ctrl+P`) bereikt elke opdracht. | ![De commitcomposer die vier commits voorstelt voor de werkwijzigingen, klaar om te controleren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/composer.png) **De commitcomposer** laat door AI voorgestelde commits controleren voordat er iets wordt gecommit. |
+| ![Het rechtsklikmenu van een commit met acties voor cherry-pick, revert, reset, rebase, branch en tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/context-menu.png) **Rechtsklik** op alles voor de bijbehorende acties. | ![De pagina AI van de Instellingen met profielen, instructies per actie en de aan/uit-schakelaar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ai.png) **De Instellingen**, met zoekfunctie, inclusief de optionele pagina AI. |
 
 Meer afbeeldingen, met uitleg, staan in de [gebruikersdocumentatie](../../docs/user/nl/README.md).
 

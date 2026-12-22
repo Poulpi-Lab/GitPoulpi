@@ -16,7 +16,7 @@ gränssnittsinställningar till [`desktop.toml`](desktop-toml.md) i stället fö
 gränssnitt behåller sitt eget tema, språk, layout och sina egna tangentbindningar. En rad märkt
 *(bara terminalgränssnittet)* visas inte där; en rad märkt *(bara skrivbordsfönstret)* finns bara där.
 
-![Inställningsskärmen: en sökruta och sidlistan till vänster, sidan Allmänt till höger](../images/settings.png)
+![Inställningsskärmen: en sökruta och sidlistan till vänster, sidan Allmänt till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings.png)
 
 ## Använda inställningsskärmen
 
@@ -139,7 +139,7 @@ varje sida. Klicka på den, eller tryck `/` eller `Ctrl+F`, och skriv. En lista 
 träffar fälls ned. Varje träff visar alternativet och dess sida. `Up` / `Down`
 väljer, `Enter` går till alternativet, `Esc` stänger listan.
 
-![Sökning i Inställningar efter ”diff”: de matchande alternativen från sidorna AI och Diff & redigerare](../images/settings-search.png)
+![Sökning i Inställningar efter ”diff”: de matchande alternativen från sidorna AI och Diff & redigerare](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-search.png)
 
 ## Inställningar från kommandopaletten
 
@@ -150,7 +150,7 @@ De flesta inställningar kan ändras utan att öppna den här skärmen: skriv `I
 - Ett tal eller en text öppnar en inmatning med det nuvarande värdet. Ett värde som sidan skulle neka (inget tal, utanför intervallet) nekas på samma sätt och inmatningen förblir öppen.
 - En inställning som behöver sin sida (en lista, en kombination med alternativ som upptäcks vid körning) öppnar Inställningar på den.
 
-![Kommandopaletten filtrerad på Settings: med en rad per inställning och dess aktuella värde till höger](../images/palette-settings.png)
+![Kommandopaletten filtrerad på Settings: med en rad per inställning och dess aktuella värde till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/palette-settings.png)
 
 Ett värde sparas i sin fil (`tui.toml` eller `config.toml`) och tillämpas precis som sidan gör. De engelska orden i inställningens nyckel (`remember tabs`) hittar raden på alla språk.
 
@@ -164,7 +164,7 @@ Sidlistan har två grupper:
 
 ### Allmänt
 
-![Rullgardinslistan Språk på sidan Allmänt: Auto och de sjutton språken, med ett sökfält](../images/settings-language.png)
+![Rullgardinslistan Språk på sidan Allmänt: Auto och de sjutton språken, med ett sökfält](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-language.png)
 
 | Alternativ | Vad det gör |
 |---|---|
@@ -235,7 +235,7 @@ Ikonen är bläckfisken i din logotypfärg (Om GitPoulpi > färg); på Linux har
 
 **Gruppering i aktivitetsfältet och dockan.** GitPoulpi körs i ett terminalfönster, så aktivitetsfältet visar det normalt under terminalens ikon, utan punkten ”körs” under den fästa GitPoulpi-ikonen. Windows: genvägarna bär AppUserModelID `GitPoulpi.GitPoulpi`, och en GitPoulpi som startats från en av dem ger sitt terminalfönster samma ID och sin ikon (den hittar fönstret via terminalprogrammet som kör den, annars genom att ge det en unik titel en stund, och behåller `GitPoulpi` som fönstertitel; stegen syns i aktivitetsloggen som `window grouping: ...`), så fönstret hamnar under den fästa GitPoulpi-ikonen. Håll ned **Shift** när du klickar på den fästa ikonen för att öppna ett nytt fönster i stället för att visa det öppna. Ett terminalfönster med flera flikar flyttas som en helhet: alla dess flikar grupperas under GitPoulpis ikon så länge GitPoulpi körs i det. Genvägar och fästa objekt i aktivitetsfältet som gjorts tidigare skrivs om av samma synkronisering; visar ett fäst objekt fortfarande terminalens ikon, lossa det och fäst det igen. Ikonfilens namn innehåller en hash av bilden (`gitpoulpi-<hash>.ico` i GitPoulpi-mappen under lokala appdata), så en ny logofärg når även den fästa knappen; äldre filer tas bort så snart ingen genväg använder dem. Linux: kitty, foot, Alacritty, WezTerm och Ghostty startas med fönsterklassen `gitpoulpi` och `.desktop`-posten anger den (`StartupWMClass`), så en dock grupperar fönstret under startarens ikon; andra terminaler behåller sin egen ikon. macOS: inget att göra, Dock grupperar per app.
 
-![Inställningar > Startare: terminalen för genvägar, startarbygget, kommando- och ny-flik-alias, aliasstatus och PATH-kontrollen](../images/settings-launcher.png)
+![Inställningar > Startare: terminalen för genvägar, startarbygget, kommando- och ny-flik-alias, aliasstatus och PATH-kontrollen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-launcher.png)
 
 #### Kommandoalias och PATH, per system
 
@@ -283,7 +283,7 @@ Paletten har **Startare: Installera menyn Öppna i GitPoulpi** och **Startare: T
 Hur GitPoulpi håller ett repository i takt med sina remotes, och vad det gör med
 dina lokala ändringar under tiden.
 
-![Sidan Synkronisering: intervallet för automatisk fetch som ett tal och en enhet (minuter) på en rad, och under den de övriga alternativen](../images/settings-quantity.png)
+![Sidan Synkronisering: intervallet för automatisk fetch som ett tal och en enhet (minuter) på en rad, och under den de övriga alternativen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-quantity.png)
 
 | Alternativ | Vad det gör |
 |---|---|
@@ -315,7 +315,7 @@ På samma sida, under **Omskrivning av historiken**, tidsgränserna för externa
 
 ### Profiler
 
-![Sidan Profiler](../images/settings-profiles.png)
+![Sidan Profiler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-profiles.png)
 
 Profiler för commit-identitet: namnet och e-posten som används för commits gjorda
 från GitPoulpi. Fliken **Allmänt** innehåller rullgardinslistan **Aktiv profil**;
@@ -335,7 +335,7 @@ AI-profilerna på sidan AI.
 
 ### SSH & inloggning
 
-![Sidan SSH & inloggning](../images/settings-ssh.png)
+![Sidan SSH & inloggning](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ssh.png)
 
 SSH använder ditt systems `ssh`, så din ssh-agent och din ssh-konfiguration
 fortsätter fungera. GitPoulpi läser aldrig nyckelmaterial.
@@ -367,7 +367,7 @@ En nyckel kan också tillhöra ett hostingkonto; se
 
 ### Integrationer
 
-![Sidan Integrationer: leverantörerna till vänster och knappen Anslut för GitHub](../images/settings-integrations.png)
+![Sidan Integrationer: leverantörerna till vänster och knappen Anslut för GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-integrations.png)
 
 Ansluter dina konton. Gruppen **Hosting** har GitHub, GitHub Enterprise, GitLab,
 GitLab Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo och Gerrit. Gruppen **Ärendehantering** har Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine och Local Markdown. Varje leverantör har **Anslut**, ett tokenfält, de scopes som token
@@ -386,7 +386,7 @@ för att nå dem.
 
 ### AI
 
-![Sidan AI: Aktivera AI, globala instruktioner och blocken per åtgärd](../images/settings-ai.png)
+![Sidan AI: Aktivera AI, globala instruktioner och blocken per åtgärd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ai.png)
 
 På fliken **Allmänt**: strömbrytaren som slår på AI, standardprofilen, instruktionerna
 som varje åtgärd får, och en profil och instruktioner för varje åtgärd. Fliken
@@ -438,9 +438,9 @@ servern; se [MCP och agenter](mcp-and-agents.md).
 
 ### Utseende
 
-![Sidan Utseende rullad nedåt: avatarkällor och reserv, inmatningsfärg, färgdjup, textmarkör och början av grafens färger (datumformaten följer nedanför)](../images/settings-ui.png)
+![Sidan Utseende rullad nedåt: avatarkällor och reserv, inmatningsfärg, färgdjup, textmarkör och början av grafens färger (datumformaten följer nedanför)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ui.png)
 
-![Kombinationsrutan Tema öppen på Utseende med Ljus markerad: hela inställningsskärmen målas redan om i det temat](../images/settings-appearance-theme.png)
+![Kombinationsrutan Tema öppen på Utseende med Ljus markerad: hela inställningsskärmen målas redan om i det temat](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-appearance-theme.png)
 
 | Alternativ | Vad det gör |
 |---|---|
@@ -465,12 +465,12 @@ servern; se [MCP och agenter](mcp-and-agents.md).
 | **Språk för datum/tid** | **system** (standard): månads- och veckodagsnamn på gränssnittsspråket. **english**: alltid engelska namn. |
 | **Datumformat**, **Datum-/tidsformat**, **Utförligt datumformat** | Datummönstren för datumkolumnen i Filhistorik och Blame, för kolumnen Datum i Log och för commitdetaljerna. Var och en visar en live-förhandsvisning. Se [Konfigurationsreferens](tui-toml.md#ui-i-tuitoml) för tecknen. |
 
-![Kombinationsrutan Färgtema för grafen: Följ temat, sedan varje spårpalett med några av sina färger](../images/settings-log-graph-lanes.png)
+![Kombinationsrutan Färgtema för grafen: Följ temat, sedan varje spårpalett med några av sina färger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-log-graph-lanes.png)
 
 Temat och grafens färger (temat, grafens färgtema, banornas färgläggning och bakgrund, radnyansens styrka) hör till varje installation: när flera installationer delar en inställningsmapp ändrar en ändring i en av dem aldrig de andra. Bara den primära installationen skriver också de delade `ui.*`-nycklarna, i `tui.toml`; de andra behåller sina i sin egen post i `config.toml`.
 ### Tangentbord & mus
 
-![Sidan Tangentbord & mus: varje åtgärd per kontext med sina tangenter, en sökruta och filter](../images/settings-keyboard.png)
+![Sidan Tangentbord & mus: varje åtgärd per kontext med sina tangenter, en sökruta och filter](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-keyboard.png)
 
 **Inställningar > Tangentbord & mus** har två flikar (klicka, eller `Alt+Left` / `Alt+Right`).
 **Allmänt** innehåller tangentbordsprotokollet och musinställningarna; **Tangentbindningar**
@@ -490,7 +490,7 @@ Samma inställningar finns i tabellen `[keybindings]` i `tui.toml`; se
 [konfigurationsreferensen](tui-toml.md#keybindings) och
 [Kortkommandon](keybindings.md).
 
-![Sidan Tangentbord & mus efter c på Quit: tangenten q är röd på både Quit och Stage or Unstage the Selected Row, de två åtgärder som krockar](../images/settings-keyboard-conflicts.png)
+![Sidan Tangentbord & mus efter c på Quit: tangenten q är röd på både Quit och Stage or Unstage the Selected Row, de två åtgärder som krockar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-keyboard-conflicts.png)
 
 Tre alternativ finns på fliken **Allmänt**. Alla är terminalinställningar, så
 skrivbordsfönstret har inget av dem och öppnar den här sidan på fliken **Tangentbindningar**,
@@ -545,7 +545,7 @@ finns på sidan **Utseende**.
 
 ### Diff & redigerare
 
-![Sidan Diff & redigerare](../images/settings-editor.png)
+![Sidan Diff & redigerare](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-editor.png)
 
 | Alternativ | Vad det gör |
 |---|---|
@@ -566,7 +566,7 @@ finns på sidan **Utseende**.
 
 ### Öppna i
 
-![Sidan Öppna i, fliken Poster: listan med poster, posten som redigeras med sin etikett och sitt kommando, och knappen + Lägg till](../images/settings-open-in.png)
+![Sidan Öppna i, fliken Poster: listan med poster, posten som redigeras med sin etikett och sitt kommando, och knappen + Lägg till](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-open-in.png)
 
 Redigerar listan för knappen **Öppna i** i titelraden. Fliken **Allmänt** innehåller
 mappknapparna **Avsluta, cd hit**, **Standardpost** och **Återställ identifierade
@@ -641,11 +641,11 @@ Den globala delen av proaktiv konfliktdetektering (`gitpoulpi ui show settings c
 | **Standardlista för basgrenar** | Under reglaget. Listan med mönster för basgrenar som repositories använder när de saknar en egen: **Inbyggd (`**`)**, alltså varje gren, eller en av dina namngivna listor ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-listor-över-basgrenar)). Den gäller öppna repositories när Inställningar stängs. **Återställ till inbyggd standard** går tillbaka till `**`. |
 | **Listor över basgrenar** | Också på den här sidan: dina namngivna listor med mönster för basgrenar (`[conflict_prevention.lists.<namn>]`), ett block var med sitt **Namn** (att byta namn behåller den som standard om den var det; ett repository som följde det gamla namnet använder standardlistan tills du väljer den igen), sina **Mönster** (ett per rad, `Enter` eller ett klick öppnar redigeraren, `Ctrl+S` behåller den), **Gör till standard** och **Ta bort listan** (den frågar först, och säger att repositories som följer den använder standardlistan i stället). Skriv ett namn i **Ny lista** och tryck `Enter` för att lägga till en; den börjar med `**`. Att redigera en lista ändrar varje repository som följer den. |
 
-![Inställningar > Konfliktförebyggande: det globala reglaget och standardlistan för basgrenar](../images/settings-conflict-prevention.png)
+![Inställningar > Konfliktförebyggande: det globala reglaget och standardlistan för basgrenar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-conflict-prevention.png)
 
 ### Repo-specifikt: Git & kodning
 
-![Sidan Git & kodning för det här repositoryt](../images/settings-git.png)
+![Sidan Git & kodning för det här repositoryt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-git.png)
 
 | Alternativ | Vad det gör |
 |---|---|
@@ -850,7 +850,7 @@ Ett meddelande som commit-formuläret börjar med (`gitpoulpi ui show settings c
 
 ### Repo-specifikt: AI
 
-![Repositoryts AI-sida: repositoryinstruktioner, med Lägg till i globala eller Ersätt globala, och en profil och instruktioner för varje åtgärd](../images/settings-repo-ai.png)
+![Repositoryts AI-sida: repositoryinstruktioner, med Lägg till i globala eller Ersätt globala, och en profil och instruktioner för varje åtgärd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-repo-ai.png)
 
 Det här repositoryts AI-profil och instruktioner för varje åtgärd, och
 *Repositoryinstruktioner* som gäller för varje åtgärd i det här repositoryt.

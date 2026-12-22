@@ -14,7 +14,7 @@ listas de toda a conta ligadas (ver «Para além do âmbito» abaixo).
 Um repositório que não está ligado nunca é consultado: mostra antes uma linha
 **Ligar...** (ver «Repositórios com algo a dizer» abaixo).
 
-![O Radar sobre dois repositórios: um pedido afixado, depois Aguardam a minha revisão, Os meus pull requests, Atribuídos a mim, issues e trabalho em curso](../images/radar.png)
+![O Radar sobre dois repositórios: um pedido afixado, depois Aguardam a minha revisão, Os meus pull requests, Atribuídos a mim, issues e trabalho em curso](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/radar.png)
 
 **Rever...** numa linha de pull ou merge request (ou `e`) abre o repositório com a revisão do pedido na própria aplicação
 ([Rever um pull request](review.md)). Para um pedido de um repositório que clonou mas nunca ligou ao host, o clone é

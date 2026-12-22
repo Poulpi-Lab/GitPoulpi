@@ -90,7 +90,7 @@ gitpoulpi lfs checkout [<path>...]   # offline: write real content over the poin
 
 ツールバーの **Pop** の後に **`LFS ▾`** ボタンがあります（`git.lfs_enabled` がオフの場合、および LFS が初期化されておらず `.gitattributes` でも使われていないリポジトリでは非表示。[設定 > LFS](settings.md#リポジトリ別lfs)を参照）。クリックするとドロップダウンが開きます：**すべての LFS ファイルを fetch**（`lfs fetch --all`）、**すべての LFS ファイルをチェックアウト**（`lfs checkout`）、**すべての LFS ファイルを pull**（`lfs pull`）、**すべての LFS ファイルを push**（`lfs push --all`、すべての参照のオブジェクト）、**ローカルの LFS ストアを整理**（`lfs prune`）。各行はパレットのコマンドでもあります（`LFS: すべてのオブジェクトをFetch`、`LFS: すべてのファイルをチェックアウト`、`LFS: オブジェクトをPull`、`LFS: すべてのオブジェクトをPush`、`LFS: ローカルのオブジェクトをプルーン`）。`LFS: メニューを開く`でドロップダウンが開きます。それぞれに `Ctrl+G` のコードがあります：メニューは `l`、続いて各行に `Shift+F`、`Shift+K`、`Shift+L`、`Shift+J`、`Shift+V`。*設定 > キーボードとマウス*で変更できます。`git-lfs` がない場合、すべての行はインストールのダイアログに進みます。
 
-![ツールバーの LFS ドロップダウン：すべての LFS ファイルの fetch、checkout、pull、push と、ローカルストアの整理](../images/lfs-menu.png)
+![ツールバーの LFS ドロップダウン：すべての LFS ファイルの fetch、checkout、pull、push と、ローカルストアの整理](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/lfs-menu.png)
 
 **pull と push は LFS を自動的に処理します。** LFS を使うリポジトリで `git-lfs` がインストールされている場合、通常の `pull` はまずリポジトリの LFS フィルターがインストールされているかを確認し、通常の `push` はその `pre-push` フックを確認します。どちらかがない場合、GitPoulpi は転送の前に `git lfs install --local`（このリポジトリのみ）を実行し、ステータスバーに「LFS フィルターをインストールしました」と表示します。フックがないと、push は LFS オブジェクトをアップロードしません。`git.lfs_autofix_filters = false`（*設定 > Git とエンコード > pull・push の前に LFS フィルターをインストール*）でオフにできます。通常の `push` が引き続きアップロードするのは push したブランチのオブジェクトだけで、すべての参照のものではありません。prune が暗黙に行われることはありません。
 

@@ -67,13 +67,13 @@ o host o mostra apenas uma vez.
 3. Pressione **Conectar**. Para adicionar uma segunda conta do mesmo produto, use
    **+ Adicionar perfil**.
 
-   ![A página Integrações: os produtos à esquerda e um botão Conectar para o GitHub](../images/settings-integrations.png)
+   ![A página Integrações: os produtos à esquerda e um botão Conectar para o GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/settings-integrations.png)
 
 4. Preencha o formulário e cole o token. O token aparece em texto claro enquanto
    você digita, então confira que ninguém está olhando. O formulário lista os escopos
    de que ele precisa.
 
-   ![O formulário de conexão: um campo Token de acesso pessoal, os escopos repo, read:user e admin:public_key, um link para gerar um token em github.com e os botões Conectar e Cancelar](../images/settings-connect.png)
+   ![O formulário de conexão: um campo Token de acesso pessoal, os escopos repo, read:user e admin:public_key, um link para gerar um token em github.com e os botões Conectar e Cancelar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/settings-connect.png)
 
 5. Pressione **Conectar**. O GitPoulpi verifica o token com o host em segundo
    plano. A página então mostra um cartão com seu nome e login,
@@ -276,11 +276,11 @@ Pela CLI: `gitpoulpi hosting link pulls --id <profile>` (ou `issues`),
 
 Um perfil conectado (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) também é uma fonte no diálogo **Clonar** (o botão **Clonar** da aba Início, ou `c` nela). Cada perfil aparece em **Clonar por URL** como uma fonte própria (`GitHub · name`, `GitLab · name`); GitHub e GitLab nunca se misturam. Escolha um e os repositórios dele são carregados, agrupados por proprietário: primeiro a sua própria conta, depois uma seção por organização ou grupo (`quarry/tools` para um subgrupo do GitLab), cada uma sob um cabeçalho com a contagem. Um cadeado marca um repositório privado.
 
-![O diálogo Clonar com uma conta do GitHub conectada: uma seção por proprietário e um cadeado em um repositório privado](../images/clone-hosted.png)
+![O diálogo Clonar com uma conta do GitHub conectada: uma seção por proprietário e um cadeado em um repositório privado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/clone-hosted.png)
 
 A caixa de busca filtra em todas as seções (nome, caminho completo e descrição); uma seção sem correspondência desaparece. `Enter` em uma linha preenche o clone com a URL HTTPS desse repositório e um nome de pasta.
 
-![O diálogo Clonar com a busca reduzindo a lista a uma organização](../images/clone-hosted-search.png)
+![O diálogo Clonar com a busca reduzindo a lista a uma organização](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/clone-hosted-search.png)
 
 A lista de um perfil que você já abriu antes aparece na hora, a partir de uma cópia salva,
 enquanto o host é consultado de novo (*atualizando...* ao lado do rótulo); quando a

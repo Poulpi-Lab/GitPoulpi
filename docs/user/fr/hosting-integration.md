@@ -61,13 +61,13 @@ jeton : l'hébergeur ne l'affiche qu'une fois.
 3. Appuyez sur **Se connecter**. Pour ajouter un second compte du même produit,
    utilisez **+ Ajouter un profil**.
 
-   ![La page Intégrations : les produits à gauche et un bouton Se connecter pour GitHub](../images/settings-integrations.png)
+   ![La page Intégrations : les produits à gauche et un bouton Se connecter pour GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-integrations.png)
 
 4. Remplissez le formulaire et collez le jeton. Le jeton s'affiche en clair pendant
    que vous le tapez, assurez-vous donc que personne ne regarde. Le formulaire
    liste les portées dont il a besoin.
 
-   ![Le formulaire de connexion : un champ Personal Access Token, les portées repo, read:user et admin:public_key, un lien pour générer un jeton sur github.com, et les boutons Se connecter et Annuler](../images/settings-connect.png)
+   ![Le formulaire de connexion : un champ Personal Access Token, les portées repo, read:user et admin:public_key, un lien pour générer un jeton sur github.com, et les boutons Se connecter et Annuler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-connect.png)
 
 5. Appuyez sur **Se connecter**. GitPoulpi vérifie le jeton auprès de l'hébergeur en
    arrière-plan. La page affiche alors une carte avec votre nom et votre identifiant,
@@ -268,11 +268,11 @@ Depuis la CLI : `gitpoulpi hosting link pulls --id <profile>` (ou `issues`),
 
 Un profil connecté (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) est aussi une source dans la boîte de dialogue **Cloner** (le bouton **Cloner** de l'onglet Home, ou `c` dans cet onglet). Chaque profil est listé sous **Cloner par URL** comme une source à part (`GitHub · name`, `GitLab · name`) ; GitHub et GitLab ne sont jamais mélangés. Choisissez-en un et ses dépôts se chargent, groupés par propriétaire : votre propre compte d'abord, puis une section par organisation ou groupe (`quarry/tools` pour un sous-groupe GitLab), chacune sous un en-tête avec son compte. Un cadenas marque un dépôt privé.
 
-![La boîte de dialogue Cloner sur un compte GitHub connecté : une section par propriétaire, un cadenas sur un dépôt privé](../images/clone-hosted.png)
+![La boîte de dialogue Cloner sur un compte GitHub connecté : une section par propriétaire, un cadenas sur un dépôt privé](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/clone-hosted.png)
 
 Le champ de recherche filtre dans toutes les sections (nom, chemin complet et description) ; une section sans correspondance disparaît. `Enter` sur une ligne remplit le clone avec l'URL HTTPS de ce dépôt et un nom de dossier.
 
-![La boîte de dialogue Cloner, la recherche réduisant la liste à une organisation](../images/clone-hosted-search.png)
+![La boîte de dialogue Cloner, la recherche réduisant la liste à une organisation](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/clone-hosted-search.png)
 
 La liste d'un profil déjà ouvert s'affiche aussitôt à partir d'une copie enregistrée pendant que l'hébergeur est interrogé de nouveau (*actualisation...* à côté du libellé) ; quand la réponse arrive, les nouveaux dépôts apparaissent et ceux qui ont disparu s'effacent, et le dépôt en surbrillance et le dépôt choisi restent à leur place. Si l'actualisation échoue, la liste enregistrée reste affichée avec une note, la raison est dans le Journal d'activité.
 

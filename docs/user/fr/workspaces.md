@@ -27,7 +27,7 @@ d'onglets juste après le `⌂` : un point coloré et le nom de l'espace de tra
 actif, ou « Aucun espace de travail » (atténué). Sur une barre étroite elle se
 réduit au point, et sur une barre très étroite elle disparaît.
 
-![La liste déroulante des espaces de travail au-dessus de la barre d'onglets : Aucun espace de travail, Orbit (coché), Side projects, Archive et Gérer les espaces de travail, avec la pastille Orbit et son profil « Work - de l'espace Orbit » dans la barre d'outils](../images/workspace-switch.png)
+![La liste déroulante des espaces de travail au-dessus de la barre d'onglets : Aucun espace de travail, Orbit (coché), Side projects, Archive et Gérer les espaces de travail, avec la pastille Orbit et son profil « Work - de l'espace Orbit » dans la barre d'outils](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/workspace-switch.png)
 
 - **Cliquez dessus**, appuyez sur `Alt+W`, ou lancez
   `Espace de travail : Changer...` depuis la palette pour ouvrir une liste
@@ -59,7 +59,7 @@ de dépôts qu'il liste (et combien sont absents), son profil par défaut, et
 « actif » quand la fenêtre est dedans. `Right`, `Space` ou un clic le déplie
 jusqu'à ses dépôts.
 
-![L'onglet Espaces de travail : Orbit déplié jusqu'à ses deux dépôts, Side projects, et Archive marqué « 1 absent(s) »](../images/workspaces.png)
+![L'onglet Espaces de travail : Orbit déplié jusqu'à ses deux dépôts, Side projects, et Archive marqué « 1 absent(s) »](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/workspaces.png)
 
 | Par espace de travail | Touche | |
 |---|---|---|
@@ -80,7 +80,7 @@ mêmes actions, et chaque action est dans la palette sous `Espace de travail :`.
 
 ## Le formulaire Nouveau / Modifier
 
-![Le formulaire Modifier l'espace de travail : nom, couleur, description, profil par défaut et la liste à cocher des dépôts](../images/workspace-edit.png)
+![Le formulaire Modifier l'espace de travail : nom, couleur, description, profil par défaut et la liste à cocher des dépôts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/workspace-edit.png)
 
 - **Nom** : obligatoire, unique.
 - **Couleur** : une liste déroulante de couleurs du thème ; le point de la

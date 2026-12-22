@@ -16,7 +16,7 @@
 - **pull veya merge request'ler** ve **issue'lar** (başlığa, `#numara`ya, yazara ve
   dala göre).
 
-![Açık iki depo üzerinde arama penceresi: "main" ile eşleşen dallar, bir stash ve bir commit; her birinin deposu sağda](../images/workspace-search.png)
+![Açık iki depo üzerinde arama penceresi: "main" ile eşleşen dallar, bir stash ve bir commit; her birinin deposu sağda](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workspace-search.png)
 
 Sonuçlar türe göre gruplanır, her grubun içinde en iyi eşleşme önce gelir. Her
 satırda türün simgesi, vurgulanmış eşleşen karakterler, soluk bir ayrıntı (bir

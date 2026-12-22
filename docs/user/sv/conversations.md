@@ -34,9 +34,9 @@ utan funktionen `conversation` gör likadant överallt ([anpassade byggen](custo
 En helfönstervy: rubriken (tillstånd, vem som öppnade det och när, etiketterna, antalet kommentarer, **Visa händelser**,
 **Tillbaka**, **Uppdatera**, **Öppna i webbläsare**), raden **Publicerar som**, tidslinjen och under den kommentarsrutan.
 
-![Konversationen för ärende #7: beskrivningen med en länk till #9, två kommentarer, en etikettshändelse som visas av Visa händelser, och den tomma rutan Ny kommentar med Skriv, Förhandsvy och Delad](../images/issue-conversation.png)
+![Konversationen för ärende #7: beskrivningen med en länk till #9, två kommentarer, en etikettshändelse som visas av Visa händelser, och den tomma rutan Ny kommentar med Skriv, Förhandsvy och Delad](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/issue-conversation.png)
 
-![Sidan Översikt för merge request !58: beskrivningen, en olöst och en löst kodtråd med sina fil- och radlänkar, kommentarerna, Svara och Citera på den markerade tråden, och kommentarsrutan](../images/pr-conversation.png)
+![Sidan Översikt för merge request !58: beskrivningen, en olöst och en löst kodtråd med sina fil- och radlänkar, kommentarerna, Svara och Citera på den markerade tråden, och kommentarsrutan](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/pr-conversation.png)
 
 - Tidslinjen läses äldst till nyast och börjar på det nyaste fönstret (högst 300 poster). **Läs in äldre** överst
   (`m`, paletten *Konversation: Läs in äldre poster*) läser fönstret före, med antalet som återstår
@@ -83,7 +83,7 @@ fönster som är 100 kolumner brett). `Ctrl+Enter` (också `Ctrl+S` och `Alt+Ent
 ut av samma renderare som tidslinjen, med samma referenser. När värden inte tar emot Markdown nämner
 sidfoten markeringsspråket texten skickas i (*Skickas som Jira wiki markup*, *Skickas som Textile*).
 
-![Ett ärendesvar som skrivs i vyn Delad: Markdown-utkastet till vänster, den renderade förhandsvyn till höger och Skicka](../images/issue-reply-composer.png)
+![Ett ärendesvar som skrivs i vyn Delad: Markdown-utkastet till vänster, den renderade förhandsvyn till höger och Skicka](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/issue-reply-composer.png)
 
 - Kommentaren läggs till i tidslinjen direkt och tar sin plats när värden svarar. Om värden vägrar försvinner
   posten och rutan öppnas igen med din text och orsaken.

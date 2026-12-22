@@ -32,7 +32,7 @@ Azure DevOps는 `... 작업 항목`, Trello는 `... 카드`로 표시됩니다. 
 있습니다. Jira 행은 `ABC-12  제목` 형식이며, 사이드바가 충분히 넓으면 유형과 상태가
 흐리게 표시됩니다.
 
-![사이드바의 ISSUES 섹션: 이슈 #7의 오른쪽 클릭 메뉴가 열려 있고 맨 위에 대화 열기가 있음](../images/issues-sidebar.png)
+![사이드바의 ISSUES 섹션: 이슈 #7의 오른쪽 클릭 메뉴가 열려 있고 맨 위에 대화 열기가 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/issues-sidebar.png)
 
 ### 행에서 사용하는 동작
 

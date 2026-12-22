@@ -10,7 +10,7 @@
 
 一旦有了工作空间，标签栏上 `⌂` 之后就会出现一个标记：一个彩色圆点加上当前工作空间的名称，或者（变暗的）“无工作空间”。标签栏较窄时，它会缩成一个圆点，非常窄时则消失。
 
-![标签栏上的工作空间下拉列表：列出无工作空间、Orbit（已勾选）、Side projects、Archive 和管理工作空间，工具栏中是 Orbit 标记及其配置文件“Work - 来自工作空间 Orbit”](../images/workspace-switch.png)
+![标签栏上的工作空间下拉列表：列出无工作空间、Orbit（已勾选）、Side projects、Archive 和管理工作空间，工具栏中是 Orbit 标记及其配置文件“Work - 来自工作空间 Orbit”](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workspace-switch.png)
 
 - **点击它**、按 `Alt+W`，或在命令面板中运行 *工作空间：切换…*，即可打开下拉列表：你的各个工作空间、“无工作空间”和“管理工作空间…”（会打开工作空间标签页）。
 - **切换会替换标签页。**离开的工作空间会保留你当时打开的标签页，目标工作空间的标签页则会回来（第一次是其中实际存在的仓库）。切回去时一切都在原来的位置。它会像切换标签页一样重启窗口；守护进程保持运行。
@@ -24,7 +24,7 @@
 
 从 `+` 菜单、`Alt+Shift+W` 或命令面板中的 `工作空间：管理…` 打开；它的 `x`（或 `Ctrl+W`）会关闭它，在你关闭之前，重启后它仍保持打开。每个工作空间占一行，显示它的颜色圆点、名称、列出的仓库数（以及缺失的数量）、默认配置文件，以及窗口正处于其中时的“当前”。`Right`、`Space` 或点击会展开它，显示其中的仓库。
 
-![工作空间标签页：Orbit 展开显示其两个仓库，Side projects，以及标有“缺失 1 个”的 Archive](../images/workspaces.png)
+![工作空间标签页：Orbit 展开显示其两个仓库，Side projects，以及标有“缺失 1 个”的 Archive](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workspaces.png)
 
 | 对每个工作空间 | 按键 | |
 |---|---|---|
@@ -41,7 +41,7 @@
 
 ## 新建 / 编辑表单
 
-![编辑工作空间表单：名称、颜色、描述、默认配置文件和仓库清单](../images/workspace-edit.png)
+![编辑工作空间表单：名称、颜色、描述、默认配置文件和仓库清单](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workspace-edit.png)
 
 - **名称**：必填，且唯一。
 - **颜色**：主题颜色的下拉列表；用于标记和各行上的圆点。

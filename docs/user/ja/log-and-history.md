@@ -4,7 +4,7 @@
 
 ログは GitPoulpi の中心です。すべてのブランチ、tag、stash を載せた履歴全体をグラフとして表示します。このページでは、ログの読み方、その中での検索、commit や参照に対してできるすべての操作を説明します。各エリアの名前は[インターフェースツアー](interface-tour.md)にあり、正確なキーは[キーバインド](keybindings.md)、マウスのジェスチャーは[マウスとジェスチャー](mouse-and-gestures.md)にあります。
 
-![merge commit を選択したログ：右にその詳細とファイル](../images/log-graph.png)
+![merge commit を選択したログ：右にその詳細とファイル](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/log-graph.png)
 
 ## グラフの読み方
 
@@ -40,7 +40,7 @@
 
 *最後の列のグリップ。* 最後の列にも、その列自身の最後のセルにグリップがあります（ペインの境界ではありません。そちらは引き続きペインの大きさを変えます）：ドラッグするとポインターの移動量だけ動き、差分は**概要**が吸収します。**SHA** は既定で 8 セル幅です（7 桁とそのグリップのセル）。
 
-![変更列を表示したログ：各 commit にファイル数と追加/削除された行数が並ぶ](../images/log-changes-column.png)
+![変更列を表示したログ：各 commit にファイル数と追加/削除された行数が並ぶ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/log-changes-column.png)
 
 ### 作成者と `.mailmap`
 
@@ -110,7 +110,7 @@ git は tag にリモート追跡 ref を持たないため、GitPoulpi は、�
 2. **`<remote>` 上で削除**：そこから全員に対して削除します（`git push <remote> --delete`）。リモートの名前を示す確認が出ます。ローカルの tag は残ります。元に戻すと同じ tag を push し直します（その後リモートで変わっていれば拒否されます）。
 3. **ローカルと `<remote>` の両方で削除**：同じ確認の後で両方を削除するため、fetch しても戻りません。**元に戻すと、両方に復元されます**（同じ tag オブジェクト、1 回の操作で）。
 
-![tag の削除ダイアログ。「ローカルのみ削除」「origin 上で削除」「ローカルと origin の両方で削除」の 3 行が、refs ペインの Tags セクションの上に表示され、各 tag にはローカルのみか origin にもあるかを示すマーカーが付いている](../images/tag-delete.png)
+![tag の削除ダイアログ。「ローカルのみ削除」「origin 上で削除」「ローカルと origin の両方で削除」の 3 行が、refs ペインの Tags セクションの上に表示され、各 tag にはローカルのみか origin にもあるかを示すマーカーが付いている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/tag-delete.png)
 
 リモートが複数あると、それぞれに行が出ます。ここにだけある tag は、通常の確認だけです。1 つのリモートにだけある tag は、そのリモートの確認へ直接進みます。CLI：`gitpoulpi tag delete <name> [--local | --remote <r> | --both [--remote <r>]]`。
 
@@ -145,7 +145,7 @@ ref のない commit では、その行にポインタを乗せると、Ref 列�
 
 commit を右クリックする（または選択して `.` を押す）と、メニューが開きます。
 
-![commit メニュー：cherry-pick、revert、reset、メッセージの編集、AI による説明、インタラクティブ rebase、ブランチの作成、tag、チェックアウト、worktree、パッチ、コピーの各操作](../images/context-menu.png)
+![commit メニュー：cherry-pick、revert、reset、メッセージの編集、AI による説明、インタラクティブ rebase、ブランチの作成、tag、チェックアウト、worktree、パッチ、コピーの各操作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/context-menu.png)
 
 | 項目 | 動作 |
 |---|---|
@@ -215,7 +215,7 @@ commit のメニューの*commit を分割...*（またはパレットの*Git: �
 
 チェックアウト中のブランチの祖先にあたる commit で**ここからインタラクティブに rebase...**を選ぶか、ブランチを別のブランチにドラッグして*インタラクティブ rebase*を選びます。ログが確認用の画面に置き換わります。1 commit が 1 行で、新しいものが上、各行にドラッグハンドルと操作のドロップダウンがあります。
 
-![インタラクティブ rebase の画面：4 つの commit、2 番目は Squash、3 番目は Drop に設定され、リセット、Rebase をキャンセル、Rebase を開始のボタンがある](../images/rebase.png)
+![インタラクティブ rebase の画面：4 つの commit、2 番目は Squash、3 番目は Drop に設定され、リセット、Rebase をキャンセル、Rebase を開始のボタンがある](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/rebase.png)
 
 | 操作 | キー | 効果 |
 |---|---|---|
@@ -234,7 +234,7 @@ commit のメニューの*commit を分割...*（またはパレットの*Git: �
 
 ## commit を Mermaid gitGraph としてコピーする
 
-![3 つの commit を選択した状態の Mermaid gitGraph としてコピーのポップアップ：範囲、詳細度、方向の選択、フェンスのオプション、ライブプレビュー](../images/log-mermaid.png)
+![3 つの commit を選択した状態の Mermaid gitGraph としてコピーのポップアップ：範囲、詳細度、方向の選択、フェンスのオプション、ライブプレビュー](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/log-mermaid.png)
 
 ログで commit を選択し（`Ctrl+クリック`、`Shift+クリック`、`Space`。または 1 つにカーソルを置いたままで）、
 **Mermaid gitGraph としてコピー...** を開きます：ログで `Shift+Y`、commit メニューの**コピー**サブメニュー、
@@ -284,7 +284,7 @@ Mermaid の `gitGraph` はグラフの記述ではなく再生用の言語（com
 - カードをクリックすると、ログのカーソルがその行に移り、グラフ上で点滅します。選択は変わらないので、その後 `Space` を押すとその行が選択から外れます。
 - その下に、いつもの変更ファイルの一覧（パス表示またはツリー表示、フィルター、並べ替え）で、両者の間で異なるファイルが表示されます。ファイルをクリックするか `Enter` を押すと、中央に diff が開きます。レイアウトは同じインライン表示または分割表示で、新しい側の端について Blame、ファイル履歴、ファイルビューが使えます。
 
-![3 つのログ行を選択した状態：比較ペインが、アバターと比較元 / 比較先のタグつきのカードとして一覧し、その下に変更ファイルが並ぶ](../images/compare-cards.png)
+![3 つのログ行を選択した状態：比較ペインが、アバターと比較元 / 比較先のタグつきのカードとして一覧し、その下に変更ファイルが並ぶ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/compare-cards.png)
 
 何が比較されるかは選択によって決まります。
 
@@ -321,7 +321,7 @@ Blame はファイル全体を行番号と構文の色付きで表示し、コ�
 - **ストリップ。** 注釈の隣に、作成者の色バーと**経過時間のヒートストリップ**があります。新しい行は暖色、古い行は寒色で、ファイル自身の最も古い行と最も新しい行を基準にします（凡例はタイトルにあります）。まだ commit されていない行は点線で、「Not committed yet」と表示されます。
 - **カード。** 注釈の上にポインターをしばらく置くか `i` を押すと、ハンクの詳細カードが開きます。commit の完全な ID、作成者とメール、日付、要約、そしてその操作が表示されます。選択中のハンクは色付きになります。
 
-  ![ミニマップをオンにし、選択中のハンクでカードを開いた Blame](../images/blame-card.png)
+  ![ミニマップをオンにし、選択中のハンクでカードを開いた Blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/blame-card.png)
 - **操作**（カードの行、ハンク上の右クリックメニュー、キー、パレットの `Blame: ...`）：commit をログで表示（`Enter`）、その ID をコピー（`Shift+Y`）、このファイルに対する commit の diff を表示（`d`）、commit の親で Blame（`b`、名前変更を追跡）、ファイル履歴を開く（`Shift+H`）。
 - **移動。** `j` / `k`、PageUp/PageDown、Home、`Shift+G`、ホイールは他と同じです。`n` / `p` で次 / 前のハンク、`Shift+N` / `Shift+P` で同じ commit の次 / 前のハンク、`g` で行番号へ移動します。
 - **高いハンク。** 要約の下に、3 行以上のハンクは commit の短い ID と完全な日付（薄い色）を表示し、列が空かないようにします。
@@ -337,9 +337,9 @@ diff バーの `ファイル │ すべて` の切り替えの `ファイル` �
 - **Diff / ファイル / Blame。** ビューバーの **ファイルビュー**、**Diff**、**Blame** ボタンで、選択した commit について右側が何を表示するかを選びます。その commit の **Diffビュー**、**ファイルビュー**（その commit 時点のファイル）、または **Blame** で、すべて分割の内側で行われ、一覧は左に残り、列の切り替えの `ファイル` 部分は点灯したままです。選んだモードは行を移動しても保持され、右側は選択に追随します。キーは `Alt+1` / `Alt+2` / `Alt+3`（一覧では `d` / `o` / `b` も）で、どちらの半分からでも使え、パレットの `ファイル履歴: ...` も同じ動作です。`Esc` で Diff に戻ります。
 - **列。** この一覧は、**ファイル**の一覧を表示している *Commit列* です。表示と非表示、サイズ、`ファイル │ すべて` の切り替えは [Commit列](interface-tour.md#commit列)でまとめて説明しています。`すべて` をクリックすると履歴を離れ、ビューは選択した commit のままになります。
 
-  ![中ほどの commit を選択したファイル履歴：右にその diff](../images/file-history.png)
+  ![中ほどの commit を選択したファイル履歴：右にその diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/file-history.png)
 
-  ![右側が Blame モードのファイル履歴、選択した commit 時点のファイルの blame](../images/file-history-blame.png)
+  ![右側が Blame モードのファイル履歴、選択した commit 時点のファイルの blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/file-history-blame.png)
 - **2 つの commit の比較。** `Shift+Up` / `Shift+Down` または `Shift+クリック` で範囲を選ぶと、右側に両端の間のファイルの diff が、それぞれのパスとともに表示されます。`Esc` で範囲を解除します。
 - **フォーカス。** `Tab`（またはクリック）でキーボードを diff に渡し、また戻します。diff は独自のキーを保ちます。
 - **操作**（右クリックメニュー、キー、パレットの `ファイル履歴: ...`）：ログで表示（`Enter`、ダブルクリック。ログは必要なだけ遡って読み込まれます）、ID(`y`)または要約（`Shift+Y`）をコピー、diff を表示（`d`）、その commit 時点のファイル（`o`）またはその blame(`b`)を右に表示、作業ツリーと比較（`c`、もう一度押すと戻る）、ファイルをその版に復元（`Shift+R`、確認あり）。

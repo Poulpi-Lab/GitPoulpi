@@ -14,7 +14,7 @@ niżej). Repozytorium, które nie jest powiązane, nigdy nie jest
 odpytywane: zamiast tego pokazuje wiersz **Powiąż...** (zob. „Repozytoria, które mają coś do
 powiedzenia” niżej).
 
-![Radar nad dwoma repozytoriami: przypięty request, potem Czekają na mój przegląd, Moje pull requesty, Przypisane do mnie, zgłoszenia i praca w toku](../images/radar.png)
+![Radar nad dwoma repozytoriami: przypięty request, potem Czekają na mój przegląd, Moje pull requesty, Przypisane do mnie, zgłoszenia i praca w toku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/radar.png)
 
 **Przejrzyj...** w wierszu pull lub merge requesta (albo `e`) otwiera repozytorium z przeglądem tego żądania w aplikacji
 ([Przegląd pull lub merge requesta](review.md)). Dla żądania z repozytorium, które sklonowałeś, ale nigdy nie powiązałeś z hostem, klon jest najpierw

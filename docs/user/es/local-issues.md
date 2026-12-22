@@ -7,7 +7,7 @@ repositorio (`docs/issues/`, con commit junto al código) o en cualquier parte d
 vault de [Obsidian](https://obsidian.md). GitPoulpi lee y escribe las notas. Obsidian, cualquier editor o un shell pueden editarlas
 a la vez, y las listas lo siguen.
 
-![Issues locales de Markdown en la barra lateral, con el menú de la fila de una nota: abrir la nota, cerrarla, editar sus etiquetas o su hito](../images/local-issues.png)
+![Issues locales de Markdown en la barra lateral, con el menú de la fila de una nota: abrir la nota, cerrarla, editar sus etiquetas o su hito](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/local-issues.png)
 
 ## Configurarlo
 
@@ -115,7 +115,7 @@ Los estados que usan las notas pero no figuran en `statuses` van detrás de los 
 
 ## El tablero Kanban
 
-![El tablero de una carpeta de notas: una columna por estado, las tarjetas con sus asignados, etiquetas e hito](../images/issue-board.png)
+![El tablero de una carpeta de notas: una columna por estado, las tarjetas con sus asignados, etiquetas e hito](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/issue-board.png)
 
 Si trabajas solo, o en un equipo que guarda sus issues junto al código, la carpeta es también un tablero Kanban.
 **Encabezado ISSUES > Tablero**, o **Issues: Abrir tablero** de la paleta, lo abre sobre la ventana; `Esc` lo cierra.

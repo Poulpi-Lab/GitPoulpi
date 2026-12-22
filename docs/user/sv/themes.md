@@ -219,7 +219,7 @@ paletten i listan. Om det konfigurerade namnet inte längre finns (filen
 raderades eller bytte namn) använder grafen det aktiva temats spårfärger, och
 Inställningar visar namnet markerat *hittades inte* tills du väljer ett annat.
 
-![Kombolistan Färgtema för grafen under Utseende: Följ temat, sedan varje spårpalett med några av sina färger](../images/settings-log-graph-lanes.png)
+![Kombolistan Färgtema för grafen under Utseende: Följ temat, sedan varje spårpalett med några av sina färger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-log-graph-lanes.png)
 
 I `tui.toml`:
 
@@ -379,7 +379,7 @@ när markeringen flyttas.
 
 ![Listan Byt tema öppnad från paletten, med förfiltret Färgade valt](../images/theme-picker.png)
 
-![Kombolistan Tema öppen med Light markerad: inställningsskärmen är redan målad i Light](../images/settings-appearance-theme.png)
+![Kombolistan Tema öppen med Light markerad: inställningsskärmen är redan målad i Light](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-appearance-theme.png)
 
 Under kombolistan visar en rad med färgchips temat som gäller (bakgrund, text,
 dämpad, accent, markering, danger, diff tillagt, diff borttaget, sedan de sex

@@ -36,9 +36,9 @@ Een weergave over het hele venster: de kop (status, wie het opende en wanneer, d
 **Gebeurtenissen tonen**, **Terug**, **Vernieuwen**, **Openen in browser**), de regel **Plaatsen als**, de tijdlijn, en eronder het
 opmerkingsvak.
 
-![Het gesprek van issue #7: de beschrijving met een link naar #9, twee opmerkingen, een labelgebeurtenis getoond door Gebeurtenissen tonen, en het lege vak Nieuwe opmerking met Schrijven, Voorbeeld en Gesplitst](../images/issue-conversation.png)
+![Het gesprek van issue #7: de beschrijving met een link naar #9, twee opmerkingen, een labelgebeurtenis getoond door Gebeurtenissen tonen, en het lege vak Nieuwe opmerking met Schrijven, Voorbeeld en Gesplitst](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/issue-conversation.png)
 
-![De pagina Overzicht van merge request !58: de beschrijving, een onopgeloste en een opgeloste codediscussie met hun bestands- en regellinks, de opmerkingen, Antwoorden en Citeren op de geselecteerde discussie, en het opmerkingenvak](../images/pr-conversation.png)
+![De pagina Overzicht van merge request !58: de beschrijving, een onopgeloste en een opgeloste codediscussie met hun bestands- en regellinks, de opmerkingen, Antwoorden en Citeren op de geselecteerde discussie, en het opmerkingenvak](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/pr-conversation.png)
 
 - De tijdlijn leest van oud naar nieuw en begint op het nieuwste venster (hoogstens 300 items). **Oudere laden** bovenaan
   (`m`, palet *Gesprek: Oudere items laden*) leest het venster ervoor, met het aantal dat nog komt als de host dat zegt.
@@ -87,7 +87,7 @@ AI](ai.md#schrijfhulp-op-een-host)). Het voorbeeld wordt door dezelfde renderer 
 verwijzingen. Als de host geen Markdown aanneemt, noemt de voettekst de opmaak waarin de tekst wordt verstuurd (*Verzonden als
 Jira wiki markup*, *Verzonden als Textile*).
 
-![Een antwoord op een issue dat in de weergave Gesplitst wordt geschreven: het Markdown-concept links, het opgemaakte voorbeeld rechts, en Verzenden](../images/issue-reply-composer.png)
+![Een antwoord op een issue dat in de weergave Gesplitst wordt geschreven: het Markdown-concept links, het opgemaakte voorbeeld rechts, en Verzenden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/issue-reply-composer.png)
 
 - De opmerking wordt direct aan de tijdlijn toegevoegd en neemt zijn plaats in als de host antwoordt. Weigert de host, dan
   verdwijnt het item en opent het vak opnieuw met je tekst en de reden.

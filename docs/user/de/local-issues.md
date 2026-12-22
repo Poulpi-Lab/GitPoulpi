@@ -7,7 +7,7 @@ Repository liegen (`docs/issues/`, mit dem Code committet) oder irgendwo auf dem
 [Obsidian](https://obsidian.md)-Vaults. GitPoulpi liest und schreibt die Notizen. Obsidian, jeder Editor oder eine Shell
 können sie gleichzeitig bearbeiten, und die Listen folgen.
 
-![Lokale Markdown-Issues in der Seitenleiste, mit dem Zeilenmenü einer Notiz: die Notiz öffnen, schließen, ihre Labels oder ihren Meilenstein bearbeiten](../images/local-issues.png)
+![Lokale Markdown-Issues in der Seitenleiste, mit dem Zeilenmenü einer Notiz: die Notiz öffnen, schließen, ihre Labels oder ihren Meilenstein bearbeiten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/local-issues.png)
 
 ## Einrichten
 
@@ -115,7 +115,7 @@ Statuswerte, die Notizen verwenden, die aber nicht in `statuses` stehen, folgen 
 
 ## Das Kanban-Board
 
-![Das Board eines Notizordners: eine Spalte pro Status, die Karten mit ihren Zugewiesenen, Labels und ihrem Meilenstein](../images/issue-board.png)
+![Das Board eines Notizordners: eine Spalte pro Status, die Karten mit ihren Zugewiesenen, Labels und ihrem Meilenstein](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/issue-board.png)
 
 Wenn Sie allein arbeiten oder in einem Team, das seine Issues neben dem Code führt, ist der Ordner auch ein Kanban-Board.
 **Kopfzeile von ISSUES > Board** oder der Palettenbefehl **Issues: Board öffnen** öffnet es über dem Fenster; `Esc` schließt es.

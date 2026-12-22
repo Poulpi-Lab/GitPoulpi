@@ -48,7 +48,7 @@ GitPoulpi ile YZ kullanmanın iki yolu vardır:
 
    **Ön ayarlar** (her zaman başka bir değer yazabilirsiniz):
 
-   ![Yerel ajan profilinin Ajan türü açılır listesi: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode ve diğer ajan CLI'ları](../images/settings-ai-presets.png)
+   ![Yerel ajan profilinin Ajan türü açılır listesi: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode ve diğer ajan CLI'ları](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ai-presets.png)
 
    - **Yerel ajan > Ajan türü**, yaygın ajan CLI'larının en çok kullanılandan
      başlayan bir açılır listesidir: Claude Code, OpenAI Codex CLI, Gemini CLI,
@@ -97,7 +97,7 @@ GitPoulpi ile YZ kullanmanın iki yolu vardır:
 4. Birden çok profil varsa en alttan **Varsayılan profil**i seçin; her eylem
    yine de kendi profilini belirtebilir.
 
-![Yerel bir ajan için YZ sayfasındaki Profiller bloğunun alt kısmı: Çalıştırma modu, Argümanlar, Model, Çalışma klasörü, Zaman aşımı, iki Env satırı, Ortam değişkeni ekle ve Bağlantıyı sına](../images/settings-ai-agent.png)
+![Yerel bir ajan için YZ sayfasındaki Profiller bloğunun alt kısmı: Çalıştırma modu, Argümanlar, Model, Çalışma klasörü, Zaman aşımı, iki Env satırı, Ortam değişkeni ekle ve Bağlantıyı sına](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ai-agent.png)
 
 **API anahtarları**, **API anahtarı** satırında `Enter` ile girilir ve sistem
 kimlik bilgisi yardımcınızda (Git Credential Manager, libsecret / `pass`,
@@ -228,7 +228,7 @@ seçimi kopyalar ve keser, `Ctrl`+oklar sözcük atlar; `Home` / `End`, `PageUp`
 `PageDown` ve fare tekerleği uzun metinde gezdirir. Sayfanın kendisi her
 talimatın yalnızca bir önizlemesini gösterir.
 
-![YZ sayfası: genel talimatlar, ardından profil açılır listesi ve özel talimatlarla Commit Mesajı Üretimi ve Değişiklikleri Açıkla blokları](../images/settings-ai.png)
+![YZ sayfası: genel talimatlar, ardından profil açılır listesi ve özel talimatlarla Commit Mesajı Üretimi ve Değişiklikleri Açıkla blokları](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ai.png)
 
 **Depo başına**: *Ayarlar > Depoya Özel Ayarlar > YZ* (bir depo açıkken)
 depo talimatlarını ve her eylem için genel olanları geçersiz kılan bir profil
@@ -237,7 +237,7 @@ görünür); **Genele sıfırla** bir geçersiz kılmayı kaldırır. Deponun
 `.gitpoulpi/repo-state.toml` dosyasına kaydedilir ve CLI tarafından da dikkate
 alınır.
 
-![Deponun YZ sayfası: Genelle birleştir açılır listesiyle Depo Talimatları, ardından her eylem için bir profil ve talimatlar](../images/settings-repo-ai.png)
+![Deponun YZ sayfası: Genelle birleştir açılır listesiyle Depo Talimatları, ardından her eylem için bir profil ve talimatlar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-repo-ai.png)
 
 ### Düzeyler nasıl birleşir
 
@@ -330,9 +330,9 @@ de gönder* (yalnızca bu istek, gizlilik denetimleri yine uygulanır), *Ayarı 
 yer açıyorsa artırın. YZ kapalıyken denetimler gizlidir ve bir öneri hiçbir şeyi kaydetmez, stage'lemez veya
 çözmez: Çıktı'yı gözden geçirin, düzenleyin ve her zamanki gibi kaydedin.
 
-![Parıltı düğmesinden sonra commit formu: modelin yazdığı, düzenlemeye hazır bir özet ve açıklama](../images/ai-commit-message.png)
+![Parıltı düğmesinden sonra commit formu: modelin yazdığı, düzenlemeye hazır bir özet ve açıklama](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/ai-commit-message.png)
 
-![Çalışma değişikliklerini açıkla penceresi: bir açıklama ve iki kez denetlenecek şeylerin listesi](../images/ai-explain.png)
+![Çalışma değişikliklerini açıkla penceresi: bir açıklama ve iki kez denetlenecek şeylerin listesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/ai-explain.png)
 
 ### Commit composer
 
@@ -342,7 +342,7 @@ Dosyalarda hâlâ çakışma varken hiçbir şey sorulmaz: bir iletişim kutusu 
 listeler ve çakışma çözme görünümünü açar, çünkü composer çakışmasız bir ağaç
 ister. Hiçbir şey commit edilmeden önce planı gözden geçirirsiniz:
 
-![Composer incelemesi: dosyalarıyla birlikte dört önerilen commit ve Sıfırla, İptal ve 4 commit oluştur düğmeleri](../images/composer.png)
+![Composer incelemesi: dosyalarıyla birlikte dört önerilen commit ve Sıfırla, İptal ve 4 commit oluştur düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/composer.png)
 
 | Tuş | Fare | Ne yapar |
 |---|---|---|

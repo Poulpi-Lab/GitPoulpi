@@ -7,7 +7,7 @@
 сховища [Obsidian](https://obsidian.md). GitPoulpi читає й записує нотатки. Obsidian, будь-який редактор чи shell можуть змінювати
 їх водночас, а списки слідом оновлюються.
 
-![Локальні issues Markdown на бічній панелі з меню рядка однієї нотатки: відкрити нотатку, закрити її, змінити її мітки чи віху](../images/local-issues.png)
+![Локальні issues Markdown на бічній панелі з меню рядка однієї нотатки: відкрити нотатку, закрити її, змінити її мітки чи віху](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/local-issues.png)
 
 ## Налаштування
 
@@ -128,7 +128,7 @@ me = "kai"                                       # who "assigned to me" means
 
 ## Дошка Kanban
 
-![Дошка папки нотаток: одна колонка на статус, картки з виконавцями, мітками та віхою](../images/issue-board.png)
+![Дошка папки нотаток: одна колонка на статус, картки з виконавцями, мітками та віхою](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/issue-board.png)
 
 Якщо ви працюєте сам або в команді, що тримає issues поруч із кодом, папка також є дошкою Kanban.
 **Заголовок ISSUES > Дошка** або **Issues: відкрити дошку** в палітрі відкриває її поверх вікна; `Esc` закриває.

@@ -13,7 +13,7 @@ Necommitnutá práce je **první řádek Logu** (přerušovaný kruh, `// WIP`,
 s čítači `✎ n` upravených a `+ n` přidaných). Vyberte ho a pravý panel ukáže
 pracovní změny:
 
-![Pracovní změny: soubory unstaged a staged vpravo, dole formulář commitu](../images/hero.png)
+![Pracovní změny: soubory unstaged a staged vpravo, dole formulář commitu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/hero.png)
 
 - **Soubory unstaged**: upravené, přidané (untracked) a smazané soubory, které
   ještě nejsou v dalším commitu.
@@ -87,7 +87,7 @@ vašem externím editoru, diff nástroji nebo správci souborů (nastavuje se v
 
 Klikněte pravým tlačítkem na soubor > **Ignorovat** pro ignorování souboru nebo jeho přípony, případně na řádek složky > **Ignorovat všechny soubory ve složce**. GitPoulpi se nejprve zeptá, do kterého souboru pravidlo patří: `.gitignore` v kořeni repozitáře (výchozí), `.gitignore` každé složky až po složku souboru, nebo `.git/info/exclude` (jen tento klon, nikdy nezaznamenáno). Soubory, které ještě neexistují, jsou označeny jako *nový* a po potvrzení se vytvoří. Řádek se zapisuje relativně k vybranému souboru: `src/a/b.txt` se v `src/.gitignore` stane `/a/b.txt`. Pohybujte se šipkami, psaním zúžíte seznam, `Enter` zapíše, `Esc` zruší. `Ctrl+Z` vrátí zpět zápis do `.gitignore`; `.git/info/exclude` je mimo pracovní strom a vrátit se nedá.
 
-![Seznam, který se ptá, do kterého souboru půjde pravidlo ignorování: .gitignore repozitáře, .gitignore složky souboru nebo .git/info/exclude, každý s řádkem, který by zapsal](../images/ignore-picker.png)
+![Seznam, který se ptá, do kterého souboru půjde pravidlo ignorování: .gitignore repozitáře, .gitignore složky souboru nebo .git/info/exclude, každý s řádkem, který by zapsal](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/ignore-picker.png)
 
 Klikněte pravým tlačítkem na soubor > **Považovat za binární** (nebo **Považovat za textový**, pokud ho git už jako binární bere) zapíše pravidlo `.gitattributes`: `binary` nebo `text diff`. Vyberte samotný soubor nebo všechny soubory s jeho příponou, pak `.gitattributes`, do kterého zapsat, stejným seznamem jako výše (a `.git/info/attributes` jen pro tento klon). Pravidlo již zapsané pro stejný vzor se nahradí, nikdy si neprotiřečí. Diff souboru se hned aktualizuje a stavový řádek říká, co se kam zapsalo (a upozorní, když jiné pravidlo stále převažuje). Řádek složky má **Považovat soubory ve složce za** > **Binární** nebo **Textové**. Totéž je v paletě příkazů (**Změny: Považovat vybraný soubor za binární...**) a na příkazové řádce (`gitpoulpi treat binary|text <cesty>`). Zobrazení Soubor se pravidlem také řídí: soubor, který označíte jako text, zobrazí své řádky, i když obsahuje bajt NUL, a soubor, který git bere jako binární, zobrazí upozornění na binární soubor.
 
@@ -99,7 +99,7 @@ Seznamy souborů v pravém panelu (Unstaged, Staged, změněné soubory commitu 
 - **Řádek složky**: **Otevřít složku**, **Kopírovat cestu souboru**, **Ignorovat všechny soubory ve složce**, **Považovat soubory ve složce za**, **Převést**, **Vytvořit soubor v této složce**.
 - **Prázdná část seznamu**: **Vytvořit soubor** a **Otevřít složku repozitáře**. Seznam Unstaged přidává **Stage všechny změny** a **Zahodit všechny změny...**, seznam Staged **Unstage všechny změny**.
 
-![Nabídka pravého tlačítka na souboru commitu: otevřít diff, historii a blame souboru, otevřít v editoru nebo výchozím programu, kopírovat cesty, ignorovat, převést, obnovit z commitu a smazat](../images/commit-file-menu.png)
+![Nabídka pravého tlačítka na souboru commitu: otevřít diff, historii a blame souboru, otevřít v editoru nebo výchozím programu, kopírovat cesty, ignorovat, převést, obnovit z commitu a smazat](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/commit-file-menu.png)
 
 ### Výběr více souborů
 
@@ -107,7 +107,7 @@ Gesta jsou stejná jako v Logu. **Ctrl+klik** přidá řádek do výběru nebo h
 
 Klikněte pravým tlačítkem na vybraný řádek (nebo stiskněte `.`) pro nabídku celého výběru s titulkem **N souborů**: stage nebo unstage, zahodit, ignorovat, brát jako binární nebo textový, převést, kopírovat cesty, obnovit z commitu, smazat. Stage, unstage a obnovení jsou vždy jedna akce; zahození a smazání se nejdřív zeptají a uvedou počet souborů. Pravý klik na řádek mimo výběr začne výběr znovu s tímto řádkem.
 
-![Čtyři soubory vybrané v seznamu Unstaged s nabídkou nadepsanou 4 soubory: připravit, zahodit, ignorovat, brát jako binární nebo text, převést, kopírovat cesty a smazat](../images/file-pane-multiselect.png)
+![Čtyři soubory vybrané v seznamu Unstaged s nabídkou nadepsanou 4 soubory: připravit, zahodit, ignorovat, brát jako binární nebo text, převést, kopírovat cesty a smazat](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/file-pane-multiselect.png)
 
 ### Převod kódování, konců řádků a odsazení
 
@@ -124,7 +124,7 @@ Soubory v pracovním adresáři se přepisují na pozadí stejnými funkcemi jak
 Klikněte na název souboru (nebo na něm stiskněte `d`) a jeho diff nahradí Log
 uprostřed. `Esc` nebo `q` vrátí Log.
 
-![Diff se dvěma hunky, každý s tlačítky Zahodit hunk a Stage hunk](../images/diff.png)
+![Diff se dvěma hunky, každý s tlačítky Zahodit hunk a Stage hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/diff.png)
 
 Lišta nad ním přepíná zobrazení:
 
@@ -153,7 +153,7 @@ Lišta nad ním přepíná zobrazení:
   stagování a zahazování je vypnuté (pro opětovné stagování vyberte **Automatickou detekci**).
   Pomalé čtení po chvíli napíše do titulku *čtení jako ...*.
 
-![Stejný diff v rozvržení split, před a po vedle sebe](../images/diff-split.png)
+![Stejný diff v rozvržení split, před a po vedle sebe](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/diff-split.png)
 
 Text můžete vybírat myší (tažením nebo dvojklikem na slovo) a kopírovat ho
 klávesou `y` nebo `Ctrl+C`; kopíruje se jen text souboru, nikdy čísla řádků ani
@@ -180,7 +180,7 @@ Diff commitu je jen pro čtení. Změněný obrázek se zobrazí jako obrázek; 
 Formulář commitu je dole v pravém panelu a jeho **Souhrn** je zároveň polem
 na řádku pracovních změn v Logu: psaní do jednoho se zobrazí i v druhém.
 
-![Vyplněný formulář commitu se zprávou napsanou AI: souhrn s počítadlem znaků, popis a zelené tlačítko commitu](../images/ai-commit-message.png)
+![Vyplněný formulář commitu se zprávou napsanou AI: souhrn s počítadlem znaků, popis a zelené tlačítko commitu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/ai-commit-message.png)
 
 - **Souhrn** (počítadlo ukazuje, kolik z 72 znaků zbývá) a **Popis**. `Enter`
   v souhrnu přejde do popisu, `Enter` tam přidá řádek.
@@ -233,7 +233,7 @@ pracovních změn). Model navrhne několik commitů, každý s jeho soubory; ka�
 změněný soubor je přesně v jednom commitu a neplatný plán se modelu jednou
 vrátí. Návrh se otevře jako kontrola, ve které se zatím nic necommitovalo:
 
-![Commit composer: čtyři navržené commity, každý rozbalitelný na své soubory, s ovládáním nahoru, dolů, upravit a zahodit a tlačítky Obnovit, Zrušit a Vytvořit 4 commity](../images/composer.png)
+![Commit composer: čtyři navržené commity, každý rozbalitelný na své soubory, s ovládáním nahoru, dolů, upravit a zahodit a tlačítky Obnovit, Zrušit a Vytvořit 4 commity](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/composer.png)
 
 | Chcete | Postup |
 |---|---|
@@ -273,7 +273,7 @@ přes střední panel: barvy syntaxe, čísla řádků, zpět a znovu, hledání
 řádek (pozice, konec řádků, odsazení, jazyk). Vždy upravuje pracovní kopii,
 i když jste ho otevřeli z diffu starého commitu.
 
-![Editor se souborem Rust se zvýrazněnou syntaxí a čísly řádků; panel nástrojů má Uložit, Zpět, Znovu a Hledat](../images/editor.png)
+![Editor se souborem Rust se zvýrazněnou syntaxí a čísly řádků; panel nástrojů má Uložit, Zpět, Znovu a Hledat](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/editor.png)
 
 | Klávesa | Akce |
 |---|---|
@@ -294,9 +294,9 @@ Stavový řádek vpravo ukazuje **kódování**, **konce řádků** a **odsazen�
 a syntaxi. První tři jsou tlačítka: každé otevře rozbalovací nabídku (šipky nebo kolečko, psaním filtrujte,
 `Enter` vybere, `Esc` zavře). Paleta (`Ctrl+P`) otevře stejné nabídky: *Editor: Změnit kódování*, *Editor: Znovu otevřít s kódováním*, *Editor: Převést na kódování*, *Editor: Převést konce řádků*, *Editor: Změnit odsazení*.
 
-![Nabídka kódování editoru otevřená pod políčkem UTF-8 na liště: znovu otevřít soubor v jiném kódování, nebo ho převést](../images/editor-encoding-menu.png)
+![Nabídka kódování editoru otevřená pod políčkem UTF-8 na liště: znovu otevřít soubor v jiném kódování, nebo ho převést](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/editor-encoding-menu.png)
 
-![Nabídka konců řádků editoru otevřená pod políčkem LF: převod souboru na LF, CRLF nebo CR](../images/editor-eol-menu.png)
+![Nabídka konců řádků editoru otevřená pod políčkem LF: převod souboru na LF, CRLF nebo CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/editor-eol-menu.png)
 
 - **Kódování.** Soubor se otevře v kódování, které sám oznamuje (BOM: UTF-8 nebo UTF-16), jinak jako UTF-8,
   jinak jako Windows-1252, a řádek říká, které to je. **Znovu otevřít s kódováním** přečte bajty souboru znovu

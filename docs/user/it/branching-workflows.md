@@ -405,11 +405,11 @@ cosa offline (un'API in forma di GitLab su un vero repository bare, con il bot).
 
 ## Nell'app
 
-![La barra laterale con un workflow Git Flow: main e develop segnati come branch base, i branch feature in una cartella Feature, il resto sotto Altri](../images/workflow-sidebar.png)
+![La barra laterale con un workflow Git Flow: main e develop segnati come branch base, i branch feature in una cartella Feature, il resto sotto Altri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workflow-sidebar.png)
 
-![Avvia Feature: il tipo, lo slug, il punto di partenza e il nome del branch che verrà creato](../images/workflow-start.png)
+![Avvia Feature: il tipo, lo slug, il punto di partenza e il nome del branch che verrà creato](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workflow-start.png)
 
-![Impostazioni > Impostazioni specifiche del repository > Workflow, scheda Generali: il modello, il rilevamento dai branch, gli hook e il flusso delle issue, con accanto la scheda Regole](../images/workflow-settings.png)
+![Impostazioni > Impostazioni specifiche del repository > Workflow, scheda Generali: il modello, il rilevamento dai branch, gli hook e il flusso delle issue, con accanto la scheda Regole](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workflow-settings.png)
 
 Tutto ciò che segue compare solo per un repository che ha un workflow (un
 `.gitpoulpi/workflow.toml`, o una tua personalizzazione). Senza, nulla cambia:

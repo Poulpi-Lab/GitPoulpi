@@ -6,7 +6,7 @@
 也可以在磁盘上的任何位置，例如 [Obsidian](https://obsidian.md) 库的某个子文件夹。GitPoulpi 读写这些笔记。
 Obsidian、任何编辑器或 shell 都可以同时编辑它们，列表会随之更新。
 
-![侧栏中的本地 Markdown 议题，以及其中一条笔记的行菜单：打开笔记、关闭它、编辑其标签或里程碑](../images/local-issues.png)
+![侧栏中的本地 Markdown 议题，以及其中一条笔记的行菜单：打开笔记、关闭它、编辑其标签或里程碑](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/local-issues.png)
 
 ## 设置
 
@@ -109,7 +109,7 @@ me = "kai"                                       # “指派给我”指的是�
 
 ## Kanban 看板
 
-![笔记文件夹的看板：每个状态一列，卡片带有其指派人、标签和里程碑](../images/issue-board.png)
+![笔记文件夹的看板：每个状态一列，卡片带有其指派人、标签和里程碑](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/issue-board.png)
 
 如果你独自工作，或在把议题放在代码旁边的团队中工作，这个文件夹同时也是一块 Kanban 看板。
 **议题标题栏 > 看板**，或面板中的**议题：打开看板**，会把它打开在窗口之上；按 `Esc` 关闭。

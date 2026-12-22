@@ -10,9 +10,9 @@ aprovação e pedidos de alterações. Precisa de um perfil de um desses hosts (
 revisões. Os limites de cada host são respeitados: o GitLab não tem o parecer *Pedir alterações* e aceita uma linha por comentário.
 Esta página chama a todos eles um *pedido*.
 
-![A vista de revisão, página Resumo: o cabeçalho do pedido com os botões de metadados, a descrição, um tópico de código por resolver e um resolvido, os comentários e a caixa de comentário](../images/review-overview.png)
+![A vista de revisão, página Resumo: o cabeçalho do pedido com os botões de metadados, a descrição, um tópico de código por resolver e um resolvido, os comentários e a caixa de comentário](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/review-overview.png)
 
-![A página Ficheiros: os ficheiros alterados com as caixas de visto, o diff com uma discussão de comentários sob a sua linha e uma discussão resolvida fora das linhas mostradas](../images/review-files.png)
+![A página Ficheiros: os ficheiros alterados com as caixas de visto, o diff com uma discussão de comentários sob a sua linha e uma discussão resolvida fora das linhas mostradas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/review-files.png)
 
 ## Abrir uma revisão
 
@@ -250,7 +250,7 @@ requests (`#7`, chip `GR`) e revistas na mesma vista, com as diferenças que o G
 
 ## ✦ Rascunho de revisão da IA
 
-![Duas sugestões ✦ sob as suas linhas na página Ficheiros, cada uma com Aceitar, Editar e Dispensar, junto a uma discussão existente](../images/review-ai.png)
+![Duas sugestões ✦ sob as suas linhas na página Ficheiros, cada uma com Aceitar, Editar e Dispensar, junto a uma discussão existente](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/review-ai.png)
 
 Com a IA ligada (*Definições > IA*, ver [IA](ai.md)) o cabeçalho tem um botão **`✦ Redigir revisão...`** (também **`s`**,
 e a linha da paleta *Revisão: ✦ redigir revisão...*). Abre as [opções da revisão](#opções-da-revisão) e

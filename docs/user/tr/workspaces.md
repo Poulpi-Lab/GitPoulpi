@@ -25,7 +25,7 @@ Bir çalışma alanınız olunca, sekme çubuğunda `⌂`'nin hemen ardından bi
 belirir: renkli bir nokta ve etkin çalışma alanının adı, ya da "Çalışma alanı yok"
 (soluk). Dar bir çubukta yalnızca noktaya küçülür, çok dar bir çubukta kaybolur.
 
-![Sekme çubuğunun üzerindeki çalışma alanı açılır listesi: Çalışma alanı yok, Orbit (işaretli), Side projects, Archive ve Çalışma alanlarını yönet; araç çubuğunda Orbit rozeti ve profili "Work - Orbit çalışma alanından"](../images/workspace-switch.png)
+![Sekme çubuğunun üzerindeki çalışma alanı açılır listesi: Çalışma alanı yok, Orbit (işaretli), Side projects, Archive ve Çalışma alanlarını yönet; araç çubuğunda Orbit rozeti ve profili "Work - Orbit çalışma alanından"](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workspace-switch.png)
 
 - **Tıklayın**, `Alt+W` tuşuna basın veya paletten `Çalışma Alanı: Değiştir...`
   çalıştırın: çalışma alanlarınızı, "Çalışma alanı yok" satırını ve "Çalışma
@@ -54,7 +54,7 @@ bir satırdır: renk noktası, ad, kaç depo listelediği (ve kaçının eksik o
 varsayılan profili ve pencere onun içindeyse "etkin". `Right`, `Space` veya bir
 tık satırı depolarına açar.
 
-![Çalışma alanları sekmesi: Orbit iki deposuna açılmış, Side projects ve "1 eksik" işaretli Archive](../images/workspaces.png)
+![Çalışma alanları sekmesi: Orbit iki deposuna açılmış, Side projects ve "1 eksik" işaretli Archive](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workspaces.png)
 
 | Çalışma alanı başına | Tuş | |
 |---|---|---|
@@ -78,7 +78,7 @@ Etiketler "git terimleri" modunda gösterilmiştir; "Git terimlerini çevir" aç
 
 ## Yeni / Düzenle formu
 
-![Çalışma alanını düzenle formu: ad, renk, açıklama, varsayılan profil ve depoların işaret listesi](../images/workspace-edit.png)
+![Çalışma alanını düzenle formu: ad, renk, açıklama, varsayılan profil ve depoların işaret listesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workspace-edit.png)
 
 - **Ad**: zorunlu, benzersiz.
 - **Renk**: tema renklerinin açılır listesi; rozetteki ve satırlardaki nokta.

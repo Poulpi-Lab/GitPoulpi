@@ -10,7 +10,7 @@ AI-hulp en een CLI en MCP-server die alles doen wat de UI doet. Deze pagina's
 staan in leesvolgorde: begin bovenaan en spring naar de naslagpagina's wanneer
 je ze nodig hebt.
 
-![Het hoofdvenster van GitPoulpi](../images/hero.png)
+![Het hoofdvenster van GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/hero.png)
 
 ## Begin hier
 

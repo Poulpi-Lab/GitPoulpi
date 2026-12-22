@@ -90,7 +90,7 @@ gitpoulpi lfs checkout [<path>...]   # offline: write real content over the poin
 
 工具栏在 **弹出** 之后有一个 **`LFS ▾`** 按钮（`git.lfs_enabled` 关闭时隐藏，在 LFS 既未初始化、其 `.gitattributes` 也没有使用 LFS 的仓库中同样隐藏：参见[设置 > LFS](settings.md#仓库专属lfs)）。点击会打开下拉菜单：**Fetch 所有 LFS 文件**（`lfs fetch --all`）、**检出所有 LFS 文件**（`lfs checkout`）、**Pull 所有 LFS 文件**（`lfs pull`）、**Push 所有 LFS 文件**（`lfs push --all`，即所有引用的对象）和**清理本地 LFS 存储**（`lfs prune`）。每一行也都是命令面板中的命令（`LFS：Fetch 所有对象`、`LFS：检出所有文件`、`LFS：pull 对象`、`LFS：Push 所有对象`、`LFS：清理本地对象`）。`LFS：打开菜单` 会打开下拉菜单。每项都有一个 `Ctrl+G` 键序：`l` 对应菜单，然后 `Shift+F`、`Shift+K`、`Shift+L`、`Shift+J` 和 `Shift+V` 对应各行。你可以在*设置 > 键盘与鼠标*中更改它们。缺少 `git-lfs` 时，每一行都会引导到安装对话框。
 
-![工具栏的 LFS 下拉菜单：fetch、检出、pull 和 push 所有 LFS 文件，以及清理本地存储](../images/lfs-menu.png)
+![工具栏的 LFS 下拉菜单：fetch、检出、pull 和 push 所有 LFS 文件，以及清理本地存储](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/lfs-menu.png)
 
 **Pull 和 push 会自行处理 LFS。**在使用 LFS 且已安装 `git-lfs` 的仓库中，普通的 `pull` 会先检查仓库的 LFS 过滤器是否已安装，普通的 `push` 则检查它的 `pre-push` 钩子。缺少其中之一时，GitPoulpi 会在传输之前运行 `git lfs install --local`（仅针对此仓库），状态栏会显示“已安装 LFS 过滤器”。没有这个钩子，push 将不会上传任何 LFS 对象。可以用 `git.lfs_autofix_filters = false` 关闭此行为（*设置 > Git 与编码 > 在 Pull 和 Push 之前安装 LFS 过滤器*）。普通的 `push` 仍然只上传被 push 分支的对象，绝不会上传所有引用的对象；清理（prune）从不会隐式执行。
 

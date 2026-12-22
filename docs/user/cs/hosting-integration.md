@@ -66,13 +66,13 @@ hostitel ho zobrazí jen jednou.
 3. Stiskněte **Připojit**. Chcete-li přidat druhý účet téhož produktu, použijte
    **+ Přidat profil**.
 
-   ![Stránka Integrace: produkty vlevo a tlačítko Připojit pro GitHub](../images/settings-integrations.png)
+   ![Stránka Integrace: produkty vlevo a tlačítko Připojit pro GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-integrations.png)
 
 4. Vyplňte formulář a vložte token. Token se při psaní zobrazuje jako prostý
    text, proto se ujistěte, že se nikdo nedívá. Formulář uvádí scopes, které
    potřebuje.
 
-   ![Formulář připojení: pole Osobní přístupový token, scopes repo, read:user a admin:public_key, odkaz na vygenerování tokenu na github.com a tlačítka Připojit a Zrušit](../images/settings-connect.png)
+   ![Formulář připojení: pole Osobní přístupový token, scopes repo, read:user a admin:public_key, odkaz na vygenerování tokenu na github.com a tlačítka Připojit a Zrušit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-connect.png)
 
 5. Stiskněte **Připojit**. GitPoulpi na pozadí ověří token u hostitele. Stránka
    poté zobrazí kartu s vaším jménem a loginem, zeleně *Připojeno* a sekci
@@ -267,11 +267,11 @@ Z CLI: `gitpoulpi hosting link pulls --id <profile>` (nebo `issues`),
 
 Připojený profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) je také zdrojem v dialogu **Klonovat** (karta Domů, tlačítko **Klonovat**, nebo `c` na ní). Každý profil je v seznamu **Klonovat z URL** jako samostatný zdroj (`GitHub · name`, `GitLab · name`); GitHub a GitLab se nikdy nemíchají. Vyberte jeden a načtou se jeho repozitáře seskupené podle vlastníka: nejdřív váš vlastní účet, pak jedna sekce pro každou organizaci nebo skupinu (`quarry/tools` pro podskupinu GitLabu), každá pod záhlavím s počtem. Zámek označuje soukromý repozitář.
 
-![Dialog Klonovat u připojeného účtu GitHub: jedna sekce na vlastníka a zámek u soukromého repozitáře](../images/clone-hosted.png)
+![Dialog Klonovat u připojeného účtu GitHub: jedna sekce na vlastníka a zámek u soukromého repozitáře](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/clone-hosted.png)
 
 Vyhledávací pole filtruje napříč sekcemi (název, úplná cesta a popis); sekce bez shody zmizí. `Enter` na řádku vyplní klon HTTPS URL tohoto repozitáře a názvem složky.
 
-![Dialog Klonovat s vyhledáváním zúženým na jednu organizaci](../images/clone-hosted-search.png)
+![Dialog Klonovat s vyhledáváním zúženým na jednu organizaci](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/clone-hosted-search.png)
 
 Seznam profilu, který jste už otevřeli, se zobrazí okamžitě z uložené kopie,
 zatímco se hostitel znovu dotazuje (*obnovování...* vedle popisku); když odpověď

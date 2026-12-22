@@ -38,9 +38,9 @@ Una vista a ventana completa: la cabecera (estado, quién la abrió y cuándo, l
 **Mostrar eventos**, **Volver**, **Actualizar**, **Abrir en el navegador**), la línea **Publicando como**, la línea de
 tiempo y, debajo, la caja de comentario.
 
-![La conversación del issue #7: la descripción con un enlace a #9, dos comentarios, un evento de etiqueta mostrado por Mostrar eventos y la caja Nuevo comentario vacía con Escribir, Previa y Dividida](../images/issue-conversation.png)
+![La conversación del issue #7: la descripción con un enlace a #9, dos comentarios, un evento de etiqueta mostrado por Mostrar eventos y la caja Nuevo comentario vacía con Escribir, Previa y Dividida](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/issue-conversation.png)
 
-![La página Resumen de la merge request !58: la descripción, un hilo de código sin resolver y otro resuelto con sus enlaces de archivo y línea, los comentarios, Responder y Citar en el hilo seleccionado y la caja de comentario](../images/pr-conversation.png)
+![La página Resumen de la merge request !58: la descripción, un hilo de código sin resolver y otro resuelto con sus enlaces de archivo y línea, los comentarios, Responder y Citar en el hilo seleccionado y la caja de comentario](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/pr-conversation.png)
 
 - La línea de tiempo se lee del más antiguo al más reciente y empieza por la ventana más reciente (como máximo 300
   entradas). **Cargar anteriores** en su parte superior (`m`, la paleta *Conversación: Cargar entradas anteriores*) lee
@@ -91,7 +91,7 @@ IA](ai.md#ayuda-para-escribir-en-un-host)). La vista previa se maqueta con el mi
 tiempo, con las mismas referencias. Cuando el host no admite Markdown, el pie nombra el markup en el que se envía el
 texto (*Enviado como Jira wiki markup*, *Enviado como Textile*).
 
-![Una respuesta a un issue escrita en la vista Dividida: el borrador en Markdown a la izquierda, su vista previa a la derecha, y Enviar](../images/issue-reply-composer.png)
+![Una respuesta a un issue escrita en la vista Dividida: el borrador en Markdown a la izquierda, su vista previa a la derecha, y Enviar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/issue-reply-composer.png)
 
 - El comentario se añade a la línea de tiempo al instante y ocupa su lugar cuando responde el host. Si el host lo
   rechaza, la entrada desaparece y la caja se abre de nuevo con tu texto y el motivo.

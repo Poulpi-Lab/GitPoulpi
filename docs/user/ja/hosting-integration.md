@@ -46,11 +46,11 @@ GitPoulpi は次の製品に接続できます。
 2. 左側で製品を選びます。製品は**ホスティング**と **Issue トラッカー**の 2 つのグループに分かれています。
 3. **接続**を押します。同じ製品の 2 つ目のアカウントを追加するには、**+ プロファイル追加**を使います。
 
-   ![連携ページ：左に製品の一覧、GitHub 用の接続ボタン](../images/settings-integrations.png)
+   ![連携ページ：左に製品の一覧、GitHub 用の接続ボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-integrations.png)
 
 4. フォームに入力し、トークンを貼り付けます。トークンは入力中は平文で表示されるため、周りに誰もいないことを確認してください。フォームには、必要なスコープが一覧されています。
 
-   ![接続フォーム：パーソナルアクセストークンのフィールド、スコープ repo・read:user・admin:public_key、github.com でトークンを生成するリンク、接続とキャンセルのボタン](../images/settings-connect.png)
+   ![接続フォーム：パーソナルアクセストークンのフィールド、スコープ repo・read:user・admin:public_key、github.com でトークンを生成するリンク、接続とキャンセルのボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-connect.png)
 
 5. **接続**を押します。GitPoulpi はバックグラウンドでホストに対してトークンを確認します。ページには、名前とログイン名、緑色の*接続済み*、SSH 鍵のセクションを含むカードが表示されます。必要なスコープの一部が欠けているトークンでも接続はでき、足りないスコープは赤で一覧されます。
 
@@ -170,11 +170,11 @@ CLI からは：`gitpoulpi hosting link pulls --id <profile>`（または `issue
 
 接続したプロファイル（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit）は、**クローン**ダイアログのソースにもなります（Home タブの**クローン**ボタン、またはそこで `c`）。各プロファイルは **URL でクローン**の下に独立したソースとして並びます（`GitHub · name`、`GitLab · name`）。GitHub と GitLab が混ざることはありません。1 つ選ぶとそのリポジトリが読み込まれ、所有者ごとにまとまります。最初に自分のアカウント、続いて組織またはグループごとに 1 つのセクション（GitLab のサブグループなら `quarry/tools`）で、それぞれ件数つきの見出しの下に並びます。鍵のマークは非公開リポジトリを示します。
 
-![接続した GitHub アカウントのクローンダイアログ：所有者ごとのセクションと、非公開リポジトリの鍵のマーク](../images/clone-hosted.png)
+![接続した GitHub アカウントのクローンダイアログ：所有者ごとのセクションと、非公開リポジトリの鍵のマーク](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/clone-hosted.png)
 
 検索ボックスはすべてのセクションにまたがって絞り込みます（名前、フルパス、説明）。一致のないセクションは消えます。行で `Enter` を押すと、そのリポジトリの HTTPS URL とフォルダー名がクローンの入力欄に入ります。
 
-![検索で一覧を 1 つの組織に絞り込んだクローンダイアログ](../images/clone-hosted-search.png)
+![検索で一覧を 1 つの組織に絞り込んだクローンダイアログ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/clone-hosted-search.png)
 
 以前に開いたことのあるプロファイルの一覧は、ホストに再度問い合わせている間も、保存されたコピーからすぐに表示されます（ラベルの横に*更新中...*）。応答が届くと、新しいリポジトリが現れ、なくなったものは消え、ハイライトと選択中のリポジトリはそのままです。更新に失敗した場合は、保存済みの一覧が注記つきで残り、理由はアクティビティログにあります。
 

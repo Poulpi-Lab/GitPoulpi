@@ -13,7 +13,7 @@ wpis to etykieta i polecenie.
   domyślny jest oznaczony `•`; ostatni wiersz, **Konfiguruj...**, otwiera
   [Ustawienia](settings.md#otwórz-w) na stronie Otwórz w.
 
-  ![Lista Otwórz w: Terminal, dwa edytory, narzędzie Git i menedżer plików, domyślny oznaczony kropką, a na końcu Konfiguruj](../images/open-in-menu.png)
+  ![Lista Otwórz w: Terminal, dwa edytory, narzędzie Git i menedżer plików, domyślny oznaczony kropką, a na końcu Konfiguruj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/open-in-menu.png)
 
 - **Klawiatura**: `Alt+O` otwiera tę samą listę (`Up`/`Down`, `Enter`, `Esc`; przy
   więcej niż siedmiu wpisach wpisz tekst, by szukać). `Ctrl+Alt+O` od razu uruchamia wpis
@@ -111,7 +111,7 @@ program jest w `PATH`), potem zainstalowane, potem reszta. Wpisz tekst w polu
 kombinowanym, by szukać, na przykład `lazygit` lub `Narzędzie Git:`. **Testuj na bieżącej karcie**
 wypróbowuje wpis, zanim zaczniesz na nim polegać.
 
-![Lista + Dodaj na stronie Otwórz w: najpierw wpisy Wykryte, potem Eksplorator, Multiplekser i pozostałe kategorie, każde ustawienie wstępne poprzedzone swoją kategorią](../images/settings-open-in-presets.png)
+![Lista + Dodaj na stronie Otwórz w: najpierw wpisy Wykryte, potem Eksplorator, Multiplekser i pozostałe kategorie, każde ustawienie wstępne poprzedzone swoją kategorią](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-open-in-presets.png)
 
 Ustawienia wstępne „uruchom narzędzie w panelu” (`lazygit in Herdr tab`, `yazi in tmux window`,
 `Claude Code in Herdr split`...) są oferowane tylko wtedy, gdy host (herdr, tmux,
@@ -176,7 +176,7 @@ Plik binarny (PDF, dokument Word, arkusz kalkulacyjny, archiwum...) nie ma tekst
 
 `o` uruchamia aplikację domyślną, a `Shift+O` otwiera listę. Oba są w palecie poleceń (*Plik: Otwórz w aplikacji domyślnej*, *Plik: Otwórz za pomocą...*), a **Otwórz za pomocą...** jest w menu kontekstowym pliku w panelu Status i na liście plików commita. Wyszukiwanie działa w tle, raz dla każdego rozszerzenia: w tym czasie widok pokazuje „wyszukiwanie aplikacji...”. Typ, dla którego system nie zna żadnej aplikacji, oraz zwykły tekst zachowują zwykły komunikat i nie mają przycisku.
 
-![Plik PDF w widoku pliku z listą Otwórz w: najpierw aplikacja domyślna, oznaczona kropką, potem pozostałe aplikacje zarejestrowane w systemie dla tego typu](../images/open-with.png)
+![Plik PDF w widoku pliku z listą Otwórz w: najpierw aplikacja domyślna, oznaczona kropką, potem pozostałe aplikacje zarejestrowane w systemie dla tego typu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/open-with.png)
 
 Plik z drzewa roboczego jest przekazywany aplikacji bez zmian. Wersja z commita (lub z indeksu) jest zapisywana w **tymczasowej kopii tylko do odczytu**, z komunikatem na pasku stanu, aby aplikacja nie mogła zmienić repozytorium. Żadne z nich nie zmienia repozytorium: brak wpisu w dzienniku, Cofnij pozostaje nietknięte.
 

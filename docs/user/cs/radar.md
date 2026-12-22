@@ -14,7 +14,7 @@ propojené, nebo profil se zapnutými seznamy za celý účet (viz „Mimo rozsa
 Nepropojený repozitář se nikdy nedotazuje: místo toho ukáže řádek
 **Propojit...** (viz „Repozitáře, které mají co říct“ níže).
 
-![Radar nad dvěma repozitáři: připnutá žádost, pak Čekají na mou kontrolu, Moje pull requesty, Přiřazené mně, issues a rozpracovaná práce](../images/radar.png)
+![Radar nad dvěma repozitáři: připnutá žádost, pak Čekají na mou kontrolu, Moje pull requesty, Přiřazené mně, issues a rozpracovaná práce](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/radar.png)
 
 **Zkontrolovat...** na řádku pull nebo merge requestu (nebo `e`) otevře repozitář a v něm
 kontrolu žádosti v aplikaci ([Kontrola pull requestu](review.md)). U žádosti repozitáře, který jste naklonovali, ale nikdy

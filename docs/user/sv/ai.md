@@ -46,7 +46,7 @@ Det finns två sätt att använda AI med GitPoulpi:
 
    **Förinställningar** (du kan alltid skriva ett annat värde):
 
-   ![Rullgardinslistan Agenttyp för en profil med lokal agent, med Claude Code, OpenAI Codex CLI, Gemini CLI, opencode och de andra agent-CLI:erna](../images/settings-ai-presets.png)
+   ![Rullgardinslistan Agenttyp för en profil med lokal agent, med Claude Code, OpenAI Codex CLI, Gemini CLI, opencode och de andra agent-CLI:erna](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ai-presets.png)
 
    - **Lokal agent > Agenttyp** är en rullgardinslista med de vanliga agent-CLI:erna, de
      mest använda först: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode,
@@ -94,7 +94,7 @@ Det finns två sätt att använda AI med GitPoulpi:
 4. Med flera profiler väljer du **Standardprofil** längst ned; varje åtgärd kan
    fortfarande ange sin egen.
 
-![Den nedre delen av blocket Profiler på AI-sidan för en lokal agent: Körläge, Argument, Modell, Arbetsmapp, Tidsgräns, två Env-rader, Lägg till en miljövariabel och Testa anslutning](../images/settings-ai-agent.png)
+![Den nedre delen av blocket Profiler på AI-sidan för en lokal agent: Körläge, Argument, Modell, Arbetsmapp, Tidsgräns, två Env-rader, Lägg till en miljövariabel och Testa anslutning](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ai-agent.png)
 
 **API-nycklar** skrivs in med `Enter` på raden **API-nyckel** och lagras i din
 credential helper (Git Credential Manager, libsecret / `pass`, Keychain) under
@@ -228,7 +228,7 @@ markerar allt, `Ctrl+C` / `Ctrl+X` kopierar och klipper ut markeringen,
 mushjulet rör sig genom lång text. Själva sidan visar bara en förhandsvisning av
 varje instruktion.
 
-![AI-sidan: globala instruktioner, sedan blocken Generering av commit-meddelande och Förklara ändringar med en profilrullgardin och egna instruktioner](../images/settings-ai.png)
+![AI-sidan: globala instruktioner, sedan blocken Generering av commit-meddelande och Förklara ändringar med en profilrullgardin och egna instruktioner](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ai.png)
 
 **Per repository**: *Inställningar > Repo-specifika inställningar > AI* (medan ett
 repository är öppet) innehåller repositoryinstruktionerna och, per åtgärd, en
@@ -237,7 +237,7 @@ globala inställningen (visas nedtonad i det); **Återställ till globala** tar 
 åsidosättning. Sparas i repositoryts `.gitpoulpi/repo-state.toml` och respekteras
 också av CLI:t.
 
-![Repositoryts AI-sida: Repositoryinstruktioner med rullgardinen Kombinera med globala, sedan en profil och instruktioner för varje åtgärd](../images/settings-repo-ai.png)
+![Repositoryts AI-sida: Repositoryinstruktioner med rullgardinen Kombinera med globala, sedan en profil och instruktioner för varje åtgärd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-repo-ai.png)
 
 ### Hur nivåerna kombineras
 
@@ -330,9 +330,9 @@ din modell har utrymme. Kontrollerna är dolda
 medan AI är avstängt, och ett förslag sparar, stagear eller löser aldrig något:
 granska Resultat, redigera det och spara som vanligt.
 
-![Commit-formuläret efter gnistknappen: en sammanfattning och en beskrivning skrivna av modellen, redo att redigeras](../images/ai-commit-message.png)
+![Commit-formuläret efter gnistknappen: en sammanfattning och en beskrivning skrivna av modellen, redo att redigeras](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/ai-commit-message.png)
 
-![Popupen Förklara lokala ändringar: en förklaring och en lista med saker att dubbelkolla](../images/ai-explain.png)
+![Popupen Förklara lokala ändringar: en förklaring och en lista med saker att dubbelkolla](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/ai-explain.png)
 
 ### Commit-composern
 
@@ -342,7 +342,7 @@ fortfarande har konflikter frågas ingenting: en dialog listar dem och öppnar
 konfliktlösningsvyn, eftersom composern behöver ett träd utan konflikter. Du
 granskar planen innan något commitas:
 
-![Composerns granskning: fyra föreslagna commits med sina filer, och knapparna Återställ, Avbryt och Skapa 4 commits](../images/composer.png)
+![Composerns granskning: fyra föreslagna commits med sina filer, och knapparna Återställ, Avbryt och Skapa 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/composer.png)
 
 | Tangent | Mus | Gör |
 |---|---|---|

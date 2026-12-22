@@ -11,7 +11,7 @@ pull(또는 merge) request, 내 리뷰를 요청한 것, 나에게 할당되었�
 또는 계정 전체 목록을 켠 프로필이 필요합니다(아래 "범위 너머: 계정 전체 행" 참고).
 연결되지 않은 저장소에는 요청하지 않으며, 대신 **연결...** 줄이 표시됩니다(아래 "할 말이 있는 저장소" 참고).
 
-![두 저장소 위의 Radar: 고정된 요청 하나, 그다음 내 리뷰 대기 중, 내 pull request, 나에게 할당됨, 이슈, 진행 중인 작업](../images/radar.png)
+![두 저장소 위의 Radar: 고정된 요청 하나, 그다음 내 리뷰 대기 중, 내 pull request, 나에게 할당됨, 이슈, 진행 중인 작업](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/radar.png)
 
 pull 또는 merge request 행의 **리뷰...**(또는 `e`)는 저장소를 열고 그 요청의 앱 내 리뷰를 엽니다
 ([pull request 리뷰](review.md)). 클론했지만 호스트에 한 번도 연결하지 않은 저장소의 요청이면, 클론이 먼저 그 요청의 프로젝트에

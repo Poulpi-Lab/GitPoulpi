@@ -7,7 +7,7 @@ repository staan (`docs/issues/`, samen met de code gecommit) of ergens op schij
 [Obsidian](https://obsidian.md)-vault. GitPoulpi leest en schrijft de notities. Obsidian, elke editor of een shell kan ze
 tegelijk bewerken, en de lijsten volgen.
 
-![Lokale Markdown-issues in de zijbalk, met het rijmenu van een notitie: de notitie openen, sluiten, zijn labels of mijlpaal bewerken](../images/local-issues.png)
+![Lokale Markdown-issues in de zijbalk, met het rijmenu van een notitie: de notitie openen, sluiten, zijn labels of mijlpaal bewerken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/local-issues.png)
 
 ## Instellen
 
@@ -129,7 +129,7 @@ Statussen die notities gebruiken maar die niet in `statuses` staan, volgen op de
 
 ## Het kanbanbord
 
-![Het bord van een notitiemap: één kolom per status, de kaarten met hun toegewezenen, labels en mijlpaal](../images/issue-board.png)
+![Het bord van een notitiemap: één kolom per status, de kaarten met hun toegewezenen, labels en mijlpaal](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/issue-board.png)
 
 Als je alleen werkt, of in een team dat zijn issues naast de code bewaart, is de map ook een kanbanbord.
 **Kop van ISSUES > Bord**, of **Issues: Bord openen** in het palet, opent het over het venster; `Esc` sluit het.

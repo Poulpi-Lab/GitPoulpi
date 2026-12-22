@@ -57,7 +57,7 @@ z już dodaną daną regułą), w podmenu **Przepisz historię** w menu commita
 
 `Ctrl+N` pokazuje plakietkę przy każdej kontrolce warsztatu (zakres, reguły, pola, karty, przyciski); naciśnięcie plakietki robi to, co kliknięcie tej kontrolki, a `Esc` zdejmuje plakietki (zob. [Plakietki](keybindings.md#plakietki)).
 
-![Stanowisko do przepisywania historii: pasek zakresu, lista dwóch reguł Zamień autora z polami wybranej reguły oraz podsumowanie podglądu z liczbą commitów, które się zmienią](../images/history-rewrite.png)
+![Stanowisko do przepisywania historii: pasek zakresu, lista dwóch reguł Zamień autora z polami wybranej reguły oraz podsumowanie podglądu z liczbą commitów, które się zmienią](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/history-rewrite.png)
 
 - **Pasek zakresu:** które refy się przesuną (bieżąca gałąź, wszystkie gałęzie
   lokalne, wybrane gałęzie i tagi, zaznaczone commity), pole *Tagi* oraz, po

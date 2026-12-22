@@ -10,9 +10,9 @@ akceptację i prośby o zmiany. Wymaga profilu jednego z tych hostów (zob.
 oferują przeglądów. Ograniczenia hosta są respektowane: GitLab nie ma werdyktu *Zażądaj zmian* i przyjmuje jedną linię na komentarz.
 Ta strona nazywa je wszystkie *żądaniem*.
 
-![Widok przeglądu, strona Podsumowanie: nagłówek żądania z przyciskami metadanych, opis, nierozwiązany i rozwiązany wątek w kodzie, komentarze i pole komentarza](../images/review-overview.png)
+![Widok przeglądu, strona Podsumowanie: nagłówek żądania z przyciskami metadanych, opis, nierozwiązany i rozwiązany wątek w kodzie, komentarze i pole komentarza](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/review-overview.png)
 
-![Strona Pliki: zmienione pliki z polami przejrzenia, diff z wątkiem komentarzy pod linią i rozwiązany wątek poza pokazanymi liniami](../images/review-files.png)
+![Strona Pliki: zmienione pliki z polami przejrzenia, diff z wątkiem komentarzy pod linią i rozwiązany wątek poza pokazanymi liniami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/review-files.png)
 
 ## Otwieranie przeglądu
 
@@ -249,7 +249,7 @@ requesty (`#7`, znacznik `GR`) i przeglądane w tym samym widoku, z różnicami,
 
 ## ✦ Szkic przeglądu AI
 
-![Dwie sugestie ✦ pod swoimi liniami na stronie Pliki, każda z Przyjmij, Edytuj i Odrzuć, obok istniejącego wątku](../images/review-ai.png)
+![Dwie sugestie ✦ pod swoimi liniami na stronie Pliki, każda z Przyjmij, Edytuj i Odrzuć, obok istniejącego wątku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/review-ai.png)
 
 Przy włączonym AI (*Ustawienia > AI*, zob. [Wsparcie AI](ai.md)) nagłówek ma przycisk **`✦ Szkic przeglądu...`** (także **`s`**
 i wiersz palety *Przegląd: ✦ Przygotuj szkic przeglądu...*). Otwiera [opcje przeglądu](#opcje-przeglądu), a

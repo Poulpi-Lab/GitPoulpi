@@ -9,7 +9,7 @@ nommées dans la [visite de l'interface](interface-tour.md) ; les touches exact
 sont dans [Raccourcis clavier](keybindings.md) et les gestes de souris dans
 [Souris et gestes](mouse-and-gestures.md).
 
-![Le Log avec un commit de merge sélectionné : ses détails et ses fichiers à droite](../images/log-graph.png)
+![Le Log avec un commit de merge sélectionné : ses détails et ses fichiers à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/log-graph.png)
 
 ## Lire le graphe
 
@@ -75,7 +75,7 @@ Glisser un en-tête montre un fantôme de son nom qui suit le pointeur et une ba
 
 Au clavier, `Shift+C` (ou `Affichage : Colonne du Log : Choisir une colonne à déplacer ou à dimensionner` dans la palette) choisit une colonne, dont la cellule d'en-tête s'allume. Ensuite `Tab` / `Shift+Tab` en choisissent une autre, `<` / `>` la déplacent d'une place vers la gauche ou la droite parmi les colonnes affichées (l'équivalent de faire glisser son en-tête), `]` / `[` l'élargissent ou la rétrécissent (l'équivalent de faire glisser sa limite ; la dernière colonne déplace son bord gauche), `0` rend toutes les largeurs automatiques, et `Échap` ou `Enter` quittent. Les flèches continuent de parcourir les commits entre-temps. L'ordre et les largeurs sont mémorisés comme après un glissement, et appartiennent au Log seul : la colonne des commits à côté d'un diff garde sa propre liste.
 
-![Le Log avec la colonne Modifs affichée : chaque commit indique son nombre de fichiers et de lignes ajoutées et supprimées](../images/log-changes-column.png)
+![Le Log avec la colonne Modifs affichée : chaque commit indique son nombre de fichiers et de lignes ajoutées et supprimées](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/log-changes-column.png)
 
 ### Auteurs et `.mailmap`
 
@@ -193,7 +193,7 @@ en surbrillance s'explique juste dessous :
    qu'un fetch ne puisse plus le rapporter. **Annuler le remet aux deux endroits** (le même
    objet tag), en une seule étape.
 
-![La boîte de dialogue Supprimer le tag avec ses trois lignes, Supprimer en local, Supprimer sur origin et Supprimer en local et sur origin, au-dessus de la section Tags du panneau des refs où chaque tag porte un marqueur : local seulement, ou aussi sur origin](../images/tag-delete.png)
+![La boîte de dialogue Supprimer le tag avec ses trois lignes, Supprimer en local, Supprimer sur origin et Supprimer en local et sur origin, au-dessus de la section Tags du panneau des refs où chaque tag porte un marqueur : local seulement, ou aussi sur origin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/tag-delete.png)
 
 Avec plusieurs distants, chacun a ses propres lignes. Un tag présent ici seulement garde la
 confirmation simple ; un tag présent sur un seul distant passe directement à la confirmation de ce distant.
@@ -275,7 +275,7 @@ pointeur et les cibles valides s'allument ; relâchez pour obtenir un menu :
 
 Faites un clic droit sur un commit (ou appuyez sur `.` dessus) pour son menu :
 
-![Le menu du commit : cherry-pick, revert, reset, modifier le message, expliquer avec l'IA, rebase interactif, créer une branche, tag, checkout, worktree, patches et actions de copie](../images/context-menu.png)
+![Le menu du commit : cherry-pick, revert, reset, modifier le message, expliquer avec l'IA, rebase interactif, créer une branche, tag, checkout, worktree, patches et actions de copie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/context-menu.png)
 
 | Entrée | Fait |
 |---|---|
@@ -388,7 +388,7 @@ interactif*. Le Log est remplacé par un écran de revue : une ligne par commit
 plus récent en haut, chacune avec une poignée de glissement et une liste
 déroulante d'actions.
 
-![L'écran du rebase interactif : quatre commits, le deuxième réglé sur Squash et le troisième sur Drop, avec les boutons Réinitialiser, Annuler le rebase et Lancer le rebase](../images/rebase.png)
+![L'écran du rebase interactif : quatre commits, le deuxième réglé sur Squash et le troisième sur Drop, avec les boutons Réinitialiser, Annuler le rebase et Lancer le rebase](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/rebase.png)
 
 | Action | Touche | Effet |
 |---|---|---|
@@ -418,7 +418,7 @@ dans l'ordre.
 
 ## Copier des commits en gitGraph Mermaid
 
-![La fenêtre Copier en gitGraph Mermaid sur trois commits sélectionnés : les choix de portée, de détail et de direction, l'option de clôture et l'aperçu en direct](../images/log-mermaid.png)
+![La fenêtre Copier en gitGraph Mermaid sur trois commits sélectionnés : les choix de portée, de détail et de direction, l'option de clôture et l'aperçu en direct](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/log-mermaid.png)
 
 Sélectionnez des commits dans le Log (`Ctrl+clic`, `Shift+clic`, `Space` ; ou laissez simplement le curseur sur un seul)
 et ouvrez **Copier en gitGraph Mermaid...** : `Shift+Y` dans le Log, le sous-menu **Copier** du menu du commit,
@@ -469,7 +469,7 @@ Sélectionnez deux lignes du Log ou plus : `Ctrl+clic` bascule une ligne, `Shif
 - cliquez sur une carte pour amener le curseur du Log sur cette ligne et la faire clignoter dans le graphe ; la sélection n'est pas touchée, donc `Space` retire ensuite cette ligne de la sélection ;
 - dessous, la liste habituelle des fichiers modifiés (vue chemin ou arbre, filtre, tri) liste les fichiers qui diffèrent entre elles. Cliquez sur un fichier, ou appuyez sur `Enter`, pour ouvrir son diff au centre, dans les mêmes dispositions unifiée ou côte à côte, avec le Blame, l'Historique du fichier et la vue du fichier sur l'extrémité la plus récente.
 
-![Trois lignes du Log sélectionnées : le volet Comparaison les liste sous forme de cartes avec avatars et étiquettes De / À, au-dessus des fichiers modifiés](../images/compare-cards.png)
+![Trois lignes du Log sélectionnées : le volet Comparaison les liste sous forme de cartes avec avatars et étiquettes De / À, au-dessus des fichiers modifiés](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/compare-cards.png)
 
 Ce qui est comparé dépend de la sélection :
 
@@ -510,7 +510,7 @@ Le Blame montre tout le fichier avec numéros de ligne et couleurs syntaxiques, 
 - **Bandes.** À côté de l'annotation, la barre de couleur de l'auteur et une **bande de chaleur d'âge** : chaud pour les lignes récentes, froid pour les anciennes, relativement à la ligne la plus ancienne et la plus récente du fichier (la légende est dans le titre). Les lignes pas encore commitées sont pointillées et disent « Not committed yet ».
 - **Fiche.** Laissez le pointeur sur une annotation un instant, ou appuyez sur `i`, pour la fiche de détail du hunk : ID complet du commit, auteur et e-mail, date, résumé et ses actions. Le hunk sélectionné est teinté.
 
-  ![Le Blame avec la minimap activée et la fiche ouverte sur le hunk sélectionné](../images/blame-card.png)
+  ![Le Blame avec la minimap activée et la fiche ouverte sur le hunk sélectionné](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/blame-card.png)
 - **Actions** (lignes de la fiche, menu clic droit sur un hunk, touches, et `Blame : ...` dans la palette) : afficher le commit dans le Log (`Enter`), copier son ID (`Shift+Y`), afficher le diff du commit pour ce fichier (`d`), Blame au parent du commit (`b`, en suivant les renommages), ouvrir l'Historique du fichier (`Shift+H`).
 - **Se déplacer.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` et la molette comme partout ; `n` / `p` hunk suivant / précédent, `Shift+N` / `Shift+P` hunk suivant / précédent du même commit, `g` aller à un numéro de ligne.
 - **Hunks hauts.** Sous le résumé, un hunk de trois lignes ou plus montre l'ID court du commit et la date complète (atténués), pour que la colonne ne reste pas vide.
@@ -526,9 +526,9 @@ Ouvrez-le depuis le segment `Fichier` du sélecteur `Fichier │ Tout` de la bar
 - **Diff / Fichier / Blame.** Les boutons **Vue fichier**, **Vue diff** et **Blame** de la barre de vue choisissent ce que le côté droit montre pour le commit sélectionné : sa **vue Diff**, la **vue Fichier** (le fichier tel qu'à ce commit) ou son **Blame**, le tout dans la division, la liste restant à gauche et le segment `Fichier` du sélecteur de la colonne allumé. Le mode choisi est conservé quand vous changez de ligne ; le côté droit suit la sélection. Touches `Alt+1` / `Alt+2` / `Alt+3` (aussi `d` / `o` / `b` dans la liste), depuis l'une ou l'autre moitié, et les entrées `Historique du fichier : ...` de la palette font de même ; `Esc` revient au Diff.
 - **La colonne.** La liste est la *colonne des commits* qui montre sa liste **Fichier** : masquer, afficher, tailles et sélecteur `Fichier │ Tout` sont décrits une seule fois dans [La colonne des commits](interface-tour.md#la-colonne-des-commits). Un clic sur `Tout` quitte l'Historique du fichier et garde la vue sur le commit sélectionné.
 
-  ![L'historique du fichier avec un commit du milieu sélectionné : son diff à droite](../images/file-history.png)
+  ![L'historique du fichier avec un commit du milieu sélectionné : son diff à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/file-history.png)
 
-  ![L'historique du fichier avec le côté droit en mode Blame, le blame du fichier au commit sélectionné](../images/file-history-blame.png)
+  ![L'historique du fichier avec le côté droit en mode Blame, le blame du fichier au commit sélectionné](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/file-history-blame.png)
 - **Comparer deux commits.** `Shift+Up` / `Shift+Down` ou `Shift+clic` sélectionnent une plage ; le côté droit montre le diff du fichier entre les deux extrémités, chacune avec son chemin. `Esc` abandonne la plage.
 - **Focus.** `Tab` (ou un clic) donne le clavier au diff et le rend ; le diff garde ses propres touches.
 - **Actions** (menu clic droit, touches, et `Historique du fichier : ...` dans la palette) : afficher dans le Log (`Enter`, double-clic ; le Log se charge aussi loin que nécessaire), copier l'ID (`y`) ou le résumé (`Shift+Y`), afficher le diff (`d`), le fichier à ce commit (`o`) ou son blame (`b`) à droite, comparer avec l'arbre de travail (`c`, de nouveau pour quitter), restaurer le fichier à cette version (`Shift+R`, confirmé).

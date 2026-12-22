@@ -65,13 +65,13 @@ barındırıcı onu yalnızca bir kez gösterir.
 3. **Bağlan**'a basın. Aynı ürünün ikinci bir hesabını eklemek için **+ Profil
    ekle**'yi kullanın.
 
-   ![Entegrasyonlar sayfası: solda ürünler ve GitHub için bir Bağlan düğmesi](../images/settings-integrations.png)
+   ![Entegrasyonlar sayfası: solda ürünler ve GitHub için bir Bağlan düğmesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-integrations.png)
 
 4. Formu doldurun ve token'ı yapıştırın. Token, yazarken düz metin olarak
    görünür; bu yüzden kimsenin bakmadığından emin olun. Form, ihtiyaç duyduğu
    kapsamları listeler.
 
-   ![Bağlantı formu: bir Kişisel Erişim Token'ı alanı, repo, read:user ve admin:public_key kapsamları, github.com üzerinde token oluşturmak için bir bağlantı ve Bağlan ile İptal düğmeleri](../images/settings-connect.png)
+   ![Bağlantı formu: bir Kişisel Erişim Token'ı alanı, repo, read:user ve admin:public_key kapsamları, github.com üzerinde token oluşturmak için bir bağlantı ve Bağlan ile İptal düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-connect.png)
 
 5. **Bağlan**'a basın. GitPoulpi token'ı arka planda barındırıcıyla denetler.
    Sayfa sonra adınızı ve oturum adınızı içeren bir kart, yeşil renkte *Bağlı* ve
@@ -270,11 +270,11 @@ bağlantıyı kaldırmak için `--clear`, ek sorgu için `--filter`. Bkz.
 
 Bağlı bir profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), **Klonla** iletişim kutusunda da bir kaynaktır (Ana sekmedeki **Klonla** düğmesi veya Depo Yönetimi sekmesinde `c`). Her profil, **URL ile klonla** altında kendi kaynağı olarak listelenir (`GitHub · name`, `GitLab · name`); GitHub ve GitLab hiçbir zaman karıştırılmaz. Birini seçtiğinizde depoları yüklenir ve sahibine göre gruplanır: önce kendi hesabınız, sonra her kuruluş veya grup için bir bölüm (GitLab alt grubu için `quarry/tools`), her biri sayısını gösteren bir başlığın altında. Kilit simgesi özel bir depoyu işaretler.
 
-![Bağlı bir GitHub hesabındaki Klonla iletişim kutusu: sahip başına bir bölüm ve özel bir depoda kilit](../images/clone-hosted.png)
+![Bağlı bir GitHub hesabındaki Klonla iletişim kutusu: sahip başına bir bölüm ve özel bir depoda kilit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/clone-hosted.png)
 
 Arama kutusu tüm bölümlerde filtreler (ad, tam yol ve açıklama); eşleşmesi olmayan bölüm kaybolur. Bir satırda `Enter`, klonu o deponun HTTPS URL'si ve bir klasör adıyla doldurur.
 
-![Aramanın listeyi tek bir kuruluşa daralttığı Klonla iletişim kutusu](../images/clone-hosted-search.png)
+![Aramanın listeyi tek bir kuruluşa daralttığı Klonla iletişim kutusu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/clone-hosted-search.png)
 
 Daha önce açtığınız bir profilin listesi, barındırıcıya yeniden sorulurken kayıtlı bir kopyadan hemen görünür (etiketin yanında *yenileniyor...*); yanıt geldiğinde yeni depolar belirir, kaybolanlar listeden çıkar ve vurgulanan ile seçilen depo yerinde kalır. Yenileme başarısız olursa kayıtlı liste bir notla birlikte kalır, nedeni Etkinlik Günlüğü'ndedir.
 

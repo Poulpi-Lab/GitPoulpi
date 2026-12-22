@@ -11,7 +11,7 @@
 - **commit**（按标题；只有当标题不匹配且你输入了三个或更多字符时，才会搜索 commit 的正文），
 - **pull request 或 merge request** 和**议题**（按标题、`#编号`、作者和分支）。
 
-![在两个已打开的仓库上弹出的搜索窗口：匹配“main”的分支、一个 stash 和一个 commit，每一行右侧是所属仓库](../images/workspace-search.png)
+![在两个已打开的仓库上弹出的搜索窗口：匹配“main”的分支、一个 stash 和一个 commit，每一行右侧是所属仓库](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workspace-search.png)
 
 结果按类型分组，每组内最佳匹配在前。每一行有该类型的图标、高亮的匹配字符、一段变暗的详情（分支的上游、请求的作者和分支、stash 的位置），右侧是仓库名称，因此两个仓库都有 `main` 分支时也不会混淆。当某个仓库仍在为它的 commit 建立索引时，标题中会出现一个旋转图标（在大型仓库中第一次搜索可能要稍等片刻）；其他类型会立即出现，commit 则在准备好后加入。
 

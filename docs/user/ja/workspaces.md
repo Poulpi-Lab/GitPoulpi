@@ -18,7 +18,7 @@
 ワークスペースが 1 つでもあると、タブバーの `⌂` のすぐ右にチップが表示されます。色付きのドットと有効なワークスペースの名前、
 または（淡色で）「ワークスペースなし」です。バーが狭いときはドットだけになり、とても狭いときは消えます。
 
-![タブバーの上のワークスペースのドロップダウン：ワークスペースなし、Orbit（チェック付き）、Side projects、Archive、ワークスペースを管理...が並び、ツールバーには Orbit のチップと、そのプロファイル「Work - ワークスペース Orbit 由来」が表示されている](../images/workspace-switch.png)
+![タブバーの上のワークスペースのドロップダウン：ワークスペースなし、Orbit（チェック付き）、Side projects、Archive、ワークスペースを管理...が並び、ツールバーには Orbit のチップと、そのプロファイル「Work - ワークスペース Orbit 由来」が表示されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workspace-switch.png)
 
 - **クリック**するか、`Alt+W` を押すか、パレットから `ワークスペース: 切り替え...` を実行すると、ドロップダウンが開きます。
   ワークスペースの一覧、「ワークスペースなし」、「ワークスペースを管理...」（ワークスペースのタブを開きます）が並びます。
@@ -39,7 +39,7 @@
 既定のプロファイル、そしてウィンドウがそのワークスペースにいるときは「有効」が表示されます。`Right`、`Space`、またはクリックで、
 その行がリポジトリまで展開されます。
 
-![ワークスペースのタブ：Orbit が 2 つのリポジトリまで展開され、Side projects と、「1 個が見つかりません」と表示された Archive が並んでいる](../images/workspaces.png)
+![ワークスペースのタブ：Orbit が 2 つのリポジトリまで展開され、Side projects と、「1 個が見つかりません」と表示された Archive が並んでいる](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workspaces.png)
 
 | ワークスペースごとの操作 | キー | |
 |---|---|---|
@@ -58,7 +58,7 @@
 
 ## 新規 / 編集フォーム
 
-![ワークスペースの編集フォーム：名前、色、説明、既定のプロファイル、リポジトリのチェックリスト](../images/workspace-edit.png)
+![ワークスペースの編集フォーム：名前、色、説明、既定のプロファイル、リポジトリのチェックリスト](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workspace-edit.png)
 
 - **名前**：必須で、重複できません。
 - **色**：テーマの色のドロップダウンです。チップと行のドットの色になります。

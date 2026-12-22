@@ -25,7 +25,7 @@ logo a seguir ao `⌂`: um ponto colorido e o nome da área de trabalho ativa, o
 «Sem área de trabalho» (esbatido). Numa barra estreita reduz-se ao ponto, e numa
 barra muito estreita desaparece.
 
-![A lista de áreas de trabalho sobre a barra de separadores, com Sem área de trabalho, Orbit (marcada), Side projects, Archive e Gerir áreas de trabalho, com a etiqueta Orbit e o seu perfil «Work - da área de trabalho Orbit» na barra de ferramentas](../images/workspace-switch.png)
+![A lista de áreas de trabalho sobre a barra de separadores, com Sem área de trabalho, Orbit (marcada), Side projects, Archive e Gerir áreas de trabalho, com a etiqueta Orbit e o seu perfil «Work - da área de trabalho Orbit» na barra de ferramentas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/workspace-switch.png)
 
 - **Clique nela**, prima `Alt+W` ou execute `Área de trabalho: mudar...` na paleta
   para abrir uma lista: as suas áreas de trabalho, «Sem área de trabalho» e
@@ -54,7 +54,7 @@ trabalho é uma linha com o seu ponto colorido, o nome, quantos repositórios li
 (e quantos estão em falta), o perfil predefinido e «ativa» quando a janela está
 nela. `Right`, `Space` ou um clique desdobra-a até aos seus repositórios.
 
-![O separador Áreas de trabalho: Orbit desdobrada nos seus dois repositórios, Side projects e Archive marcada com «1 em falta»](../images/workspaces.png)
+![O separador Áreas de trabalho: Orbit desdobrada nos seus dois repositórios, Side projects e Archive marcada com «1 em falta»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/workspaces.png)
 
 | Por área de trabalho | Tecla | |
 |---|---|---|
@@ -75,7 +75,7 @@ ações, e todas as ações estão na paleta em `Área de trabalho:`.
 
 ## O formulário Nova / Editar
 
-![O formulário Editar área de trabalho: nome, cor, descrição, perfil predefinido e a lista de repositórios](../images/workspace-edit.png)
+![O formulário Editar área de trabalho: nome, cor, descrição, perfil predefinido e a lista de repositórios](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/workspace-edit.png)
 
 - **Nome**: obrigatório, único.
 - **Cor**: uma lista de cores do tema; o ponto da etiqueta e das linhas.

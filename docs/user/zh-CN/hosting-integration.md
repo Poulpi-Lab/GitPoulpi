@@ -46,11 +46,11 @@ GitPoulpi 可以连接以下产品：
 2. 在左侧选择产品。产品分为两组：**托管平台**和**议题跟踪器**。
 3. 按 **连接**。若要为同一产品添加第二个账号，请使用 **+ 添加配置**。
 
-   ![“集成”页面：左侧是各产品，GitHub 带有“连接”按钮](../images/settings-integrations.png)
+   ![“集成”页面：左侧是各产品，GitHub 带有“连接”按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-integrations.png)
 
 4. 填写表单并粘贴令牌。输入时令牌以明文显示，所以请确保没有人在看。表单会列出所需的权限范围。
 
-   ![连接表单：个人访问令牌字段、权限范围 repo、read:user 和 admin:public_key、在 github.com 上生成令牌的链接，以及“连接”和“取消”按钮](../images/settings-connect.png)
+   ![连接表单：个人访问令牌字段、权限范围 repo、read:user 和 admin:public_key、在 github.com 上生成令牌的链接，以及“连接”和“取消”按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-connect.png)
 
 5. 按 **连接**。GitPoulpi 会在后台向托管平台校验令牌。随后页面会显示一张卡片，包含你的姓名和登录名、绿色的*已连接*，以及 SSH 密钥区域。缺少某个所需权限范围的令牌仍可连接，缺失的权限范围会以红色列出。
 
@@ -171,11 +171,11 @@ GitPoulpi 按以下顺序查找配置的令牌：
 
 已连接的配置文件（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit）也是**克隆**对话框中的一个来源（主页标签页的**克隆**按钮，或在其中按 `c`）。每个配置文件都作为独立的来源列在**通过 URL 克隆**下（`GitHub · name`、`GitLab · name`）；GitHub 和 GitLab 绝不会混在一起。选择一个后会加载它的仓库，并按所有者分组：先是你自己的账户，然后是每个组织或群组一个分区（GitLab 子群组如 `quarry/tools`），每个分区的标题处带有数量。锁图标表示私有仓库。
 
-![已连接 GitHub 账户的克隆对话框：每个所有者一个分区，私有仓库带锁图标](../images/clone-hosted.png)
+![已连接 GitHub 账户的克隆对话框：每个所有者一个分区，私有仓库带锁图标](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/clone-hosted.png)
 
 搜索框会在所有分区中筛选（名称、完整路径和描述）；没有匹配的分区会消失。在某一行上按 `Enter` 会用该仓库的 HTTPS URL 和文件夹名填好克隆。
 
-![搜索把列表缩小到一个组织的克隆对话框](../images/clone-hosted-search.png)
+![搜索把列表缩小到一个组织的克隆对话框](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/clone-hosted-search.png)
 
 你之前打开过的配置，其列表会立即从已保存的副本显示，同时重新向托管平台请求（标签旁显示*正在刷新…*）；答复到达后，新仓库会出现，已不存在的仓库会消失，高亮和已选中的仓库保持原位。如果刷新失败，已保存的列表会保留并带一条提示，原因见活动日志。
 

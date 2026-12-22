@@ -227,7 +227,7 @@ nomeia nenhuma), a mesma herança de todas as outras cores do ficheiro. Um tema 
 com o nome de uma paleta de faixas incorporada (por exemplo `gruvbox`) substitui essa paleta
 na lista. Se o nome configurado já não existe (o ficheiro foi apagado ou renomeado), o grafo
 usa as cores de faixa do tema ativo, e as Definições mostram o nome marcado *não encontrado*
-até escolher outro. ![A lista Tema de cores do grafo em Aspeto: Seguir o tema, depois todas as paletas de faixas com algumas das suas cores](../images/settings-log-graph-lanes.png)
+até escolher outro. ![A lista Tema de cores do grafo em Aspeto: Seguir o tema, depois todas as paletas de faixas com algumas das suas cores](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-log-graph-lanes.png)
 
 No `tui.toml`:
 
@@ -393,7 +393,7 @@ toda a interface mudam à medida que o realce se move.
 
 ![A lista Mudar tema aberta a partir da paleta, com o pré-filtro Coloridos selecionado](../images/theme-picker.png)
 
-![A lista Tema aberta com Claro realçado: o ecrã das Definições já está pintado em Light](../images/settings-appearance-theme.png)
+![A lista Tema aberta com Claro realçado: o ecrã das Definições já está pintado em Light](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-appearance-theme.png)
 
 Por baixo da lista, uma faixa de chips de cor mostra o tema em vigor (fundo,
 texto, esbatido, destaque, seleção, perigo, diff adicionado, diff removido, e

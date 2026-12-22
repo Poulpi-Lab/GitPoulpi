@@ -402,11 +402,11 @@ sak offline (ett GitLab-format-API över ett riktigt bare-repository, med boten)
 
 ## I appen
 
-![Sidopanelen med ett Git Flow-arbetsflöde: main och develop markerade som basgrenar, feature-grenar i en Feature-mapp, resten under Övriga](../images/workflow-sidebar.png)
+![Sidopanelen med ett Git Flow-arbetsflöde: main och develop markerade som basgrenar, feature-grenar i en Feature-mapp, resten under Övriga](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workflow-sidebar.png)
 
-![Starta Feature: typen, slug, startpunkten och grennamnet den kommer att skapa](../images/workflow-start.png)
+![Starta Feature: typen, slug, startpunkten och grennamnet den kommer att skapa](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workflow-start.png)
 
-![Inställningar > Repository > Arbetsflöde: mallen, identifiering och basgrenseditorn](../images/workflow-settings.png)
+![Inställningar > Repository > Arbetsflöde: mallen, identifiering och basgrenseditorn](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workflow-settings.png)
 
 Allt nedan visas bara för ett repository som har ett arbetsflöde (en
 `.gitpoulpi/workflow.toml`, eller en åsidosättning av dig). Utan ett ändras inget:

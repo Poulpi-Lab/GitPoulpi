@@ -20,7 +20,7 @@ hela tangentlistan finns i [Kortkommandon](keybindings.md).
 Ingenting öppnas av sig självt: en stoppad operation visar bara bannern och
 `!`-raderna.
 
-![Log för ett repository som stannat på en konflikt vid merge: bannern Merge pågår med Lös konflikter och Avbryt merge, och två filer med konflikt markerade med ett rött !](../images/conflict-banner.png)
+![Log för ett repository som stannat på en konflikt vid merge: bannern Merge pågår med Lös konflikter och Avbryt merge, och två filer med konflikt markerade med ett rött !](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/conflict-banner.png)
 
 Redigeraren tar hela fönsterbredden: sidopanelen Refs och
 högerpanelen är dolda medan den är öppen och kommer tillbaka när du stänger den
@@ -30,14 +30,14 @@ standard, Inställningar > Diff & redigerare; `0` betyder alltid); smalare får 
 en sida i taget bakom flikar. Långa rader rullas i sidled, A och B tillsammans
 (`Shift+←` / `Shift+→`, Shift+hjul eller ett sidohjul), de bryts aldrig.
 
-![Merge-redigeraren: A (nuvarande) och B (inkommande) sida vid sida över Resultat, konflikt 1 tagen från A och konflikt 2 från B, konflikt 3 återstår att välja](../images/merge-editor.png)
+![Merge-redigeraren: A (nuvarande) och B (inkommande) sida vid sida över Resultat, konflikt 1 tagen från A och konflikt 2 från B, konflikt 3 återstår att välja](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor.png)
 
 ## Välja
 
 Varje konflikt är ett inramat block i A och i B, med en kryssruta på rubriken och
 ett `+` / `✓` framför varje rad. Högerklicka på ett block för valen för den konflikten:
 
-![En högerklicksmeny på konflikt 2 i merge-redigeraren: Ta bara A, Ta bara B, A sedan B, B sedan A, Ta ingenting, Ångra val, Redigera i Resultat och Föreslå lösning](../images/merge-editor-chunk-menu.png)
+![En högerklicksmeny på konflikt 2 i merge-redigeraren: Ta bara A, Ta bara B, A sedan B, B sedan A, Ta ingenting, Ångra val, Redigera i Resultat och Föreslå lösning](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor-chunk-menu.png)
 
 | För att... | Tangent | Mus |
 |---|---|---|
@@ -75,11 +75,11 @@ handtaget).
 
 Att ta båda (**A sedan B**) skriver A:s rader och sedan B:s under konfliktens markering i Resultat, var och en märkt med sin sida; märkena `1st` / `2nd` på de två blocken anger ordningen, och `s` byter den:
 
-![Konflikt 2 tagen från båda sidor: dess A-rad och B-rad är ikryssade, och Resultat visar dem efter varandra, märkta A och B, medan konflikt 1 och 3 fortfarande väntar på ett val](../images/merge-editor-take-both.png)
+![Konflikt 2 tagen från båda sidor: dess A-rad och B-rad är ikryssade, och Resultat visar dem efter varandra, märkta A och B, medan konflikt 1 och 3 fortfarande väntar på ett val](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor-take-both.png)
 
 **Hela filen** visar hela filen i A och B med varje skillnad färgad, inte bara konflikterna:
 
-![Läget Hela filen: hela filen i A och B, med ändringarna färgade](../images/merge-editor-full-file.png)
+![Läget Hela filen: hela filen i A och B, med ändringarna färgade](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor-full-file.png)
 
 Resultat är en riktig redigerare: klicka i den och skriv, markera, klipp ut och
 klistra in, sök med `Ctrl+F`. Ett val på en konflikt som du har redigerat för hand
@@ -87,7 +87,7 @@ ersätter din ändring (`Ctrl+Z` hämtar tillbaka den). Att spara med en konflik
 som inget valts för, eller med en rad som fortfarande ser ut som en
 konfliktmarkör, frågar först.
 
-![Merge-redigeraren med varje konflikt hanterad: konflikt 1 tagen från A, konflikt 2 från båda sidor, konflikt 3 skriven för hand i Resultat (markerad med en penna och räknad som redigerad), och knappen Spara och markera löst markerad i verktygsfältet](../images/merge-editor-output-edited.png)
+![Merge-redigeraren med varje konflikt hanterad: konflikt 1 tagen från A, konflikt 2 från båda sidor, konflikt 3 skriven för hand i Resultat (markerad med en penna och räknad som redigerad), och knappen Spara och markera löst markerad i verktygsfältet](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor-output-edited.png)
 
 ### ✦ Föreslå en lösning (AI)
 
@@ -105,7 +105,7 @@ Efter **Spara och markera löst** är filen stagead och listan över filer med
 konflikt är tillbaka; öppna nästa fil själv. `Ctrl+Z` (eller
 knappen Ångra) tar tillbaka det senaste ”markera löst”.
 
-![Efter Spara och markera löst: bannern lyder ”Merge pågår · 1 fil med konflikt”, orbit.rs har flyttat till Staged-filer och logo.bin är den enda filen kvar under Unstaged-filer, markerad med ett rött !](../images/conflict-file-resolved.png)
+![Efter Spara och markera löst: bannern lyder ”Merge pågår · 1 fil med konflikt”, orbit.rs har flyttat till Staged-filer och logo.bin är den enda filen kvar under Unstaged-filer, markerad med ett rött !](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/conflict-file-resolved.png)
 
 Medan en merge är stoppad (på konflikter, eller efter `git merge --no-commit`),
 innehåller fältet för commit-meddelandet gits merge-meddelande, till exempel
@@ -118,15 +118,15 @@ erbjuder bannern **Commit merge** (eller **Fortsätt** för en cherry-pick, en
 revert eller en rebase) och **Avbryt merge**, som frågar först: den sätter
 tillbaka HEAD, indexet och arbetskatalogen som de var.
 
-![Bannern när varje fil är löst: ”Merge pågår · alla konflikter lösta” med knapparna Commit merge och Avbryt merge, och den lösta filen under Staged-filer](../images/conflict-commit-merge.png)
+![Bannern när varje fil är löst: ”Merge pågår · alla konflikter lösta” med knapparna Commit merge och Avbryt merge, och den lösta filen under Staged-filer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/conflict-commit-merge.png)
 
 En rebase stannar på samma sätt, steg för steg. Dess banner nämner grenen och vad den rebasas på, och har **Lös konflikter...**, **Fortsätt**, **Hoppa över** och **Avbryt**:
 
-![Bannern för en rebase som stannat på två konflikter: ”Rebase feature/cleanup på ...” med Lös konflikter..., Fortsätt, Hoppa över och Avbryt, och de två filerna med konflikt i Status-rutan](../images/conflict-banner-rebase.png)
+![Bannern för en rebase som stannat på två konflikter: ”Rebase feature/cleanup på ...” med Lös konflikter..., Fortsätt, Hoppa över och Avbryt, och de två filerna med konflikt i Status-rutan](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/conflict-banner-rebase.png)
 
 När den sista filen är löst är samma banner redo att **Fortsätta**:
 
-![Rebase-bannern när båda filerna är lösta: bara Fortsätt, Hoppa över och Avbryt återstår, och båda filerna ligger under Staged-filer](../images/conflict-banner-continue.png)
+![Rebase-bannern när båda filerna är lösta: bara Fortsätt, Hoppa över och Avbryt återstår, och båda filerna ligger under Staged-filer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/conflict-banner-continue.png)
 
 En merge vars resultat är lika med HEAD (du tog vår sida överallt) har inget
 stageat och ingen ändrad fil, men kan ändå avslutas: **Commit merge** öppnar
@@ -156,13 +156,13 @@ sida innehåller och en knapp per val; ett val löser och stagear filen direkt.
 | Kvarlämnad av namnbyte (sökvägen finns bara på ena sidan) | **Behåll filen** (`k`), **Ta bort filen** (`Shift+D`) |
 | Symlänk, submodul, fillägen | **Behåll A**, **Ta B**, **Ta bas** |
 
-![Kortet för en fil som ändrats i A och tagits bort i B: rutan A visar filens storlek och läge, rutan B lyder ”ingen fil här (borttagen)”, rutan Bas visar originalet, och knapparna är Behåll filen och Godta borttagningen](../images/merge-editor-deleted-card.png)
+![Kortet för en fil som ändrats i A och tagits bort i B: rutan A visar filens storlek och läge, rutan B lyder ”ingen fil här (borttagen)”, rutan Bas visar originalet, och knapparna är Behåll filen och Godta borttagningen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor-deleted-card.png)
 
 När filen är en bild (PNG, JPEG, GIF, WebP, BMP, ICO) visar rutorna också
 bilderna för A, B och Bas, anpassade och skrivskyddade, i ett fönster som är
 brett nog för dem; se [Bilder](image-view.md#i-merge-redigeraren).
 
-![Kortet för en binär konflikt: vad A, B och basen innehåller, och knapparna Behåll A, Ta B, Ta bas och Öppna i merge-verktyg](../images/merge-editor-card.png)
+![Kortet för en binär konflikt: vad A, B och basen innehåller, och knapparna Behåll A, Ta B, Ta bas och Öppna i merge-verktyg](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/merge-editor-card.png)
 
 `Esc` stänger kortet utan att välja. Det externa merge-verktyget är
 `general.external_merge_tool` i Inställningar > Diff & redigerare (`{base}`, `{local}` = A,

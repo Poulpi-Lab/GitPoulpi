@@ -6,7 +6,7 @@ Worktree - это вторая рабочая копия репозитория:
 та же история. Раздел РАБОЧИЕ ДЕРЕВЬЯ панели Refs перечисляет их; основной помечен
 `(main)`.
 
-![Панель Refs репозитория с двумя связанными worktree: в разделе РАБОЧИЕ ДЕРЕВЬЯ перечислены main (main), hotfix/axis-labels и feature/legend, ниже стоит раздел ПОДМОДУЛИ](../images/worktrees.png)
+![Панель Refs репозитория с двумя связанными worktree: в разделе РАБОЧИЕ ДЕРЕВЬЯ перечислены main (main), hotfix/axis-labels и feature/legend, ниже стоит раздел ПОДМОДУЛИ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/worktrees.png)
 
 ## Показ раздела
 
@@ -37,7 +37,7 @@ Worktree - это вторая рабочая копия репозитория:
 выбором ветки**). Прежние пункты тоже работают: **Создать worktree из...** в меню
 ветки, tag'а или commit.
 
-![Диалог «Создать worktree»: поля «Имя», «Папка», «Ссылка» и «Ветка worktree», строка «новая ветка от main», флажок «Открыть новый worktree во вкладке» и кнопки «Отмена» и «Создать»](../images/worktree-create.png)
+![Диалог «Создать worktree»: поля «Имя», «Папка», «Ссылка» и «Ветка worktree», строка «новая ветка от main», флажок «Открыть новый worktree во вкладке» и кнопки «Отмена» и «Создать»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/worktree-create.png)
 
 Диалог всё предлагает сам и позволяет это изменить. **Имя** и новая ветка
 сначала равны `worktree-<id>`, где `<id>` - 8 случайных шестнадцатеричных цифр
@@ -85,12 +85,12 @@ Worktree - это вторая рабочая копия репозитория:
   объяснением причины. Для отсоединённого worktree не предлагается.
 - **Удалить worktree...**: основной удалить нельзя.
 
-![Контекстное меню строки worktree: «Открыть в новой вкладке», «Открыть в», «Merge hotfix/axis-labels в...» и «Удалить worktree...»](../images/worktree-menu.png)
+![Контекстное меню строки worktree: «Открыть в новой вкладке», «Открыть в», «Merge hotfix/axis-labels в...» и «Удалить worktree...»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/worktree-menu.png)
 
 **Открыть в новой вкладке** (или двойной щелчок, или `Enter`) открывает папку worktree
 отдельной вкладкой со своим Log, состоянием и веткой:
 
-![Worktree hotfix/axis-labels, открытый отдельной вкладкой рядом с основной: виден его commit и изменённый файл](../images/worktree-tab.png)
+![Worktree hotfix/axis-labels, открытый отдельной вкладкой рядом с основной: виден его commit и изменённый файл](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/worktree-tab.png)
 
 В палитре те же действия доступны для выбранной строки (**Refs: открыть worktree
 в...**, **Refs: merge ветки worktree в...**, **Refs: удалить worktree...**).

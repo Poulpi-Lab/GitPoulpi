@@ -13,7 +13,7 @@ Nic není napevno: každá položka je popisek a příkaz.
   spustíte. Výchozí položka je označena `•`; poslední řádek, **Nastavit…**,
   otevře [Nastavení](settings.md#otevřít-v) na stránce Otevřít v.
 
-  ![Seznam Otevřít v: Terminál, dva editory, nástroj Git a správce souborů, výchozí položka označená tečkou a Nastavit na konci](../images/open-in-menu.png)
+  ![Seznam Otevřít v: Terminál, dva editory, nástroj Git a správce souborů, výchozí položka označená tečkou a Nastavit na konci](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/open-in-menu.png)
 
 - **Klávesnice**: `Alt+O` otevře stejný seznam (`Up`/`Down`, `Enter`, `Esc`;
   při více než sedmi položkách můžete psát pro vyhledávání). `Ctrl+Alt+O`
@@ -114,7 +114,7 @@ ostatní. Psaním do comboboxu hledáte, například `lazygit` nebo `Nástroj Gi
 **Vyzkoušet na aktuální kartě** položku vyzkouší, než se na ni
 spolehnete.
 
-![Seznam + Přidat na stránce Otevřít v: nejdřív Zjištěno, pak Průzkumník, Multiplexer a další kategorie, každá předvolba s předponou své kategorie](../images/settings-open-in-presets.png)
+![Seznam + Přidat na stránce Otevřít v: nejdřív Zjištěno, pak Průzkumník, Multiplexer a další kategorie, každá předvolba s předponou své kategorie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-open-in-presets.png)
 
 Předvolby „spustit nástroj v panelu“ (`lazygit in Herdr tab`, `yazi in tmux
 window`, `Claude Code in Herdr split`...) se nabízejí, jen když jsou nainstalovány
@@ -180,7 +180,7 @@ Binární soubor (PDF, dokument Wordu, tabulka, archiv...) nemá text, který by
 
 `o` spustí výchozí aplikaci a `Shift+O` otevře seznam. Obojí je v paletě příkazů (*Soubor: Otevřít ve výchozí aplikaci*, *Soubor: Otevřít pomocí…*) a **Otevřít pomocí…** je v kontextové nabídce souboru v panelu Stav a v seznamu souborů commitu. Hledání běží na pozadí, jednou pro každou příponu: během něj zobrazení říká „hledání aplikací...“. Typ, pro který systém nezná žádnou aplikaci, a prostý text si ponechají obyčejné oznámení a tlačítko nemají.
 
-![PDF v zobrazení Soubor s jeho seznamem Otevřít v: nejdřív výchozí aplikace označená tečkou, pak další aplikace, které systém pro tento typ eviduje](../images/open-with.png)
+![PDF v zobrazení Soubor s jeho seznamem Otevřít v: nejdřív výchozí aplikace označená tečkou, pak další aplikace, které systém pro tento typ eviduje](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/open-with.png)
 
 Soubor z pracovního stromu se aplikaci předá tak, jak je. Verze z commitu (nebo z indexu) se zapíše do **dočasné kopie jen pro čtení** s oznámením ve stavovém řádku, aby aplikace nemohla změnit repozitář. Ani jedno repozitář nemění: žádný záznam v žurnálu, Zpět zůstává beze změny.
 

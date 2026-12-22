@@ -8,7 +8,7 @@ Log는 GitPoulpi의 중심입니다. 모든 브랜치, tag, stash가 표시된 �
 정확한 키는 [키보드 단축키](keybindings.md), 마우스 제스처는
 [마우스와 제스처](mouse-and-gestures.md)에 있습니다.
 
-![merge commit이 선택된 Log: 오른쪽에 상세 정보와 파일이 표시됨](../images/log-graph.png)
+![merge commit이 선택된 Log: 오른쪽에 상세 정보와 파일이 표시됨](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/log-graph.png)
 
 ## 그래프 읽기
 
@@ -63,7 +63,7 @@ commit에 연결됨). stash는 만들어진 commit 옆의 레인 위에 작은 �
 
 *마지막 열의 그립.* 마지막 열에도 자기 마지막 칸에 그립이 있습니다(창 크기를 바꾸는 창의 테두리가 아님). 드래그하면 포인터가 이동한 만큼 열이 움직이고 **메시지**가 차이를 흡수합니다. **SHA**의 기본 너비는 8칸입니다(숫자 7자리와 그 그립 칸).
 
-![변경 열이 표시된 Log: 각 commit이 파일 수와 추가 및 삭제된 줄 수를 나열함](../images/log-changes-column.png)
+![변경 열이 표시된 Log: 각 commit이 파일 수와 추가 및 삭제된 줄 수를 나열함](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/log-changes-column.png)
 
 ### 작성자와 `.mailmap`
 
@@ -146,7 +146,7 @@ fetch해서 확인하세요. 같은 정보가 `gitpoulpi tag list`(필드 `local
 3. **로컬과 `<remote>`에서 삭제**: 같은 확인 뒤에 둘 다 지우므로 fetch해도 되살아나지 않습니다. **실행 취소는 두 곳 모두에 복원합니다**
    (같은 tag 객체, 한 번에).
 
-![tag 삭제 대화상자: '로컬에서 삭제', 'origin에서 삭제', '로컬과 origin에서 삭제'의 세 행이 refs 창의 Tags 섹션 위에 보이며, 각 tag에는 로컬에만 있는지 origin에도 있는지 나타내는 표시가 붙어 있음](../images/tag-delete.png)
+![tag 삭제 대화상자: '로컬에서 삭제', 'origin에서 삭제', '로컬과 origin에서 삭제'의 세 행이 refs 창의 Tags 섹션 위에 보이며, 각 tag에는 로컬에만 있는지 origin에도 있는지 나타내는 표시가 붙어 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/tag-delete.png)
 
 리모트가 여럿이면 리모트마다 행이 따로 있습니다. 여기에만 있는 tag는 일반 확인을 유지하고, 리모트 하나에만 있는 tag는 바로 그
 리모트의 확인으로 갑니다. CLI: `gitpoulpi tag delete <name> [--local | --remote <r> | --both [--remote <r>]]`.
@@ -216,7 +216,7 @@ fetch, 웹 링크 복사, 기본 리모트로 설정, 그래프에서 숨기기,
 
 commit을 오른쪽 클릭하거나 그 위에서 `.`를 누르면 메뉴가 나옵니다.
 
-![commit 메뉴: cherry-pick, revert, reset, 메시지 편집, AI로 설명, 대화형 rebase, 브랜치 만들기, tag, 체크아웃, 워크트리, 패치, 복사 동작](../images/context-menu.png)
+![commit 메뉴: cherry-pick, revert, reset, 메시지 편집, AI로 설명, 대화형 rebase, 브랜치 만들기, tag, 체크아웃, 워크트리, 패치, 복사 동작](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/context-menu.png)
 
 | 항목 | 동작 |
 |---|---|
@@ -318,7 +318,7 @@ force push(lease 사용)가 필요합니다.
 바뀝니다. commit마다 한 행이며 최신이 맨 위에 있고, 각 행에 드래그 핸들과 동작
 드롭다운이 있습니다.
 
-![대화형 rebase 화면: commit 4개, 두 번째는 Squash, 세 번째는 Drop으로 설정되어 있으며 초기화, rebase 취소, rebase 시작 버튼이 있음](../images/rebase.png)
+![대화형 rebase 화면: commit 4개, 두 번째는 Squash, 세 번째는 Drop으로 설정되어 있으며 초기화, rebase 취소, rebase 시작 버튼이 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/rebase.png)
 
 | 동작 | 키 | 효과 |
 |---|---|---|
@@ -345,7 +345,7 @@ commit을 토글하고, `Esc`는 선택을 지웁니다. 선택한 commit을 오
 
 ## commit을 Mermaid gitGraph로 복사하기
 
-![commit 세 개를 선택한 위에 열린 Mermaid gitGraph로 복사 팝업: 범위, 상세 수준, 방향 선택, 펜스 옵션, 실시간 미리 보기](../images/log-mermaid.png)
+![commit 세 개를 선택한 위에 열린 Mermaid gitGraph로 복사 팝업: 범위, 상세 수준, 방향 선택, 펜스 옵션, 실시간 미리 보기](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/log-mermaid.png)
 
 Log에서 commit을 선택하고(`Ctrl+클릭`, `Shift+클릭`, `Space`. 또는 커서를 하나에 두기만 해도 됩니다)
 **Mermaid gitGraph로 복사...**를 엽니다: Log에서 `Shift+Y`, commit 메뉴의 **복사**
@@ -394,7 +394,7 @@ Log에서 행을 둘 이상 선택합니다. `Ctrl+클릭`은 행을 토글하�
 - 카드를 클릭하면 Log 커서가 그 행으로 이동하고 그래프에서 깜박입니다. 선택은 그대로이므로 그다음 `Space`를 누르면 그 행이 선택에서 빠집니다.
 - 그 아래에는 평소의 변경된 파일 목록(경로 또는 트리 보기, 필터, 정렬)이 두 쪽 사이에서 다른 파일을 나열합니다. 파일을 클릭하거나 `Enter`를 누르면 가운데에 diff가 열립니다. 레이아웃은 같은 통합 또는 분할 보기이고, 더 최신 쪽에 대해 Blame, 파일 기록, 파일 보기를 쓸 수 있습니다.
 
-![Log 행 세 개를 선택한 모습: 비교 창이 아바타와 시작 / 끝 태그가 붙은 카드로 나열하고, 그 아래에 변경된 파일이 나옴](../images/compare-cards.png)
+![Log 행 세 개를 선택한 모습: 비교 창이 아바타와 시작 / 끝 태그가 붙은 카드로 나열하고, 그 아래에 변경된 파일이 나옴](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/compare-cards.png)
 
 무엇을 비교하는지는 선택에 따라 달라집니다.
 
@@ -434,7 +434,7 @@ Blame은 파일 전체를 행 번호와 구문 색상과 함께 보여 주며, �
 - **스트립.** 주석 옆에 작성자 색 막대와 **경과 시간 열 스트립**이 있습니다. 최근 행은 따뜻한 색, 오래된 행은 차가운 색이며 파일 자체의 가장 오래된 행과 가장 최근 행을 기준으로 합니다(범례는 제목에 있습니다). 아직 commit되지 않은 행은 점선이고 "Not committed yet"이라고 표시됩니다.
 - **카드.** 주석 위에 포인터를 잠시 두거나 `i`를 누르면 hunk의 상세 카드가 열립니다. commit의 전체 ID, 작성자와 이메일, 날짜, 요약, 그리고 그에 대한 동작이 나옵니다. 선택한 hunk는 색이 입혀집니다.
 
-  ![미니맵을 켜고 선택한 hunk에서 카드를 연 Blame](../images/blame-card.png)
+  ![미니맵을 켜고 선택한 hunk에서 카드를 연 Blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/blame-card.png)
 - **동작**(카드 행, hunk의 오른쪽 클릭 메뉴, 키, 팔레트의 `Blame: ...`): commit을 Log에서 보기(`Enter`), ID 복사(`Shift+Y`), 이 파일에 대한 commit의 diff 보기(`d`), commit의 부모에서 Blame(`b`, 이름 변경을 따라감), 파일 기록 열기(`Shift+H`).
 - **이동.** `j` / `k`, PageUp/PageDown, Home, `Shift+G`, 휠은 다른 곳과 같습니다. `n` / `p`는 다음 / 이전 hunk, `Shift+N` / `Shift+P`는 같은 commit의 다음 / 이전 hunk, `g`는 행 번호로 이동입니다.
 - **긴 hunk.** 요약 아래에 3행 이상의 hunk는 commit의 짧은 ID와 전체 날짜(흐리게)를 보여 열이 비지 않게 합니다.
@@ -450,9 +450,9 @@ diff 막대의 `파일 │ 전체` 선택기 중 `파일` 부분, 파일 메뉴 
 - **Diff / 파일 / Blame.** 보기 막대의 **파일 보기**, **Diff 보기**, **Blame** 버튼으로 선택한 commit에 대해 오른쪽이 보여 주는 내용을 고릅니다. 그 commit의 **Diff 보기**, **파일 보기**(그 commit 시점의 파일) 또는 **Blame**이며, 모두 분할 안에서 이루어지고 목록은 왼쪽에 남고 열 선택기의 `파일` 부분은 켜진 채로 있습니다. 선택한 모드는 행을 옮겨도 유지되고 오른쪽은 선택을 따라갑니다. 키는 `Alt+1` / `Alt+2` / `Alt+3`(목록에서는 `d` / `o` / `b`도), 어느 쪽 절반에서든 쓸 수 있으며, 팔레트의 `파일 기록: ...` 행도 같은 일을 합니다. `Esc`는 Diff로 돌아갑니다.
 - **열.** 이 목록은 **파일** 목록을 표시한 *commit 열*입니다. 숨기기, 표시, 크기, `파일 │ 전체` 선택기는 [Commit 열](interface-tour.md#commit-열)에 한 번만 설명되어 있습니다. `전체`를 클릭하면 파일 기록에서 나가며 보기는 선택한 commit에 머뭅니다.
 
-  ![가운데 commit을 선택한 파일 기록: 오른쪽에 그 diff](../images/file-history.png)
+  ![가운데 commit을 선택한 파일 기록: 오른쪽에 그 diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/file-history.png)
 
-  ![오른쪽이 Blame 모드인 파일 기록, 선택한 commit 시점 파일의 blame](../images/file-history-blame.png)
+  ![오른쪽이 Blame 모드인 파일 기록, 선택한 commit 시점 파일의 blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/file-history-blame.png)
 - **두 commit 비교.** `Shift+Up` / `Shift+Down` 또는 `Shift+클릭`으로 범위를 선택하면 오른쪽에 양 끝 사이의 파일 diff가 각자의 경로와 함께 나옵니다. `Esc`로 범위를 해제합니다.
 - **포커스.** `Tab`(또는 클릭)으로 키보드를 diff에 넘기고 되돌립니다. diff는 자체 키를 유지합니다.
 - **동작**(오른쪽 클릭 메뉴, 키, 팔레트의 `파일 기록: ...`): Log에서 보기(`Enter`, 더블 클릭, Log는 필요한 만큼 거슬러 불러옴), ID(`y`) 또는 요약(`Shift+Y`) 복사, diff 보기(`d`), 그 commit 시점의 파일(`o`) 또는 그 blame(`b`)을 오른쪽에 보기, 작업 트리와 비교(`c`, 다시 누르면 나감), 파일을 그 버전으로 복원(`Shift+R`, 확인 후).

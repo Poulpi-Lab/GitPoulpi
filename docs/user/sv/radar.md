@@ -14,7 +14,7 @@ sina kontoövergripande listor påslagna (se ”Bortom omfånget” nedan).
 Ett repository som inte är länkat tillfrågas aldrig: det visar en rad **Länka...** i
 stället (se ”Repositories med något att säga” nedan).
 
-![Radar över två repositories: en fäst begäran, sedan Väntar på min granskning, Mina pull requests, Tilldelade mig, ärenden och pågående arbete](../images/radar.png)
+![Radar över två repositories: en fäst begäran, sedan Väntar på min granskning, Mina pull requests, Tilldelade mig, ärenden och pågående arbete](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/radar.png)
 
 **Granska...** på en rad för en pull eller merge request (eller `e`) öppnar repositoryt med begärans granskning
 i appen ([Granska en pull request](review.md)). För en begäran i ett repository du klonat men aldrig länkat till värden

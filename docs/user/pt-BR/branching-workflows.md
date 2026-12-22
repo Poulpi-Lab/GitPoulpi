@@ -402,11 +402,11 @@ coisa offline (uma API no formato do GitLab sobre um repositório bare de verdad
 
 ## No aplicativo
 
-![A barra lateral com um fluxo de trabalho Git Flow: main e develop marcadas como branches base, as branches feature em uma pasta Feature, o resto em Outras](../images/workflow-sidebar.png)
+![A barra lateral com um fluxo de trabalho Git Flow: main e develop marcadas como branches base, as branches feature em uma pasta Feature, o resto em Outras](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/workflow-sidebar.png)
 
-![Iniciar Feature: o tipo, o slug, o ponto de partida e o nome da branch que será criada](../images/workflow-start.png)
+![Iniciar Feature: o tipo, o slug, o ponto de partida e o nome da branch que será criada](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/workflow-start.png)
 
-![Configurações > Repositório > Fluxo de trabalho, aba Geral: o modelo, a detecção a partir das branches, os hooks e o fluxo de issues, com a aba Regras ao lado](../images/workflow-settings.png)
+![Configurações > Repositório > Fluxo de trabalho, aba Geral: o modelo, a detecção a partir das branches, os hooks e o fluxo de issues, com a aba Regras ao lado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/workflow-settings.png)
 
 Tudo abaixo aparece só em um repositório que tem um fluxo de trabalho (um
 `.gitpoulpi/workflow.toml` ou uma substituição sua). Sem um, nada muda:

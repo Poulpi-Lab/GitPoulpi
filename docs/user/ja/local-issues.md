@@ -7,7 +7,7 @@ Issue を Markdown ノートのフォルダーとして管理できます。ア�
 保管庫のサブフォルダーです。GitPoulpi はノートを読み書きします。Obsidian、任意のエディター、シェルも同時にノートを編集でき、
 一覧はそれに追従します。
 
-![サイドバーのローカル Markdown Issue と、1 つのノートの行メニュー：ノートを開く、クローズ、ラベルやマイルストーンの編集](../images/local-issues.png)
+![サイドバーのローカル Markdown Issue と、1 つのノートの行メニュー：ノートを開く、クローズ、ラベルやマイルストーンの編集](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/local-issues.png)
 
 ## 設定する
 
@@ -115,7 +115,7 @@ me = "kai"                                       # who "assigned to me" means
 
 ## カンバンボード
 
-![ノートフォルダーのボード：ステータスごとに 1 列、担当者、ラベル、マイルストーンを表示したカード](../images/issue-board.png)
+![ノートフォルダーのボード：ステータスごとに 1 列、担当者、ラベル、マイルストーンを表示したカード](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/issue-board.png)
 
 1 人で作業している場合や、Issue をコードの隣で管理しているチームでは、フォルダーはカンバンボードにもなります。
 **ISSUES ヘッダー > ボード**、またはパレットの **Issue: ボードを開く** で、ウィンドウの上に重ねて開き、`Esc` で閉じます。

@@ -216,7 +216,7 @@ du fichier. Un thème personnalisé nommé comme une palette de voies intégrée
 `gruvbox`) remplace cette palette dans la liste. Si le nom configuré n'existe
 plus (le fichier a été supprimé ou renommé), le graphe utilise les couleurs de voies du
 thème actif, et les Paramètres montrent le nom marqué *introuvable* jusqu'à ce que vous
-en choisissiez un autre. ![La liste Thème de couleurs du graphe dans Apparence : Suivre le thème, puis chaque palette de voies avec quelques-unes de ses couleurs](../images/settings-log-graph-lanes.png)
+en choisissiez un autre. ![La liste Thème de couleurs du graphe dans Apparence : Suivre le thème, puis chaque palette de voies avec quelques-unes de ses couleurs](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-log-graph-lanes.png)
 
 Dans `tui.toml` :
 
@@ -377,7 +377,7 @@ que la surbrillance se déplace.
 
 ![La liste Changer de thème ouverte depuis la palette, avec le préfiltre Colorés sélectionné](../images/theme-picker.png)
 
-![La liste Thème ouverte avec Clair en surbrillance : l'écran des Paramètres est déjà peint en Clair](../images/settings-appearance-theme.png)
+![La liste Thème ouverte avec Clair en surbrillance : l'écran des Paramètres est déjà peint en Clair](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-appearance-theme.png)
 
 Sous la liste, une bande de pastilles de couleur montre le thème en vigueur (fond, texte,
 atténué, accent, sélection, danger, ajout du diff, suppression du diff, puis les six

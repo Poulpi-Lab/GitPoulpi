@@ -9,7 +9,7 @@ turunda](interface-tour.md) verilir; tam tuşlar [Klavye
 kısayolları](keybindings.md) sayfasında, fare hareketleri ise [Fare ve
 hareketler](mouse-and-gestures.md) sayfasındadır.
 
-![Bir merge commit'inin seçili olduğu Log: ayrıntıları ve dosyaları sağda](../images/log-graph.png)
+![Bir merge commit'inin seçili olduğu Log: ayrıntıları ve dosyaları sağda](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/log-graph.png)
 
 ## Grafiği okumak
 
@@ -74,7 +74,7 @@ Klavyeden `Shift+C` (veya paletteki `Görünüm: Log sütunu: taşımak veya boy
 
 *Son sütunun tutamacı.* Son sütunun da kendi son hücresinde bir tutamacı vardır (bölmelerin boyutunu hâlâ değiştiren bölme kenarlığı değil): sürükleme onu imlecin gittiği kadar oynatır, farkı **Mesaj** karşılar. **SHA** varsayılan olarak 8 hücre genişliğindedir (7 hane ve o tutamaç hücresi).
 
-![Değişim sütunu gösterilen Log: her commit dosya sayısını ve eklenen ile silinen satırları listeler](../images/log-changes-column.png)
+![Değişim sütunu gösterilen Log: her commit dosya sayısını ve eklenen ile silinen satırları listeler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/log-changes-column.png)
 
 ### Yazarlar ve `.mailmap`
 
@@ -176,7 +176,7 @@ ağa hiçbir şey sorulmaz; biri bir uzak deponun tag'lerini değiştirdiyse gö
 3. **Yerelde ve `<remote>` üzerinde sil**: aynı onaydan sonra ikisi birden; bu yüzden bir fetch onu geri
    getiremez. **Geri alma onu her iki yerde de geri yükler** (aynı tag nesnesi), tek adımda.
 
-![Üç satırlı Tag sil iletişim kutusu: Yerelde sil, origin üzerinde sil ve Yerelde ve origin üzerinde sil; altında refs panelinin Tag bölümü, burada her tag'in yalnızca yerel mi yoksa origin'de de mi olduğunu gösteren bir işareti var](../images/tag-delete.png)
+![Üç satırlı Tag sil iletişim kutusu: Yerelde sil, origin üzerinde sil ve Yerelde ve origin üzerinde sil; altında refs panelinin Tag bölümü, burada her tag'in yalnızca yerel mi yoksa origin'de de mi olduğunu gösteren bir işareti var](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/tag-delete.png)
 
 Birden çok uzak depoda her birinin kendi satırları olur. Yalnızca burada olan bir tag düz onayı korur;
 yalnızca bir uzak depoda olan bir tag doğrudan o uzak deponun onayına gider.
@@ -262,7 +262,7 @@ dallar ayrışmışsa nedeniyle birlikte gri olur. Aynı satırlar ve etiketler 
 
 Menüsü için bir commit'e sağ tıklayın (veya üzerinde `.` tuşuna basın):
 
-![Commit menüsü: cherry-pick, revert, reset, mesajı düzenle, YZ ile açıkla, etkileşimli rebase, dal oluştur, tag, checkout, worktree, yamalar ve kopyalama eylemleri](../images/context-menu.png)
+![Commit menüsü: cherry-pick, revert, reset, mesajı düzenle, YZ ile açıkla, etkileşimli rebase, dal oluştur, tag, checkout, worktree, yamalar ve kopyalama eylemleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/context-menu.png)
 
 | Girdi | Yaptığı |
 |---|---|
@@ -376,7 +376,7 @@ seçin ya da bir dalı başkasının üstüne sürükleyip *Etkileşimli rebase*
 seçin. Log'un yerini bir inceleme ekranı alır: her commit için bir satır, en
 yenisi üstte, her birinde bir sürükleme tutamacı ve bir eylem açılır listesi.
 
-![Etkileşimli rebase ekranı: dört commit, ikincisi Squash'a, üçüncüsü Drop'a ayarlı; Sıfırla, Rebase'i İptal Et ve Rebase'i Başlat düğmeleriyle](../images/rebase.png)
+![Etkileşimli rebase ekranı: dört commit, ikincisi Squash'a, üçüncüsü Drop'a ayarlı; Sıfırla, Rebase'i İptal Et ve Rebase'i Başlat düğmeleriyle](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/rebase.png)
 
 | Eylem | Tuş | Etkisi |
 |---|---|---|
@@ -406,7 +406,7 @@ bunları sırayla yeniden oynatır.
 
 ## Commit'leri Mermaid gitGraph olarak kopyalamak
 
-![Üç seçili commit üzerinde Mermaid gitGraph olarak kopyala penceresi: kapsam, ayrıntı ve yön seçimleri, çit seçeneği ve canlı önizleme](../images/log-mermaid.png)
+![Üç seçili commit üzerinde Mermaid gitGraph olarak kopyala penceresi: kapsam, ayrıntı ve yön seçimleri, çit seçeneği ve canlı önizleme](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/log-mermaid.png)
 
 Log'da commit'leri seçin (`Ctrl+tık`, `Shift+tık`, `Space`; ya da imleci birinin üzerinde bırakın) ve
 **Mermaid gitGraph olarak kopyala...** komutunu açın: Log'da `Shift+Y`, commit menüsünün **Kopyala**
@@ -474,7 +474,7 @@ satırı açıp kapatır, `Shift+tık` (veya `Alt+tık`, `Shift+Up/Down`,
   `Enter`'a basın; diff'i ortada, aynı birleşik veya bölünmüş düzenlerde, daha yeni
   uçta Blame, Dosya Geçmişi ve dosya görünümü ile açılır.
 
-![Üç Log satırı seçili: Karşılaştır paneli onları avatarlı ve Kaynak / Hedef etiketli kartlar olarak, değişen dosyaların üstünde listeler](../images/compare-cards.png)
+![Üç Log satırı seçili: Karşılaştır paneli onları avatarlı ve Kaynak / Hedef etiketli kartlar olarak, değişen dosyaların üstünde listeler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/compare-cards.png)
 
 Neyin karşılaştırıldığı seçime bağlıdır:
 
@@ -527,7 +527,7 @@ Blame, dosyanın tamamını satır numaraları ve sözdizimi renkleriyle, kodun 
 - **Şeritler.** Ek açıklamanın yanında: yazarın renk çubuğu ve bir **yaş ısı şeridi**: yeni satırlar için sıcak, eskiler için soğuk; dosyanın kendi en eski ve en yeni satırına göredir (açıklama başlıktadır). Henüz commit edilmemiş satırlar noktalıdır ve "Not committed yet" der.
 - **Kart.** İşaretçiyi bir ek açıklamanın üzerinde bir an bekletin ya da `i` tuşuna basın; hunk'ın ayrıntı kartı açılır: tam commit kimliği, yazar ve e-posta, tarih, özet ve eylemleri. Seçili hunk renklendirilir.
 
-  ![Minimap açık ve kart seçili hunk'ta açıkken Blame](../images/blame-card.png)
+  ![Minimap açık ve kart seçili hunk'ta açıkken Blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/blame-card.png)
 - **Eylemler** (kart satırları, hunk üzerindeki sağ tık menüsü, tuşlar ve paletteki `Blame: ...`): commit'i Log'da göster (`Enter`), kimliğini kopyala (`Shift+Y`), commit'in bu dosya için diff'ini göster (`d`), commit'in ebeveyninde Blame (`b`, yeniden adlandırmaları izler), dosyanın Dosya Geçmişi'ni aç (`Shift+H`).
 - **Gezinme.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` ve tekerlek her yerdeki gibi; `n` / `p` sonraki / önceki hunk, `Shift+N` / `Shift+P` aynı commit'in sonraki / önceki hunk'ı, `g` bir satır numarasına git.
 - **Uzun hunk'lar.** Özetin altında üç veya daha fazla satırlık bir hunk, sütun boş kalmasın diye commit'in kısa kimliğini ve tam tarihi (soluk) gösterir.
@@ -543,9 +543,9 @@ Diff çubuğundaki `Geçmiş │ Tümü` seçicisinin `Geçmiş` parçasından, 
 - **Diff / Dosya / Blame.** Görünüm çubuğunun kendi **Dosya**, **Diff** ve **Blame** düğmeleri, sağ tarafın seçili commit için neyi göstereceğini belirler: commit'in **Diff Görünümü**, **Dosya Görünümü** (dosyanın o commit'teki hâli) ya da **Blame**'i; hepsi liste solda kalacak şekilde bölünmüş alanın içinde, sütun seçicisinin `Geçmiş` parçası da vurgulu kalır. Seçilen kip, satır değiştirirken korunur ve sağ taraf seçimi izler. Tuşlar `Alt+1` / `Alt+2` / `Alt+3` (listede ayrıca `d` / `o` / `b`), iki yarıdan da; paletteki `Dosya Geçmişi: ...` satırları da aynısını yapar; `Esc` Diff'e döner.
 - **Sütun.** Liste, **Geçmiş** listesini gösteren *commit sütunudur*: gizleme, gösterme, boyutlar ve `Geçmiş │ Tümü` seçicisi tek bir yerde, [Commit sütunu](interface-tour.md#commit-sütunu) içinde anlatılır. `Tümü`'ne tıklamak Dosya Geçmişi'nden çıkarır ve görünümü seçili commit'te tutar.
 
-  ![Ortadaki bir commit seçiliyken dosya geçmişi: diff'i sağda](../images/file-history.png)
+  ![Ortadaki bir commit seçiliyken dosya geçmişi: diff'i sağda](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/file-history.png)
 
-  ![Sağ tarafı Blame kipinde dosya geçmişi, seçili commit'teki dosyanın blame'i](../images/file-history-blame.png)
+  ![Sağ tarafı Blame kipinde dosya geçmişi, seçili commit'teki dosyanın blame'i](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/file-history-blame.png)
 - **İki commit'i karşılaştırma.** `Shift+Up` / `Shift+Down` ya da `Shift+tık` bir aralık seçer; sağ taraf dosyanın iki uç arasındaki diff'ini gösterir, her ucun kendi yolu vardır. `Esc` aralığı bırakır.
 - **Odak.** `Tab` (ya da bir tık) klavyeyi diff'e verir ve geri alır; diff kendi tuşlarını korur.
 - **Eylemler** (sağ tık menüsü, tuşlar ve paletteki `Dosya Geçmişi: ...`): Log'da göster (`Enter`, çift tık; Log gerektiği kadar geriye yüklenir), kimliği (`y`) ya da özeti (`Shift+Y`) kopyala, diff'i göster (`d`), dosyayı o commit'te (`o`) ya da blame'ini (`b`) sağda göster, çalışma ağacıyla karşılaştır (`c`, çıkmak için tekrar), dosyayı o sürüme geri yükle (`Shift+R`, onay ister).

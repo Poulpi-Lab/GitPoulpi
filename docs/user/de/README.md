@@ -10,7 +10,7 @@ KI-Hilfe sowie einer CLI und einem MCP-Server, die alles tun, was die
 Oberfläche kann. Diese Seiten stehen in Lesereihenfolge: Beginnen Sie oben und
 springen Sie zu den Referenzseiten, wenn Sie sie brauchen.
 
-![Das GitPoulpi-Hauptfenster](../images/hero.png)
+![Das GitPoulpi-Hauptfenster](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/hero.png)
 
 ## Hier anfangen
 

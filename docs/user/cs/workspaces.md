@@ -23,7 +23,7 @@ Jakmile máte pracovní prostor, na liště karet se hned za `⌂` objeví čip:
 barevná tečka a název aktivního pracovního prostoru, nebo „Žádný pracovní
 prostor“ (ztlumeně). Na úzké liště se zmenší na tečku a na velmi úzké zmizí.
 
-![Rozbalovací nabídka pracovních prostorů nad lištou karet: Žádný pracovní prostor, Orbit (zaškrtnutý), Side projects, Archive a Spravovat pracovní prostory, s čipem Orbit a jeho profilem „Work - z pracovního prostoru Orbit“ na panelu nástrojů](../images/workspace-switch.png)
+![Rozbalovací nabídka pracovních prostorů nad lištou karet: Žádný pracovní prostor, Orbit (zaškrtnutý), Side projects, Archive a Spravovat pracovní prostory, s čipem Orbit a jeho profilem „Work - z pracovního prostoru Orbit“ na panelu nástrojů](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workspace-switch.png)
 
 - **Klikněte na něj**, stiskněte `Alt+W`, nebo spusťte z palety
   `Pracovní prostor: Přepnout...` a otevře se rozbalovací nabídka: vaše pracovní
@@ -53,7 +53,7 @@ pracovní prostor je řádek s barevnou tečkou, názvem, počtem repozitářů,
 uvádí (a kolik jich chybí), výchozím profilem a slovem „aktivní“, když je v něm
 okno. `Right`, `Space` nebo klik ho rozbalí na jeho repozitáře.
 
-![Karta Pracovní prostory: Orbit rozbalený na dva repozitáře, Side projects a Archive označený „chybí: 1“](../images/workspaces.png)
+![Karta Pracovní prostory: Orbit rozbalený na dva repozitáře, Side projects a Archive označený „chybí: 1“](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workspaces.png)
 
 | Pro každý pracovní prostor | Klávesa | |
 |---|---|---|
@@ -74,7 +74,7 @@ každá akce je v paletě pod `Pracovní prostor:`.
 
 ## Formulář Nový / Upravit
 
-![Formulář Úprava pracovního prostoru: název, barva, popis, výchozí profil a seznam repozitářů k zaškrtnutí](../images/workspace-edit.png)
+![Formulář Úprava pracovního prostoru: název, barva, popis, výchozí profil a seznam repozitářů k zaškrtnutí](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workspace-edit.png)
 
 - **Název**: povinný, jedinečný.
 - **Barva**: rozbalovací nabídka barev motivu; tečka na čipu a na řádcích.

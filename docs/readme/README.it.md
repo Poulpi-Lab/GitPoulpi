@@ -11,7 +11,7 @@ funzione, l’integrazione con servizi di hosting del codice (GitHub, GitLab, Gi
 server MCP, così un agente IA può pilotarlo esattamente come fai tu. GitPoulpi
 è ispirato a GitKraken e riscritto da zero in Rust: binari nativi, leggeri su disco e in memoria, senza Electron, nessun account, nessuna telemetria. Funziona nel tuo terminale preferito ([quale?](../../docs/user/it/terminals.md)), perché alcuni di noi ci vivono dentro. Per tutti gli altri c’è [GitPoulpi Desktop](../../docs/user/it/desktop.md): lo stesso client, in una finestra nativa tutta sua.
 
-![GitPoulpi mostra il grafo dei commit con branch, tag e uno stash, la barra laterale Refs a sinistra e le modifiche in corso con il modulo di commit a destra](../../docs/user/images/hero.png)
+![GitPoulpi mostra il grafo dei commit con branch, tag e uno stash, la barra laterale Refs a sinistra e le modifiche in corso con il modulo di commit a destra](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/hero.png)
 
 - **Mouse e tastiera, alla pari.** Clic, doppio clic, clic destro e
   trascinamento dei ref sui commit; oppure premi `Ctrl+P` e scrivi quello che vuoi.
@@ -44,9 +44,9 @@ server MCP, così un agente IA può pilotarlo esattamente come fai tu. GitPoulpi
 
 | | |
 |---|---|
-| ![Il grafo del Log con la tavolozza di corsie Material e la tinta delle righe attiva](../../docs/user/images/theme-material.png) **Il grafo dei commit**, qui con la tavolozza di corsie Material e la tinta delle righe. | ![Il diff di un file modificato con i pulsanti Stage dell’hunk e Scarta l’hunk su ogni hunk](../../docs/user/images/diff.png) **Il diff**, con stage e scarto per hunk o per riga. |
-| ![La palette dei comandi filtrata sulla parola stash](../../docs/user/images/palette.png) **La palette dei comandi** (`Ctrl+P`) raggiunge ogni comando. | ![Il compositore di commit che propone quattro commit per le modifiche in corso, pronti da rivedere](../../docs/user/images/composer.png) **Il compositore di commit** fa rivedere i commit proposti dall’IA prima di crearli. |
-| ![Il menu del clic destro di un commit con le azioni cherry-pick, revert, reset, rebase, branch e tag](../../docs/user/images/context-menu.png) **Clic destro** su qualsiasi elemento per le sue azioni. | ![La pagina IA delle Impostazioni con profili, istruzioni per azione e interruttore di attivazione](../../docs/user/images/settings-ai.png) **Impostazioni**, con ricerca, inclusa la pagina IA facoltativa. |
+| ![Il grafo del Log con la tavolozza di corsie Material e la tinta delle righe attiva](../../docs/user/images/theme-material.png) **Il grafo dei commit**, qui con la tavolozza di corsie Material e la tinta delle righe. | ![Il diff di un file modificato con i pulsanti Stage dell’hunk e Scarta l’hunk su ogni hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/diff.png) **Il diff**, con stage e scarto per hunk o per riga. |
+| ![La palette dei comandi filtrata sulla parola stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/palette.png) **La palette dei comandi** (`Ctrl+P`) raggiunge ogni comando. | ![Il compositore di commit che propone quattro commit per le modifiche in corso, pronti da rivedere](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/composer.png) **Il compositore di commit** fa rivedere i commit proposti dall’IA prima di crearli. |
+| ![Il menu del clic destro di un commit con le azioni cherry-pick, revert, reset, rebase, branch e tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/context-menu.png) **Clic destro** su qualsiasi elemento per le sue azioni. | ![La pagina IA delle Impostazioni con profili, istruzioni per azione e interruttore di attivazione](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-ai.png) **Impostazioni**, con ricerca, inclusa la pagina IA facoltativa. |
 
 Altre immagini, con spiegazioni, sono nella [documentazione utente](../../docs/user/it/README.md).
 

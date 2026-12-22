@@ -402,11 +402,11 @@ Issue, створені потоком, **відстежуються** (`watched
 
 ## У застосунку
 
-![Бічна панель із робочим процесом Git Flow: main і develop позначені як базові гілки, гілки feature у папці Feature, решта в розділі Інші](../images/workflow-sidebar.png)
+![Бічна панель із робочим процесом Git Flow: main і develop позначені як базові гілки, гілки feature у папці Feature, решта в розділі Інші](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/workflow-sidebar.png)
 
-![Почати Feature: тип, slug, початкова точка і назва гілки, яку буде створено](../images/workflow-start.png)
+![Почати Feature: тип, slug, початкова точка і назва гілки, яку буде створено](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/workflow-start.png)
 
-![Налаштування > Налаштування репозиторію > Робочий процес: шаблон, визначення та редактор базових гілок](../images/workflow-settings.png)
+![Налаштування > Налаштування репозиторію > Робочий процес: шаблон, визначення та редактор базових гілок](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/workflow-settings.png)
 
 Усе нижче з'являється лише для репозиторію, що має робочий процес
 (`.gitpoulpi/workflow.toml` або ваше перевизначення). Без нього нічого не

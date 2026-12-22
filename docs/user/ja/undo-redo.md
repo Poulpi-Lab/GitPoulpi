@@ -25,7 +25,7 @@
 パレットには `編集: 元に戻す` と `編集: やり直す` があります。各ボタンのツールチップには、
 それが何を取り消すのかが表示されます（「commit "fix typo" (a81b9e4) を元に戻す」）。
 
-![すべての変更をステージした後のツールバー：元に戻すが点灯し、ツールチップに取り消される操作の名前が表示されている](../images/undo-toolbar.png)
+![すべての変更をステージした後のツールバー：元に戻すが点灯し、ツールチップに取り消される操作の名前が表示されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/undo-toolbar.png)
 
 やり直しは、操作をもう一度実行することはありません。記録されていた状態を復元するので、
 やり直された commit はまったく同じ commit で、id もタイムスタンプも同じです。
@@ -72,7 +72,7 @@
 [シーケンス](sequences.md)のステップが作った行には `⟳ Backup` のバッジが付き、詳細の行にどのステップだったかが出ます
 （「シーケンス「Backup」のステップ 3/4 で実行されました。」）。
 
-![ブランチを削除して 2 回 commit した後の元に戻す履歴：削除したブランチの行が選択され、単独で復元できる](../images/undo-history.png)
+![ブランチを削除して 2 回 commit した後の元に戻す履歴：削除したブランチの行が選択され、単独で復元できる](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/undo-history.png)
 
 ## Reflog
 
@@ -92,7 +92,7 @@ reftable 形式の git を使うリポジトリも、ほかのリポジトリと
 その変更をどうするかをドロップダウンで尋ねます。**自分の変更を残す**、soft、mixed、hard です。
 hard はファイルへの変更を破棄しますが、先に保存するので `Ctrl+Z` で戻せます（赤字でそう表示されます）。
 
-![main の Reflog：これまでにたどったすべての位置が新しい順に並び、選択した位置の説明が右側に表示されている](../images/reflog.png)
+![main の Reflog：これまでにたどったすべての位置が新しい順に並び、選択した位置の説明が右側に表示されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/reflog.png)
 
 ## 失われた作業
 
@@ -134,7 +134,7 @@ Reflog と失われた作業では、左に commit の一覧、右に選択し�
   位置を保持するかどうかは `ui.dialog_geometry`（*設定 > 外観 > レイアウト > ダイアログの位置とサイズを記憶*）で決まります：
   `session`（既定）、`saved`（次回の起動で復元）、`never`。
 
-![失われた作業：削除したブランチの 2 つの commit（reflog で見つかったもの）と、孤立した commit](../images/lost-work.png)
+![失われた作業：削除したブランチの 2 つの commit（reflog で見つかったもの）と、孤立した commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/lost-work.png)
 
 ## コマンドパレットから
 

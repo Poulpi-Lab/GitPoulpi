@@ -27,7 +27,7 @@ Kästchen, lesen Sie [Fehlerbehebung](troubleshooting.md).
 nutzen, siehe [GitPoulpi Desktop](desktop.md). Der Rest dieser Seite gilt dort
 unverändert.
 
-![Das Hauptfenster: links die Refs-Seitenleiste, in der Mitte der Log-Graph, rechts die Änderungen mit dem Commit-Formular](../images/hero.png)
+![Das Hauptfenster: links die Refs-Seitenleiste, in der Mitte der Log-Graph, rechts die Änderungen mit dem Commit-Formular](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/hero.png)
 
 ## 2. Drei Tasten, um alles andere zu lernen
 
@@ -41,7 +41,7 @@ Sie können alles mit der Tastatur oder mit der Maus erledigen. Die Palette
 erreicht jeden Befehl. Siehe [Tastenkürzel](keybindings.md) und
 [Maus und Gesten](mouse-and-gestures.md).
 
-![Die Befehlspalette, gefiltert nach dem Wort stage, mit den Stage-Befehlen und ihren Tastenkürzeln](../images/palette.png)
+![Die Befehlspalette, gefiltert nach dem Wort stage, mit den Stage-Befehlen und ihren Tastenkürzeln](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/palette.png)
 
 ## 3. Den Verlauf ansehen
 
@@ -57,7 +57,7 @@ Nachricht, den Autor, das Datum und den kurzen Hash.
   Commits.
 - Rechtsklick auf einen Commit öffnet sein Menü.
 
-![Das Log mit ausgewähltem Merge-Commit: rechts seine Nachricht, sein Autor und die zwei Dateien, die er hinzufügt](../images/log-graph.png)
+![Das Log mit ausgewähltem Merge-Commit: rechts seine Nachricht, sein Autor und die zwei Dateien, die er hinzufügt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/log-graph.png)
 
 ## 4. Etwas ändern und stagen
 
@@ -73,7 +73,7 @@ Dateien. Klicken Sie darauf. Der rechte Bereich zeigt **Unstaged Dateien** und
 
 Siehe [Staging und Committen](staging-and-committing.md).
 
-![Der Diff einer geänderten Datei, mit den Schaltflächen Hunk stagen und Hunk verwerfen über jedem Hunk](../images/diff.png)
+![Der Diff einer geänderten Datei, mit den Schaltflächen Hunk stagen und Hunk verwerfen über jedem Hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/diff.png)
 
 ## 5. Committen
 
@@ -107,20 +107,20 @@ verwendeten Repositories, mit den Schaltflächen **Durchsuchen**, **Klonen** und
 **Init**. Jedes Repository öffnet sich in einem eigenen Tab. `Ctrl+W` schließt
 den aktuellen Tab.
 
-![Der Home-Tab mit den geöffneten und zuletzt verwendeten Repositories und den Schaltflächen Durchsuchen, Klonen und Init](../images/home.png)
+![Der Home-Tab mit den geöffneten und zuletzt verwendeten Repositories und den Schaltflächen Durchsuchen, Klonen und Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/home.png)
 
 **Klonen** fragt nach einer URL und einem Ordner oder lässt Sie ein Repository aus einem verbundenen Konto (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) auswählen (siehe [Von einem verbundenen Konto klonen](hosting-integration.md#von-einem-verbundenen-konto-klonen)). **Init** macht aus einem
 Ordner ein neues Repository.
 In allen drei Dialogen (und in der Ordnerauswahl, die sie öffnen) zeigt `Ctrl+N` ein Badge an jedem Feld und jeder Schaltfläche: Drücken Sie das Zeichen, um den Cursor in das Feld zu setzen oder die Schaltfläche zu drücken.
 
-| ![Der Klonen-Dialog: wohin geklont wird, die URL, der Ordnername sowie die Schaltflächen Abbrechen und Klonen](../images/clone.png) | ![Der Dialog Repository initialisieren: der Ordner, der Name und der Start-Branch](../images/init.png) |
+| ![Der Klonen-Dialog: wohin geklont wird, die URL, der Ordnername sowie die Schaltflächen Abbrechen und Klonen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/clone.png) | ![Der Dialog Repository initialisieren: der Ordner, der Name und der Start-Branch](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/init.png) |
 |---|---|
 
 ### Sparse Checkout
 
 Ein großes Repository muss nicht vollständig auf den Datenträger gelangen. Haken Sie im Klonen-Dialog **Sparse Checkout (nur einige Verzeichnisse)** an und tippen Sie die gewünschten Verzeichnisse, getrennt durch Leerzeichen oder Kommas (`src docs/guide`). Nur diese Verzeichnisse und die Dateien im Wurzelverzeichnis des Repositorys werden ausgecheckt; der gesamte Verlauf wird trotzdem heruntergeladen, Log, Blame und Branches funktionieren also wie gewohnt. Solange der Haken gesetzt ist, ist mindestens ein Verzeichnis nötig.
 
-![Der Sparse-Checkout-Dialog mit zwei eingetippten Verzeichnissen und den Schaltflächen Abbrechen, Deaktivieren und Anwenden](../images/sparse-checkout.png)
+![Der Sparse-Checkout-Dialog mit zwei eingetippten Verzeichnissen und den Schaltflächen Abbrechen, Deaktivieren und Anwenden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/sparse-checkout.png)
 
 Jedes Repository lässt sich auch später umschalten: Öffnen Sie die Befehlspalette (`Ctrl+P`) und führen Sie **Repository: Sparse Checkout...** aus, oder nutzen Sie **Sparse Checkout...** im Menü des Repository-Tabs. Der Dialog listet die aktuell ausgecheckten Verzeichnisse in einem Feld: Fügen Sie Namen hinzu oder entfernen Sie sie und drücken Sie **Anwenden** (`Enter`), oder **Deaktivieren (vollständiger Checkout)**, um jede Datei zurückzubringen. Solange ein Arbeitsverzeichnis sparse ist, zeigt die Statuszeile ein kleines Abzeichen `sparse`. Dieselben Bedienelemente sind eine Seite unter *Einstellungen > Sparse Checkout* (eine Liste von Pfaden, einer pro Zeile, mit den Schaltflächen **Starten**, **Beenden** und **Auffrischen**).
 

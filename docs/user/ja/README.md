@@ -8,7 +8,7 @@ GitPoulpi は、クリックできる commit グラフ、コマンドパレッ�
 任意の AI 支援、そして UI のすべての操作ができる CLI と MCP サーバーを備えた、ターミナル向けの Git クライアントです。
 これらのページは読む順に並んでいます。まず最初から読み、必要になったらリファレンスのページに移動してください。
 
-![GitPoulpi のメインウィンドウ](../images/hero.png)
+![GitPoulpi のメインウィンドウ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/hero.png)
 
 ## はじめに
 

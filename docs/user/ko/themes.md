@@ -184,7 +184,7 @@
 설치는 `[ui]`에, 다른 설치는 테마처럼 자신의 `[installation.settings.<id>]` 항목에). `graph_palette`가 없는 테마 파일은 자신의
 `base`(없으면 기본 프리셋)의 레인 색상을 가지며, 이는 파일의 다른 모든 색과 같은 상속입니다. 기본 제공 레인 팔레트와 같은 이름의
 사용자 지정 테마(예: `gruvbox`)는 목록에서 그 팔레트를 대체합니다. 설정된 이름이 더 이상 없으면(파일이 삭제되었거나 이름이
-바뀜) 그래프는 활성 테마의 레인 색상을 사용하고, 설정에는 다른 것을 고를 때까지 그 이름이 *찾을 수 없음*으로 표시됩니다. ![모양의 그래프 색상 테마 콤보: 테마 따르기, 이어서 각 레인 팔레트와 그 색상 몇 가지](../images/settings-log-graph-lanes.png)
+바뀜) 그래프는 활성 테마의 레인 색상을 사용하고, 설정에는 다른 것을 고를 때까지 그 이름이 *찾을 수 없음*으로 표시됩니다. ![모양의 그래프 색상 테마 콤보: 테마 따르기, 이어서 각 레인 팔레트와 그 색상 몇 가지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-log-graph-lanes.png)
 
 `tui.toml`에서는 다음과 같습니다.
 
@@ -279,7 +279,7 @@ ssh나 오래된 멀티플렉서에서 테마의 색이 잘못 보이면 `256` �
 
 ![팔레트에서 연 테마 변경 목록: 컬러 사전 필터가 선택된 상태](../images/theme-picker.png)
 
-![Light가 강조 표시된 상태로 열린 테마 콤보: 설정 화면이 이미 Light로 그려져 있음](../images/settings-appearance-theme.png)
+![Light가 강조 표시된 상태로 열린 테마 콤보: 설정 화면이 이미 Light로 그려져 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-appearance-theme.png)
 
 콤보 아래의 색상 칩 띠는 적용 중인 테마(배경, 텍스트, 흐림, 강조, 선택, danger, diff 추가, diff 삭제, 그다음 처음 여섯 개의 레인 색상)를 보여 주며 미리 보기를 따라갑니다. **모양**의 **그래프 색상 테마** 콤보는 각 팔레트 옆에 레인 색상 몇 가지를 보여 주며, 선택은 설정을 닫을 때 적용됩니다.
 

@@ -15,7 +15,7 @@
 | `○` | 未クローン | `.gitmodules` に宣言され記録されているが、フォルダーが空：更新するとクローンされる |
 | `✗` | 競合 | リポジトリのサブモジュールに merge 競合がある |
 
-![サブモジュールセクションの 3 行：vendor/almanac は未クローン（○）、vendor/ephemeris は最新（✓）、vendor/starfield は変更あり（↑、記録されているものとは別の commit）で、ステータスペインにも変更されたファイルとして表示されている](../images/submodules.png)
+![サブモジュールセクションの 3 行：vendor/almanac は未クローン（○）、vendor/ephemeris は最新（✓）、vendor/starfield は変更あり（↑、記録されているものとは別の commit）で、ステータスペインにも変更されたファイルとして表示されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/submodules.png)
 
 | 操作 | マウス | キーボード |
 |---|---|---|
@@ -26,7 +26,7 @@
 | すべてのサブモジュールを更新 | | `Ctrl+P`：`Git: すべてのサブモジュールを更新` |
 | セクションへ移動 | ヘッダーをクリック | `Ctrl+P`：`ナビゲーション: Refs > サブモジュールにフォーカス` |
 
-![変更ありの vendor/starfield の行の右クリックメニュー：更新（必要ならクローン）、初期化、新しいタブで開く](../images/submodule-menu.png)
+![変更ありの vendor/starfield の行の右クリックメニュー：更新（必要ならクローン）、初期化、新しいタブで開く](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/submodule-menu.png)
 
 更新はサブモジュールのリモートから fetch することがあるため、ほかの転送と同様に**設定 > SSH と認証情報 > HTTPS 認証情報**に従います。クローンされていないサブモジュールにはタブで開くものがありません。ステータスバーがそう伝え、更新を案内します。
 

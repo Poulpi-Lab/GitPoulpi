@@ -29,7 +29,7 @@ pode recuar.
 e a dica de cada botão diz o que ele desfaria ("Desfazer Commit \"fix typo\"
 (a81b9e4)").
 
-![A barra de ferramentas depois de Stage de todas as alterações: Desfazer está aceso e a sua dica nomeia a operação que desfaria](../images/undo-toolbar.png)
+![A barra de ferramentas depois de Stage de todas as alterações: Desfazer está aceso e a sua dica nomeia a operação que desfaria](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/undo-toolbar.png)
 
 Refazer nunca volta a executar a operação. Restaura o estado que foi registado,
 pelo que um commit refeito é exatamente o mesmo commit, com o mesmo id e a mesma
@@ -87,7 +87,7 @@ Uma linha feita por um passo de uma [sequência](sequences.md) leva um emblema, 
 e a sua linha de detalhe diz que passo foi ("Feito pela sequência "Cópia de segurança",
 passo 3/4.").
 
-![O Histórico de desfazer depois de eliminar uma branch e fazer dois commits: a linha da branch eliminada está selecionada e pode ser restaurada sozinha](../images/undo-history.png)
+![O Histórico de desfazer depois de eliminar uma branch e fazer dois commits: a linha da branch eliminada está selecionada e pode ser restaurada sozinha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/undo-history.png)
 
 ## O Reflog
 
@@ -105,7 +105,7 @@ linha diz **... Carregar mais** enquanto houver outra. **Carregar mais** (`m`, o
 barra de estado. Os repositórios que usam o formato reftable do git são lidos como
 quaisquer outros.
 
-![O Reflog de main: todas as posições por onde passou, da mais recente para a mais antiga, com a selecionada descrita à direita](../images/reflog.png)
+![O Reflog de main: todas as posições por onde passou, da mais recente para a mais antiga, com a selecionada descrita à direita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/reflog.png)
 
 **Mostrar no Log** (`l`), **Criar branch aqui** (`b`), **Criar tag aqui** (`t`),
 **Aplicar à árvore de trabalho** (`a`), **Guardar como stash** (`s`) (os três
@@ -124,7 +124,7 @@ commits que nenhuma branch, tag ou stash alcança: os que um reflog ainda nomeia
 soltos. A lista aparece de imediato e a pesquisa mais lenta de commits soltos vai
 preenchendo enquanto um indicador de progresso roda; nunca bloqueia a interface.
 
-![Trabalho perdido: os dois commits de uma branch eliminada (encontrados através do reflog) e commits soltos](../images/lost-work.png)
+![Trabalho perdido: os dois commits de uma branch eliminada (encontrados através do reflog) e commits soltos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/lost-work.png)
 
 **Criar branch aqui** (`b`) recupera um commit com um nome à sua escolha,
 **Criar tag aqui** (`t`) fixa-o com uma tag (nome predefinido

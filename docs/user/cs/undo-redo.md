@@ -27,7 +27,7 @@ zpět.
 **Znovu**, paleta má `Úpravy: Zpět` a `Úpravy: Znovu` a tooltip každého
 tlačítka říká, co by vzalo zpět („Vrátit commit ‚fix typo‘ (a81b9e4)“).
 
-![Panel nástrojů po Stage all changes: Zpět svítí a jeho tooltip jmenuje operaci, kterou by vzalo zpět](../images/undo-toolbar.png)
+![Panel nástrojů po Stage all changes: Zpět svítí a jeho tooltip jmenuje operaci, kterou by vzalo zpět](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/undo-toolbar.png)
 
 Znovu operaci nikdy nespouští znovu. Obnoví zaznamenaný stav, takže znovu
 provedený commit je přesně tentýž commit, se stejným id a stejným časovým
@@ -82,7 +82,7 @@ Pravé tlačítko na řádek (nebo `.`) nabídne tytéž akce jako nabídku.
 Řádek vytvořený krokem [sekvence](sequences.md) nese odznak `⟳ Záloha` a jeho řádek detailu
 říká, který krok to byl („Vytvořila sekvence „Záloha“, krok 3/4.“).
 
-![Historie vrácení po smazání větve a dvou commitech: řádek smazané větve je vybraný a lze ho obnovit samostatně](../images/undo-history.png)
+![Historie vrácení po smazání větve a dvou commitech: řádek smazané větve je vybraný a lze ho obnovit samostatně](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/undo-history.png)
 
 ## Reflog
 
@@ -105,7 +105,7 @@ posouvání) poblíž konce seznamu načte další stránku a poslední řádek 
 Načíst další` v paletě) ji načte hned a stavový řádek řekne „načtené pozice: N“.
 Repozitáře používající formát reftable gitu se čtou jako každé jiné.
 
-![Reflog větve main: každá pozice, na které byla, nejnovější první, s popisem vybrané pozice vpravo](../images/reflog.png)
+![Reflog větve main: každá pozice, na které byla, nejnovější první, s popisem vybrané pozice vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/reflog.png)
 
 ## Ztracená práce
 
@@ -115,7 +115,7 @@ některý reflog (commity smazané větve), ty, které drží jen pin vrácení,
 osiřelé. Seznam se objeví hned a pomalejší hledání osiřelých commitů se
 doplňuje, zatímco se točí spinner; rozhraní nikdy neblokuje.
 
-![Ztracená práce: dva commity smazané větve (nalezené přes reflog) a osiřelé commity](../images/lost-work.png)
+![Ztracená práce: dva commity smazané větve (nalezené přes reflog) a osiřelé commity](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/lost-work.png)
 
 **Vytvořit větev tady** (`b`) obnoví commit pod názvem, který zvolíte,
 **Vytvořit tag tady** (`t`) ho připne tagem (výchozí název `restored-<krátké

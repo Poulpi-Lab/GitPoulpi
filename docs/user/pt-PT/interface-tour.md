@@ -10,7 +10,7 @@ demonstração com autores inventados.
 com os mesmos nomes, mais uma barra de menus por cima dos separadores (oculta
 até `Alt` ou `F10` por predefinição).
 
-![A janela principal com as suas áreas: barra de separadores, barra de ferramentas, barra lateral Refs, Log, painel de alterações em curso, formulário de commit e barra de estado](../images/hero.png)
+![A janela principal com as suas áreas: barra de separadores, barra de ferramentas, barra lateral Refs, Log, painel de alterações em curso, formulário de commit e barra de estado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/hero.png)
 
 ## A moldura
 
@@ -46,9 +46,9 @@ tem também os botões minimizar, maximizar e fechar da janela, e um botão
 **Paleta** mesmo à esquerda de Pesquisa global abre a paleta de comandos
 (`Ctrl+P`); aí a linha de separadores não tem botão `⌘`.
 
-![A janela Acerca do GitPoulpi sobre a janela principal: o polvo em píxeis, a versão, a licença, as funcionalidades da compilação, as ligações e o número de crates](../images/about.png)
+![A janela Acerca do GitPoulpi sobre a janela principal: o polvo em píxeis, a versão, a licença, as funcionalidades da compilação, as ligações e o número de crates](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/about.png)
 
-![A lista de crates de terceiros da janela Acerca de: em cada linha o nome, a versão, uma ligação para a página do crate e a licença](../images/about-crates.png)
+![A lista de crates de terceiros da janela Acerca de: em cada linha o nome, a versão, uma ligação para a página do crate e a licença](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/about-crates.png)
 
 ### Barra de estado
 
@@ -124,7 +124,7 @@ depois dos separadores visíveis. `Ctrl+N` põe um distintivo em cada seta ativa
   meio fecha o Novo separador e volta ao separador em que estava. Nunca é guardado na sua
   sessão.
 
-  ![Um Novo separador: a vista Início com o campo de pesquisa pronto, sobre os separadores abertos](../images/new-tab.png)
+  ![Um Novo separador: a vista Início com o campo de pesquisa pronto, sobre os separadores abertos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/new-tab.png)
 - Clique com o botão direito num separador, ou prima `Ctrl+T`, para o menu do separador: **Novo separador**, **Fechar separador**,
   **Fechar outros separadores...**, **Fechar separadores à direita...**, **Adicionar aos favoritos** (ou
   **Remover dos favoritos**), **Adicionar à área de trabalho** (ou **Remover da área de
@@ -151,7 +151,7 @@ depois dos separadores visíveis. `Ctrl+N` põe um distintivo em cada seta ativa
   ou «Sem área de trabalho») muda de [área de trabalho](workspaces.md): clique nela ou
   prima `Alt+W`. Aparece assim que tiver uma área de trabalho.
 
-![O seletor de separadores a listar os repositórios abertos](../images/tab-picker.png)
+![O seletor de separadores a listar os repositórios abertos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/tab-picker.png)
 
 Com **Lembrar separadores** ativo (a predefinição), os seus separadores regressam no próximo
 arranque. Um worktree abre no seu próprio separador. Esse separador fecha quando o worktree é
@@ -186,7 +186,7 @@ privado. A caixa de pesquisa filtra todas as secções; uma secção sem corresp
 desaparece. `Up` e `Down` saltam os cabeçalhos, e `Home`, `End`, `PgUp` e `PgDn`
 funcionam na lista.
 
-![O separador Início: repositórios abertos, favoritos e recentes, e os botões Procurar, Clonar e Init](../images/home.png)
+![O separador Início: repositórios abertos, favoritos e recentes, e os botões Procurar, Clonar e Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/home.png)
 
 ## Barra de ferramentas
 
@@ -216,7 +216,7 @@ escreve-os. `Esc` mantém a escolha apenas no GitPoulpi. Paleta:
 
 Cada botão tem um comando da paleta e um atalho.
 
-![A lista Pull aberta por baixo da barra de ferramentas: Fetch All e as três formas de fazer pull](../images/pull-push-tooltip.png)
+![A lista Pull aberta por baixo da barra de ferramentas: Fetch All e as três formas de fazer pull](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/pull-push-tooltip.png)
 
 ## Avisos
 
@@ -273,7 +273,7 @@ guardado para o próximo arranque.
 
 ## O Log (centro)
 
-![O Log: uma linha de cabeçalho de colunas, a linha de alterações em curso no topo, uma linha de stash, pílulas de ref à esquerda do grafo](../images/log-graph.png)
+![O Log: uma linha de cabeçalho de colunas, a linha de alterações em curso no topo, uma linha de stash, pílulas de ref à esquerda do grafo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/log-graph.png)
 
 Uma linha por commit, o mais recente primeiro. Clique com o botão direito no cabeçalho para mostrar ou ocultar
 colunas. Arraste a margem entre dois cabeçalhos para redimensionar uma coluna. Arraste um cabeçalho
@@ -293,7 +293,7 @@ O painel não tem título: os cabeçalhos das colunas dizem o que ele é. Num co
 | **Alterações** | Opcional: ficheiros alterados e linhas `+adicionadas -removidas`. |
 | **SHA** | O hash curto. |
 
-![O menu de colunas do cabeçalho do Log com caixas de verificação Ref, Grafo, Mensagem, Autor, Data, Alterações e SHA](../images/log-columns-menu.png)
+![O menu de colunas do cabeçalho do Log com caixas de verificação Ref, Grafo, Mensagem, Autor, Data, Alterações e SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/log-columns-menu.png)
 
 Linhas especiais:
 
@@ -309,7 +309,7 @@ Linhas especiais:
 Passe o rato por cima de uma célula para ver uma dica com o texto completo. Clique com o botão direito numa linha para o
 [menu do commit](log-and-history.md#o-menu-do-commit).
 
-![O menu de botão direito de um commit: ações de cherry-pick, revert, reset, editar mensagem, explicar, rebase, branch, tag, checkout, worktree, patch e copiar](../images/context-menu.png)
+![O menu de botão direito de um commit: ações de cherry-pick, revert, reset, editar mensagem, explicar, rebase, branch, tag, checkout, worktree, patch e copiar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/context-menu.png)
 
 ## O painel direito
 
@@ -367,7 +367,7 @@ Consulte [Staging e commits](staging-and-committing.md).
 Clique num ficheiro alterado e a sua vista substitui o Log. `Esc` traz o Log
 de volta. Uma barra de botões percorre o topo:
 
-![Um ficheiro modificado aberto como diff, com a barra de vista por cima: Ficheiro, Blame, o seletor Histórico │ Todos, Editar, navegação de hunks, Inline, Dividido, Hunks, espaços em branco, Quebra e Mapa](../images/diff.png)
+![Um ficheiro modificado aberto como diff, com a barra de vista por cima: Ficheiro, Blame, o seletor Histórico │ Todos, Editar, navegação de hunks, Inline, Dividido, Hunks, espaços em branco, Quebra e Mapa](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/diff.png)
 
 | Botão | O que faz |
 |---|---|
@@ -403,16 +403,16 @@ Num diff da árvore de trabalho, cada hunk tem os botões **Stage hunk** e **Des
 hunk**. Prima `v` para selecionar linhas e depois faça stage ou descarte apenas essas
 linhas.
 
-![Blame de um ficheiro: o código com cores de sintaxe e, à direita, uma coluna de anotações por hunk com avatar, autor, idade e resumo, mais as faixas de autor e de idade](../images/blame.png)
+![Blame de um ficheiro: o código com cores de sintaxe e, à direita, uma coluna de anotações por hunk com avatar, autor, idade e resumo, mais as faixas de autor e de idade](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/blame.png)
 
-![Histórico do ficheiro: os commits do ficheiro à esquerda, em duas linhas, e o diff do commit selecionado à direita](../images/file-history.png)
+![Histórico do ficheiro: os commits do ficheiro à esquerda, em duas linhas, e o diff do commit selecionado à direita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/file-history.png)
 
 As duas vistas estão descritas em [Blame](log-and-history.md#blame) e [Histórico do ficheiro](log-and-history.md#histórico-do-ficheiro).
 
 O **editor** integrado tem cores de sintaxe, números de linha, desfazer, pesquisa, e uma
 barra de estado com a linha, coluna, fim de linha, indentação e linguagem.
 
-![O editor integrado a mostrar um ficheiro Rust com realce de sintaxe e números de linha](../images/editor.png)
+![O editor integrado a mostrar um ficheiro Rust com realce de sintaxe e números de linha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/editor.png)
 
 Um ficheiro de imagem é mostrado como imagem: antes e depois no diff, ou o
 próprio ficheiro na vista de Ficheiro. Consulte [Imagens](image-view.md).
@@ -429,7 +429,7 @@ Uma coluna pode ficar à esquerda do Diff, da vista de ficheiro ou do Blame de u
 
 A barra de botões da vista ocupa sempre toda a largura por cima da coluna, por isso nenhum botão se move quando a coluna abre, fecha ou muda de lista. Nela, o seletor **`Histórico │ Todos`** (dois segmentos de um mesmo controlo, sempre com a mesma largura) escolhe a lista: um clique num segmento mostra essa lista e abre a coluna se estava oculta; um clique no segmento já selecionado, com a coluna visível, oculta-a. O segmento da lista no ecrã fica aceso; enquanto a coluna está oculta, aquele com que vai voltar fica sublinhado e a lista é mantida. A dica indica o clique, o segundo clique no segmento selecionado e `Alt+C`. O Histórico do ficheiro abre-se também pelos sítios que sempre o abriram (menus de ficheiro, `Histórico do ficheiro: ...` na paleta).
 
-![A coluna de commits no estado Todos ao lado do diff do ficheiro de um commit, com um cabeçalho Ref, Grafo, Mensagem, Autor e Data e etiquetas de branch e de tag na parte Ref](../images/commit-column-all.png)
+![A coluna de commits no estado Todos ao lado do diff do ficheiro de um commit, com um cabeçalho Ref, Grafo, Mensagem, Autor e Data e etiquetas de branch e de tag na parte Ref](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/commit-column-all.png)
 
 - **Mostrar ou ocultar**: `Alt+C` (na paleta `Ver: alternar a coluna de commits`), um clique no segmento selecionado do seletor, o ✕ da coluna ou a barra `›`. Na paleta, `Ver: coluna de commits: ocultar`, `... : histórico do ficheiro` e `... : todos os commits` escolhem um estado. A escolha, com a lista que tinha, é memorizada com as outras definições da coluna. Sem escolha a lista é **Ficheiro**, e a largura do terminal decide se a coluna aparece: a partir de 140 colunas. A coluna não é desenhada quando a vista ao lado ficaria com menos de 30 colunas, nem o grafo de Todos para um diff da árvore de trabalho ou uma comparação (o histórico do ficheiro aparece na mesma: não precisa de commit).
 - **Largura**: arraste a borda direita (a borda acesa acompanha o ponteiro), ou use `Ver: alargar a coluna de commits` e `Ver: estreitar a coluna de commits`. Pode ocupar até 70% da coluna central (o resto fica para a vista, que nunca fica com menos de 30 colunas). É memorizada com os outros tamanhos.
@@ -443,7 +443,7 @@ A lista Todos fica sob um cabeçalho (os nomes das colunas do próprio Log). Um 
 - **Escolher as partes**: um clique com o botão direito no cabeçalho abre um menu com uma caixa de verificação por parte, todas as colunas que o Log oferece: Ref, Grafo, Mensagem, Autor, Data, Alterações e SHA. A Mensagem está sempre visível. **Ref**, **Alterações** e **SHA** vêm desativadas por predefinição; mostradas, a Ref traz as etiquetas de branch e de tag do commit, as Alterações os seus ficheiros e as linhas `+adicionadas -removidas` e o SHA o seu hash curto, tudo como as colunas do próprio Log. Tal como a Ref, as Alterações e o SHA nunca cedem o seu espaço: a linha desloca-se para os lados. Pelo teclado, `Ver: coluna de commits: escolher as colunas` abre o mesmo menu (setas e `Enter` escolhem uma linha) e `Ver: coluna de commits: alternar Ref`, `... alternar Grafo`, `... alternar Autor`, `... alternar Data`, `... alternar Alterações` e `... alternar SHA` alternam logo uma parte. As partes mostradas, a sua ordem e as suas larguras pertencem só à coluna: são gravadas em `tui.toml` (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), à parte das colunas do próprio Log, que nunca mudam com elas, nem o contrário.
 - **Mover as partes**: arraste um nome do cabeçalho para cima de outro para mover essa parte para lá, como no Log (a linha acompanha o ponteiro; com `ui.column_resize = "header"` a primeira letra de um nome é o limite de redimensionamento, por isso prima no resto do nome). Qualquer parte pode ir para qualquer lado, incluindo as faixas e as etiquetas Ref. Pelo teclado, `Tab` escolhe a parte e `<` / `>` movem-na um lugar para a esquerda ou para a direita entre as mostradas (a paleta tem `Ver: coluna de commits: mover a parte para a esquerda` e `... mover a parte para a direita`). A ordem é memorizada.
 
-  ![O menu de clique com o botão direito no cabeçalho da coluna de commits: uma caixa de verificação para Ref, Grafo, Mensagem (sempre visível), Autor, Data, Alterações e SHA](../images/commit-column-menu.png)
+  ![O menu de clique com o botão direito no cabeçalho da coluna de commits: uma caixa de verificação para Ref, Grafo, Mensagem (sempre visível), Autor, Data, Alterações e SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/commit-column-menu.png)
 
 Os gestos do rato estão também listados em [Rato e gestos](mouse-and-gestures.md#a-coluna-de-commits-lista-todos).
 
@@ -482,9 +482,9 @@ num divisor ou `Alt+0`.
   **Coloridos**. Consulte [Temas](themes.md).
 - **Ajuda** (`?`): separadores. **Teclas** lista cada tecla e gesto; os outros separadores (Início, Log, Alterações, Refs, Alojamento, Definições, IA e CLI) são guias curtos das ações, com a forma de chegar a cada uma. Mude de separador com `Tab` / `Shift+Tab`, `Left` / `Right`, `Alt+1`..`Alt+8` ou um clique. Escreva para filtrar o separador atual. `Ctrl+D`, ou um clique na ligação no rodapé, abre a página de documentação do separador em que está.
 
-  ![O separador Alojamento da ajuda: um guia curto de como chegar a cada ação](../images/help-hosting.png)
+  ![O separador Alojamento da ajuda: um guia curto de como chegar a cada ação](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/help-hosting.png)
 
-  ![A sobreposição de ajuda: a secção Global com Ctrl+P, Ctrl+N, Ctrl+G, ? e as teclas de movimento, depois a secção de noções básicas do rato](../images/help.png)
+  ![A sobreposição de ajuda: a secção Global com Ctrl+P, Ctrl+N, Ctrl+G, ? e as teclas de movimento, depois a secção de noções básicas do rato](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/help.png)
 - **Barra de pesquisa** (`f`): em cima à direita no Log. Mostra `n de N`
   correspondências.
 - **Menus de contexto**: clique com o botão direito, ou prima `.` na linha selecionada. Uma linha
@@ -497,17 +497,17 @@ num divisor ou `Alt+0`.
   [Trabalhar com o Log](log-and-history.md#rebase-interativo) e
   [Staging e commits](staging-and-committing.md#o-compositor-de-commits-dividir-as-alterações-em-commits).
 
-  ![O compositor de commits a rever quatro commits propostos, cada um com os seus ficheiros, e os botões Repor, Cancelar e Criar 4 commits](../images/composer.png)
+  ![O compositor de commits a rever quatro commits propostos, cada um com os seus ficheiros, e os botões Repor, Cancelar e Criar 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/composer.png)
 
 - **Definições** (`Ctrl+,` ou a roda dentada): uma lista de páginas à esquerda e as
   opções da página à direita. Consulte [Definições](settings.md).
 
-  ![As Definições: a lista de páginas à esquerda, com uma caixa de pesquisa por cima, e a página Geral à direita](../images/settings.png)
+  ![As Definições: a lista de páginas à esquerda, com uma caixa de pesquisa por cima, e a página Geral à direita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings.png)
 
 - **Popups** para respostas longas, como o popup **Explicar alterações** da IA
   (`↑` `↓` deslocam, `c` copia, `Esc` fecha).
 
-  ![O popup Explicar alterações em curso com uma explicação da IA e uma lista de coisas a verificar](../images/ai-explain.png)
+  ![O popup Explicar alterações em curso com uma explicação da IA e uma lista de coisas a verificar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/ai-explain.png)
 
 Todas as listas nos popups funcionam da mesma forma. Consulte
 [Atalhos de teclado](keybindings.md) e [Rato e gestos](mouse-and-gestures.md).

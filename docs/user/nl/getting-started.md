@@ -27,7 +27,7 @@ vierkantjes, kijk dan bij [Probleemoplossing](troubleshooting.md).
 terminal, zie [GitPoulpi Desktop](desktop.md). De rest van deze pagina geldt er
 ongewijzigd voor.
 
-![Het hoofdvenster: links de zijbalk Refs, in het midden de Log-grafiek en rechts de lokale wijzigingen met het commit-formulier](../images/hero.png)
+![Het hoofdvenster: links de zijbalk Refs, in het midden de Log-grafiek en rechts de lokale wijzigingen met het commit-formulier](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/hero.png)
 
 ## 2. Drie toetsen om de rest te leren
 
@@ -41,7 +41,7 @@ Je kunt alles met het toetsenbord of met de muis doen. Het palet bereikt elke
 opdracht. Zie [Sneltoetsen](keybindings.md) en
 [Muis en gebaren](mouse-and-gestures.md).
 
-![Het opdrachtenpalet gefilterd op het woord stage, met staging-opdrachten en hun sneltoetsen](../images/palette.png)
+![Het opdrachtenpalet gefilterd op het woord stage, met staging-opdrachten en hun sneltoetsen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/palette.png)
 
 ## 3. Bekijk de geschiedenis
 
@@ -54,7 +54,7 @@ bericht, de auteur, de datum en de korte hash.
 - `j` / `k` of de pijltoetsen verplaatsen de selectie. `f` zoekt in de commits.
 - Rechtsklik op een commit voor het menu.
 
-![De Log met een merge-commit geselecteerd: rechts het bericht, de auteur en de twee bestanden die hij toevoegt](../images/log-graph.png)
+![De Log met een merge-commit geselecteerd: rechts het bericht, de auteur en de twee bestanden die hij toevoegt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/log-graph.png)
 
 ## 4. Maak een wijziging en stage hem
 
@@ -69,7 +69,7 @@ erop. Het rechterpaneel toont **Unstaged bestanden** en **Staged bestanden**.
 
 Zie [Stagen en committen](staging-and-committing.md).
 
-![De diff van een gewijzigd bestand, met knoppen voor stagen en verwerpen boven elke hunk](../images/diff.png)
+![De diff van een gewijzigd bestand, met knoppen voor stagen en verwerpen boven elke hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/diff.png)
 
 ## 5. Commit
 
@@ -101,20 +101,20 @@ repositories, met de knoppen **Bladeren**, **Klonen** en **Initialiseren**.
 Elke repository opent in een eigen tabblad. `Ctrl+W` sluit het huidige
 tabblad.
 
-![Het tabblad Start met de geopende en recente repositories en de knoppen Bladeren, Klonen en Initialiseren](../images/home.png)
+![Het tabblad Start met de geopende en recente repositories en de knoppen Bladeren, Klonen en Initialiseren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/home.png)
 
 **Klonen** vraagt om een URL en een map, of laat je een repository kiezen uit een verbonden account (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; zie [Klonen vanaf een verbonden account](hosting-integration.md#klonen-vanaf-een-verbonden-account)). **Initialiseren** maakt van een map
 een nieuwe repository.
 In alle drie de dialogen (en in de mapkiezer die ze openen) toont `Ctrl+N` een badge op elk veld en elke knop: druk op het teken om de cursor in het veld te zetten of de knop in te drukken.
 
-| ![Het kloondialoogvenster: waarheen klonen, de URL, de mapnaam en de knoppen Annuleren en Klonen](../images/clone.png) | ![Het dialoogvenster Een repository initialiseren: de map, de naam en de eerste branch](../images/init.png) |
+| ![Het kloondialoogvenster: waarheen klonen, de URL, de mapnaam en de knoppen Annuleren en Klonen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/clone.png) | ![Het dialoogvenster Een repository initialiseren: de map, de naam en de eerste branch](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/init.png) |
 |---|---|
 
 ### Gedeeltelijke checkout
 
 Een grote repository hoeft niet helemaal op schijf te belanden. Vink in het dialoogvenster Klonen **Gedeeltelijke checkout (alleen sommige mappen)** aan en typ de gewenste mappen, gescheiden door spaties of komma's (`src docs/guide`). Alleen die mappen en de bestanden in de hoofdmap van de repository worden uitgecheckt; de volledige geschiedenis wordt toch gedownload, dus de Log, blame en branches werken zoals gewoonlijk. Zolang het vakje is aangevinkt is minstens één map nodig.
 
-![Het dialoogvenster Gedeeltelijke checkout met twee getypte mappen, en de knoppen Annuleren, Uitschakelen en Toepassen](../images/sparse-checkout.png)
+![Het dialoogvenster Gedeeltelijke checkout met twee getypte mappen, en de knoppen Annuleren, Uitschakelen en Toepassen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/sparse-checkout.png)
 
 Elke repository kan later alsnog worden omgeschakeld: open het opdrachtenpalet (`Ctrl+P`) en voer **Repository: Gedeeltelijke checkout...** uit, of gebruik **Gedeeltelijke checkout...** in het menu van het repositorytabblad. Het dialoogvenster toont de nu uitgecheckte mappen in één veld: voeg namen toe of verwijder ze en druk op **Toepassen** (`Enter`), of op **Uitschakelen (volledige checkout)** om elk bestand terug te brengen. Zolang een werkmap gedeeltelijk is, toont de statusbalk een klein label `deels`. Dezelfde bediening is ook een pagina van *Instellingen > Gedeeltelijke checkout* (een lijst met paden, één per regel, met de knoppen **Starten**, **Stoppen** en **Vernieuwen**).
 

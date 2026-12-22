@@ -6,7 +6,7 @@ Worktree - це друга перевірена (checked-out) копія реп�
 іншій гілці зі спільною історією. Розділ WORKTREES панелі Refs перелічує їх;
 основний позначено `(main)`.
 
-![Панель Refs репозиторію з двома пов'язаними worktree: розділ WORKTREES перелічує main (main), hotfix/axis-labels і feature/legend, а під ним розділ SUBMODULES](../images/worktrees.png)
+![Панель Refs репозиторію з двома пов'язаними worktree: розділ WORKTREES перелічує main (main), hotfix/axis-labels і feature/legend, а під ним розділ SUBMODULES](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/worktrees.png)
 
 ## Показ розділу
 
@@ -36,7 +36,7 @@ Worktree - це друга перевірена (checked-out) копія реп�
 вибравши гілку**). Старіші пункти працюють і далі: **Створити worktree з...** у
 меню гілки, tag'а чи commit'а.
 
-![Діалог Створити worktree: поля Назва, Папка, Ref і Гілка worktree, рядок «нова гілка від main», прапорець Відкрити новий worktree як вкладку та кнопки Скасувати й Створити](../images/worktree-create.png)
+![Діалог Створити worktree: поля Назва, Папка, Ref і Гілка worktree, рядок «нова гілка від main», прапорець Відкрити новий worktree як вкладку та кнопки Скасувати й Створити](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/worktree-create.png)
 
 Діалог усе пропонує, а ви можете змінити. **Назва** і нова гілка обидві
 починаються як `worktree-<id>`, де `<id>` - 8 випадкових шістнадцяткових цифр
@@ -84,12 +84,12 @@ Worktree - це друга перевірена (checked-out) копія реп�
   причини. Для відокремленого worktree пункт не пропонується.
 - **Видалити worktree...**: ніколи не основний.
 
-![Контекстне меню рядка worktree: Відкрити в новій вкладці, Відкрити в, Merge hotfix/axis-labels в... і Видалити worktree...](../images/worktree-menu.png)
+![Контекстне меню рядка worktree: Відкрити в новій вкладці, Відкрити в, Merge hotfix/axis-labels в... і Видалити worktree...](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/worktree-menu.png)
 
 **Відкрити в новій вкладці** (або подвійне клацання, або `Enter`) відкриває папку worktree
 як окрему вкладку з власним Log, станом і гілкою:
 
-![Worktree hotfix/axis-labels, відкритий як окрема вкладка поруч з main, зі своїм commit'ом і зміненим файлом](../images/worktree-tab.png)
+![Worktree hotfix/axis-labels, відкритий як окрема вкладка поруч з main, зі своїм commit'ом і зміненим файлом](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/worktree-tab.png)
 
 У палітри ті самі дії для вибраного рядка (**Refs: відкрити worktree в...**,
 **Refs: merge гілки worktree в...**, **Refs: видалити worktree...**,

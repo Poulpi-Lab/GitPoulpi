@@ -27,7 +27,7 @@ düğmeleri vardır, paletin `Düzenle: Geri Al` ve `Düzenle: Yinele` komutlar�
 vardır ve her düğmenin ipucu neyi geri alacağını söyler ("Geri al: Commit
 \"fix typo\" (a81b9e4)").
 
-![Tüm Değişiklikleri Stage'le sonrasındaki araç çubuğu: Geri al yanık ve ipucu, geri alacağı işlemi adlandırıyor](../images/undo-toolbar.png)
+![Tüm Değişiklikleri Stage'le sonrasındaki araç çubuğu: Geri al yanık ve ipucu, geri alacağı işlemi adlandırıyor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/undo-toolbar.png)
 
 Yinele işlemi asla yeniden çalıştırmaz. Kaydedilmiş durumu geri yükler; bu yüzden
 yinelenen bir commit, aynı kimlik ve aynı zaman damgasıyla tam olarak aynı
@@ -83,7 +83,7 @@ açılır.
 Bir [dizinin](sequences.md) bir adımının yaptığı bir satır `⟳ Backup` rozetini taşır ve ayrıntı satırı
 hangi adım olduğunu söyler ("\"Backup\" dizisi yaptı, adım 3/4.").
 
-![Bir dalı silip iki commit yaptıktan sonra Geri alma geçmişi: silinmiş dalın satırı seçili ve tek başına geri yüklenebilir](../images/undo-history.png)
+![Bir dalı silip iki commit yaptıktan sonra Geri alma geçmişi: silinmiş dalın satırı seçili ve tek başına geri yüklenebilir](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/undo-history.png)
 
 ## Reflog
 
@@ -100,7 +100,7 @@ yükle** (`d`, veya paletteki `Reflog: Daha Fazla Yükle`) onu hemen getirir ve
 durum çubuğunda "yüklenen konumlar: N" der. Git'in reftable biçimini kullanan
 depolar da diğerleri gibi okunur.
 
-![main dalının Reflog'u: bulunduğu her konum, en yeni önce; seçili olan sağda anlatılıyor](../images/reflog.png)
+![main dalının Reflog'u: bulunduğu her konum, en yeni önce; seçili olan sağda anlatılıyor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/reflog.png)
 
 **Log'da göster** (`l`), **Burada dal oluştur** (`b`), **Burada tag oluştur** (`t`),
 **Çalışma ağacına uygula** (`a`), **Stash olarak kaydet** (`s`) (son üçü aşağıda Kaybolan
@@ -119,7 +119,7 @@ tag'in veya stash'in ulaşmadığı commit'leri bulur: bir reflog'un hâlâ adı
 olanlar. Liste hemen görünür; sahipsiz commit'ler için daha yavaş tarama, bir
 döndürücü gösterilirken dolar; arayüzü asla bloklamaz.
 
-![Kaybolan çalışma: silinmiş bir dalın iki commit'i (reflog üzerinden bulundu) ve sahipsiz commit'ler](../images/lost-work.png)
+![Kaybolan çalışma: silinmiş bir dalın iki commit'i (reflog üzerinden bulundu) ve sahipsiz commit'ler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/lost-work.png)
 
 **Burada dal oluştur** (`b`) bir commit'i seçtiğiniz bir adla kurtarır,
 **Burada tag oluştur** (`t`) onu bir tag ile sabitler (varsayılan ad

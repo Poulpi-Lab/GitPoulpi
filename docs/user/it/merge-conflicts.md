@@ -19,7 +19,7 @@ versione breve; l'elenco completo dei tasti è in [Scorciatoie da tastiera](keyb
 Niente si apre da solo: un'operazione sospesa mostra solo il banner e le righe
 `!`.
 
-![Il Log di un repository fermo su un merge in conflitto: il banner Merge in corso con Risolvi i conflitti e Interrompi il merge, e due file in conflitto segnati con un ! rosso](../images/conflict-banner.png)
+![Il Log di un repository fermo su un merge in conflitto: il banner Merge in corso con Risolvi i conflitti e Interrompi il merge, e due file in conflitto segnati con un ! rosso](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/conflict-banner.png)
 
 L'editor occupa l'intera larghezza della finestra: la barra laterale Refs e il
 pannello destro sono nascosti finché è aperto e tornano quando lo chiudi (`F9`
@@ -29,14 +29,14 @@ Diff ed editor; `0` significa sempre); se è più stretto vedi un lato alla volt
 lunghe scorrono lateralmente, A e B insieme (`Shift+←` / `Shift+→`, Shift+rotella o una
 rotella laterale), e non vanno mai a capo.
 
-![L'editor di merge: A (corrente) e B (in entrata) affiancati sopra il Risultato, conflitto 1 preso da A e conflitto 2 da B, conflitto 3 ancora da scegliere](../images/merge-editor.png)
+![L'editor di merge: A (corrente) e B (in entrata) affiancati sopra il Risultato, conflitto 1 preso da A e conflitto 2 da B, conflitto 3 ancora da scegliere](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor.png)
 
 ## Scegliere
 
 Ogni conflitto è un blocco incorniciato in A e in B, con una casella di controllo nell'intestazione e un
 `+` / `✓` davanti a ogni riga. Fai clic destro su un blocco per le scelte di quel conflitto:
 
-![Un menu del clic destro sul conflitto 2 dell'editor di merge: Prendi solo A, Prendi solo B, A poi B, B poi A, Non prendere nulla, Annulla la scelta, Modifica nel risultato e Suggerisci una risoluzione](../images/merge-editor-chunk-menu.png)
+![Un menu del clic destro sul conflitto 2 dell'editor di merge: Prendi solo A, Prendi solo B, A poi B, B poi A, Non prendere nulla, Annulla la scelta, Modifica nel risultato e Suggerisci una risoluzione](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor-chunk-menu.png)
 
 | Per... | Tasto | Mouse |
 |---|---|---|
@@ -73,18 +73,18 @@ già sullo schermo, quindi lì il clic trascina il cursore).
 
 Prendere entrambi (**A poi B**) scrive le righe di A e poi quelle di B sotto il marcatore del conflitto nel Risultato, ciascuna con l'indicazione del suo lato; i badge `1st` / `2nd` sui due blocchi dicono l'ordine, e `s` lo scambia:
 
-![Il conflitto 2 preso da entrambi i lati: la sua riga A e la sua riga B sono spuntate, e il Risultato le mostra una dopo l'altra, con l'indicazione A e B, mentre i conflitti 1 e 3 attendono ancora una scelta](../images/merge-editor-take-both.png)
+![Il conflitto 2 preso da entrambi i lati: la sua riga A e la sua riga B sono spuntate, e il Risultato le mostra una dopo l'altra, con l'indicazione A e B, mentre i conflitti 1 e 3 attendono ancora una scelta](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor-take-both.png)
 
 **File intero** mostra l'intero file in A e B con ogni differenza colorata, non solo i conflitti:
 
-![Modalità File intero: l'intero file in A e B, con le modifiche colorate](../images/merge-editor-full-file.png)
+![Modalità File intero: l'intero file in A e B, con le modifiche colorate](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor-full-file.png)
 
 Il Risultato è un vero editor: fai clic al suo interno e scrivi, seleziona, taglia e incolla, cerca con
 `Ctrl+F`. Una scelta su un conflitto che hai modificato a mano sostituisce la tua modifica (`Ctrl+Z`
 la recupera). Salvare con un conflitto in cui non è stato scelto nulla, o con una riga
 che sembra ancora un marcatore di conflitto, chiede prima conferma.
 
-![L'editor di merge con ogni conflitto gestito: conflitto 1 preso da A, conflitto 2 da entrambi i lati, conflitto 3 scritto a mano nel Risultato (segnato con una matita e contato come modificato), e il pulsante Salva e segna come risolto evidenziato nella barra degli strumenti](../images/merge-editor-output-edited.png)
+![L'editor di merge con ogni conflitto gestito: conflitto 1 preso da A, conflitto 2 da entrambi i lati, conflitto 3 scritto a mano nel Risultato (segnato con una matita e contato come modificato), e il pulsante Salva e segna come risolto evidenziato nella barra degli strumenti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor-output-edited.png)
 
 ### ✦ Suggerisci una risoluzione (IA)
 
@@ -101,7 +101,7 @@ Dopo **Salva e segna come risolto** il file è in stage e l'elenco dei file in c
 tornato; apri tu il file successivo. `Ctrl+Z` (o il pulsante Annulla)
 annulla l'ultimo "segna come risolto".
 
-![Dopo Salva e segna come risolto: il banner dice "Merge in corso, 1 file in conflitto", orbit.rs è passato in File in stage e logo.bin è l'unico file rimasto in File non in stage, segnato con un ! rosso](../images/conflict-file-resolved.png)
+![Dopo Salva e segna come risolto: il banner dice "Merge in corso, 1 file in conflitto", orbit.rs è passato in File in stage e logo.bin è l'unico file rimasto in File non in stage, segnato con un ! rosso](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/conflict-file-resolved.png)
 
 Mentre un merge è fermo (sui conflitti, o dopo `git merge --no-commit`),
 il campo del messaggio di commit contiene il messaggio di merge di git, come
@@ -114,15 +114,15 @@ Quando non resta nessun file, il banner offre
 **Interrompi il merge**, che chiede prima conferma: rimette HEAD, l'indice e la directory di lavoro
 com'erano.
 
-![Il banner quando ogni file è risolto: "Merge in corso, tutti i conflitti risolti" con i pulsanti Esegui il commit del merge e Interrompi il merge, e il file risolto sotto File in stage](../images/conflict-commit-merge.png)
+![Il banner quando ogni file è risolto: "Merge in corso, tutti i conflitti risolti" con i pulsanti Esegui il commit del merge e Interrompi il merge, e il file risolto sotto File in stage](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/conflict-commit-merge.png)
 
 Un rebase si ferma allo stesso modo, passo dopo passo. Il suo banner nomina il branch e ciò su cui è rebasato, e ha **Risolvi i conflitti...**, **Continua**, **Salta** e **Interrompi**:
 
-![Il banner di un rebase fermo su due conflitti: "Rebase di feature/cleanup su ..." con Risolvi i conflitti..., Continua, Salta e Interrompi, e i due file in conflitto nel pannello Stato](../images/conflict-banner-rebase.png)
+![Il banner di un rebase fermo su due conflitti: "Rebase di feature/cleanup su ..." con Risolvi i conflitti..., Continua, Salta e Interrompi, e i due file in conflitto nel pannello Stato](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/conflict-banner-rebase.png)
 
 Quando l'ultimo file è risolto lo stesso banner è pronto per **Continua**:
 
-![Il banner del rebase dopo la risoluzione di entrambi i file: restano solo Continua, Salta e Interrompi, ed entrambi i file sono sotto File in stage](../images/conflict-banner-continue.png)
+![Il banner del rebase dopo la risoluzione di entrambi i file: restano solo Continua, Salta e Interrompi, ed entrambi i file sono sotto File in stage](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/conflict-banner-continue.png)
 
 Un merge il cui risultato è uguale a HEAD (hai preso il nostro lato ovunque) non ha nulla
 in stage e nessun file modificato, eppure può comunque essere concluso: **Esegui il commit del merge**
@@ -152,13 +152,13 @@ scelta; scegliere risolve il file e lo mette subito in stage.
 | Residuo di rinomina (il percorso esiste da un solo lato) | **Tieni il file** (`k`), **Elimina il file** (`Shift+D`) |
 | Collegamento simbolico, sottomodulo, modalità del file | **Tieni A**, **Prendi B**, **Prendi base** |
 
-![La scheda di un file modificato in A ed eliminato in B: il riquadro A mostra la dimensione e la modalità del file, il riquadro B dice "nessun file qui (eliminato)", il riquadro della base mostra l'originale, e i pulsanti sono Tieni il file e Accetta l'eliminazione](../images/merge-editor-deleted-card.png)
+![La scheda di un file modificato in A ed eliminato in B: il riquadro A mostra la dimensione e la modalità del file, il riquadro B dice "nessun file qui (eliminato)", il riquadro della base mostra l'originale, e i pulsanti sono Tieni il file e Accetta l'eliminazione](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor-deleted-card.png)
 
 Quando il file è un'immagine (PNG, JPEG, GIF, WebP, BMP, ICO), i riquadri mostrano anche
 le immagini A, B e Base, adattate e in sola lettura, in una finestra abbastanza larga per
 contenerle; vedi [Immagini](image-view.md#nelleditor-di-merge).
 
-![La scheda di un conflitto binario: cosa contengono A, B e la base, e i pulsanti Tieni A, Prendi B, Prendi base e Apri nello strumento di merge](../images/merge-editor-card.png)
+![La scheda di un conflitto binario: cosa contengono A, B e la base, e i pulsanti Tieni A, Prendi B, Prendi base e Apri nello strumento di merge](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/merge-editor-card.png)
 
 `Esc` chiude la scheda senza scegliere. Lo strumento di merge esterno è
 `general.external_merge_tool` in Impostazioni > Diff ed editor (`{base}`, `{local}` = A,

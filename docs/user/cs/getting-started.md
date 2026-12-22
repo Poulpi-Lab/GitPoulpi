@@ -27,7 +27,7 @@ Ikony potřebují Nerd Font nebo písmo s emoji. Pokud vidíte čtverečky, viz
 viz [GitPoulpi Desktop](desktop.md). Zbytek této stránky pro něj platí beze
 změny.
 
-![Hlavní okno: vlevo postranní panel Refs, uprostřed graf Logu a vpravo rozpracované změny s formulářem commitu](../images/hero.png)
+![Hlavní okno: vlevo postranní panel Refs, uprostřed graf Logu a vpravo rozpracované změny s formulářem commitu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/hero.png)
 
 ## 2. Tři klávesy, které vás naučí vše ostatní
 
@@ -40,7 +40,7 @@ změny.
 Vše lze dělat klávesnicí i myší. Paleta dosáhne na každý příkaz. Viz
 [Klávesové zkratky](keybindings.md) a [Myš a gesta](mouse-and-gestures.md).
 
-![Paleta příkazů filtrovaná na slovo stage, se seznamem příkazů stage a jejich zkratkami](../images/palette.png)
+![Paleta příkazů filtrovaná na slovo stage, se seznamem příkazů stage a jejich zkratkami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/palette.png)
 
 ## 3. Prohlédněte si historii
 
@@ -52,7 +52,7 @@ tagy jako barevné štítky, graf, zprávu, autora, datum a krátký hash.
 - `j` / `k` nebo šipky posouvají výběr. `f` hledá v commitech.
 - Pravým tlačítkem na commit otevřete jeho nabídku.
 
-![Log s vybraným merge commitem: vpravo jeho zpráva, autor a dva soubory, které přidává](../images/log-graph.png)
+![Log s vybraným merge commitem: vpravo jeho zpráva, autor a dva soubory, které přidává](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/log-graph.png)
 
 ## 4. Proveďte změnu a přidejte ji do stage
 
@@ -67,7 +67,7 @@ ukáže **Soubory unstaged** a **Soubory staged**.
 
 Viz [Stagování a commitování](staging-and-committing.md).
 
-![Diff změněného souboru s tlačítky Stage hunk a Zahodit hunk nad každým hunkem](../images/diff.png)
+![Diff změněného souboru s tlačítky Stage hunk a Zahodit hunk nad každým hunkem](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/diff.png)
 
 ## 5. Commit
 
@@ -98,20 +98,20 @@ Karta **Domů** uvádí vaše otevřené, oblíbené a nedávné repozitáře s 
 **Procházet**, **Klonovat** a **Init**. Každý repozitář se otevře ve vlastní
 kartě. `Ctrl+W` zavře aktuální kartu.
 
-![Karta Domů se seznamem otevřených a nedávných repozitářů a tlačítky Procházet, Klonovat a Init](../images/home.png)
+![Karta Domů se seznamem otevřených a nedávných repozitářů a tlačítky Procházet, Klonovat a Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/home.png)
 
 **Klonovat** se zeptá na URL a složku, nebo vám nechá vybrat repozitář z připojeného účtu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; viz [Klonování z připojeného účtu](hosting-integration.md#klonování-z-připojeného-účtu)). **Init** změní složku na nový
 repozitář.
 Ve všech třech dialozích (i ve výběru složky, který otevírají) `Ctrl+N` ukáže odznak na každém poli a tlačítku: stiskněte znak a kurzor skočí do pole, nebo se stiskne tlačítko.
 
-| ![Dialog Klonovat repozitář: kam klonovat, URL, název složky a tlačítka Zrušit a Naklonovat](../images/clone.png) | ![Dialog Inicializovat repozitář: složka, název a počáteční větev](../images/init.png) |
+| ![Dialog Klonovat repozitář: kam klonovat, URL, název složky a tlačítka Zrušit a Naklonovat](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/clone.png) | ![Dialog Inicializovat repozitář: složka, název a počáteční větev](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/init.png) |
 |---|---|
 
 ### Částečný checkout
 
 Velký repozitář nemusí skončit na disku celý. V dialogu Klonovat zaškrtněte **Částečný checkout (jen některé adresáře)** a napište adresáře, které chcete, oddělené mezerami nebo čárkami (`src docs/guide`). Checkout se provede jen pro tyto adresáře a soubory v kořeni repozitáře; celá historie se přesto stáhne, takže Log, blame a větve fungují jako obvykle. Dokud je políčko zaškrtnuté, je potřeba alespoň jeden adresář.
 
-![Dialog Částečný checkout se dvěma zadanými adresáři a tlačítky Zrušit, Vypnout a Použít](../images/sparse-checkout.png)
+![Dialog Částečný checkout se dvěma zadanými adresáři a tlačítky Zrušit, Vypnout a Použít](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/sparse-checkout.png)
 
 Přepnout lze později libovolný repozitář: otevřete paletu příkazů (`Ctrl+P`) a spusťte **Repozitář: Částečný checkout...**, nebo použijte **Částečný checkout...** v nabídce karty repozitáře. Dialog vypíše adresáře, pro které je právě proveden checkout, v jednom poli: přidejte nebo odeberte názvy a stiskněte **Použít** (`Enter`), nebo **Vypnout (úplný checkout)**, aby se vrátil každý soubor. Dokud je pracovní strom částečný, ukazuje stavový řádek malý štítek `částečný`. Stejné ovládací prvky jsou stránkou *Nastavení > Částečný checkout* (seznam cest, jedna na řádek, s tlačítky **Zahájit**, **Ukončit** a **Obnovit**).
 

@@ -8,7 +8,7 @@
 
 **デスクトップ版。** [GitPoulpi Desktop](desktop.md) は同じ画面を開き、インターフェース設定を `tui.toml` ではなく [`desktop.toml`](desktop-toml.md) に書き込みます。そのため、テーマ、言語、レイアウト、キー割り当てはインターフェースごとに別々です。*（ターミナル UI のみ）* と記された行はデスクトップ版には表示されず、*（デスクトップのみ）* と記された行はデスクトップ版にだけあります。
 
-![設定画面：左に検索ボックスとページの一覧、右に「一般」ページ](../images/settings.png)
+![設定画面：左に検索ボックスとページの一覧、右に「一般」ページ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings.png)
 
 ## 設定画面の使い方
 
@@ -96,7 +96,7 @@
 
 ページの一覧の上にあるボックスは、すべてのページのすべてのオプションの名前と説明を検索します。クリックするか、`/` または `Ctrl+F` を押して入力してください。一致した項目の一覧が開き、各項目にはオプションとそのページが表示されます。`Up` / `Down` で選び、`Enter` でそのオプションへ移動し、`Esc` で一覧を閉じます。
 
-![設定で「diff」を検索：AI と diff とエディターのページから一致するオプション](../images/settings-search.png)
+![設定で「diff」を検索：AI と diff とエディターのページから一致するオプション](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-search.png)
 
 ## コマンドパレットから設定する
 
@@ -107,7 +107,7 @@
 - 数値やテキストは、現在の値が入力済みのプロンプトを開きます。ページが拒否する値（数値でない、範囲外）は同じように拒否され、プロンプトは開いたままです。
 - ページが必要な設定（リスト、実行時に選択肢が決まるコンボ）は、その場所で設定を開きます。
 
-![Settings: で絞り込んだコマンドパレット：設定ごとに 1 行で、右側に現在の値が表示される](../images/palette-settings.png)
+![Settings: で絞り込んだコマンドパレット：設定ごとに 1 行で、右側に現在の値が表示される](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/palette-settings.png)
 
 値は、その値が属するファイル（`tui.toml` または `config.toml`）に保存され、ページとまったく同じように適用されます。設定キーの英語の語（`remember tabs`）で、どの言語でもその行が見つかります。
 
@@ -120,7 +120,7 @@
 
 ### 一般
 
-![「一般」ページの「言語」ドロップダウン：自動と 17 の言語、検索フィールド付き](../images/settings-language.png)
+![「一般」ページの「言語」ドロップダウン：自動と 17 の言語、検索フィールド付き](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-language.png)
 
 | オプション | 働き |
 |---|---|
@@ -184,7 +184,7 @@
 
 **タスクバーと Dock でのグループ化。** GitPoulpi はターミナルのウィンドウ内で動くため、タスクバーでは通常ターミナルのアイコンの下に表示され、ピン留めした GitPoulpi アイコンの下に「実行中」の点が付きません。Windows：ショートカットには AppUserModelID `GitPoulpi.GitPoulpi` が付いており、そこから起動した GitPoulpi は自分のターミナルウィンドウに同じ ID と自分のアイコンを設定します（ウィンドウは、自分を動かしているターミナルのプログラムから見つけ、だめならしばらく固有のタイトルを付けて見つけます。ウィンドウのタイトルは `GitPoulpi` のままにします。手順はアクティビティログに `window grouping: ...` として出ます）。そのためウィンドウはピン留めした GitPoulpi アイコンの下に入ります。ピン留めしたアイコンを **Shift** を押しながらクリックすると、開いているウィンドウを表示する代わりに新しいウィンドウを開きます。複数のタブを持つターミナルウィンドウは全体として扱われ、GitPoulpi が動いている間はすべてのタブが GitPoulpi のアイコンの下にまとまります。以前に作成したショートカットとタスクバーのピン留めは、同じ同期で書き換えられます。ピン留めがまだターミナルのアイコンのままなら、いったん外してもう一度ピン留めしてください。アイコンのファイル名には画像のハッシュが入る（ローカルのアプリデータにある GitPoulpi フォルダーの `gitpoulpi-<hash>.ico`）ので、ロゴの色を変えるとピン留めしたボタンにも反映されます。古いファイルは、どのショートカットも使わなくなった時点で削除されます。Linux：kitty、foot、Alacritty、WezTerm、Ghostty はウィンドウクラス `gitpoulpi` で起動し、`.desktop` エントリがそれを指定する（`StartupWMClass`）ので、Dock はランチャーのアイコンの下にウィンドウをまとめます。ほかのターミナルは自分のアイコンのままです。macOS：何もする必要はありません。Dock はアプリ単位でまとめます。
 
-![設定 > ランチャー：ショートカット用のターミナル、ランチャーのビルド、コマンドとタブ追加のエイリアス、エイリアスの状態、PATH のチェック](../images/settings-launcher.png)
+![設定 > ランチャー：ショートカット用のターミナル、ランチャーのビルド、コマンドとタブ追加のエイリアス、エイリアスの状態、PATH のチェック](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-launcher.png)
 
 #### コマンドのエイリアスと PATH（システム別）
 
@@ -228,7 +228,7 @@ GitPoulpi が書き込むすべてのファイルとキーには `X-GitPoulpi=1`
 
 GitPoulpi がリポジトリをリモートと同じ状態に保つ方法と、その間にローカルの変更をどう扱うかを設定します。
 
-![「同期」ページ：自動フェッチの間隔が数値と単位（分）で 1 行に並び、その下に他のオプションが続く](../images/settings-quantity.png)
+![「同期」ページ：自動フェッチの間隔が数値と単位（分）で 1 行に並び、その下に他のオプションが続く](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-quantity.png)
 
 | オプション | 働き |
 |---|---|
@@ -260,7 +260,7 @@ GitPoulpi がリポジトリをリモートと同じ状態に保つ方法と、�
 
 ### プロファイル
 
-![「プロファイル」ページ](../images/settings-profiles.png)
+![「プロファイル」ページ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-profiles.png)
 
 commit の ID プロファイルです。GitPoulpi から行う commit に使う名前とメールアドレスを設定します。**一般**タブに**有効なプロファイル**のドロップダウンがあり、**プロファイル**タブは[リスト](#リスト)（追加、複製、削除、並べ替え）と選択中のプロファイルのフィールドです。各プロファイルには、**プロファイル ID**、**プロファイル名**、**作成者名**、**作成者のメールアドレス**があります。メールアドレスのないプロファイルには、リストに `⚠` が付きます。有効なプロファイルがない場合、または名前かメールアドレスが空のプロファイルの場合は、git 自身の `user.name` と `user.email` が使われます。
 
@@ -270,7 +270,7 @@ commit の ID プロファイルです。GitPoulpi から行う commit に使う
 
 ### SSH と認証情報
 
-![「SSH と認証情報」ページ](../images/settings-ssh.png)
+![「SSH と認証情報」ページ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ssh.png)
 
 SSH はシステムの `ssh` を使うため、ssh-agent と ssh の設定はそのまま使えます。GitPoulpi が鍵の内容を読むことはありません。
 
@@ -297,7 +297,7 @@ SSH はシステムの `ssh` を使うため、ssh-agent と ssh の設定はそ
 
 ### 連携
 
-![「連携」ページ：左にプロバイダー、GitHub の接続ボタン](../images/settings-integrations.png)
+![「連携」ページ：左にプロバイダー、GitHub の接続ボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-integrations.png)
 
 アカウントを接続します。**ホスティング**のグループには、GitHub、GitHub Enterprise、GitLab、GitLab Self-Managed、Azure DevOps、Azure DevOps Server、Bitbucket、Bitbucket Data Center、Gitea、Forgejo、Gerrit があります。**Issue トラッカー**のグループには、Jira Cloud、Jira Data Center、Trello、Linear、YouTrack、Redmine、Local Markdown があります。各プロバイダーには、**接続**、トークンのフィールド、トークンに必要なスコープ、ホストのトークンページへのリンクがあります。このページには専用のガイドがあります：[ホスティングと Issue トラッカー](hosting-integration.md)。
 
@@ -312,7 +312,7 @@ SSH はシステムの `ssh` を使うため、ssh-agent と ssh の設定はそ
 
 ### AI
 
-![「AI」ページ：AI の有効化、全体の指示、アクションごとのブロック](../images/settings-ai.png)
+![「AI」ページ：AI の有効化、全体の指示、アクションごとのブロック](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ai.png)
 
 **一般**タブ：AI をオンにするスイッチ、既定のプロファイル、すべてのアクションが受け取る指示、アクションごとのプロファイルと指示。**プロファイル（接続）**タブは AI のプロファイルの[リスト](#リスト)で、プロファイルの環境変数にはインラインのテーブルがあります。一般タブの*コードレビュー*ブロックには、[レビューのコンテキスト](ai.md#レビューのコンテキスト)の既定値もあります：**エージェントをリポジトリ内で実行**（*プロファイルの設定*、*はい*、*いいえ*）、**CLAUDE.md を含める**、**AGENTS.md を含める**、**追加ファイル**（パスまたはリンク。空なら追加しません。下に **参照...** ボタンがあり、ファイルピッカーを開きます。ボタン上で `Enter` を押すのがキーボードでの操作です）。このページには専用のガイドがあります：[AI アシスタント](ai.md)。
 
@@ -350,9 +350,9 @@ AI エージェントがこのウィンドウで行えること、MCP サーバ�
 
 ### 外観
 
-![「外観」ページを下にスクロールした状態：アバターの取得元とフォールバック、入力欄の色、色深度、テキストカーソル、グラフの色の始まり（日付の形式は下に続きます）](../images/settings-ui.png)
+![「外観」ページを下にスクロールした状態：アバターの取得元とフォールバック、入力欄の色、色深度、テキストカーソル、グラフの色の始まり（日付の形式は下に続きます）](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ui.png)
 
-![「外観」でテーマのコンボを開き、ライトをハイライトした状態：設定画面全体がすでにそのテーマで描き直されています](../images/settings-appearance-theme.png)
+![「外観」でテーマのコンボを開き、ライトをハイライトした状態：設定画面全体がすでにそのテーマで描き直されています](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-appearance-theme.png)
 
 | オプション | 働き |
 |---|---|
@@ -377,13 +377,13 @@ AI エージェントがこのウィンドウで行えること、MCP サーバ�
 | **日付/時刻のロケール** | **system**（既定）：月名と曜日名はインターフェース言語に従います。**english**：常に英語の名前。 |
 | **日付の形式**、**日付/時刻の形式**、**日付の詳細形式** | ファイルの履歴と Blame の日付列、ログの日付列、commit の詳細の日付パターンです。それぞれにライブプレビューが表示されます。トークンについては[設定リファレンス](tui-toml.md#tuitoml-の-ui)を参照してください。 |
 
-![「グラフのカラーテーマ」のコンボ：テーマに従う、続いてすべてのレーンパレットと、その色がいくつか](../images/settings-log-graph-lanes.png)
+![「グラフのカラーテーマ」のコンボ：テーマに従う、続いてすべてのレーンパレットと、その色がいくつか](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-log-graph-lanes.png)
 
 テーマとグラフの色（テーマ、グラフのカラーテーマ、レーンの色付けと背景、行の色付けの強さ）はインストールごとのものです：1 つの設定フォルダーを複数のインストールが共有していても、1 つで変更してもほかには影響しません。共有の `ui.*` キーを `tui.toml` に書き込むのは、プライマリのインストールだけです。ほかのインストールは、自分の分を `config.toml` の自分専用の項目に保持します。
 
 ### キーボードとマウス
 
-![「キーボードとマウス」ページ：コンテキストごとのすべてのアクションとそのキー、検索ボックス、フィルター](../images/settings-keyboard.png)
+![「キーボードとマウス」ページ：コンテキストごとのすべてのアクションとそのキー、検索ボックス、フィルター](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-keyboard.png)
 
 **設定 > キーボードとマウス**には 2 つのタブがあります（クリック、または `Alt+Left` / `Alt+Right`）。**一般** にはキーボードプロトコルとマウスの設定があり、**キー割り当て** には、すべてのショートカットがコンテキストごとに、検索ボックス（`/`）とフィルター付きで一覧表示されます。行では次の操作ができます。
 
@@ -398,7 +398,7 @@ AI エージェントがこのウィンドウで行えること、MCP サーバ�
 
 tmux、AutoHotkey、herdr、ターミナルとの衝突を解消するのに使ってください。同じ設定は `tui.toml` の `[keybindings]` テーブルにもあります。[設定リファレンス](tui-toml.md#keybindings)と[キー割り当て](keybindings.md)を参照してください。
 
-![Quit で c を押した後のキーボードとマウスのページ：衝突する 2 つの操作、Quit と Stage or Unstage the Selected Row の両方でキー q が赤く表示される](../images/settings-keyboard-conflicts.png)
+![Quit で c を押した後のキーボードとマウスのページ：衝突する 2 つの操作、Quit と Stage or Unstage the Selected Row の両方でキー q が赤く表示される](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-keyboard-conflicts.png)
 
 次の 3 つのオプションは **一般** タブにあります。どれもターミナルの設定なので、デスクトップのウィンドウにはなく、このページは **キー割り当て** タブで開きます。このタブは `desktop.toml` の [`[keybindings]`](desktop-toml.md#keybindings) テーブルに保存します。
 
@@ -447,7 +447,7 @@ commit グラフの描き方と、ログが読み込む commit 数を設定し�
 
 ### diffとエディター
 
-![「diffとエディター」ページ](../images/settings-editor.png)
+![「diffとエディター」ページ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-editor.png)
 
 | オプション | 働き |
 |---|---|
@@ -468,7 +468,7 @@ commit グラフの描き方と、ログが読み込む commit 数を設定し�
 
 ### 開く場所
 
-![「開く場所」ページの「項目」タブ：エントリのリスト、編集中のエントリ（ラベルとコマンド）、「+ 追加」ボタン](../images/settings-open-in.png)
+![「開く場所」ページの「項目」タブ：エントリのリスト、編集中のエントリ（ラベルとコマンド）、「+ 追加」ボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-open-in.png)
 
 タイトルバーの**開く場所**ボタンの一覧を編集します。**一般**タブには**終了して cd** のフォルダーボタン、**既定のエントリ**、**検出された既定値を復元**があります。**項目**タブは[リスト](#リスト)（それぞれラベルとコマンド）で、**+ 追加 ▾** からプリセットと**カスタム**を追加でき、既定のエントリには `★` が付きます。選択中のエントリのフィールドには、**ワークツリーを開ける**（既定でオン：そのエントリが worktree の行の「開く場所」メニューに出ます。[worktree](worktrees.md)を参照）と**テスト**ボタンがあります。[開く場所](open-in.md)を参照してください。
 
@@ -522,11 +522,11 @@ git の処理をどの実装が行うか（`gitpoulpi ui show settings git-backe
 | **既定のベースブランチ** | スイッチの下にあります。独自のものを持たないリポジトリが使うベースブランチのパターンの一覧です：すべてのブランチを意味する**組み込み（`**`）**、または名前付きの一覧のどれか（[`conflict_prevention.default_list`](config-toml.md#conflict_preventionベースブランチの一覧)）。設定を閉じたときに、開いているリポジトリへ反映されます。**組み込みの既定に戻す**で `**` に戻ります。 |
 | **ベースブランチの一覧** | このページにある、名前付きのベースブランチのパターンの一覧（`[conflict_prevention.lists.<name>]`）です。1 つにつき 1 ブロックで、**名前**（名前を変更しても、既定だった場合は既定のままです。以前の名前に従っていたリポジトリは、選び直すまで既定の一覧を使います）、**パターン**（1 行に 1 つ。`Enter` またはクリックでエディターが開き、`Ctrl+S` で確定）、**既定にする**、**一覧を削除**（先に確認があり、その一覧に従うリポジトリは代わりに既定の一覧を使うと表示されます）があります。**新しい一覧**に名前を入力して `Enter` を押すと追加され、`**` で始まります。一覧を編集すると、それに従うすべてのリポジトリが変わります。 |
 
-![設定 > 競合の予防：全体のスイッチと既定のベースブランチ](../images/settings-conflict-prevention.png)
+![設定 > 競合の予防：全体のスイッチと既定のベースブランチ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-conflict-prevention.png)
 
 ### リポジトリ別：Git とエンコード
 
-![このリポジトリの「Git とエンコード」ページ](../images/settings-git.png)
+![このリポジトリの「Git とエンコード」ページ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-git.png)
 
 | オプション | 働き |
 |---|---|
@@ -661,7 +661,7 @@ commit フォームの初期メッセージを設定します（`gitpoulpi ui sh
 
 ### リポジトリ別：AI
 
-![リポジトリの「AI」ページ：リポジトリの指示（全体に追加または全体を置き換え）と、アクションごとのプロファイルと指示](../images/settings-repo-ai.png)
+![リポジトリの「AI」ページ：リポジトリの指示（全体に追加または全体を置き換え）と、アクションごとのプロファイルと指示](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-repo-ai.png)
 
 このリポジトリの AI プロファイルとアクションごとの指示、およびこのリポジトリのすべてのアクションに適用される*リポジトリの指示*です。空のフィールドは、全体の AI 設定を使います。[AI アシスタント](ai.md#指示)を参照してください。*コードレビュー*ブロックには、レビューのコンテキストの 4 つの行が繰り返されます：各選択は*全体を使用（値）*から始まって全体の値を表示し、空の**追加ファイル**には全体の値がグレーで表示されます（同じ **参照...** ボタンがあり、ピッカーはリポジトリのルートから始まります。リポジトリ内のファイルはルートからの相対パスで保存されます）。**追加ファイルなし**のスイッチは、このリポジトリでは全体の追加ファイルをオフにします。空のフィールドは引き続き全体の値に従います。**全体にリセット**（リポジトリ固有の値ができると表示されます）は、すべてを元に戻します。これらはこのリポジトリの `repo-state.toml` に保存されます。
 

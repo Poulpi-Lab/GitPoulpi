@@ -34,9 +34,9 @@ açar; `conversation` özelliği olmayan bir derleme de her yerde aynısını ya
 Tam pencere bir görünüm: başlık (durum, kimin ne zaman açtığı, etiketler, yorum sayısı, **Olayları göster**, **Geri**,
 **Yenile**, **Tarayıcıda aç**), **... olarak gönderiliyor** satırı, zaman çizelgesi ve altında yorum kutusu.
 
-![#7 numaralı issue'nun konuşması: #9'a bağlantı içeren açıklama, iki yorum, Olayları göster ile görünen bir etiket olayı ve Yaz, Önizleme ile Yan yana'lı boş Yeni yorum kutusu](../images/issue-conversation.png)
+![#7 numaralı issue'nun konuşması: #9'a bağlantı içeren açıklama, iki yorum, Olayları göster ile görünen bir etiket olayı ve Yaz, Önizleme ile Yan yana'lı boş Yeni yorum kutusu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/issue-conversation.png)
 
-![!58 numaralı merge request'in Genel Bakış sayfası: açıklama, dosya ve satır bağlantılı çözülmemiş ve çözülmüş birer kod yorum dizisi, yorumlar, seçili dizide Yanıtla ve Alıntıla ve yorum kutusu](../images/pr-conversation.png)
+![!58 numaralı merge request'in Genel Bakış sayfası: açıklama, dosya ve satır bağlantılı çözülmemiş ve çözülmüş birer kod yorum dizisi, yorumlar, seçili dizide Yanıtla ve Alıntıla ve yorum kutusu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/pr-conversation.png)
 
 - Zaman çizelgesi eskiden yeniye okunur ve en yeni pencereyle başlar (en çok 300 kayıt). En üstündeki **Eskileri
   yükle** (`m`, palet *Konuşma: Eski Kayıtları Yükle*) öncesindeki pencereyi okur; barındırıcı söylerse kalan sayıyı
@@ -87,7 +87,7 @@ bölümü](ai.md#sunucuda-yazma-yardımı)). Önizleme, zaman çizelgesiyle ayn�
 düzenlenir. Barındırıcı Markdown kabul etmiyorsa alt bilgi metnin hangi işaretlemeyle gönderildiğini söyler (*Jira wiki
 markup olarak gönderilir*, *Textile olarak gönderilir*).
 
-![Yan yana görünümünde yazılan bir issue yanıtı: solda Markdown taslağı, sağda işlenmiş önizlemesi ve Gönder](../images/issue-reply-composer.png)
+![Yan yana görünümünde yazılan bir issue yanıtı: solda Markdown taslağı, sağda işlenmiş önizlemesi ve Gönder](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/issue-reply-composer.png)
 
 - Yorum zaman çizelgesine hemen eklenir ve barındırıcı yanıtlayınca yerini alır. Barındırıcı reddederse kayıt kalkar ve
   kutu metniniz ve nedenle yeniden açılır.

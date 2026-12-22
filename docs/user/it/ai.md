@@ -49,7 +49,7 @@ Ci sono due modi di usare l'IA con GitPoulpi:
 
    **Preimpostazioni** (puoi sempre digitare un altro valore):
 
-   ![L'elenco Tipo di agente di un profilo di agente locale, con Claude Code, OpenAI Codex CLI, Gemini CLI, opencode e le altre CLI di agenti](../images/settings-ai-presets.png)
+   ![L'elenco Tipo di agente di un profilo di agente locale, con Claude Code, OpenAI Codex CLI, Gemini CLI, opencode e le altre CLI di agenti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-ai-presets.png)
 
    - **Agente locale > Tipo di agente** è un elenco delle CLI di agenti più
      comuni, le più usate per prime: Claude Code, OpenAI Codex CLI, Gemini CLI,
@@ -100,7 +100,7 @@ Ci sono due modi di usare l'IA con GitPoulpi:
 4. Con più profili, scegli il **Profilo predefinito** in fondo; ogni azione può
    comunque indicare il proprio.
 
-![La parte bassa del blocco Profili della pagina IA per un agente locale: Modalità di esecuzione, Argomenti, Modello, Cartella di lavoro, Timeout, due righe Env, Aggiungi una variabile d'ambiente e Prova la connessione](../images/settings-ai-agent.png)
+![La parte bassa del blocco Profili della pagina IA per un agente locale: Modalità di esecuzione, Argomenti, Modello, Cartella di lavoro, Timeout, due righe Env, Aggiungi una variabile d'ambiente e Prova la connessione](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-ai-agent.png)
 
 Le **chiavi API** si inseriscono con `Enter` sulla riga **Chiave API** e sono
 conservate nel credential helper del sistema (Git Credential Manager,
@@ -241,7 +241,7 @@ saltano di parola, `Home` / `Fine`, `PagSu` / `PagGiù` e la rotellina del mouse
 scorrono un testo lungo. La pagina stessa mostra solo un'anteprima di ogni
 istruzione.
 
-![La pagina IA: istruzioni globali, poi i blocchi Generazione del messaggio di commit e Spiega le modifiche con un elenco dei profili e istruzioni personalizzate](../images/settings-ai.png)
+![La pagina IA: istruzioni globali, poi i blocchi Generazione del messaggio di commit e Spiega le modifiche con un elenco dei profili e istruzioni personalizzate](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-ai.png)
 
 **Per repository**: *Impostazioni > Impostazioni specifiche del repository > IA*
 (con un repository aperto) contiene le istruzioni del repository e, per ogni
@@ -250,7 +250,7 @@ usa l'impostazione globale (mostrata in grigio al suo interno); **Torna al
 globale** rimuove un override. Salvato nel `.gitpoulpi/repo-state.toml` del
 repository, e rispettato anche dalla CLI.
 
-![La pagina IA del repository: Istruzioni del repository con l'elenco Combina con il globale, poi un profilo e le istruzioni per ogni azione](../images/settings-repo-ai.png)
+![La pagina IA del repository: Istruzioni del repository con l'elenco Combina con il globale, poi un profilo e le istruzioni per ogni azione](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-repo-ai.png)
 
 ### Come si combinano i livelli
 
@@ -345,9 +345,9 @@ protezione di GitPoulpi, quindi alzalo quando il tuo modello ha spazio. I contro
 suggerimento non salva, non mette in stage e non risolve mai nulla: rivedi il
 risultato, modificalo e salva come al solito.
 
-![Il modulo di commit dopo il pulsante scintilla: un riepilogo e una descrizione scritti dal modello, pronti da modificare](../images/ai-commit-message.png)
+![Il modulo di commit dopo il pulsante scintilla: un riepilogo e una descrizione scritti dal modello, pronti da modificare](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/ai-commit-message.png)
 
-![Il popup Spiega le modifiche in corso: una spiegazione e un elenco di cose da ricontrollare](../images/ai-explain.png)
+![Il popup Spiega le modifiche in corso: una spiegazione e un elenco di cose da ricontrollare](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/ai-explain.png)
 
 ### Il compositore di commit
 
@@ -357,7 +357,7 @@ ci sono file in conflitto non viene chiesto nulla: una finestra li elenca e apre
 risoluzione dei conflitti, perché il compositore ha bisogno di un albero senza conflitti.
 Rivedi il piano prima che venga creato qualsiasi commit:
 
-![La revisione del compositore: quattro commit proposti con i loro file, e i pulsanti Reimposta, Annulla e Crea 4 commit](../images/composer.png)
+![La revisione del compositore: quattro commit proposti con i loro file, e i pulsanti Reimposta, Annulla e Crea 4 commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/composer.png)
 
 | Tasto | Mouse | Fa |
 |---|---|---|

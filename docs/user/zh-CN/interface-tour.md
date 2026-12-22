@@ -6,7 +6,7 @@
 
 **桌面版。** [GitPoulpi Desktop](desktop.md) 有同样名称的同样区域，另外在标签页上方还有一个菜单栏（默认隐藏，按 `Alt` 或 `F10` 显示）。
 
-![主窗口及其各区域：标签栏、工具栏、引用侧栏、Log、工作更改窗格、commit 表单和状态栏](../images/hero.png)
+![主窗口及其各区域：标签栏、工具栏、引用侧栏、Log、工作更改窗格、commit 表单和状态栏](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/hero.png)
 
 ## 框架
 
@@ -23,9 +23,9 @@
 
 **桌面版。** 在 [GitPoulpi Desktop](desktop.md) 中，标题栏还带有窗口的最小化、最大化和关闭按钮；紧挨在全局搜索左侧的 **命令面板** 按钮会打开命令面板（`Ctrl+P`）；那里的标签页行没有 `⌘` 按钮。
 
-![主窗口上方的“关于”窗口：像素章鱼、版本、许可证、构建功能、链接和 crate 数量](../images/about.png)
+![主窗口上方的“关于”窗口：像素章鱼、版本、许可证、构建功能、链接和 crate 数量](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/about.png)
 
-![“关于”窗口中的第三方 crate 列表：每行都有名称、版本、指向该 crate 页面的链接和许可证](../images/about-crates.png)
+![“关于”窗口中的第三方 crate 列表：每行都有名称、版本、指向该 crate 页面的链接和许可证](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/about-crates.png)
 
 ### 状态栏
 
@@ -51,7 +51,7 @@
 
 - 最后一个标签页之后的 **+** 会打开一个小菜单：**新建标签页**（`Alt+T`，命令面板 **标签页：新标签页**），以及在其标签页关闭时出现的 **Radar** 和 **工作空间**（`Alt+Shift+W`），用于打开这些标签页；命令面板的 **标签页：新建…** 打开的是同一个菜单。**新标签页**就是：主页视图，搜索框已就绪，所以输入内容会立即筛选你的仓库。选一个（或浏览、克隆、初始化），它的标签页就会出现在标签栏末尾；已经打开的仓库则直接切换过去。在空搜索框中按 `Esc`、`Ctrl+W`、点击它的 `x` 或中键点击会关闭新标签页，并回到你之前所在的标签页。它绝不会保存到你的会话中。
 
-  ![新标签页：搜索框已就绪的主页视图，位于已打开的标签页之上](../images/new-tab.png)
+  ![新标签页：搜索框已就绪的主页视图，位于已打开的标签页之上](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/new-tab.png)
 - 右键点击标签页或按 `Ctrl+T`，打开标签页菜单：**新标签页**、**关闭标签页**、**关闭其他标签页…**、**关闭右侧标签页…**、**添加到收藏**（或 **从收藏中移除**）、**添加到工作空间**（或 **从工作空间移除**，在你有工作空间时）、**复制路径**、**打开方式 ›**、**SSH 与凭据…** 和 **稀疏检出…**。
 - `Ctrl+PageUp` 和 `Ctrl+PageDown` 切换标签页；在终端会传递 `Ctrl+Shift+Tab` 和 `Ctrl+Tab` 时（kitty 键盘协议；部分终端和复用器会自行占用它们），这两个键也可以。`Ctrl+W` 关闭当前标签页。中键点击标签页也会关闭它（并询问同样的问题）。
 - `t`（或 `Ctrl+N Tab`）打开标签页选择器，一个可搜索的已打开标签页列表。
@@ -59,7 +59,7 @@
 - 当你通过 `gp` shell 包装器启动 GitPoulpi、并且该标签页不是你启动时所在的文件夹时，标签页右侧会出现 **退出并 cd 到此**。参见[跟随标签页的文件夹](following-the-tab-folder.md)。
 - 房子之后的**工作空间标记**（一个彩色圆点加名称，或“无工作空间”）用于切换[工作空间](workspaces.md)：点击它或按 `Alt+W`。有了工作空间后才会出现。
 
-![列出已打开仓库的标签页选择器](../images/tab-picker.png)
+![列出已打开仓库的标签页选择器](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/tab-picker.png)
 
 开启**记住标签页**（默认）后，你的标签页会在下次启动时恢复。worktree 在自己的标签页中打开，紧跟在其仓库的标签页之后（设置 > 常规 中的 **将 worktree 标签页归在一起**，默认开启）。worktree 被移除时，该标签页会关闭。
 
@@ -76,7 +76,7 @@
 
 **克隆** 会针对每个已连接的配置（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit），按所有者分节列出你能访问的仓库：先是你自己的，然后是每个组织或群组（按字母顺序），各自位于一个标题之下。锁形标记表示私有仓库。搜索框会在所有分节中筛选；没有匹配项的分节会消失。`Up` 和 `Down` 会跳过标题，`Home`、`End`、`PgUp` 和 `PgDn` 在列表中同样可用。
 
-![主页标签页：已打开、收藏和最近的仓库，以及“浏览”“克隆”和“初始化”按钮](../images/home.png)
+![主页标签页：已打开、收藏和最近的仓库，以及“浏览”“克隆”和“初始化”按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/home.png)
 
 ## 工具栏
 
@@ -100,7 +100,7 @@
 
 每个按钮都有对应的命令面板命令和快捷键。
 
-![工具栏下方展开的 Pull 列表：Fetch 全部和三种 pull 方式](../images/pull-push-tooltip.png)
+![工具栏下方展开的 Pull 列表：Fetch 全部和三种 pull 方式](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/pull-push-tooltip.png)
 
 ## 横幅
 
@@ -137,7 +137,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 
 ## Log（中间）
 
-![Log：列标题行、顶部的工作更改行、一个 stash 行，以及图左侧的引用标签](../images/log-graph.png)
+![Log：列标题行、顶部的工作更改行、一个 stash 行，以及图左侧的引用标签](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/log-graph.png)
 
 每个 commit 一行，最新的在前。右键点击标题可显示或隐藏列。拖动两个标题之间的边框可调整列宽。拖动标题可移动该列。列宽属于仓库：它们随仓库保存，重新打开时会恢复；首次打开的仓库，每一列都会按 Log 显示的内容调整（*按内容调整所有列宽度* 可再次执行，*重置各列宽度* 回到自动列宽，并保持自动）。
 
@@ -153,7 +153,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 | **更改** | 可选：更改的文件数以及 `+添加 -删除` 的行数。 |
 | **SHA** | 短哈希。 |
 
-![Log 标题的列菜单，带有引用、图、消息、作者、日期、更改和 SHA 复选框](../images/log-columns-menu.png)
+![Log 标题的列菜单，带有引用、图、消息、作者、日期、更改和 SHA 复选框](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/log-columns-menu.png)
 
 特殊行：
 
@@ -163,7 +163,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 
 悬停在单元格上会显示带有完整文本的工具提示。右键点击一行可打开 [commit 菜单](log-and-history.md#commit-菜单)。
 
-![commit 的右键菜单：cherry-pick、revert、reset、编辑消息、解释、rebase、分支、tag、检出、worktree、补丁和复制操作](../images/context-menu.png)
+![commit 的右键菜单：cherry-pick、revert、reset、编辑消息、解释、rebase、分支、tag、检出、worktree、补丁和复制操作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/context-menu.png)
 
 ## 右侧窗格
 
@@ -186,7 +186,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 
 点击一个已更改的文件，它的视图就会取代 Log。`Esc` 带回 Log。顶部有一排按钮：
 
-![以 diff 形式打开的已修改文件，其上方是视图栏：文件视图、Blame、本文件 │ 全部选择器、编辑、hunk 导航、内联、分栏、Hunk、空白字符、换行和缩略](../images/diff.png)
+![以 diff 形式打开的已修改文件，其上方是视图栏：文件视图、Blame、本文件 │ 全部选择器、编辑、hunk 导航、内联、分栏、Hunk、空白字符、换行和缩略](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/diff.png)
 
 | 按钮 | 作用 |
 |---|---|
@@ -208,15 +208,15 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 
 在工作区的 diff 中，每个 hunk 都有 **stage Hunk** 和 **丢弃 Hunk** 按钮。按 `v` 选择行，然后只对这些行进行 stage 或丢弃。
 
-![文件的 Blame：带语法着色的代码，右侧是每个 hunk 的注释列（头像、作者、年龄和摘要），以及作者和年龄色条](../images/blame.png)
+![文件的 Blame：带语法着色的代码，右侧是每个 hunk 的注释列（头像、作者、年龄和摘要），以及作者和年龄色条](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/blame.png)
 
-![文件历史：左侧是文件的 commit（每个两行），右侧是所选 commit 的 diff](../images/file-history.png)
+![文件历史：左侧是文件的 commit（每个两行），右侧是所选 commit 的 diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/file-history.png)
 
 这两个视图分别在 [Blame](log-and-history.md#blame) 和 [文件历史](log-and-history.md#文件历史) 中介绍。
 
 内置**编辑器**具有语法着色、行号、撤销、查找，以及显示行、列、行尾、缩进和语言的状态栏。
 
-![显示 Rust 文件的内置编辑器，带有语法高亮和行号](../images/editor.png)
+![显示 Rust 文件的内置编辑器，带有语法高亮和行号](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/editor.png)
 
 图片文件以图片形式显示：在 diff 中显示前后对比，在文件视图中显示文件本身。参见[图片](image-view.md)。
 
@@ -232,7 +232,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 
 视图的按钮栏始终横跨列上方的整个宽度，所以该列打开、关闭或切换列表时，没有按钮会移动。栏上的 **`本文件 │ 全部`** 选择器（同一个控件的两段，宽度始终不变）用于选择列表：点击某一段会显示该列表，如果该列已隐藏则会打开它；该列显示时，点击已选中的那一段会隐藏该列。屏幕上正在显示的列表对应的那一段会亮起；该列隐藏时，它恢复时将使用的那一段带下划线，列表也会保留。它的提示会写明点击、再次点击已选中的那一段和 `Alt+C`。文件历史也仍可从原来的入口打开（文件菜单、命令面板中的 `文件历史：...`）。
 
-![“全部”状态下的 Commit 列，位于某个 commit 的文件 diff 旁，表头为引用、图、消息、作者和日期，引用栏中显示分支和 tag 标签](../images/commit-column-all.png)
+![“全部”状态下的 Commit 列，位于某个 commit 的文件 diff 旁，表头为引用、图、消息、作者和日期，引用栏中显示分支和 tag 标签](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/commit-column-all.png)
 
 - **显示或隐藏**：`Alt+C`（命令面板 `视图：切换 Commit 列`）、点击选择器上已选中的那一段、该列上的 ✕，或细条 `›`。在命令面板中，`视图：Commit 列：隐藏`、`...：文件历史` 和 `...：全部 Commits` 可直接选择状态。这一选择连同当时的列表，会和该列的其他设置一起被记住。没有选择时，“全部”列表由终端宽度决定：终端宽度达到 140 列时显示。旁边的视图会小于 30 列时，不会绘制该列；工作树的 diff 和比较也不会绘制“全部”的图（文件历史仍会显示，因为它不需要 commit）。
 - **宽度**：拖动它的右边框（亮起的边框跟随指针），或使用 `视图：加宽 Commit 列` 和 `视图：收窄 Commit 列`。它最多可占中央列的 70%（其余留给视图，视图始终不会小于 30 列）。它和其他尺寸一起被记住。
@@ -246,7 +246,7 @@ Log 上方的一条带子会告诉你仓库处于特殊状态。它带有指明�
 - **选择显示的栏**：右键点击表头会打开一个菜单，每一栏一个复选框，Log 提供的每一列都在其中：引用、图、消息、作者、日期、更改和 SHA。消息始终显示。**引用**、**更改**和 **SHA** 默认关闭；显示后，引用显示该 commit 的分支和 tag 标签，更改显示其文件数和 `+添加 -删除` 的行数，SHA 显示其短哈希，都与 Log 自己的列相同。与引用一样，更改和 SHA 绝不会为腾出空间而缩小：行会改为横向滚动。用键盘时，`视图：Commit 列：选择显示的列` 打开同一个菜单（方向键和 `Enter` 选择一行），`视图：Commit 列：切换引用列`、`... 切换图列`、`... 切换作者列`、`... 切换日期列`、`... 切换更改列` 和 `... 切换 SHA 列` 可直接切换某一栏。显示哪些栏、它们的顺序及其宽度只属于该列：它们保存在 `tui.toml` 中（`ui.commit_column_columns_visible`、`ui.commit_column_columns_order`、`ui.commit_column_columns_widths`），与 Log 自己的列相互独立，二者绝不会互相改变。
 - **移动各栏**：把表头的一个名称拖到另一个名称上，即可把该栏移到那里，与 Log 中一样（行会跟随指针；设为 `ui.column_resize = "header"` 时，名称的首字母是调整宽度的分隔线，所以请按在名称的其余部分上）。任何一栏都可以放到任何位置，包括泳道和引用标签。用键盘时，`Tab` 选择该栏，`<` / `>` 在已显示的栏中把它向左或向右移一位（命令面板中有 `视图：Commit 列：将该栏左移` 和 `... 将该栏右移`）。顺序会被记住。
 
-  ![Commit 列表头的右键菜单：引用、图、消息（始终显示）、作者、日期、更改和 SHA 各有一个复选框](../images/commit-column-menu.png)
+  ![Commit 列表头的右键菜单：引用、图、消息（始终显示）、作者、日期、更改和 SHA 各有一个复选框](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/commit-column-menu.png)
 
 鼠标手势也列在[鼠标与手势](mouse-and-gestures.md#commit-列全部列表)中。
 
@@ -264,23 +264,23 @@ GitPoulpi 会记住你拖动过的每一个尺寸，跨标签页切换和重启�
 - **选择器**：有些命令面板命令会打开第二个列表，例如 `应用：更改主题…`、`应用：更改语言…` 和 `应用：更改图配色主题…`。在列表中移动时，窗口会实时显示每个选项。`Enter` 保留它。`Esc` 恢复旧的选择。主题列表有**全部**、**深色**、**浅色**和**彩色**过滤器。参见[主题](themes.md)。
 - **帮助**（`?`）：分为多个标签页。**按键** 列出所有按键和手势；其他标签页（开始、Log、更改、引用、托管、设置、AI 与 CLI）是各项操作的简短指南，并说明如何调用每项操作。用 `Tab` / `Shift+Tab`、`Left` / `Right`、`Alt+1`..`Alt+8` 或点击切换标签页。输入文字可过滤当前标签页。`Ctrl+D`，或点击底部的链接，可打开当前标签页对应的文档页面。
 
-  ![帮助的“托管”标签页：简短指南，说明如何调用每项操作](../images/help-hosting.png)
+  ![帮助的“托管”标签页：简短指南，说明如何调用每项操作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/help-hosting.png)
 
-  ![帮助浮层：列出 Ctrl+P、Ctrl+N、Ctrl+G、? 和移动按键的“全局”分区，然后是“鼠标基础”分区](../images/help.png)
+  ![帮助浮层：列出 Ctrl+P、Ctrl+N、Ctrl+G、? 和移动按键的“全局”分区，然后是“鼠标基础”分区](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/help.png)
 - **搜索栏**（`f`）：位于 Log 的右上角。它显示匹配项的 `n of N`。
 - **上下文菜单**：右键点击，或在所选行上按 `.`。带 `›` 的行会在菜单旁边打开子菜单，原菜单保持打开。
 - **对话框**：确认、分支或 tag 名称、克隆、初始化、创建 pull request、push 被拒绝后的选择，等等。`Enter` 接受，`Esc` 取消。
 - **交互式 rebase** 和 **commit 撰写器**会用审阅界面取代 Log。参见[使用 Log](log-and-history.md#交互式-rebase)和[stage 与 commit](staging-and-committing.md#commit-撰写器把你的更改拆分成多次-commit)。
 
-  ![commit 撰写器正在审阅四个建议的 commit，每个都带有其文件，以及重置、取消和创建 4 个 commit 按钮](../images/composer.png)
+  ![commit 撰写器正在审阅四个建议的 commit，每个都带有其文件，以及重置、取消和创建 4 个 commit 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/composer.png)
 
 - **设置**（`Ctrl+,` 或标题栏中的齿轮）：左侧是页面列表，右侧是该页面的选项。参见[设置](settings.md)。
 
-  ![设置：左侧是带搜索框的页面列表，右侧是“常规”页面](../images/settings.png)
+  ![设置：左侧是带搜索框的页面列表，右侧是“常规”页面](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings.png)
 
 - 用于较长回答的**弹出窗口**，例如 AI 的**解释更改**弹出窗口（`↑` `↓` 滚动、`c` 复制、`Esc` 关闭）。
 
-  ![“解释工作更改”弹出窗口，带有 AI 的解释和一份需要再次核对的事项清单](../images/ai-explain.png)
+  ![“解释工作更改”弹出窗口，带有 AI 的解释和一份需要再次核对的事项清单](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/ai-explain.png)
 
 弹出窗口中的所有列表操作方式相同。参见[快捷键](keybindings.md)和[鼠标与手势](mouse-and-gestures.md)。
 

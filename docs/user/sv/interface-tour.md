@@ -10,7 +10,7 @@ med påhittade författare.
 namn, plus en menyrad ovanför flikarna (dold tills `Alt` eller `F10` som
 standard).
 
-![Huvudfönstret med sina områden: flikraden, verktygsfältet, Refs-sidofältet, Log, rutan med lokala ändringar, commit-formuläret och statusraden](../images/hero.png)
+![Huvudfönstret med sina områden: flikraden, verktygsfältet, Refs-sidofältet, Log, rutan med lokala ändringar, commit-formuläret och statusraden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/hero.png)
 
 ## Ramen
 
@@ -52,9 +52,9 @@ knappar minimera, maximera och stäng, och en knapp **Palett** direkt till väns
 om Global sökning öppnar kommandopaletten (`Ctrl+P`); flikraden har ingen knapp
 `⌘` där.
 
-![Om-fönstret ovanpå huvudfönstret: pixelbläckfisken, version, licens, byggfunktioner, länkar och antalet crates](../images/about.png)
+![Om-fönstret ovanpå huvudfönstret: pixelbläckfisken, version, licens, byggfunktioner, länkar och antalet crates](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/about.png)
 
-![Listan över tredjepartscrates i fönstret Om: på varje rad namnet, versionen, en länk till cratens sida och licensen](../images/about-crates.png)
+![Listan över tredjepartscrates i fönstret Om: på varje rad namnet, versionen, en länk till cratens sida och licensen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/about-crates.png)
 
 ### Statusrad
 
@@ -122,7 +122,7 @@ aktiv pil.
   mittenklick stänger den nya fliken och för dig tillbaka till fliken du var på.
   Den sparas aldrig i din session.
 
-  ![En ny flik: Hem-vyn med sökfältet redo, över de öppna flikarna](../images/new-tab.png)
+  ![En ny flik: Hem-vyn med sökfältet redo, över de öppna flikarna](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/new-tab.png)
 - Högerklicka på en flik, eller tryck `Ctrl+T`, för flikmenyn: **Ny flik**, **Stäng
   fliken**, **Stäng övriga flikar...**, **Stäng flikar till höger...**, **Lägg till i
   favoriter** (eller **Ta bort från favoriter**), **Lägg till i arbetsytan** (eller
@@ -148,7 +148,7 @@ aktiv pil.
   ”Ingen arbetsyta”) byter [arbetsyta](workspaces.md): klicka på det eller
   tryck `Alt+W`. Det visas så snart du har en arbetsyta.
 
-![Flikväljaren med en lista över de öppna repositoryna](../images/tab-picker.png)
+![Flikväljaren med en lista över de öppna repositoryna](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/tab-picker.png)
 
 Med **Kom ihåg flikar** på (standard) kommer dina flikar tillbaka vid nästa
 start. En worktree öppnas i en egen flik, direkt efter sitt repositorys flik
@@ -177,7 +177,7 @@ Ett enda sökfält filtrerar allt under det, favoriterna inräknade: ett reposit
 
 **Klona** listar, för varje ansluten profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), de repositories du har åtkomst till, en sektion per ägare: dina egna först, sedan en per organisation eller grupp (alfabetiskt), var och en under en rubrik. Ett lås markerar ett privat repository. Sökrutan filtrerar över alla sektioner; en sektion utan träff försvinner. `Up` och `Down` hoppar över rubrikerna, och `Home`, `End`, `PgUp` och `PgDn` fungerar i listan.
 
-![Fliken Hem: öppna, favorit- och senaste repositories, och knapparna Bläddra, Klona och Init](../images/home.png)
+![Fliken Hem: öppna, favorit- och senaste repositories, och knapparna Bläddra, Klona och Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/home.png)
 
 ## Verktygsfält
 
@@ -207,7 +207,7 @@ Palett: `Repository: Byt profil...`.
 
 Varje knapp har ett palettkommando och en genväg.
 
-![Pull-listan öppen under verktygsfältet: Fetch All och de tre sätten att göra pull](../images/pull-push-tooltip.png)
+![Pull-listan öppen under verktygsfältet: Fetch All och de tre sätten att göra pull](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/pull-push-tooltip.png)
 
 ## Banners
 
@@ -259,7 +259,7 @@ De två sidopanelerna (Refs-sidofältet, `Ctrl+N Shift+H`, och högerpanelen, `C
 
 ## Log (mitten)
 
-![Log: en rubrikrad med kolumner, raden med lokala ändringar överst, en stash-rad, ref-pills till vänster om grafen](../images/log-graph.png)
+![Log: en rubrikrad med kolumner, raden med lokala ändringar överst, en stash-rad, ref-pills till vänster om grafen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/log-graph.png)
 
 En rad per commit, nyaste först. Högerklicka på rubriken för att visa eller dölja
 kolumner. Dra i gränsen mellan två rubriker för att ändra en kolumns bredd. Dra
@@ -280,7 +280,7 @@ Panelen har ingen titel: kolumnrubrikerna säger vad den är. På en commit utan
 | **Ändringar** | Valfri: ändrade filer och `+tillagda -borttagna` rader. |
 | **SHA** | Den korta hashen. |
 
-![Log-rubrikens kolumnmeny med kryssrutor för Ref, Graf, Meddelande, Författare, Datum, Ändringar och SHA](../images/log-columns-menu.png)
+![Log-rubrikens kolumnmeny med kryssrutor för Ref, Graf, Meddelande, Författare, Datum, Ändringar och SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/log-columns-menu.png)
 
 Särskilda rader:
 
@@ -296,7 +296,7 @@ Särskilda rader:
 Håll muspekaren över en cell för en tooltip med hela texten. Högerklicka
 på en rad för [commit-menyn](log-and-history.md#commit-menyn).
 
-![Högerklicksmenyn för en commit: cherry-pick, revert, reset, ändra meddelande, förklara, rebase, gren, tag, checkout, worktree, patch och kopieringsåtgärder](../images/context-menu.png)
+![Högerklicksmenyn för en commit: cherry-pick, revert, reset, ändra meddelande, förklara, rebase, gren, tag, checkout, worktree, patch och kopieringsåtgärder](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/context-menu.png)
 
 ## Högerpanelen
 
@@ -353,7 +353,7 @@ Varje fillista har menyer för filer, mappar och den tomma delen, och flera file
 Klicka på en ändrad fil och dess vy ersätter Log. `Esc` tar tillbaka Log. En rad
 med knappar löper längs överkanten:
 
-![En ändrad fil öppen som diff, med vyraden ovanför: Filvy, Blame, väljaren Fil │ Alla, Redigera, hunk-navigering, Inline, Split, Hunks, blanksteg, Bryt och Karta](../images/diff.png)
+![En ändrad fil öppen som diff, med vyraden ovanför: Filvy, Blame, väljaren Fil │ Alla, Redigera, hunk-navigering, Inline, Split, Hunks, blanksteg, Bryt och Karta](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/diff.png)
 
 | Knapp | Vad den gör |
 |---|---|
@@ -391,16 +391,16 @@ I en diff av arbetskatalogen har varje hunk knapparna **Stage hunk** och **Förk
 hunk**. Tryck `v` för att markera rader, och stagea eller förkasta sedan bara de
 raderna.
 
-![Blame för en fil: koden med syntaxfärger och till höger en annoteringskolumn per hunk med avatar, författare, ålder och sammanfattning, samt remsorna för författare och ålder](../images/blame.png)
+![Blame för en fil: koden med syntaxfärger och till höger en annoteringskolumn per hunk med avatar, författare, ålder och sammanfattning, samt remsorna för författare och ålder](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/blame.png)
 
-![Filhistorik: filens commits till vänster, på två rader, och den valda commitens diff till höger](../images/file-history.png)
+![Filhistorik: filens commits till vänster, på två rader, och den valda commitens diff till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/file-history.png)
 
 Båda vyerna beskrivs i [Blame](log-and-history.md#blame) och [Filhistorik](log-and-history.md#filhistorik).
 
 Den inbyggda **redigeraren** har syntaxfärger, radnummer, ångra, sök och en
 statusrad med rad, kolumn, radslut, indrag och språk.
 
-![Den inbyggda redigeraren som visar en Rust-fil med syntaxmarkering och radnummer](../images/editor.png)
+![Den inbyggda redigeraren som visar en Rust-fil med syntaxmarkering och radnummer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/editor.png)
 
 En bildfil visas som en bild: före och efter i diffen, eller själva filen i
 Filvyn. Se [Bilder](image-view.md).
@@ -417,7 +417,7 @@ En kolumn kan stå till vänster om en commits fildiff, Filvy eller Blame (aldri
 
 Vyns knapprad sträcker sig alltid över hela bredden ovanför kolumnen, så ingen knapp flyttas när kolumnen öppnas, stängs eller byter lista. På den väljer väljaren **`Fil │ Alla`** (två delar av samma reglage, alltid lika breda) listan: ett klick på en del visar den listan och öppnar kolumnen om den var dold; ett klick på den del som redan är vald döljer kolumnen medan den visas. Delen för listan som visas är tänd; medan kolumnen är dold är den som den kommer tillbaka med understruken, och listan behålls. Dess tooltip anger klicket, det andra klicket på den valda delen och `Alt+C`. Filhistoriken öppnas också från de platser som alltid har öppnat den (filmenyer, `Filhistorik: ...` i paletten).
 
-![Commit-kolumnen i läget Alla bredvid diffen av en commits fil, med rubriken Ref, Graf, Meddelande, Författare och Datum och etiketter för grenar och taggar i delen Ref](../images/commit-column-all.png)
+![Commit-kolumnen i läget Alla bredvid diffen av en commits fil, med rubriken Ref, Graf, Meddelande, Författare och Datum och etiketter för grenar och taggar i delen Ref](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/commit-column-all.png)
 
 - **Visa eller dölja**: `Alt+C` (paletten `Vy: Växla commit-kolumnen`), ett klick på väljarens valda del, ✕ på kolumnen eller remsan `›`. I paletten väljer `Vy: Commit-kolumnen: dölj`, `... : filens historik` och `... : alla commits` ett läge. Valet, med listan den hade, sparas med kolumnens andra inställningar. Utan något val är listan **Fil**, och terminalens bredd avgör om kolumnen visas: från 140 kolumners bredd. Kolumnen ritas inte när vyn bredvid skulle få under 30 kolumner, och grafen i Alla ritas inte för en diff av arbetskatalogen eller en jämförelse (filhistoriken visas ändå, den behöver ingen commit).
 - **Bredd**: dra i dess högra kant (den tända kanten följer pekaren), eller använd `Vy: Bredda commit-kolumnen` och `Vy: Smalna av commit-kolumnen`. Den kan ta upp till 70 % av mittkolumnen (resten förblir vyns, som aldrig lämnas under 30 kolumner). Den sparas med de andra storlekarna.
@@ -431,7 +431,7 @@ Listan Alla står under en rubrikrad (Logs egna kolumnnamn). En commit per rad: 
 - **Välja delar**: ett högerklick på rubriken öppnar en meny med en kryssruta per del, varje kolumn som Log erbjuder: Ref, Graf, Meddelande, Författare, Datum, Ändringar och SHA. Meddelande visas alltid. **Ref**, **Ändringar** och **SHA** är av som standard; visade bär Ref commitens grenar och taggar, Ändringar dess filer och rader som `+tillagda -borttagna` och SHA dess korta hash, alla som Logs egna kolumner gör. Liksom Ref ger Ändringar och SHA aldrig upp sitt utrymme: raden rullar i sidled i stället. Från tangentbordet öppnar `Vy: Commit-kolumnen: välj kolumner` samma meny (piltangenter och `Enter` väljer en rad) och `Vy: Commit-kolumnen: växla Ref`, `... växla Graf`, `... växla Författare`, `... växla Datum`, `... växla Ändringar` och `... växla SHA` slår på eller av en del direkt. De visade delarna, deras ordning och deras bredder tillhör bara kolumnen: de sparas i `tui.toml` (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), skilda från Logs egna kolumner, som aldrig ändras av dem, och inte heller tvärtom.
 - **Flytta delarna**: dra ett namn i rubriken över ett annat för att flytta den delen dit, som i Log (raden följer pekaren; med `ui.column_resize = "header"` är första bokstaven i ett namn gränsen för ändrad storlek, så tryck på resten av namnet). Vilken del som helst kan hamna var som helst, även spåren och Ref-etiketterna. Från tangentbordet väljer `Tab` delen och `<` / `>` flyttar den en plats åt vänster eller höger bland de visade (paletten har `Vy: Commit-kolumnen: flytta delen åt vänster` och `... flytta delen åt höger`). Ordningen sparas.
 
-  ![Högerklicksmenyn på commit-kolumnens rubrik: en kryssruta för Ref, Graf, Meddelande (visas alltid), Författare och Datum](../images/commit-column-menu.png)
+  ![Högerklicksmenyn på commit-kolumnens rubrik: en kryssruta för Ref, Graf, Meddelande (visas alltid), Författare och Datum](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/commit-column-menu.png)
 
 Musgesterna listas också i [Mus och gester](mouse-and-gestures.md#commit-kolumnen-listan-alla).
 
@@ -473,9 +473,9 @@ storlek`, och i merge-redigeraren ett dubbelklick på en avdelare eller `Alt+0`.
   filtrera den aktuella fliken. `Ctrl+D`, eller ett klick på länken längst ned,
   öppnar dokumentationssidan för fliken du står på.
 
-  ![Hjälpens flik Hosting: en kort guide till hur man når varje åtgärd](../images/help-hosting.png)
+  ![Hjälpens flik Hosting: en kort guide till hur man når varje åtgärd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/help-hosting.png)
 
-  ![Hjälpöverlägget: avsnittet Global med Ctrl+P, Ctrl+N, Ctrl+G, ? och förflyttningstangenterna, sedan avsnittet Musgrunder](../images/help.png)
+  ![Hjälpöverlägget: avsnittet Global med Ctrl+P, Ctrl+N, Ctrl+G, ? och förflyttningstangenterna, sedan avsnittet Musgrunder](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/help.png)
 - **Sökfält** (`f`): uppe till höger i Log. Det visar `n av N` träffar.
 - **Kontextmenyer**: högerklicka, eller tryck `.` på den markerade raden. En rad
   med `›` öppnar en undermeny bredvid menyn, som förblir öppen.
@@ -487,17 +487,17 @@ storlek`, och i merge-redigeraren ett dubbelklick på en avdelare eller `Alt+0`.
   [Arbeta med Log](log-and-history.md#interaktiv-rebase) och
   [Stage och commit](staging-and-committing.md#commit-composern-dela-upp-dina-ändringar-i-commits).
 
-  ![Commit-composern som granskar fyra föreslagna commits, var och en med sina filer, och knapparna Återställ, Avbryt och Skapa 4 commits](../images/composer.png)
+  ![Commit-composern som granskar fyra föreslagna commits, var och en med sina filer, och knapparna Återställ, Avbryt och Skapa 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/composer.png)
 
 - **Inställningar** (`Ctrl+,` eller kugghjulet): en lista med sidor till vänster
   och sidans alternativ till höger. Se [Inställningar](settings.md).
 
-  ![Inställningar: sidlistan till vänster, med en sökruta ovanför, och sidan Allmänt till höger](../images/settings.png)
+  ![Inställningar: sidlistan till vänster, med en sökruta ovanför, och sidan Allmänt till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings.png)
 
 - **Popuper** för långa svar, som AI-popupen **Förklara ändringar** (`↑` `↓`
   rullar, `c` kopierar, `Esc` stänger).
 
-  ![Popupen Förklara lokala ändringar med en AI-förklaring och en lista med saker att dubbelkolla](../images/ai-explain.png)
+  ![Popupen Förklara lokala ändringar med en AI-förklaring och en lista med saker att dubbelkolla](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/ai-explain.png)
 
 Alla listor i popuper fungerar på samma sätt. Se
 [Kortkommandon](keybindings.md) och [Mus och gester](mouse-and-gestures.md).

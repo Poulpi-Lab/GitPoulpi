@@ -14,7 +14,7 @@ soubory ve vaší konfigurační složce ([proč dva soubory](config-reference.m
 
 **Desktop.** [GitPoulpi Desktop](desktop.md) otevírá stejnou obrazovku a svá nastavení rozhraní zapisuje do [`desktop.toml`](desktop-toml.md) místo do `tui.toml`, takže každé rozhraní má vlastní motiv, jazyk, rozvržení a klávesové zkratky. Řádek označený *(jen terminálové UI)* se tam nezobrazuje; řádek označený *(jen desktop)* existuje jen tam.
 
-![Obrazovka Nastavení: vyhledávací pole a seznam stránek vlevo, stránka Obecné vpravo](../images/settings.png)
+![Obrazovka Nastavení: vyhledávací pole a seznam stránek vlevo, stránka Obecné vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings.png)
 
 ## Práce s obrazovkou Nastavení
 
@@ -132,7 +132,7 @@ Klikněte do něj, nebo stiskněte `/` či `Ctrl+F`, a pište. Rozbalí se sezna
 shod. Každá shoda zobrazuje volbu a její stránku. `Up` / `Down` vybírají,
 `Enter` přejde na volbu, `Esc` seznam zavře.
 
-![Hledání „diff“ v Nastavení: odpovídající volby ze stránek AI a Diff a editor](../images/settings-search.png)
+![Hledání „diff“ v Nastavení: odpovídající volby ze stránek AI a Diff a editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-search.png)
 
 ## Nastavení z palety příkazů
 
@@ -143,7 +143,7 @@ Většinu nastavení lze změnit bez otevření této obrazovky: napište `Nasta
 - Číslo nebo text otevře políčko s aktuální hodnotou. Hodnota, kterou by stránka odmítla (není číslo, mimo rozsah), je odmítnuta stejně a políčko zůstane otevřené.
 - Nastavení, které potřebuje svou stránku (seznam, kombinace s možnostmi zjištěnými za běhu), otevře Nastavení na ní.
 
-![Paleta příkazů filtrovaná na Settings: s jedním řádkem pro každé nastavení a jeho aktuální hodnotou vpravo](../images/palette-settings.png)
+![Paleta příkazů filtrovaná na Settings: s jedním řádkem pro každé nastavení a jeho aktuální hodnotou vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/palette-settings.png)
 
 Hodnota se uloží do svého souboru (`tui.toml` nebo `config.toml`) a použije se přesně jako na stránce. Anglická slova klíče nastavení (`remember tabs`) najdou řádek v jakémkoli jazyce.
 
@@ -157,7 +157,7 @@ Seznam stránek má dvě skupiny:
 
 ### Obecné
 
-![Rozbalovací seznam Jazyk na stránce Obecné: Auto a sedmnáct jazyků s vyhledávacím polem](../images/settings-language.png)
+![Rozbalovací seznam Jazyk na stránce Obecné: Auto a sedmnáct jazyků s vyhledávacím polem](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-language.png)
 
 | Volba | Co dělá |
 |---|---|
@@ -229,7 +229,7 @@ barva vlastní název ikony, takže spouštěč, který ikony ukládá do mezipa
 
 **Seskupování na hlavním panelu a v docku.** GitPoulpi běží v okně terminálu, takže hlavní panel ho obvykle ukazuje pod ikonou terminálu, bez tečky „běží“ pod připnutou ikonou GitPoulpi. Windows: zástupci nesou AppUserModelID `GitPoulpi.GitPoulpi` a GitPoulpi spuštěný z některého z nich dá oknu svého terminálu stejné ID a svou ikonu (okno najde přes terminálový program, ve kterém běží, jinak tak, že mu na okamžik nastaví jedinečný titulek, a jako titulek okna ponechá `GitPoulpi`; kroky jsou v Protokolu aktivity jako `window grouping: ...`), takže okno leží pod připnutou ikonou GitPoulpi. Podržením **Shift** při kliknutí na připnutou ikonu otevřete nové okno místo zobrazení otevřeného. Okno terminálu s více kartami se přesouvá jako celek: všechny jeho karty se seskupí pod ikonou GitPoulpi, dokud v něm GitPoulpi běží. Dříve vytvořené zástupce a připnutí na hlavním panelu přepíše stejná synchronizace; pokud připnutí stále ukazuje ikonu terminálu, odepněte ho a připněte znovu. Název souboru ikony nese hash obrázku (`gitpoulpi-<hash>.ico` ve složce GitPoulpi v lokálních datech aplikací), takže nová barva loga se dostane i na připnuté tlačítko; starší soubory se smažou, jakmile je žádný zástupce nepoužívá. Linux: kitty, foot, Alacritty, WezTerm a Ghostty se spouštějí s třídou okna `gitpoulpi` a záznam `.desktop` ji uvádí (`StartupWMClass`), takže dock seskupí okno pod ikonu spouštěče; ostatní terminály si nechávají vlastní ikonu. macOS: není co dělat, Dock seskupuje podle aplikace.
 
-![Nastavení > Spouštěč: terminál pro zástupce, build spouštěče, aliasy příkazu a přidání karty, stav aliasu a kontrola PATH](../images/settings-launcher.png)
+![Nastavení > Spouštěč: terminál pro zástupce, build spouštěče, aliasy příkazu a přidání karty, stav aliasu a kontrola PATH](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-launcher.png)
 
 #### Alias příkazu a PATH podle systému
 
@@ -276,7 +276,7 @@ Paleta má **Spouštěč: Nainstalovat nabídku Otevřít v GitPoulpi** a **Spou
 Jak GitPoulpi udržuje repozitář v souladu s remote repozitáři a co si mezitím
 počne s vašimi místními změnami.
 
-![Stránka Synchronizace: interval automatického načítání jako číslo a jednotka (minuty) na jednom řádku, pod ním další volby](../images/settings-quantity.png)
+![Stránka Synchronizace: interval automatického načítání jako číslo a jednotka (minuty) na jednom řádku, pod ním další volby](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-quantity.png)
 
 | Volba | Co dělá |
 |---|---|
@@ -308,7 +308,7 @@ Též na této stránce, ve skupině **Přepis historie**, časové limity exter
 
 ### Profily
 
-![Stránka Profily](../images/settings-profiles.png)
+![Stránka Profily](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-profiles.png)
 
 Profily identity pro commity: jméno a e-mail použité pro commity vytvořené v
 GitPoulpi. Karta **Obecné** obsahuje rozbalovací seznam **Aktivní profil**; karta
@@ -329,7 +329,7 @@ stránky AI.
 
 ### SSH a přihlášení
 
-![Stránka SSH a přihlášení](../images/settings-ssh.png)
+![Stránka SSH a přihlášení](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ssh.png)
 
 SSH používá systémové `ssh`, takže váš ssh-agent i konfigurace ssh dál
 fungují. GitPoulpi nikdy nečte obsah klíčů.
@@ -363,7 +363,7 @@ Klíč může patřit i k účtu hostitele; viz
 
 ### Integrace
 
-![Stránka Integrace: poskytovatelé vlevo a tlačítko Připojit pro GitHub](../images/settings-integrations.png)
+![Stránka Integrace: poskytovatelé vlevo a tlačítko Připojit pro GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-integrations.png)
 
 Připojuje vaše účty. Skupina **Hosting** obsahuje GitHub, GitHub Enterprise,
 GitLab, GitLab Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo a Gerrit. Skupina **Issue trackery** obsahuje Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine a Local Markdown. Každý poskytovatel má **Připojit**, pole pro token, oprávnění,
@@ -382,7 +382,7 @@ poskytovateli.
 
 ### AI
 
-![Stránka AI: Enable AI, globální instrukce a bloky pro jednotlivé akce](../images/settings-ai.png)
+![Stránka AI: Enable AI, globální instrukce a bloky pro jednotlivé akce](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ai.png)
 
 Na kartě **Obecné**: přepínač, který AI zapíná, výchozí profil, instrukce, které
 dostává každá akce, a profil a instrukce pro každou akci. Karta **Profily (připojení)**
@@ -427,9 +427,9 @@ obsahují; viz [MCP a agenti](mcp-and-agents.md).
 
 ### Vzhled
 
-![Stránka Vzhled posunutá dolů: zdroje avatarů a záložní avatar, barva vstupů, barevná hloubka, textový kurzor a začátek barev grafu (formáty data následují níže)](../images/settings-ui.png)
+![Stránka Vzhled posunutá dolů: zdroje avatarů a záložní avatar, barva vstupů, barevná hloubka, textový kurzor a začátek barev grafu (formáty data následují níže)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ui.png)
 
-![Rozbalený seznam Motiv na stránce Vzhled se zvýrazněným motivem Light: celá obrazovka Nastavení se už v tomto motivu překreslila](../images/settings-appearance-theme.png)
+![Rozbalený seznam Motiv na stránce Vzhled se zvýrazněným motivem Light: celá obrazovka Nastavení se už v tomto motivu překreslila](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-appearance-theme.png)
 
 | Volba | Co dělá |
 |---|---|
@@ -454,13 +454,13 @@ obsahují; viz [MCP a agenti](mcp-and-agents.md).
 | **Národní prostředí data/času** | **systémový** (výchozí): názvy měsíců a dnů v jazyce rozhraní. **english**: vždy anglické názvy. |
 | **Formát data**, **Formát data a času**, **Podrobný formát data** | Vzory data pro sloupec s datem v Historii souboru a Blame, pro sloupec Datum v Logu a pro podrobnosti commitu. Každý ukazuje živý náhled. Tokeny viz [Referenční příručka konfigurace](tui-toml.md#ui-v-tuitoml). |
 
-![Rozbalený seznam Barevný motiv grafu: Podle motivu, poté každá paleta drah s několika svými barvami](../images/settings-log-graph-lanes.png)
+![Rozbalený seznam Barevný motiv grafu: Podle motivu, poté každá paleta drah s několika svými barvami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-log-graph-lanes.png)
 
 Motiv a barvy grafu (Motiv, barevný motiv grafu, zabarvení a pozadí drah, síla podbarvení řádku) patří každé instalaci: když několik instalací sdílí jeden `config.toml`, změna v jedné nikdy nezmění ostatní. Sdílené klíče `ui.*` v `tui.toml` zapisuje jen hlavní instalace; ostatní si své drží ve vlastním záznamu v `config.toml`.
 
 ### Klávesnice a myš
 
-![Stránka Klávesnice a myš: každá akce podle kontextu s jejími klávesami, vyhledávací pole a filtry](../images/settings-keyboard.png)
+![Stránka Klávesnice a myš: každá akce podle kontextu s jejími klávesami, vyhledávací pole a filtry](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-keyboard.png)
 
 **Nastavení > Klávesnice a myš** má dvě karty (klikněte, nebo `Alt+Left` / `Alt+Right`).
 **Obecné** obsahuje klávesnicový protokol a nastavení myši; **Klávesové zkratky**
@@ -480,7 +480,7 @@ Stejná nastavení jsou v tabulce `[keybindings]` souboru `tui.toml`; viz
 [referenční příručka konfigurace](tui-toml.md#keybindings) a
 [Klávesové zkratky](keybindings.md).
 
-![Stránka Klávesnice a myš po stisku c na řádku Quit: klávesa q je červená u Quit i u Stage or Unstage the Selected Row, dvou akcí, které se střetávají](../images/settings-keyboard-conflicts.png)
+![Stránka Klávesnice a myš po stisku c na řádku Quit: klávesa q je červená u Quit i u Stage or Unstage the Selected Row, dvou akcí, které se střetávají](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-keyboard-conflicts.png)
 
 Tři volby jsou na kartě **Obecné**. Všechny jsou terminálová nastavení, takže desktopové okno nemá žádnou z nich a otevírá tuto stránku na kartě **Klávesové zkratky**, která ukládá do tabulky [`[keybindings]`](desktop-toml.md#keybindings) v `desktop.toml`.
 
@@ -532,7 +532,7 @@ stránce **Vzhled**.
 
 ### Diff a editor
 
-![Stránka Diff a editor](../images/settings-editor.png)
+![Stránka Diff a editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-editor.png)
 
 | Volba | Co dělá |
 |---|---|
@@ -553,7 +553,7 @@ stránce **Vzhled**.
 
 ### Otevřít v
 
-![Stránka Otevřít v, karta Položky: seznam položek, upravovaná položka s popiskem a příkazem a tlačítko + Přidat](../images/settings-open-in.png)
+![Stránka Otevřít v, karta Položky: seznam položek, upravovaná položka s popiskem a příkazem a tlačítko + Přidat](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-open-in.png)
 
 Upravuje seznam tlačítka **Otevřít v** v záhlaví. Karta **Obecné** obsahuje
 tlačítka složky **Konec a cd sem**, **Výchozí položku** a **Obnovit zjištěné výchozí
@@ -626,11 +626,11 @@ Globální část proaktivní detekce konfliktů (`gitpoulpi ui show settings co
 | **Výchozí základní větve** | Pod přepínačem. Seznam vzorů základních větví, který repozitáře používají, když nemají vlastní: **Vestavěný (`**`)**, tedy každá větev, nebo jeden z vašich pojmenovaných seznamů ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-seznamy-základních-větví)). Platí pro otevřené repozitáře po zavření Nastavení. **Obnovit vestavěný výchozí** vrátí `**`. |
 | **Seznamy základních větví** | Také na této stránce: vaše pojmenované seznamy vzorů základních větví (`[conflict_prevention.lists.<name>]`), každý jako blok s **Názvem** (přejmenováním seznam zůstane výchozím, pokud jím byl; repozitář, který sledoval starý název, používá výchozí seznam, dokud znovu nevyberete přejmenovaný seznam), **Vzory** (jeden na řádek, `Enter` nebo kliknutí otevře editor, `Ctrl+S` ho ponechá), **Nastavit jako výchozí** a **Smazat seznam** (nejprve se zeptá a řekne, že repozitáře, které ho sledují, budou místo něj používat výchozí seznam). Zadejte název do **Nový seznam** a stiskněte `Enter`; seznam začíná vzorem `**`. Úprava seznamu změní každý repozitář, který ho sleduje. |
 
-![Nastavení > Prevence konfliktů: globální přepínač a výchozí základní větve](../images/settings-conflict-prevention.png)
+![Nastavení > Prevence konfliktů: globální přepínač a výchozí základní větve](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-conflict-prevention.png)
 
 ### Nastavení repozitáře: Git a kódování
 
-![Stránka Git a kódování pro tento repozitář](../images/settings-git.png)
+![Stránka Git a kódování pro tento repozitář](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-git.png)
 
 | Volba | Co dělá |
 |---|---|
@@ -833,7 +833,7 @@ Zpráva, kterou formulář commitu začíná (`gitpoulpi ui show settings commit
 
 ### Nastavení repozitáře: AI
 
-![Stránka AI repozitáře: instrukce repozitáře s volbami Přidat ke globálním nebo Nahradit globální a profil a instrukce pro každou akci](../images/settings-repo-ai.png)
+![Stránka AI repozitáře: instrukce repozitáře s volbami Přidat ke globálním nebo Nahradit globální a profil a instrukce pro každou akci](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-repo-ai.png)
 
 Profil AI tohoto repozitáře a instrukce pro každou akci a *Instrukce
 repozitáře*, které platí pro každou akci v tomto repozitáři. Prázdná pole

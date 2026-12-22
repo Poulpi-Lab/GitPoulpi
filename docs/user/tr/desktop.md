@@ -326,6 +326,10 @@ arayüzü)* olarak işaretler.
 | Görseller | Görsel protokolü yokken |
 | Klavye ve fare | Kitty klavye protokolü, Fare açık, Tekerlek başına satır |
 
+**Sütun yeniden boyutlandırma** yalnızca bir sütun sınırının nasıl tutulacağını
+seçer. Masaüstü penceresi de Log, Radar ve commit sütununun sütunlarını
+sürükleyerek yeniden boyutlandırır, her zaman **Çizgi** tutamacıyla.
+
 **Klavye ve fare** sayfasının **Genel** sekmesindeki her satır bir terminal
 ayarı olduğundan, masaüstü penceresi bu sekmeyi listelemez: sayfa doğrudan
 **Tuş atamaları** ile açılır. Hiç satırı olmayan her Ayarlar sekmesi için de

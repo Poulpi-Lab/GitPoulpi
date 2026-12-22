@@ -304,6 +304,10 @@ Settings leave them out (`offered_to()` in
 | Images | Without an image protocol |
 | Keyboard & mouse | Kitty keyboard protocol, Mouse enabled, Mouse wheel lines |
 
+**Column resizing** only picks how a column boundary is grabbed. The desktop
+window resizes the columns of the Log, the Radar and the commit column by
+dragging too, always with the **line** grab.
+
 Since every row of the **General** tab of **Keyboard & mouse** is a terminal
 setting, the desktop window does not list that tab: the page opens straight on
 its **Keybindings**. The same goes for any Settings tab with no rows.

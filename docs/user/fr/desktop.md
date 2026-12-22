@@ -341,6 +341,11 @@ dans `crates/gitpoulpi-app/src/surface.rs` et les clés propres à `tui.toml` de
 | Images | Sans protocole d'image |
 | Clavier et souris | Protocole clavier kitty, Souris activée, Lignes par cran de molette |
 
+**Redimensionnement des colonnes** ne choisit que la façon d'attraper une
+frontière de colonne. La fenêtre de bureau redimensionne elle aussi en glissant
+les colonnes du Log, du Radar et de la colonne des commits, toujours avec la
+prise **line**.
+
 Comme chaque ligne de l'onglet **Général** de **Clavier et souris** est un
 paramètre de terminal, la fenêtre de bureau ne liste pas cet onglet : la page
 s'ouvre directement sur ses **Raccourcis clavier**. Il en va de même pour tout

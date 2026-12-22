@@ -341,6 +341,10 @@ ihnen mit *(nur Terminal-UI)*.
 | Bilder | Ohne Bildprotokoll |
 | Tastatur & Maus | Kitty-Tastaturprotokoll, Maus aktiviert, Zeilen pro Mausrad-Raste |
 
+**Spaltengröße ändern** legt nur fest, wie eine Spaltengrenze gegriffen wird.
+Auch das Desktop-Fenster ändert die Spalten des Logs, des Radars und der
+Commit-Spalte per Ziehen, immer mit dem Griff **line**.
+
 Da jede Zeile des Tabs **Allgemein** von **Tastatur & Maus** eine
 Terminal-Einstellung ist, zeigt das Desktop-Fenster diesen Tab nicht an: Die
 Seite öffnet sich direkt auf ihrer **Tastenbelegung**. Das gilt für jeden Tab

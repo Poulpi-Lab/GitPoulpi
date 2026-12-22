@@ -331,6 +331,10 @@ sleutels van `KEY_HOME` die alleen in `tui.toml` staan).
 | Afbeeldingen | Zonder afbeeldingsprotocol |
 | Toetsenbord & muis | Kitty-toetsenbordprotocol, Muis ingeschakeld, Regels per muiswielstap |
 
+**Kolombreedte aanpassen** kiest alleen hoe je een kolomgrens vastpakt. Ook het
+desktopvenster past de kolommen van de Log, de Radar en de commitkolom aan door
+te slepen, altijd met de greep **line**.
+
 Omdat elke rij van het tabblad **Algemeen** van **Toetsenbord & muis** een
 terminalinstelling is, toont het desktopvenster dat tabblad niet: de pagina
 opent meteen op de **Sneltoetsen**. Dat geldt voor elk tabblad van Instellingen

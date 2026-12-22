@@ -321,6 +321,10 @@ oznacza każde z nich *(tylko interfejs terminalowy)*.
 | Obrazy | Bez protokołu obrazów |
 | Klawiatura i mysz | Protokół klawiatury Kitty, Mysz włączona, Linie kółka myszy |
 
+**Zmiana szerokości kolumn** wybiera tylko sposób chwytania granicy kolumny.
+Okno desktopowe też zmienia przeciąganiem szerokość kolumn Logu, Radaru i
+kolumny commitów, zawsze z uchwytem **line**.
+
 Ponieważ każdy wiersz karty **Ogólne** na stronie **Klawiatura i mysz** jest
 ustawieniem terminala, okno desktopowe nie pokazuje tej karty: strona otwiera
 się od razu na **Skrótach klawiszowych**. Tak samo jest z każdą kartą Ustawień

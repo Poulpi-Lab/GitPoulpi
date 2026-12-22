@@ -335,6 +335,10 @@ uma delas como *(só na UI de terminal)*.
 | Imagens | Sem protocolo de imagem |
 | Teclado e rato | Protocolo de teclado do Kitty, Rato ativado, Linhas da roda do rato |
 
+**Redimensionamento das colunas** só escolhe como se agarra o limite de uma
+coluna. A janela de ambiente de trabalho também redimensiona arrastando as
+colunas do Log, do Radar e da coluna de commits, sempre com a pega **line**.
+
 Como todas as linhas do separador **Geral** de **Teclado e rato** são
 definições de terminal, a janela de ambiente de trabalho não lista esse
 separador: a página abre diretamente nos **Atalhos de teclado**. O mesmo se

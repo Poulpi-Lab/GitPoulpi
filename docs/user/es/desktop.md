@@ -335,6 +335,10 @@ cada uno de ellos con *(solo interfaz de terminal)*.
 | Imágenes | Sin protocolo de imagen |
 | Teclado y ratón | Protocolo de teclado de Kitty, Ratón activado, Líneas de la rueda del ratón |
 
+**Redimensionado de columnas** solo elige cómo se agarra el borde de una
+columna. La ventana de escritorio también redimensiona arrastrando las columnas
+del Log, del Radar y de la columna de commits, siempre con el agarre **line**.
+
 Como todas las filas de la pestaña **General** de **Teclado y ratón** son
 ajustes de terminal, la ventana de escritorio no muestra esa pestaña: la página
 se abre directamente en sus **Atajos de teclado**. Lo mismo vale para cualquier

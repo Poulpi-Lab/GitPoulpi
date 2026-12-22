@@ -318,6 +318,10 @@ till `tui.toml`). [Inställningar](settings.md) märker var och en av dem med
 | Bilder | Utan bildprotokoll |
 | Tangentbord & mus | Kitty-tangentbordsprotokoll, Mus aktiverad, Rader per musskroll |
 
+**Kolumnstorlek** väljer bara hur en kolumngräns greppas. Skrivbordsfönstret
+ändrar också storlek på kolumnerna i Log, Radar och commit-kolumnen genom att
+dra, alltid med greppet **line**.
+
 Eftersom varje rad på fliken **Allmänt** under **Tangentbord & mus** är en
 terminalinställning visar skrivbordsfönstret inte den fliken: sidan öppnas
 direkt på **Tangentbindningar**. Detsamma gäller varje flik i Inställningar

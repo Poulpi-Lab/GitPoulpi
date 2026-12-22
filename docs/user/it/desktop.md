@@ -340,6 +340,10 @@ ciascuna di esse con *(solo interfaccia del terminale)*.
 | Immagini | Senza protocollo immagini |
 | Tastiera e mouse | Protocollo tastiera Kitty, Mouse attivo, Righe della rotella del mouse |
 
+**Ridimensionamento delle colonne** sceglie solo come si afferra il bordo di
+una colonna. Anche la finestra desktop ridimensiona trascinando le colonne del
+Log, del Radar e della colonna dei commit, sempre con la presa **Linea**.
+
 Poiché ogni riga della scheda **Generali** di **Tastiera e mouse** è
 un'impostazione del terminale, la finestra desktop non elenca quella scheda: la
 pagina si apre direttamente sulle sue **Scorciatoie da tastiera**. Lo stesso

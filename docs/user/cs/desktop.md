@@ -309,6 +309,10 @@ Nastavení vynechává (`offered_to()` v
 | Obrázky | Bez protokolu obrázků |
 | Klávesnice a myš | Klávesnicový protokol Kitty, Myš zapnuta, Řádků na kolečko myši |
 
+**Změna velikosti sloupců** volí jen způsob, jak se chytá hranice sloupce. Okno
+desktopové aplikace mění tažením šířku sloupců Logu, Radaru a sloupce commitů
+také, vždy s úchytem **line**.
+
 Protože každý řádek karty **Obecné** na stránce **Klávesnice a myš** je
 terminálové nastavení, desktopové okno tuto kartu nezobrazuje: stránka se
 otevírá rovnou na **Klávesových zkratkách**. Totéž platí pro každou kartu

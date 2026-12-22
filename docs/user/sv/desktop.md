@@ -312,7 +312,7 @@ till `tui.toml`). [Inställningar](settings.md) märker var och en av dem med
 | Startare | Terminal för genvägar, Öppna igen i den terminalen vid dubbelklick |
 | Agenter & MCP | Öppna ett fönster för agenter, Startkommando (custom) |
 | Utseende | Textmarkör, Färgdjup |
-| Log & graf | Grafritare, Bildprotokoll |
+| Log & graf | Grafritare, Bildprotokoll, Kolumnstorlek |
 | Diff & redigerare | Bredd på blame-annoteringar, Merge-redigerare: sida vid sida från (kolumner) |
 | Öppna i | Följ aktiva flikens mapp |
 | Bilder | Utan bildprotokoll |

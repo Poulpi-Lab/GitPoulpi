@@ -315,7 +315,7 @@ oznacza każde z nich *(tylko interfejs terminalowy)*.
 | Uruchamianie z systemu | Terminal dla skrótów, Otwórz ponownie w tym terminalu po dwukrotnym kliknięciu |
 | Agenci i MCP | Otwórz okno dla agentów, Polecenie uruchomienia (custom) |
 | Wygląd | Kursor tekstowy, Głębia kolorów |
-| Log i graf | Renderer grafu, Protokół obrazów |
+| Log i graf | Renderer grafu, Protokół obrazów, Zmiana szerokości kolumn |
 | Diff i edytor | Szerokość adnotacji Blame, Edytor merge: obok siebie od (kolumn) |
 | Otwórz w | Podążaj za folderem aktywnej karty |
 | Obrazy | Bez protokołu obrazów |

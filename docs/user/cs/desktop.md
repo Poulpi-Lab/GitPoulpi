@@ -303,7 +303,7 @@ Nastavení vynechává (`offered_to()` v
 | Spouštěč | Terminál pro zástupce, Po dvojkliku znovu otevřít v tomto terminálu |
 | Agenti a MCP | Otevřít okno pro agenty, Příkaz ke spuštění (custom) |
 | Vzhled | Textový kurzor, Barevná hloubka |
-| Log a graf | Vykreslování grafu, Protokol obrázků |
+| Log a graf | Vykreslování grafu, Protokol obrázků, Změna velikosti sloupců |
 | Diff a editor | Šířka anotací blame, Editor merge: vedle sebe od (sloupců) |
 | Otevřít v | Sledovat složku aktivní karty |
 | Obrázky | Bez protokolu obrázků |

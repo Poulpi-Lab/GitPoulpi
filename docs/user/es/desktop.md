@@ -329,7 +329,7 @@ cada uno de ellos con *(solo interfaz de terminal)*.
 | Lanzador | Terminal de los accesos directos, Reabrir en ese terminal con doble clic |
 | Agentes y MCP | Abrir una ventana para agentes, Comando de lanzamiento (custom) |
 | Apariencia | Cursor de texto, Profundidad de color |
-| Log y grafo | Renderizador del grafo, Protocolo de imagen |
+| Log y grafo | Renderizador del grafo, Protocolo de imagen, Redimensionado de columnas |
 | Diff y editor | Ancho de las anotaciones del blame, Editor de merge: lado a lado desde (columnas) |
 | Abrir en | Seguir la carpeta de la pestaña activa |
 | Imágenes | Sin protocolo de imagen |

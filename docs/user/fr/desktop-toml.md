@@ -51,6 +51,7 @@ interroge votre compte GitHub/GitLab connecté)
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph` (dans le cercle du commit du graphe ; aussi sur les commits de merge avec `ui.log_node_style = "avatar"`), `author` (dans la colonne Auteur), `both` (les deux : le cercle du commit et la colonne Auteur), `off`. Le défaut du bureau est `graph` ; celui de l'interface terminal est `off`. L'ancien `ui.show_avatars` (`true`) se lit comme `author` tant que `ui.avatars` est absent. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (généré localement) ou `initials`. |
+| `ui.author_tooltip_avatar` | `false` | L'infobulle de l'auteur d'une ligne du Log montre son avatar à côté du nom et de l'adresse. Désactivé, le nom et l'adresse seuls. Paramètres > Apparence > **Afficher l'avatar dans l'infobulle de l'auteur**. |
 
 **Affichage du diff et de l'éditeur**
 
@@ -151,7 +152,6 @@ vaut la valeur par défaut.
 | `ui.log_node_size` | `"normal"` | La taille des cercles du graphe et des avatars dedans : `small`, `normal` ou `large`. Un cercle ne dépasse jamais sa ligne : un grand cercle prend toute sa taille avec un espacement plus aéré. Paramètres > Journal et graphe > **Taille des cercles du graphe**. |
 | `ui.log_node_style` | `"dot"` | La façon dont le graphe dessine un commit de merge : `ringed` (un petit point entouré d'un anneau), `dot` (un point rempli de la couleur de sa branche, un peu plus grand que les petits cercles) ou `avatar` (l'image de l'auteur, comme sur les autres commits, seulement tant que `ui.avatars` vaut `graph` ou `both` ; sinon `dot`). Les autres commits ne suivent pas ce réglage : seul `ui.avatars` décide s'ils affichent une image. Les anciennes valeurs se lisent encore : `dots` et `large_dots` comme `dot`, `avatars` comme `avatar`. Paramètres > Journal et graphe > **Aspect des commits de merge**. |
 | `ui.log_commit_style` | `"ring"` | La façon dont le graphe dessine un commit sans avatar, c'est-à-dire tous les commits sauf les merges tant que `ui.avatars` ne vaut ni `graph` ni `both` : `ring` (un petit anneau creux), `dot` (un petit point rempli de la couleur de sa branche, aussi large que l'anneau) ou `ringed` (un petit point entouré d'un anneau). Avec `ui.avatars = "graph"` ou `"both"`, les commits affichent l'image de leur auteur à la place ; les merges suivent `ui.log_node_style`. Paramètres > Journal et graphe > **Aspect des commits**. |
-| `ui.author_tooltip_avatar` | `false` | L'infobulle de l'auteur d'une ligne du Log montre son avatar à côté du nom et de l'adresse. Désactivé, le nom et l'adresse seuls. Paramètres > Apparence > **Afficher l'avatar dans l'infobulle de l'auteur**. |
 
 ### Fenêtre et volets
 

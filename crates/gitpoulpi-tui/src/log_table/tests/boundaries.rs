@@ -315,3 +315,67 @@ fn the_highlight_follows_the_boundary_through_a_drag() {
     // own border): nothing lit, nothing left painted at the old edge.
     assert_eq!(strip(None), None);
 }
+
+/// A header whose translated title is cut short (`Grafiek` in a narrow Graph
+/// column) is still the column's own: in either grab style, with every column
+/// at the least it can be dragged to, each shown column keeps a header cell
+/// that a press picks up as that column (not a neighbour's grip) and a
+/// right-click names (the columns menu's "fit" row acts on it), and its
+/// title, ellipsised, never runs into the next column.
+#[test]
+fn every_shown_column_keeps_a_header_cell_of_its_own_in_every_language() {
+    use gitpoulpi_config::{ColumnResize, LogColumnsLayout};
+    let narrow: std::collections::HashMap<LogColumn, u16> = LogColumn::ALL
+        .into_iter()
+        .map(|c| (c, c.drag_min_width()))
+        .collect();
+    let none = std::collections::HashMap::new();
+    for mode in [ColumnResize::Line, ColumnResize::Header] {
+        crate::live_settings::install_column_resize(mode);
+        for (fit, width) in [(&none, 80), (&none, 120), (&narrow, 80), (&narrow, 200)] {
+            let log_area = Rect::new(0, 3, width, 20);
+            let geo = LogColumnsGeo::compute(
+                log_area,
+                &LogColumn::ALL,
+                &changes_off(),
+                &LogWidthMaps { fit, scroll: &none },
+                (LogColumnsLayout::Fit, 0),
+            );
+            let hits = log_header_hit_targets(log_area, &geo);
+            let header_row = log_area.y + 1;
+            for &(col, x, w) in geo.offsets.iter().filter(|(_, _, w)| *w > 0) {
+                let own = (x..x + w).filter(|&cx| {
+                    find_hit_target(&hits, cx, header_row) == Some(HitTarget::LogColumnHeader(col))
+                        && log_hover_column(&geo.offsets, cx) == Some(col)
+                });
+                assert!(
+                    own.count() > 0,
+                    "{mode:?} at {width}: {col:?} ({w} cells) has no header cell of its own"
+                );
+            }
+            for lang in gitpoulpi_i18n::Lang::ALL {
+                let _l = gitpoulpi_i18n::override_lang(lang);
+                let cells = log_header_cells(&geo.order, &geo.widths, None, false);
+                let mut terminal =
+                    ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, 4)).unwrap();
+                terminal
+                    .draw(|f| {
+                        let t = log_table_body(Vec::new(), cells, &geo.order, &geo.widths);
+                        f.render_widget(t, Rect::new(1, 0, width - 2, 3));
+                    })
+                    .unwrap();
+                let buf = terminal.backend().buffer().clone();
+                for &(col, x, w) in geo.offsets.iter().filter(|(_, _, w)| *w > 0) {
+                    let shown: String = (x..x + w).map(|cx| buf[(cx, 0)].symbol()).collect();
+                    let first = col.title().chars().next().unwrap();
+                    assert!(
+                        shown.trim_start().starts_with(first),
+                        "{} {mode:?} at {width}: {col:?} header reads {shown:?}",
+                        lang.code()
+                    );
+                }
+            }
+        }
+    }
+    crate::live_settings::install_column_resize(ColumnResize::Header);
+}

@@ -188,9 +188,12 @@ fn a_narrow_column_ellipsises_its_header_in_every_language_and_keeps_the_gap() {
             if display_width(author) <= narrow as usize {
                 assert_eq!(a, author, "{lang:?} {narrow}");
             } else {
+                // Where the ellipsis would leave no letter (a wide first glyph
+                // in two cells), the title's start shows without it.
                 assert!(
                     a.is_empty()
-                        || (a.ends_with('\u{2026}') && author.starts_with(&a[..a.len() - 3])),
+                        || (a.ends_with('\u{2026}') && author.starts_with(&a[..a.len() - 3]))
+                        || (!a.contains('\u{2026}') && author.starts_with(a)),
                     "{lang:?} {narrow}: cut header {a:?} is not an ellipsised prefix of {author:?}"
                 );
             }

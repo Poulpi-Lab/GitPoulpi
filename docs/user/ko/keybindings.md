@@ -802,7 +802,7 @@ Windows 콘솔은 수정 키를 직접 보고하므로 프로토콜이 필요하
 | merge: 창 왼쪽으로 스크롤 | `Shift+Left` |
 | merge: 창 오른쪽으로 스크롤 | `Shift+Right` |
 | merge: Base 창 전환 | `Alt+D` |
-| Merge: 전체 파일 diff 전환 | `Alt+F` |
+| merge: 전체 파일 diff 전환 | `Alt+F` |
 | merge: 실행 취소 | `Ctrl+Z` |
 | merge: 다시 실행 | `Ctrl+Y` |
 | merge: 해결됨 표시 없이 저장 | `Alt+S` |

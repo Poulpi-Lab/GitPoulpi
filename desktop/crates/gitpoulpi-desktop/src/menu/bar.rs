@@ -705,6 +705,7 @@ impl MenuBar {
         for menu in &self.menus[visible..] {
             for group in &menu.groups {
                 groups.push(Group {
+                    key: group.key.clone(),
                     title: if menu.is_flat() {
                         menu.title.clone()
                     } else {

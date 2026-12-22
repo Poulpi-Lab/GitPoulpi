@@ -314,7 +314,7 @@ pub(crate) fn log_header_cells(
                 .flatten();
             let cell = match funnel {
                 Some((title_cells, dx)) => {
-                    let title = crate::ui_kit::fit(c.title(), usize::from(title_cells));
+                    let title = header_title(c.title(), usize::from(title_cells));
                     let pad = usize::from(dx).saturating_sub(crate::display_width(&title));
                     let glyph = if author_filter_on {
                         Span::styled(
@@ -332,13 +332,36 @@ pub(crate) fn log_header_cells(
                         glyph,
                     ]))
                 }
-                None => Cell::from(crate::ui_kit::fit(c.title(), width)),
+                None => Cell::from(header_title(c.title(), width)),
             };
             if picked == Some(c) {
                 cell.style(Style::default().add_modifier(Modifier::REVERSED))
             } else {
                 cell
             }
+        })
+        .collect()
+}
+
+/// A column title in `width` cells: ellipsised when it does not fit, but never
+/// down to the ellipsis alone. A narrow column under a title of wide glyphs
+/// (`グラフ` in a Graph column two cells wide) shows the title's start without
+/// the `…`, so the header still says which column it is.
+fn header_title(title: &str, width: usize) -> String {
+    let fitted = crate::ui_kit::fit(title, width);
+    if fitted
+        .chars()
+        .any(|c| c != '\u{2026}' && !c.is_whitespace())
+        || width == 0
+    {
+        return fitted;
+    }
+    let mut used = 0;
+    title
+        .chars()
+        .take_while(|c| {
+            used += crate::display_width(&c.to_string());
+            used <= width
         })
         .collect()
 }

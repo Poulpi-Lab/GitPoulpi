@@ -18,7 +18,7 @@ ligação para aqui.
 
 ## O que acrescenta à UI de terminal
 
-![A janela de ambiente de trabalho num repositório: a barra lateral Refs, o grafo de commits e as alterações de trabalho com o formulário de commit](../images/desktop-main.png)
+![A janela de ambiente de trabalho num repositório: a barra lateral Refs, o grafo de commits e as alterações de trabalho com o formulário de commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/desktop-main.png)
 
 A janela mantém a disposição da UI de terminal (separadores, barra de
 ferramentas, barra lateral Refs, Log, painel direito, barra de estado) e todos
@@ -69,12 +69,12 @@ trabalho:
   autores e a vista de imagens não precisam de nenhum protocolo gráfico de
   terminal.
 
-![A barra de menus mostrada com F10, com o menu Git aberto: cada item com o seu atalho, os itens que não podem ser executados agora esbatidos](../images/desktop-menu-bar.png)
+![A barra de menus mostrada com F10, com o menu Git aberto: cada item com o seu atalho, os itens que não podem ser executados agora esbatidos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/desktop-menu-bar.png)
 
 Mantém-se o mesmo desenho centrado no teclado: `?` lista todas as teclas,
 `Ctrl+P` encontra qualquer comando, `Ctrl+,` abre as Definições.
 
-![A paleta de comandos filtrada por «stage»](../images/desktop-palette.png)
+![A paleta de comandos filtrada por «stage»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/desktop-palette.png)
 
 ## Como obter
 
@@ -294,7 +294,7 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   de merge seguem **Aspeto dos commits de merge**. Chave:
   [`ui.log_commit_style`](desktop-toml.md#aspeto-do-log).
 
-![Definições > Aspeto na janela de ambiente de trabalho, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
+![Definições > Aspeto na janela de ambiente de trabalho, com as linhas Barra de menus e Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/desktop-settings.png)
 
 A janela também memoriza, em `[ui]` de `desktop.toml`, o que define ao
 arrastar: o [tamanho e a posição da janela, se está maximizada e se a barra
@@ -361,7 +361,7 @@ recusas](log-and-history.md#ações-propostas-em-vez-de-recusas)) abre o seu men
 no botão **Push**, como na UI de terminal. *Criar um ramo aqui...* e *Escolher
 outro nome...* pedem o nome numa pequena caixa de diálogo.
 
-![O diff de um ficheiro fora do stage, com os botões Stage hunk e Descartar hunk](../images/desktop-diff.png)
+![O diff de um ficheiro fora do stage, com os botões Stage hunk e Descartar hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/desktop-diff.png)
 
 ## Gestos que diferem
 

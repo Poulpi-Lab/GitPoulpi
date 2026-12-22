@@ -17,7 +17,7 @@ skiljer sig har de andra sidorna en kort **Desktop**-notis som länkar hit.
 
 ## Vad det lägger till terminalgränssnittet
 
-![Skrivbordsfönstret med ett repository: Refs-sidofältet, commit-grafen och arbetsändringarna med commit-formuläret](../images/desktop-main.png)
+![Skrivbordsfönstret med ett repository: Refs-sidofältet, commit-grafen och arbetsändringarna med commit-formuläret](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/desktop-main.png)
 
 Fönstret behåller terminalgränssnittets layout (flikar, verktygsfält,
 Refs-sidofältet, Log, högerpanelen, statusraden) och alla kommandon, och lägger
@@ -63,12 +63,12 @@ till konventionerna för ett skrivbordsprogram:
 - **Bilder som ritas av fönstret**: commit-grafen, författaravatarerna och
   bildvyn behöver inget grafikprotokoll för terminalen.
 
-![Menyraden visad med F10, med Git-menyn öppen: varje post med sitt kortkommando, de poster som inte kan köras just nu nedtonade](../images/desktop-menu-bar.png)
+![Menyraden visad med F10, med Git-menyn öppen: varje post med sitt kortkommando, de poster som inte kan köras just nu nedtonade](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/desktop-menu-bar.png)
 
 Samma tangentbordsfokuserade design finns kvar: `?` listar alla tangenter,
 `Ctrl+P` hittar alla kommandon, `Ctrl+,` öppnar Inställningar.
 
-![Kommandopaletten filtrerad på ”stage”](../images/desktop-palette.png)
+![Kommandopaletten filtrerad på ”stage”](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/desktop-palette.png)
 
 ## Så får du det
 
@@ -278,7 +278,7 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   **Utseende för merge-commits**. Nyckel:
   [`ui.log_commit_style`](desktop-toml.md#loggens-utseende).
 
-![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](../images/desktop-settings.png)
+![Inställningar > Utseende i skrivbordsfönstret, med raderna Menyrad och Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/desktop-settings.png)
 
 Fönstret kommer också ihåg, i `[ui]` i `desktop.toml`, det du ställer in genom
 att dra: [fönstrets storlek och position, om det är maximerat och om
@@ -339,7 +339,7 @@ Allt annat, från att stage:a enskilda rader till omskrivningsvyn, merge-rediger
 
 Ett nej som i stället föreslår åtgärder (se [Föreslagna åtgärder i stället för nej](log-and-history.md#föreslagna-åtgärder-i-stället-för-nej)) öppnar sin meny vid knappen **Push**, som i terminalgränssnittet. *Skapa en gren här...* och *Välj ett annat namn...* frågar efter namnet i en liten dialogruta.
 
-![Diffen för en fil som inte är stagad, med knapparna Stage hunk och Förkasta hunk](../images/desktop-diff.png)
+![Diffen för en fil som inte är stagad, med knapparna Stage hunk och Förkasta hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/desktop-diff.png)
 
 ## Gester som skiljer sig
 

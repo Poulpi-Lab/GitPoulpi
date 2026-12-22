@@ -17,7 +17,7 @@ verdad, las demás páginas llevan una breve nota **Escritorio** que enlaza aqu�
 
 ## Lo que añade a la interfaz de terminal
 
-![La ventana de escritorio con un repositorio: la barra lateral Refs, el grafo de commits y los cambios de trabajo con el formulario de commit](../images/desktop-main.png)
+![La ventana de escritorio con un repositorio: la barra lateral Refs, el grafo de commits y los cambios de trabajo con el formulario de commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/desktop-main.png)
 
 La ventana conserva la disposición de la interfaz de terminal (pestañas, barra
 de herramientas, barra lateral Refs, Log, panel derecho, barra de estado) y
@@ -67,12 +67,12 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
 - **Imágenes dibujadas por la ventana**: el grafo de commits, los avatares de
   autor y la vista de imagen no necesitan ningún protocolo gráfico de terminal.
 
-![La barra de menús mostrada con F10, con el menú Git abierto: cada elemento con su atajo y los que no se pueden ejecutar ahora atenuados](../images/desktop-menu-bar.png)
+![La barra de menús mostrada con F10, con el menú Git abierto: cada elemento con su atajo y los que no se pueden ejecutar ahora atenuados](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/desktop-menu-bar.png)
 
 Se mantiene el mismo diseño centrado en el teclado: `?` lista todas las teclas,
 `Ctrl+P` encuentra todos los comandos y `Ctrl+,` abre los Ajustes.
 
-![La paleta de comandos filtrada por «stage»](../images/desktop-palette.png)
+![La paleta de comandos filtrada por «stage»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/desktop-palette.png)
 
 ## Cómo obtenerla
 
@@ -293,7 +293,7 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   commits de merge siguen **Aspecto de cada commit de merge**. Clave:
   [`ui.log_commit_style`](desktop-toml.md#aspecto-del-log).
 
-![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](../images/desktop-settings.png)
+![Ajustes > Apariencia en la ventana de escritorio, con las filas Barra de menús y Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/desktop-settings.png)
 
 La ventana también recuerda, en `[ui]` de `desktop.toml`, lo que ajustas
 arrastrando: el
@@ -362,7 +362,7 @@ lugar de rechazos](log-and-history.md#acciones-propuestas-en-lugar-de-rechazos))
 abre su menú en el botón **Push**, como en la interfaz de terminal. *Crear una
 rama aquí...* y *Elegir otro nombre...* piden el nombre en un pequeño diálogo.
 
-![El diff de un archivo sin preparar, con los botones Stage hunk y Descartar hunk](../images/desktop-diff.png)
+![El diff de un archivo sin preparar, con los botones Stage hunk y Descartar hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/desktop-diff.png)
 
 ## Gestos que difieren
 

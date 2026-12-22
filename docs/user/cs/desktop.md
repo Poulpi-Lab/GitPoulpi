@@ -16,7 +16,7 @@ krátkou poznámku **Desktop** s odkazem sem.
 
 ## Co přidává k terminálovému UI
 
-![Desktopové okno nad repozitářem: postranní panel Refs, graf commitů a pracovní změny s formulářem commitu](../images/desktop-main.png)
+![Desktopové okno nad repozitářem: postranní panel Refs, graf commitů a pracovní změny s formulářem commitu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/desktop-main.png)
 
 Okno zachovává rozvržení terminálového UI (karty, panel nástrojů, postranní
 panel Refs, Log, pravý panel, stavový řádek) a všechny příkazy a přidává
@@ -60,12 +60,12 @@ konvence desktopové aplikace:
 - **Obrázky kreslené oknem**: graf commitů, avatary autorů a zobrazení obrázků
   nepotřebují žádný grafický protokol terminálu.
 
-![Panel nabídek zobrazený klávesou F10 s otevřenou nabídkou Git: každá položka se svou zkratkou, položky, které teď nelze spustit, jsou ztlumené](../images/desktop-menu-bar.png)
+![Panel nabídek zobrazený klávesou F10 s otevřenou nabídkou Git: každá položka se svou zkratkou, položky, které teď nelze spustit, jsou ztlumené](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/desktop-menu-bar.png)
 
 Zůstává stejný důraz na klávesnici: `?` vypíše všechny klávesy, `Ctrl+P` najde
 každý příkaz, `Ctrl+,` otevře Nastavení.
 
-![Paleta příkazů filtrovaná na „stage“](../images/desktop-palette.png)
+![Paleta příkazů filtrovaná na „stage“](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/desktop-palette.png)
 
 ## Jak ho získat
 
@@ -270,7 +270,7 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   toho obrázek autora; commity typu merge se řídí nastavením **Vzhled commitů
   typu merge**. Klíč: [`ui.log_commit_style`](desktop-toml.md#vzhled-logu).
 
-![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](../images/desktop-settings.png)
+![Nastavení > Vzhled v desktopovém okně s řádky Panel nabídek a Přiblížení (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/desktop-settings.png)
 
 Okno si také v `[ui]` souboru `desktop.toml` pamatuje, co nastavíte tažením:
 [velikost a polohu okna, zda je maximalizované a zda jsou postranní panel Refs a pravý panel zobrazené a jak jsou široké](desktop-toml.md#okno-a-panely),
@@ -334,7 +334,7 @@ odmítnutí](log-and-history.md#navržené-akce-místo-odmítnutí)), otevře sv
 nabídku u tlačítka **Push**, stejně jako terminálové UI. *Vytvořit zde větev...*
 a *Zvolit jiný název...* se na název zeptají v malém dialogu.
 
-![Diff souboru mimo index s tlačítky Stage hunk a Zahodit hunk](../images/desktop-diff.png)
+![Diff souboru mimo index s tlačítky Stage hunk a Zahodit hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/desktop-diff.png)
 
 ## Gesta, která se liší
 

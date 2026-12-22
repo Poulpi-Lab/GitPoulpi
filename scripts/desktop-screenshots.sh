@@ -3,9 +3,12 @@
 # (docs/user/images/desktop-*.png, used by docs/user/desktop.md and its
 # translations) from a reproducible state.
 #
-#   scripts/desktop-screenshots.sh [--list] [--keep] [--out DIR] [shot ...]
+#   scripts/desktop-screenshots.sh [--list] [--keep] [--out DIR] [--lang CODE] [shot ...]
 #
-# With no shot names it takes every shot. Same approach as
+# With no shot names it takes every shot. --lang takes them in another interface
+# language (a catalog of crates/gitpoulpi-i18n/locales, default en), set as
+# `ui.language` in the temp desktop.toml; give it an --out of its own, the
+# translated pictures are not kept in this repository. Same approach as
 # scripts/docs-screenshots.sh (the terminal UI's shots), whose helpers it uses:
 #   1. builds the demo repositories (docs-screenshots/fixture.sh) under a temp
 #      root, with a temp GITPOULPI_CONFIG_DIR, HOME and XDG_* dirs (never yours);
@@ -35,19 +38,21 @@ source "$here/docs-screenshots/lib.sh"
 
 ALL_SHOTS=(desktop-main desktop-menu-bar desktop-palette desktop-settings desktop-diff)
 
-keep=0; list=0; GPD_OUT="$repo/docs/user/images"; wanted=()
+keep=0; list=0; GPD_OUT="$repo/docs/user/images"; GPD_LANG=en; wanted=()
 while [ $# -gt 0 ]; do
   case $1 in
     --keep) keep=1 ;;
     --list) list=1 ;;
     --out) GPD_OUT=$2; shift ;;
-    -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+    --lang) GPD_LANG=$2; shift ;;
+    -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
     *) wanted+=("$1") ;;
   esac
   shift
 done
 if [ $list = 1 ]; then printf '%s\n' "${ALL_SHOTS[@]}"; exit 0; fi
 [ ${#wanted[@]} -eq 0 ] && wanted=("${ALL_SHOTS[@]}")
+[ -f "$repo/crates/gitpoulpi-i18n/locales/$GPD_LANG.toml" ] || die "unknown language: $GPD_LANG (see crates/gitpoulpi-i18n/locales)"
 
 # one CARGO_TARGET_DIR for both, else each workspace's own target folder
 DESKTOP="${GPD_DESKTOP:-${CARGO_TARGET_DIR:-$repo/desktop/target}/release/gitpoulpi-desktop}"
@@ -90,7 +95,7 @@ fetch_on_tab_open = false
 remember_tabs = false
 
 [ui]
-language = "en"
+language = "$GPD_LANG"
 
 [updates]
 mode = "off"
@@ -100,8 +105,9 @@ mode = "off"
 ui_control = "auto"
 T
   # The desktop's own interface file: the dark theme of the guide's pictures
-  # (the default, `system`, would follow the machine's appearance).
-  printf '[ui]\ntheme = "dark"\n' > "$GITPOULPI_CONFIG_DIR/desktop.toml"
+  # (the default, `system`, would follow the machine's appearance) and the
+  # language (the default, `auto`, would follow the machine's locale).
+  printf '[ui]\ntheme = "dark"\nlanguage = "%s"\n' "$GPD_LANG" > "$GITPOULPI_CONFIG_DIR/desktop.toml"
 }
 
 # --- input: wtype against the private compositor only -----------------------

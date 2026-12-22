@@ -44,15 +44,6 @@ till konventionerna för ett skrivbordsprogram:
   rader i rebase-planen och i listorna i Inställningar, kort på tavlan mellan
   kolumner. Det du drar följer pekaren som en blek kopia av sig själv: samma
   ref-pill, rad, flik eller kolumnrubrik.
-- **Ett Refs-sidofält som fyller hela höjden**: de öppna sektionerna delar på
-  panelens hela höjd, en hopfälld sektion krymper till sin rubrikrad och de
-  andra tar dess plats. Att dra linjen mellan två sektioner gör den ena större
-  och nästa mindre, och de följande ger efter när en sektion bara har sin rubrik
-  och en rad kvar; `Ctrl+N` och sedan `+` eller `-` gör detsamma från
-  tangentbordet. Storlekarna sparas, och en hopfälld sektion förblir hopfälld
-  efter en omstart (per repository, som i terminalgränssnittet).
-  Varje grenrad börjar med en liten grenikon och varje tagrad med en tag-ikon, i
-  radens färg.
 - **Flyttbara dialogrutor med ändringsbar storlek**: dra en dialogruta i
   namnlisten, ändra storlek på de större i vilken som helst av de fyra kanterna
   och fyra hörnen, och dubbelklicka på namnlisten för att ställa tillbaka en
@@ -317,6 +308,10 @@ till `tui.toml`). [Inställningar](settings.md) märker var och en av dem med
 | Öppna i | Följ aktiva flikens mapp |
 | Bilder | Utan bildprotokoll |
 | Tangentbord & mus | Kitty-tangentbordsprotokoll, Mus aktiverad, Rader per musskroll |
+
+**Kolumnstorlek** väljer bara hur en kolumngräns greppas. Skrivbordsfönstret
+ändrar också storlek på kolumnerna i Log, Radar och commit-kolumnen genom att
+dra, alltid med greppet **line**.
 
 Eftersom varje rad på fliken **Allmänt** under **Tangentbord & mus** är en
 terminalinställning visar skrivbordsfönstret inte den fliken: sidan öppnas

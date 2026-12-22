@@ -43,16 +43,6 @@ desktopowej:
   wiersze planu rebase i list w Ustawieniach, karty tablicy między kolumnami.
   To, co przeciągasz, podąża za wskaźnikiem jako własna przygaszona kopia: ta
   sama pigułka refa, wiersz, karta lub nagłówek kolumny.
-- **Panel boczny Refs, który wypełnia całą wysokość**: otwarte sekcje dzielą
-  między siebie całą wysokość panelu, zwinięta sekcja kurczy się do swojego
-  wiersza nagłówka, a pozostałe zajmują jej miejsce. Przeciągnięcie linii
-  między dwiema sekcjami powiększa jedną i zmniejsza następną, a kolejne
-  ustępują, gdy sekcji zostaje tylko nagłówek i jeden wiersz; `Ctrl+N`, a potem
-  `+` lub `-` robi to samo z klawiatury. Rozmiary są zachowywane, a zwinięta
-  sekcja pozostaje zwinięta po ponownym uruchomieniu (dla każdego repozytorium,
-  jak w interfejsie terminalowym).
-  Każdy wiersz gałęzi zaczyna się małą ikoną gałęzi, a każdy wiersz tagu ikoną
-  tagu, w kolorze wiersza.
 - **Okna dialogowe, które można przesuwać i zmieniać ich rozmiar**: przeciągnij
   okno dialogowe za pasek tytułu, większe zmieniaj za dowolną z czterech
   krawędzi i czterech rogów, a dwuklik na pasku tytułu przywraca oknu jego
@@ -320,6 +310,10 @@ oznacza każde z nich *(tylko interfejs terminalowy)*.
 | Otwórz w | Podążaj za folderem aktywnej karty |
 | Obrazy | Bez protokołu obrazów |
 | Klawiatura i mysz | Protokół klawiatury Kitty, Mysz włączona, Linie kółka myszy |
+
+**Zmiana szerokości kolumn** wybiera tylko sposób chwytania granicy kolumny.
+Okno desktopowe też zmienia przeciąganiem szerokość kolumn Logu, Radaru i
+kolumny commitów, zawsze z uchwytem **line**.
 
 Ponieważ każdy wiersz karty **Ogólne** na stronie **Klawiatura i mysz** jest
 ustawieniem terminala, okno desktopowe nie pokazuje tej karty: strona otwiera

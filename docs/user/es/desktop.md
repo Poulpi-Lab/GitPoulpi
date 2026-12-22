@@ -46,16 +46,6 @@ todos sus comandos, y añade las convenciones de una aplicación de escritorio:
   tablero entre columnas. Lo que arrastras sigue al puntero como una copia
   atenuada de sí mismo: la misma píldora de ref, fila, pestaña o cabecera de
   columna.
-- **Una barra lateral Refs que ocupa toda su altura**: las secciones abiertas
-  se reparten toda la altura del panel, una sección plegada se reduce a su
-  línea de encabezado y las demás ocupan su espacio. Arrastrar la línea entre
-  dos secciones agranda una y reduce la siguiente, y las posteriores ceden a su
-  vez cuando una sección queda reducida a su encabezado y una fila; `Ctrl+N` y
-  luego `+` o `-` hace lo mismo con el teclado. Los tamaños se conservan, y una
-  sección plegada sigue plegada tras reiniciar (por repositorio, como en la
-  interfaz de terminal).
-  Cada fila de rama empieza con un pequeño icono de rama y cada fila de tag con
-  un icono de tag, del color de la fila.
 - **Diálogos que se mueven y redimensionan**: arrastra un diálogo por su barra
   de título, redimensiona los más grandes por cualquiera de sus cuatro bordes y
   sus cuatro esquinas, y haz doble clic en la barra de título para devolver un
@@ -334,6 +324,10 @@ cada uno de ellos con *(solo interfaz de terminal)*.
 | Abrir en | Seguir la carpeta de la pestaña activa |
 | Imágenes | Sin protocolo de imagen |
 | Teclado y ratón | Protocolo de teclado de Kitty, Ratón activado, Líneas de la rueda del ratón |
+
+**Redimensionado de columnas** solo elige cómo se agarra el borde de una
+columna. La ventana de escritorio también redimensiona arrastrando las columnas
+del Log, del Radar y de la columna de commits, siempre con el agarre **line**.
 
 Como todas las filas de la pestaña **General** de **Teclado y ratón** son
 ajustes de terminal, la ventana de escritorio no muestra esa pestaña: la página

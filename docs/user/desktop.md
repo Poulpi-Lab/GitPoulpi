@@ -41,15 +41,6 @@ desktop application:
   boxes, rows of the rebase plan and of the Settings lists, board cards between
   columns. What you carry follows the pointer as a faded copy of itself: the
   same ref pill, row, tab or column header.
-- **A Refs sidebar that fills its height**: the open sections share the whole
-  height of the pane, a folded section shrinks to its header line and the
-  others take its room. Dragging the line between two sections grows one and
-  shrinks the next, the following ones giving way once a section is down to
-  its header and one row; `Ctrl+N` then `+` or `-` does the same from the
-  keyboard. The sizes are kept, and a folded section stays folded after a
-  restart (per repository, as in the terminal UI).
-  Each branch row starts with a small branch icon and each tag row with a tag
-  icon, in the row's colour.
 - **Movable and resizable dialogs**: drag a dialog by its title bar, resize the
   larger ones by any of their four borders and four corners, and double-click the
   title bar to put a dialog back at its own size and place. The keyboard twin is
@@ -303,6 +294,10 @@ Settings leave them out (`offered_to()` in
 | Open in | Follow the active tab's folder |
 | Images | Without an image protocol |
 | Keyboard & mouse | Kitty keyboard protocol, Mouse enabled, Mouse wheel lines |
+
+**Column resizing** only picks how a column boundary is grabbed. The desktop
+window resizes the columns of the Log, the Radar and the commit column by
+dragging too, always with the **line** grab.
 
 Since every row of the **General** tab of **Keyboard & mouse** is a terminal
 setting, the desktop window does not list that tab: the page opens straight on

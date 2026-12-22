@@ -253,6 +253,10 @@ See [Resolving merge conflicts](merge-conflicts.md) and
 A tree of everything that names a commit. Each section has a count in its
 title, a chevron to fold it, and its own scroll position. Drag the border
 between two sections to resize them.
+The open sections share the whole height of the pane: a folded section shrinks
+to its header line and the others take its room. `Ctrl+N` then `+` or `-`
+resizes the active section from the keyboard. Each branch row starts with a
+small branch icon and each tag row with a tag icon, in the row's color.
 
 - **Filter** box at the top (`/`): filters every section by name.
 - **LOCAL**: your branches, in folders split on `/` (`feature/`, `fix/`). A

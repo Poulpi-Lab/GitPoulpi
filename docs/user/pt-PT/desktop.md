@@ -47,16 +47,6 @@ trabalho:
   Staged, linhas do plano de rebase e das listas das Definições, cartões do
   quadro entre colunas. O que arrasta segue o ponteiro como uma cópia esbatida
   de si mesmo: a mesma pílula de ref, linha, separador ou cabeçalho de coluna.
-- **Uma barra lateral Refs que ocupa toda a altura**: as secções abertas
-  repartem toda a altura do painel, uma secção fechada reduz-se à sua linha de
-  cabeçalho e as outras ocupam o seu espaço. Arrastar a linha entre duas
-  secções aumenta uma e diminui a seguinte, e as seguintes cedem quando uma
-  secção fica só com o cabeçalho e uma linha; `Ctrl+N` e depois `+` ou `-` faz
-  o mesmo pelo teclado. Os tamanhos são guardados, e uma secção fechada
-  continua fechada depois de reiniciar (por repositório, como na UI de
-  terminal).
-  Cada linha de branch começa com um pequeno ícone de branch e cada linha de tag
-  com um ícone de tag, na cor da linha.
 - **Janelas de diálogo que se movem e redimensionam**: arraste uma janela de
   diálogo pela barra de título, redimensione as maiores por qualquer um dos
   quatro limites e dos quatro cantos, e faça duplo clique na barra de título
@@ -334,6 +324,10 @@ uma delas como *(só na UI de terminal)*.
 | Abrir em | Seguir a pasta do separador ativo |
 | Imagens | Sem protocolo de imagem |
 | Teclado e rato | Protocolo de teclado do Kitty, Rato ativado, Linhas da roda do rato |
+
+**Redimensionamento das colunas** só escolhe como se agarra o limite de uma
+coluna. A janela de ambiente de trabalho também redimensiona arrastando as
+colunas do Log, do Radar e da coluna de commits, sempre com a pega **line**.
 
 Como todas as linhas do separador **Geral** de **Teclado e rato** são
 definições de terminal, a janela de ambiente de trabalho não lista esse

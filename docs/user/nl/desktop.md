@@ -46,16 +46,6 @@ conventies van een desktoptoepassing toe:
   bordkaarten tussen kolommen. Wat je sleept volgt de aanwijzer als een
   vervaagde kopie van zichzelf: dezelfde refpil, rij, hetzelfde tabblad of
   dezelfde kolomkop.
-- **Een Refs-zijbalk die zijn hele hoogte vult**: de open secties delen de
-  hele hoogte van het paneel, een ingeklapte sectie krimpt tot haar kopregel en
-  de andere nemen haar ruimte in. De lijn tussen twee secties slepen maakt de
-  ene groter en de volgende kleiner, en de secties daarna geven mee zodra een
-  sectie alleen nog haar kopregel en één rij heeft; `Ctrl+N` en dan `+` of `-`
-  doet hetzelfde met het toetsenbord. De groottes blijven bewaard, en een
-  ingeklapte sectie blijft ingeklapt na een herstart (per repository, zoals in
-  de terminal-UI).
-  Elke branchrij begint met een klein branch-pictogram en elke tagrij met een
-  tag-pictogram, in de kleur van de rij.
 - **Verplaatsbare en schaalbare dialogen**: sleep een dialoog aan zijn
   titelbalk, verander de grootte van de grotere aan elk van hun vier randen en
   vier hoeken, en dubbelklik op de titelbalk om een dialoog terug te zetten op
@@ -330,6 +320,10 @@ sleutels van `KEY_HOME` die alleen in `tui.toml` staan).
 | Openen in | De map van het actieve tabblad volgen |
 | Afbeeldingen | Zonder afbeeldingsprotocol |
 | Toetsenbord & muis | Kitty-toetsenbordprotocol, Muis ingeschakeld, Regels per muiswielstap |
+
+**Kolombreedte aanpassen** kiest alleen hoe je een kolomgrens vastpakt. Ook het
+desktopvenster past de kolommen van de Log, de Radar en de commitkolom aan door
+te slepen, altijd met de greep **line**.
 
 Omdat elke rij van het tabblad **Algemeen** van **Toetsenbord & muis** een
 terminalinstelling is, toont het desktopvenster dat tabblad niet: de pagina

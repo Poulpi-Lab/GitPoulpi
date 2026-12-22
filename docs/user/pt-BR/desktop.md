@@ -47,16 +47,6 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   quadro entre colunas. O que você arrasta segue o ponteiro como uma cópia
   esmaecida de si mesmo: a mesma pílula de ref, linha, aba ou cabeçalho de
   coluna.
-- **Uma barra lateral Refs que ocupa toda a altura**: as seções abertas dividem
-  toda a altura do painel, uma seção recolhida se reduz à sua linha de
-  cabeçalho e as outras ocupam o espaço dela. Arrastar a linha entre duas
-  seções aumenta uma e diminui a seguinte, e as próximas cedem quando uma seção
-  fica só com o cabeçalho e uma linha; `Ctrl+N` e depois `+` ou `-` faz o mesmo
-  pelo teclado. Os tamanhos são mantidos, e uma seção recolhida continua
-  recolhida depois de reiniciar (por repositório, como na interface de
-  terminal).
-  Cada linha de branch começa com um pequeno ícone de branch e cada linha de tag
-  com um ícone de tag, na cor da linha.
 - **Diálogos móveis e redimensionáveis**: arraste um diálogo pela barra de
   título, redimensione os maiores por qualquer uma das quatro bordas e dos
   quatro cantos, e dê um duplo clique na barra de título para devolver um
@@ -325,6 +315,10 @@ uma delas como *(só na interface de terminal)*.
 | Abrir em | Seguir a pasta da aba ativa |
 | Imagens | Sem protocolo de imagem |
 | Teclado e mouse | Protocolo de teclado do Kitty, Mouse ativado, Linhas da roda do mouse |
+
+**Redimensionamento das colunas** só escolhe como se pega a borda de uma
+coluna. A janela desktop também redimensiona arrastando as colunas do Log, do
+Radar e da coluna de commits, sempre com a alça **line**.
 
 Como todas as linhas da aba **Geral** de **Teclado e mouse** são configurações
 de terminal, a janela desktop não lista essa aba: a página abre direto nos

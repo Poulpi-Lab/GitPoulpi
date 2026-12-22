@@ -204,6 +204,11 @@ Siehe [Merge-Konflikte lösen](merge-conflicts.md) und
 Ein Baum von allem, was einen Commit benennt. Jeder Abschnitt hat eine Zahl im
 Titel, einen Winkel zum Einklappen und eine eigene Scroll-Position. Ziehen Sie
 den Rand zwischen zwei Abschnitten, um sie in der Größe zu ändern.
+Die geöffneten Abschnitte teilen sich die ganze Höhe des Bereichs: Ein
+eingeklappter Abschnitt schrumpft auf seine Kopfzeile, und die anderen nehmen
+seinen Platz ein. `Ctrl+N` und dann `+` oder `-` ändert die Größe des aktiven
+Abschnitts über die Tastatur. Jede Branch-Zeile beginnt mit einem kleinen
+Branch-Symbol und jede Tag-Zeile mit einem Tag-Symbol, in der Farbe der Zeile.
 
 - **Filter**-Feld oben (`/`): filtert jeden Abschnitt nach Namen.
 - **LOKAL**: Ihre Branches, in Ordnern, die an `/` getrennt sind (`feature/`,

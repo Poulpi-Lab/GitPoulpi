@@ -45,16 +45,6 @@ alışkanlıklarını da ekler:
   kutuları arasında, rebase planının ve Ayarlar listelerinin satırlarını, pano
   kartlarını sütunlar arasında. Sürüklediğiniz şey, işaretçiyi kendisinin soluk
   bir kopyası olarak izler: aynı ref hapı, satır, sekme ya da sütun başlığı.
-- **Tüm yüksekliği dolduran bir Refs kenar çubuğu**: açık bölümler panelin
-  tüm yüksekliğini paylaşır, daraltılmış bir bölüm başlık satırına iner ve
-  diğerleri onun yerini alır. İki bölüm arasındaki çizgiyi sürüklemek birini
-  büyütür, sonrakini küçültür; bir bölümde yalnızca başlığı ve bir satır
-  kaldığında sonrakiler de yer açar. `Ctrl+N` ardından `+` veya `-` aynısını
-  klavyeyle yapar. Boyutlar korunur ve daraltılmış bir bölüm yeniden
-  başlatmadan sonra da daraltılmış kalır (depo başına, terminal arayüzündeki
-  gibi).
-  Her dal satırı küçük bir dal simgesiyle, her tag satırı da bir tag simgesiyle
-  başlar; simge satırın renginde olur.
 - **Taşınabilir ve boyutlandırılabilir iletişim kutuları**: bir iletişim
   kutusunu başlık çubuğundan sürükleyin, büyük olanları dört kenarından ve dört
   köşesinden herhangi biriyle boyutlandırın; başlık çubuğuna çift tıklamak
@@ -325,6 +315,10 @@ arayüzü)* olarak işaretler.
 | Şurada aç | Etkin sekmenin klasörünü izle |
 | Görseller | Görsel protokolü yokken |
 | Klavye ve fare | Kitty klavye protokolü, Fare açık, Tekerlek başına satır |
+
+**Sütun yeniden boyutlandırma** yalnızca bir sütun sınırının nasıl tutulacağını
+seçer. Masaüstü penceresi de Log, Radar ve commit sütununun sütunlarını
+sürükleyerek yeniden boyutlandırır, her zaman **Çizgi** tutamacıyla.
 
 **Klavye ve fare** sayfasının **Genel** sekmesindeki her satır bir terminal
 ayarı olduğundan, masaüstü penceresi bu sekmeyi listelemez: sayfa doğrudan

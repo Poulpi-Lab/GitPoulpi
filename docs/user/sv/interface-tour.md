@@ -230,6 +230,10 @@ Se [Lösa merge-konflikter](merge-conflicts.md) och
 Ett träd över allt som namnger en commit. Varje avsnitt har ett antal i sin
 rubrik, en vinkel för att fälla ihop det och sin egen rullningsposition. Dra i
 gränsen mellan två avsnitt för att ändra deras storlek.
+De öppna avsnitten delar på panelens hela höjd: ett hopfällt avsnitt krymper
+till sin rubrikrad och de andra tar dess plats. `Ctrl+N` och sedan `+` eller
+`-` ändrar storlek på det aktiva avsnittet från tangentbordet. Varje grenrad
+börjar med en liten grenikon och varje tagrad med en tag-ikon, i radens färg.
 
 - Rutan **Filter** överst (`/`): filtrerar varje avsnitt efter namn.
 - **LOKALA**: dina grenar, i mappar uppdelade på `/` (`feature/`, `fix/`). En

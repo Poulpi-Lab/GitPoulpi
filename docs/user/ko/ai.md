@@ -36,7 +36,7 @@ GitPoulpi에서 AI를 사용하는 방법은 두 가지입니다.
 
    **프리셋**(다른 값도 언제든 직접 입력할 수 있습니다):
 
-   ![로컬 에이전트 프로필의 에이전트 종류 드롭다운: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode와 그 밖의 에이전트 CLI가 나열됨](../images/settings-ai-presets.png)
+   ![로컬 에이전트 프로필의 에이전트 종류 드롭다운: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode와 그 밖의 에이전트 CLI가 나열됨](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ai-presets.png)
 
    - **로컬 에이전트 > 에이전트 종류**는 널리 쓰이는 에이전트 CLI의 드롭다운이며 가장 많이 쓰이는 것부터 나열됩니다. Claude Code, OpenAI Codex CLI, Gemini CLI, opencode, Cursor Agent, GitHub Copilot CLI, Pi, Qwen Code, Aider, Goose, Crush, Amp, 그리고 *기타(제안 없음)*입니다. 종류는 **명령과 별개**입니다. 어떤 제안을 받을지만 정합니다. 하나를 고르면 **명령**(아직 이전 종류의 기본값인 경우)과 **인자**가 헤드리스 호출(`claude -p`, `codex exec -`, `gemini -p ...` 등)로 미리 채워집니다. **명령**은 자유 텍스트입니다. `/opt/bin/work-claude`, 래퍼 스크립트, 별칭 대상을 쓰더라도 종류와 그 옵션, 모델 목록, 변수는 그대로 유지됩니다. **에이전트 종류**가 비어 있으면 GitPoulpi가 명령에서 추론합니다.
    - **인수 옵션**은 GitPoulpi의 일회성 사용에 맞는 옵션을 추가하거나 제거하며, 각각 한 줄 설명이 붙어 있습니다. 도구 없음, 저장된 세션 없음, 일반 텍스트 출력, 낮은 추론 수준, 읽기 전용 모드, 권한 프롬프트 없음, 업데이트 확인 및 사용 통계 없음입니다. 에이전트마다 다르기 때문에 목록도 에이전트별로 다릅니다(명령줄에서 도구를 끌 수 있는 에이전트는 일부뿐이며, opencode는 환경 변수를 사용합니다). **모델**은 해당 에이전트의 모델을 나열하고 올바른 플래그를 써 줍니다(Claude Code는 `--model haiku`, Codex는 `-m gpt-6-luna`, opencode는 `--model provider/model`). *(기본값 - 플래그 없음)*은 플래그를 제거합니다. Amp에는 모델 플래그가 없습니다. `aider`는 프롬프트를 `/dev/stdin`에서 읽으므로 Linux와 macOS에서만 동작합니다.
@@ -46,7 +46,7 @@ GitPoulpi에서 AI를 사용하는 방법은 두 가지입니다.
 3. **연결 테스트**를 누릅니다. *마지막 테스트*에 `연결됨: 모델이 응답했습니다` 또는 `실패: <이유>`가 표시됩니다.
 4. 프로필이 여러 개이면 맨 아래에서 **기본 프로필**을 고릅니다. 각 동작은 여전히 자체 프로필을 지정할 수 있습니다.
 
-![로컬 에이전트용 AI 페이지 프로필 블록의 아래쪽: 실행 모드, 인자, 모델, 작업 폴더, 제한 시간, Env 행 두 개, 환경 변수 추가, 연결 테스트](../images/settings-ai-agent.png)
+![로컬 에이전트용 AI 페이지 프로필 블록의 아래쪽: 실행 모드, 인자, 모델, 작업 폴더, 제한 시간, Env 행 두 개, 환경 변수 추가, 연결 테스트](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ai-agent.png)
 
 **API 키**는 **API 키** 행에서 `Enter`로 입력하며, `config.toml`이 아니라 시스템 자격 증명 도우미(Git Credential Manager, libsecret / `pass`, Keychain)에 `ai:<profile id>` 이름으로 저장됩니다. 도우미가 없으면 GitPoulpi는 보관하는 척하지 않고 그렇게 알려 줍니다. *설정 > SSH 및 자격 증명 > 모든 사용자 이름과 비밀번호 삭제*가 이를 제거합니다.
 
@@ -145,11 +145,11 @@ timeout_secs = 180                  # 0 or absent: 120 headless, 180 terminal
 
 *사용자 지정 지침* 행에서 `Enter`를 누르면 여러 줄 편집기가 열립니다(`Ctrl+S`로 저장, `Esc`로 취소). 텍스트 위의 *빠른 삽입* 행에 그 섹션의 칩이 있습니다. 칩을 클릭하면 캐럿 위치에 그 문장이 삽입됩니다. 키보드에서는 `Tab`으로 그 행으로 이동하고, `Left`/`Right`로 칩을 고르고, `Enter` 또는 `Space`로 삽입한 뒤 텍스트로 돌아갑니다(`Tab`이나 `Esc`는 삽입 없이 돌아갑니다). 문장이 이미 지침에 들어 있는 칩은 흐리게 표시되며 다시 삽입해도 아무 일도 일어나지 않습니다. 텍스트는 완전한 편집기입니다. 클릭하면 캐럿이 놓이고, 드래그나 `Shift`+화살표로 선택하며, `Ctrl+A`는 모두 선택, `Ctrl+C` / `Ctrl+X`는 선택 영역을 복사하고 잘라내며, `Ctrl`+화살표는 단어 단위로 이동하고, `Home` / `End`, `PageUp` / `PageDown`, 마우스 휠로 긴 텍스트를 이동합니다. 페이지 자체에는 각 지침의 미리 보기만 표시됩니다.
 
-![AI 페이지: 전역 지침, 이어서 프로필 드롭다운과 사용자 지정 지침이 있는 Commit 메시지 생성과 변경 사항 설명 블록](../images/settings-ai.png)
+![AI 페이지: 전역 지침, 이어서 프로필 드롭다운과 사용자 지정 지침이 있는 Commit 메시지 생성과 변경 사항 설명 블록](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ai.png)
 
 **저장소별**: *설정 > 저장소별 설정 > AI*(저장소가 열려 있는 동안)에는 저장소 지침과, 동작별로 전역 설정을 재정의하는 프로필과 지침이 있습니다. 비워 둔 필드는 전역 설정을 사용합니다(해당 필드에 회색으로 표시됩니다). **전역으로 초기화**는 재정의를 제거합니다. 저장소의 `.gitpoulpi/repo-state.toml`에 저장되며 CLI에서도 적용됩니다.
 
-![저장소의 AI 페이지: 전역과 결합 드롭다운이 있는 저장소 지침, 이어서 각 동작의 프로필과 지침](../images/settings-repo-ai.png)
+![저장소의 AI 페이지: 전역과 결합 드롭다운이 있는 저장소 지침, 이어서 각 동작의 프로필과 지침](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-repo-ai.png)
 
 ### 단계가 결합되는 방식
 
@@ -214,15 +214,15 @@ timeout_secs = 180                  # 0 or absent: 120 headless, 180 terminal
 
 모델은 파일의 경로와 언어, 충돌의 base, 현재(A), 들어오는(B) 블록(편집기에 표시되는 레이블 포함), 그 앞뒤로 이미 merge된 텍스트 최대 20줄, 그리고 사용자의 지침(전역, 저장소, 설정 > AI의 *충돌 해결* 지침)을 받습니다. 모델은 해당 충돌 하나의 해결된 텍스트를 코드 블록으로 답합니다. 코드 대신 충돌 마커나 잡담이 담긴 응답은 한 번 되돌려 보낸 뒤 거부합니다. 40 KB(`ai.limits.conflict_bytes`, *설정 > AI > 한도*)를 넘는 충돌은 크기와 한도를 알려 주는 경고 뒤에서 보류되며, *그래도 보내기*(이번 요청에만, 개인정보 검사는 그대로 적용), *설정 열기*, *취소*를 고를 수 있습니다. 이 한도는 GitPoulpi 자체의 안전장치이므로 모델에 여유가 있으면 늘리세요. AI가 꺼져 있는 동안 컨트롤은 숨겨지며, 제안은 어떤 것도 저장하거나 스테이징하거나 해결하지 않습니다. 출력을 검토하고, 편집하고, 평소처럼 저장하세요.
 
-![반짝임 버튼을 누른 뒤의 commit 양식: 모델이 작성한 요약과 설명이 편집할 수 있는 상태로 표시됨](../images/ai-commit-message.png)
+![반짝임 버튼을 누른 뒤의 commit 양식: 모델이 작성한 요약과 설명이 편집할 수 있는 상태로 표시됨](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/ai-commit-message.png)
 
-![작업 변경 사항 설명 팝업: 설명과 다시 확인할 사항 목록](../images/ai-explain.png)
+![작업 변경 사항 설명 팝업: 설명과 다시 확인할 사항 목록](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/ai-explain.png)
 
 ### Commit 작성기
 
 모델은 작업 중인 변경 사항을 여러 commit으로 나눕니다(변경된 모든 파일이 정확히 한 commit에 들어갑니다. 유효하지 않은 계획은 한 번 되돌려 보낸 뒤 거부합니다). 파일에 아직 충돌이 있는 동안에는 아무것도 요청하지 않습니다. 작성기에는 충돌 없는 트리가 필요하므로, 대화상자가 해당 파일을 나열하고 충돌 해결 보기를 엽니다. 아무것도 commit되기 전에 계획을 검토합니다.
 
-![작성기 검토 화면: 파일이 딸린 제안된 commit 네 개, 그리고 초기화, 취소, commit 4개 만들기 버튼](../images/composer.png)
+![작성기 검토 화면: 파일이 딸린 제안된 commit 네 개, 그리고 초기화, 취소, commit 4개 만들기 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/composer.png)
 
 | 키 | 마우스 | 동작 |
 |---|---|---|

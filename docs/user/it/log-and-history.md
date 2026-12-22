@@ -9,7 +9,7 @@ che puoi fare a commit e ref. Le aree sono nominate nel
 [Scorciatoie da tastiera](keybindings.md) e i gesti del mouse in
 [Mouse e gesti](mouse-and-gestures.md).
 
-![Il Log con un commit di merge selezionato: i suoi dettagli e i suoi file a destra](../images/log-graph.png)
+![Il Log con un commit di merge selezionato: i suoi dettagli e i suoi file a destra](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/log-graph.png)
 
 ## Leggere il grafo
 
@@ -71,7 +71,7 @@ Dalla tastiera, `Shift+C` (o `Vista: Colonna del Log: Scegli una colonna da spos
 
 *La maniglia dell'ultima colonna.* Anche l'ultima colonna ha una maniglia, sulla sua ultima cella (non il bordo del pannello, che ridimensiona ancora i pannelli): un trascinamento la sposta della distanza percorsa dal puntatore, e **Messaggio** prende la differenza. **SHA** è larga 8 celle per impostazione predefinita (le 7 cifre e quella cella di maniglia).
 
-![Il Log con la colonna Modif. visibile: ogni commit elenca il numero di file e le righe aggiunte e rimosse](../images/log-changes-column.png)
+![Il Log con la colonna Modif. visibile: ogni commit elenca il numero di file e le righe aggiunte e rimosse](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/log-changes-column.png)
 
 ### Autori e `.mailmap`
 
@@ -179,7 +179,7 @@ sono in `gitpoulpi tag list` (campi `local`, `remote`, `differs_on`, `where`).
 3. **Elimina in locale e su `<remote>`**: entrambe le cose, dopo la stessa conferma, quindi un fetch non può
    riportarlo. **Annulla lo ripristina in entrambi i posti** (lo stesso oggetto tag), in un solo passo.
 
-![Il dialogo Elimina tag con le sue tre righe, Elimina in locale, Elimina su origin ed Elimina in locale e su origin, sopra la sezione Tag del pannello Refs, dove ogni tag ha un indicatore che dice se è solo locale o anche su origin](../images/tag-delete.png)
+![Il dialogo Elimina tag con le sue tre righe, Elimina in locale, Elimina su origin ed Elimina in locale e su origin, sopra la sezione Tag del pannello Refs, dove ogni tag ha un indicatore che dice se è solo locale o anche su origin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/tag-delete.png)
 
 Con più remote, ognuno ha le proprie righe. Un tag solo qui mantiene la semplice conferma; un tag solo su un remote va
 direttamente alla conferma di quel remote. CLI: `gitpoulpi tag delete <name> [--local | --remote <r> | --both [--remote <r>]]`.
@@ -267,7 +267,7 @@ del branch, e `gitpoulpi merge --ff | --no-ff | --ff-only` sceglie per ogni merg
 
 Clic destro su un commit (o `.` su di esso) per il suo menu:
 
-![Il menu del commit: cherry-pick, revert, reset, modifica del messaggio, spiegazione con l'IA, rebase interattivo, crea branch, tag, checkout, worktree, patch e azioni di copia](../images/context-menu.png)
+![Il menu del commit: cherry-pick, revert, reset, modifica del messaggio, spiegazione con l'IA, rebase interattivo, crea branch, tag, checkout, worktree, patch e azioni di copia](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/context-menu.png)
 
 | Voce | Fa |
 |---|---|
@@ -387,7 +387,7 @@ viene sostituito da una schermata di revisione: una riga per commit, il più
 recente in cima, ognuna con una maniglia di trascinamento e un menu a tendina
 dell'azione.
 
-![La schermata del rebase interattivo: quattro commit, il secondo impostato su Squash e il terzo su Drop, con i pulsanti Reimposta, Annulla il rebase e Avvia il rebase](../images/rebase.png)
+![La schermata del rebase interattivo: quattro commit, il secondo impostato su Squash e il terzo su Drop, con i pulsanti Reimposta, Annulla il rebase e Avvia il rebase](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/rebase.png)
 
 | Azione | Tasto | Effetto |
 |---|---|---|
@@ -417,7 +417,7 @@ cherry-pick** li riapplica in ordine.
 
 ## Copiare i commit come Mermaid gitGraph
 
-![La finestra Copia come Mermaid gitGraph su tre commit selezionati: scelte di ambito, dettaglio e direzione, l'opzione fence e l'anteprima in tempo reale](../images/log-mermaid.png)
+![La finestra Copia come Mermaid gitGraph su tre commit selezionati: scelte di ambito, dettaglio e direzione, l'opzione fence e l'anteprima in tempo reale](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/log-mermaid.png)
 
 Seleziona dei commit nel Log (`Ctrl+clic`, `Shift+clic`, `Space`; oppure lascia semplicemente il cursore su uno)
 e apri **Copia come Mermaid gitGraph...**: `Shift+Y` nel Log, il sottomenu **Copia**
@@ -489,7 +489,7 @@ Il pannello destro diventa un pannello **Confronto**:
   o affiancato, con Blame, Cronologia del file e vista file sull'estremità
   più recente.
 
-![Tre righe del Log selezionate: il pannello Confronto le elenca come schede con avatar ed etichette Da / A, sopra i file modificati](../images/compare-cards.png)
+![Tre righe del Log selezionate: il pannello Confronto le elenca come schede con avatar ed etichette Da / A, sopra i file modificati](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/compare-cards.png)
 
 Ciò che viene confrontato dipende dalla selezione:
 
@@ -541,7 +541,7 @@ Blame mostra l'intero file con numeri di riga e colori di sintassi, e una colonn
 - **Strisce.** Accanto all'annotazione, la barra colorata dell'autore e una **striscia di calore dell'età**: calda per le righe recenti, fredda per quelle vecchie, rispetto alla riga più vecchia e più recente del file stesso (la legenda è nel titolo). Le righe non ancora committate sono punteggiate e dicono «Non ancora committato».
 - **Scheda.** Lascia il puntatore un attimo su un'annotazione, o premi `i`, per la scheda di dettaglio dell'hunk: ID completo del commit, autore ed e-mail, data, riepilogo e le sue azioni. L'hunk selezionato è colorato.
 
-  ![Blame con la minimappa attiva e la scheda aperta sull'hunk selezionato](../images/blame-card.png)
+  ![Blame con la minimappa attiva e la scheda aperta sull'hunk selezionato](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/blame-card.png)
 - **Azioni** (righe della scheda, menu contestuale su un hunk, tasti e `Blame: ...` nella palette): mostrare il commit nel Log (`Enter`), copiarne l'ID (`Shift+Y`), mostrare il diff del commit per questo file (`d`), Blame sul genitore del commit (`b`, seguendo le ridenominazioni), aprire la Cronologia del file (`Shift+H`).
 - **Spostarsi.** `j` / `k`, `PageUp`/`PageDown`, `Home`, `Shift+G` e la rotella come ovunque; `n` / `p` hunk successivo / precedente, `Shift+N` / `Shift+P` hunk successivo / precedente dello stesso commit, `g` vai a un numero di riga.
 - **Hunk alti.** Sotto il riepilogo, un hunk di tre o più righe mostra l'ID breve del commit e la data completa (attenuati), così la colonna non resta vuota.
@@ -557,9 +557,9 @@ Aprila dal segmento `File` del selettore `File │ Tutti` della barra del diff, 
 - **Diff / File / Blame.** I pulsanti **Vista file**, **Vista diff** e **Blame** della barra della vista scelgono ciò che il lato destro mostra per il commit selezionato: la sua **Vista diff**, la **Vista file** (il file com'era in quel commit) o il suo **Blame**, tutto dentro la divisione con l'elenco a sinistra, e il segmento `File` del selettore della colonna resta acceso. La modalità scelta resta quando cambi riga e il lato destro segue la selezione. Tasti `Alt+1` / `Alt+2` / `Alt+3` (nell'elenco anche `d` / `o` / `b`), da entrambe le metà, e le righe `Cronologia del file: ...` della palette fanno lo stesso; `Esc` torna al Diff.
 - **La colonna.** L'elenco è la *colonna dei commit* che mostra il suo elenco **File**: come nasconderla, mostrarla, dimensionarla e usare il selettore `File │ Tutti` è descritto una volta sola in [La colonna dei commit](interface-tour.md#la-colonna-dei-commit). Un clic su `Tutti` lascia la Cronologia del file e tiene la vista sul commit selezionato.
 
-  ![Cronologia del file con un commit centrale selezionato: il suo diff a destra](../images/file-history.png)
+  ![Cronologia del file con un commit centrale selezionato: il suo diff a destra](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/file-history.png)
 
-  ![Cronologia del file con il lato destro in modalità Blame, il blame del file al commit selezionato](../images/file-history-blame.png)
+  ![Cronologia del file con il lato destro in modalità Blame, il blame del file al commit selezionato](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/file-history-blame.png)
 - **Confrontare due commit.** `Shift+Su` / `Shift+Giù` o `Shift+clic` selezionano un intervallo; il lato destro mostra il diff del file tra i due estremi, ciascuno con il proprio percorso. `Esc` scarta l'intervallo.
 - **Focus.** `Tab` (o un clic) dà la tastiera al diff e la restituisce; il diff mantiene i propri tasti.
 - **Azioni** (menu contestuale, tasti e `Cronologia del file: ...` nella palette): mostrare nel Log (`Enter`, doppio clic; il Log carica quanto serve), copiare l'ID (`y`) o il riepilogo (`Shift+Y`), mostrare il diff (`d`), il file a quel commit (`o`) o il suo blame (`b`) a destra, confrontare con la directory di lavoro (`c`, di nuovo per uscire), ripristinare il file a quella versione (`Shift+R`, con conferma).

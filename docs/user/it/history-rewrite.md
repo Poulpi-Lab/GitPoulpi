@@ -56,7 +56,7 @@ del menu di un commit (*Da questo commit a HEAD...*, *Commit selezionati...*
 quando ne sono selezionati più d'uno, *Apri il pannello di riscrittura...*) e
 dietro la scorciatoia.
 
-![Il banco di lavoro per riscrivere la cronologia: la barra dell'ambito, un elenco di due regole Sostituisci un autore con i campi della regola selezionata e il riepilogo dell'anteprima che dice quanti commit cambiano](../images/history-rewrite.png)
+![Il banco di lavoro per riscrivere la cronologia: la barra dell'ambito, un elenco di due regole Sostituisci un autore con i campi della regola selezionata e il riepilogo dell'anteprima che dice quanti commit cambiano](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/history-rewrite.png)
 
 `Ctrl+N` mostra un badge su ogni controllo del pannello (ambito, regole, campi, schede, pulsanti); premere un badge fa ciò che farebbe un clic su quel controllo, ed `Esc` toglie i badge (vedi [Badge](keybindings.md#badge)).
 

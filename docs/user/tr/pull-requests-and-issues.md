@@ -34,7 +34,7 @@ Açılır listelerin altında: bir arama kutusu, durum açılır listesi (*Açı
 *Bana atanan*, *Kapalı*, *Tümü*) ve issue'lar. Bir Jira satırı `ABC-12  title`
 olarak okunur; kenar çubuğu yeterince genişse tür ve durum soluk gösterilir.
 
-![Kenar çubuğunun ISSUE'LAR bölümü, #7 numaralı issue'nun sağ tık menüsü açık, ilk satır Konuşmayı aç](../images/issues-sidebar.png)
+![Kenar çubuğunun ISSUE'LAR bölümü, #7 numaralı issue'nun sağ tık menüsü açık, ilk satır Konuşmayı aç](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/issues-sidebar.png)
 
 ### Bir satırdaki eylemler
 

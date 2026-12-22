@@ -10,9 +10,9 @@ godkännande och begäran om ändringar. Den kräver en profil för någon av de
 erbjuder inga granskningar. Värdens begränsningar respekteras: GitLab har inget omdöme *Begär ändringar* och tar en rad per kommentar.
 Den här sidan kallar alla dessa en *begäran*.
 
-![Granskningsvyn, sidan Översikt: begärans huvud med sina metadataknappar, beskrivningen, en olöst och en löst kodtråd, kommentarerna och kommentarsrutan](../images/review-overview.png)
+![Granskningsvyn, sidan Översikt: begärans huvud med sina metadataknappar, beskrivningen, en olöst och en löst kodtråd, kommentarerna och kommentarsrutan](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/review-overview.png)
 
-![Sidan Filer: de ändrade filerna med sina rutor för visad, diffen med en kommentarstråd under sin rad och en löst tråd utanför de visade raderna](../images/review-files.png)
+![Sidan Filer: de ändrade filerna med sina rutor för visad, diffen med en kommentarstråd under sin rad och en löst tråd utanför de visade raderna](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/review-files.png)
 
 ## Öppna en granskning
 
@@ -245,7 +245,7 @@ requests (`#7`, chip `GR`) och granskas i samma vy, med skillnaderna Gerrit för
 
 ## ✦ AI-granskningsutkast
 
-![Två ✦-förslag under sina rader på sidan Filer, vart och ett med Godta, Redigera och Avfärda, bredvid en befintlig tråd](../images/review-ai.png)
+![Två ✦-förslag under sina rader på sidan Filer, vart och ett med Godta, Redigera och Avfärda, bredvid en befintlig tråd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/review-ai.png)
 
 Med AI påslaget (*Inställningar > AI*, se [AI](ai.md)) har huvudet en knapp **`✦ Granskningsutkast...`** (även **`s`**,
 och palettraden *Granskning: ✦ Granskningsutkast...*). Den öppnar [granskningsalternativen](#granskningsalternativ) och

@@ -60,7 +60,7 @@ l'atelier...*) et derrière ce raccourci.
 
 `Ctrl+N` affiche un badge sur chaque contrôle de l'atelier (périmètre, règles, champs, onglets, boutons) ; appuyer sur un badge fait ce que ferait un clic sur ce contrôle, et `Esc` retire les badges (voir [Badges](keybindings.md#badges)).
 
-![L'atelier de réécriture de l'historique : la barre de portée, la liste de deux règles Remplacer un auteur avec les champs de la règle sélectionnée, et le résumé de l'aperçu qui dit combien de commits changent](../images/history-rewrite.png)
+![L'atelier de réécriture de l'historique : la barre de portée, la liste de deux règles Remplacer un auteur avec les champs de la règle sélectionnée, et le résumé de l'aperçu qui dit combien de commits changent](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/history-rewrite.png)
 
 - **Barre du périmètre :** les refs qui seront déplacées (branche courante, toutes
   les branches locales, branches et tags au choix, commits sélectionnés), la

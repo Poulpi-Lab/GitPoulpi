@@ -13,7 +13,7 @@ hårdkodat: varje post är en etikett och ett kommando.
   den. Standardposten är markerad med `•`; den sista raden, **Konfigurera...**,
   öppnar [Inställningar](settings.md#öppna-i) på sidan Öppna i.
 
-  ![Listan Öppna i: Terminal, två redigerare, ett Git-verktyg och filhanteraren, standarden markerad med en punkt, och Konfigurera... sist](../images/open-in-menu.png)
+  ![Listan Öppna i: Terminal, två redigerare, ett Git-verktyg och filhanteraren, standarden markerad med en punkt, och Konfigurera... sist](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/open-in-menu.png)
 
 - **Tangentbord**: `Alt+O` öppnar samma lista (`Up`/`Down`, `Enter`, `Esc`; med
   fler än sju poster skriver du för att söka). `Ctrl+Alt+O` kör standardposten
@@ -114,7 +114,7 @@ finns på `PATH`), sedan de installerade, sedan resten. Skriv i kombinationsruta
 för att söka, till exempel `lazygit` eller `Git tool:`. **Testa på aktuell flik**
 provar en post innan du förlitar dig på den.
 
-![Listan + Lägg till på sidan Öppna i: identifierade poster först, sedan Utforskaren, Multiplexer och de andra kategorierna, varje förinställning med sin kategori som prefix](../images/settings-open-in-presets.png)
+![Listan + Lägg till på sidan Öppna i: identifierade poster först, sedan Utforskaren, Multiplexer och de andra kategorierna, varje förinställning med sin kategori som prefix](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-open-in-presets.png)
 
 Förinställningar av typen ”kör ett verktyg i en ruta” (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) erbjuds bara när värden
@@ -178,7 +178,7 @@ En binärfil (en PDF, ett Word-dokument, ett kalkylblad, ett arkiv...) har ingen
 
 `o` kör standardappen och `Shift+O` öppnar listan. Båda finns i kommandopaletten (*Fil: Öppna i standardappen*, *Fil: Öppna med...*), och **Öppna med...** finns i högerklicksmenyn för en fil i Status-rutan och i en commits fillista. Sökningen körs i bakgrunden, en gång per filändelse: vyn säger ”söker efter appar...” medan den pågår. En typ som systemet inte känner någon app för, och vanlig text, behåller den vanliga notisen och har ingen knapp.
 
-![En PDF i filvyn med sin lista Öppna i: först standardprogrammet, markerat med en punkt, sedan de andra program som systemet registrerat för typen](../images/open-with.png)
+![En PDF i filvyn med sin lista Öppna i: först standardprogrammet, markerat med en punkt, sedan de andra program som systemet registrerat för typen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/open-with.png)
 
 Filen i arbetskatalogen lämnas till appen som den är. En commits (eller indexets) version skrivs till en **skrivskyddad tillfällig kopia**, med en notis i statusraden, så att en app inte kan ändra repositoryt. Ingen av dem ändrar repositoryt: ingen journalpost, Ångra påverkas inte.
 

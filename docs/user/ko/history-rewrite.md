@@ -55,7 +55,7 @@ commit 메뉴의 **기록 다시 쓰기** 하위 메뉴(*이 commit부터 HEAD�
 
 `Ctrl+N`은 워크벤치의 각 컨트롤(범위, 규칙, 칸, 탭, 버튼)에 배지를 표시합니다. 배지를 누르면 그 컨트롤을 클릭한 것과 같은 일을 하며, `Esc`는 배지를 없앱니다([배지](keybindings.md#배지) 참고).
 
-![기록 다시 쓰기 작업대: 범위 표시줄, '작성자 바꾸기' 규칙 두 개의 목록과 선택한 규칙의 필드, 바뀌는 커밋 수를 알려 주는 미리 보기 요약](../images/history-rewrite.png)
+![기록 다시 쓰기 작업대: 범위 표시줄, '작성자 바꾸기' 규칙 두 개의 목록과 선택한 규칙의 필드, 바뀌는 커밋 수를 알려 주는 미리 보기 요약](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/history-rewrite.png)
 
 - **범위 표시줄:** 어떤 ref를 옮길지 정합니다 (현재 브랜치, 모든 로컬 브랜치,
   선택한 브랜치와 tag, 선택한 commit). *Tag* 체크박스도 여기 있고, *이 commit부터

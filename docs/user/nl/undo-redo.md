@@ -28,7 +28,7 @@ tooltip van Ongedaan zegt hoeveel acties je terug kunt.
 `Bewerken: Opnieuw uitvoeren`, en de tooltip van elke knop zegt wat hij zou terugdraaien
 ("Commit \"fix typo\" (a81b9e4) ongedaan maken").
 
-![De werkbalk na Alle wijzigingen stagen: Ongedaan is verlicht en zijn tooltip noemt de handeling die hij zou terugdraaien](../images/undo-toolbar.png)
+![De werkbalk na Alle wijzigingen stagen: Ongedaan is verlicht en zijn tooltip noemt de handeling die hij zou terugdraaien](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/undo-toolbar.png)
 
 Opnieuw voert de handeling nooit opnieuw uit. Het herstelt de toestand die is
 vastgelegd, zodat een opnieuw gedane commit exact dezelfde commit is, met
@@ -89,7 +89,7 @@ Een rij die door een stap van een [reeks](sequences.md) is gemaakt draagt een ba
 en haar detailregel zegt welke stap het was ("Gedaan door de reeks "Backup",
 stap 3/4.").
 
-![De Geschiedenis van ongedaan maken na het verwijderen van een branch en twee commits: de rij van de verwijderde branch is geselecteerd en kan afzonderlijk worden hersteld](../images/undo-history.png)
+![De Geschiedenis van ongedaan maken na het verwijderen van een branch en twee commits: de rij van de verwijderde branch is geselecteerd en kan afzonderlijk worden hersteld](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/undo-history.png)
 
 ## De Reflog
 
@@ -106,7 +106,7 @@ rij toont **... Meer laden** zolang er een is. **Meer laden** (`m`, of `Reflog: 
 laden` in het palet) laadt hem meteen en meldt "geladen posities: N" op de statusbalk.
 Repositories met het reftable-formaat van git worden net als alle andere gelezen.
 
-![De Reflog van main: elke positie die hij heeft gehad, nieuwste eerst, met de geselecteerde beschreven aan de rechterkant](../images/reflog.png)
+![De Reflog van main: elke positie die hij heeft gehad, nieuwste eerst, met de geselecteerde beschreven aan de rechterkant](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/reflog.png)
 
 **Tonen in het Log** (`l`), **Branch hier maken** (`b`), **Tag hier maken** (`t`),
 **Toepassen op de werkmap** (`w`), **Bewaren als stash** (`s`) (de laatste drie werken
@@ -126,7 +126,7 @@ vindt commits die geen branch, tag of stash bereikt: die een reflog nog noemt
 losse. De lijst verschijnt meteen en de tragere scan naar losse commits vult
 zich aan terwijl een spinner draait; hij blokkeert de interface nooit.
 
-![Verloren werk: de twee commits van een verwijderde branch (gevonden via de reflog) en losse commits](../images/lost-work.png)
+![Verloren werk: de twee commits van een verwijderde branch (gevonden via de reflog) en losse commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/lost-work.png)
 
 **Branch hier maken** (`b`) herstelt een commit onder een naam naar keuze,
 **Tag hier maken** (`t`) zet er een tag op (standaardnaam `restored-<korte id>`),

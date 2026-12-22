@@ -8,7 +8,7 @@
 
 **데스크톱.** [GitPoulpi Desktop](desktop.md)은 같은 화면을 열고, 인터페이스 설정을 `tui.toml` 대신 [`desktop.toml`](desktop-toml.md)에 씁니다. 그래서 테마, 언어, 레이아웃, 단축키를 인터페이스마다 따로 가집니다. *(터미널 UI 전용)* 표시가 붙은 행은 데스크톱 창에 나타나지 않고, *(데스크톱 전용)* 표시가 붙은 행은 데스크톱 창에만 있습니다.
 
-![설정 화면: 왼쪽에 검색 상자와 페이지 목록, 오른쪽에 일반 페이지](../images/settings.png)
+![설정 화면: 왼쪽에 검색 상자와 페이지 목록, 오른쪽에 일반 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings.png)
 
 ## 설정 화면 사용하기
 
@@ -96,7 +96,7 @@
 
 페이지 목록 위의 상자는 모든 페이지의 모든 옵션의 이름과 설명을 검색합니다. 클릭하거나 `/` 또는 `Ctrl+F`를 누른 뒤 입력하세요. 일치 항목 목록이 펼쳐지며 각 항목에는 옵션과 그 페이지가 표시됩니다. `Up` / `Down`으로 고르고 `Enter`로 옵션으로 이동하며 `Esc`로 목록을 닫습니다.
 
-![설정에서 "diff"를 검색: AI 및 Diff 및 편집기 페이지에서 일치하는 옵션](../images/settings-search.png)
+![설정에서 "diff"를 검색: AI 및 Diff 및 편집기 페이지에서 일치하는 옵션](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-search.png)
 
 ## 명령 팔레트에서 설정하기
 
@@ -107,7 +107,7 @@
 - 숫자나 텍스트는 현재 값이 채워진 입력창을 엽니다. 페이지가 거부할 값(숫자가 아님, 범위 밖)은 똑같이 거부되고 입력창은 열린 채로 남습니다.
 - 페이지가 필요한 설정(목록, 실행 중에 옵션이 정해지는 콤보)은 해당 위치에서 설정을 엽니다.
 
-![Settings:로 필터링한 명령 팔레트: 설정마다 한 줄이며 오른쪽에 현재 값이 표시됩니다](../images/palette-settings.png)
+![Settings:로 필터링한 명령 팔레트: 설정마다 한 줄이며 오른쪽에 현재 값이 표시됩니다](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/palette-settings.png)
 
 값은 해당 파일(`tui.toml` 또는 `config.toml`)에 저장되고 페이지와 똑같이 적용됩니다. 설정 키의 영어 단어(`remember tabs`)로 어느 언어에서든 해당 행을 찾을 수 있습니다.
 
@@ -120,7 +120,7 @@
 
 ### 일반
 
-![일반 페이지의 언어 드롭다운: 자동과 17개 언어, 검색 필드](../images/settings-language.png)
+![일반 페이지의 언어 드롭다운: 자동과 17개 언어, 검색 필드](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-language.png)
 
 | 옵션 | 동작 |
 |---|---|
@@ -185,7 +185,7 @@
 
 **작업 표시줄과 Dock 그룹화.** GitPoulpi는 터미널 창 안에서 실행되므로 작업 표시줄은 보통 터미널 아이콘 아래에 표시하며, 고정한 GitPoulpi 아이콘 아래에는 '실행 중' 점이 없습니다. Windows: 바로 가기에는 AppUserModelID `GitPoulpi.GitPoulpi`가 들어 있고, 바로 가기로 시작한 GitPoulpi는 자신의 터미널 창에 같은 ID와 자기 아이콘을 지정합니다(창은 자신을 실행하는 터미널 프로그램으로 찾고, 안 되면 잠시 고유한 제목을 붙여 찾으며, 창 제목은 `GitPoulpi`로 유지합니다. 과정은 활동 로그에 `window grouping: ...`으로 남습니다). 그래서 창이 고정한 GitPoulpi 아이콘 아래에 놓입니다. 고정한 아이콘을 **Shift**를 누른 채 클릭하면 열려 있는 창을 보여 주는 대신 새 창을 엽니다. 탭이 여러 개인 터미널 창은 통째로 움직입니다. GitPoulpi가 실행되는 동안 그 창의 모든 탭이 GitPoulpi 아이콘 아래에 묶입니다. 이전에 만든 바로 가기와 작업 표시줄 고정 항목은 같은 동기화가 다시 씁니다. 고정 항목이 여전히 터미널 아이콘이면 고정을 해제했다가 다시 고정하세요. 아이콘 파일 이름에는 그림의 해시가 들어가므로(로컬 앱 데이터의 GitPoulpi 폴더에 있는 `gitpoulpi-<hash>.ico`) 새 로고 색이 고정된 버튼에도 반영됩니다. 오래된 파일은 어떤 바로 가기도 쓰지 않게 되면 삭제됩니다. Linux: kitty, foot, Alacritty, WezTerm, Ghostty는 창 클래스 `gitpoulpi`로 시작하고 `.desktop` 항목이 이를 명시하므로(`StartupWMClass`) Dock이 창을 런처 아이콘 아래에 묶습니다. 다른 터미널은 자체 아이콘을 유지합니다. macOS: 할 일이 없습니다. Dock이 앱 단위로 묶습니다.
 
-![설정 > 런처: 바로 가기용 터미널, 런처 빌드, 명령 및 탭 추가 별칭, 별칭 상태와 PATH 점검](../images/settings-launcher.png)
+![설정 > 런처: 바로 가기용 터미널, 런처 빌드, 명령 및 탭 추가 별칭, 별칭 상태와 PATH 점검](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-launcher.png)
 
 #### 시스템별 명령 별칭과 PATH
 
@@ -231,7 +231,7 @@ GitPoulpi가 쓰는 모든 파일과 키에는 `X-GitPoulpi=1` 표시(스크립�
 
 GitPoulpi가 저장소를 리모트와 맞춰 유지하는 방법과, 그동안 로컬 변경 사항을 어떻게 다루는지입니다.
 
-!['동기화' 페이지: 자동 fetch 간격이 숫자와 단위(분)로 한 줄에 놓이고 그 아래에 다른 옵션이 이어짐](../images/settings-quantity.png)
+!['동기화' 페이지: 자동 fetch 간격이 숫자와 단위(분)로 한 줄에 놓이고 그 아래에 다른 옵션이 이어짐](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-quantity.png)
 
 | 옵션 | 동작 |
 |---|---|
@@ -262,7 +262,7 @@ GitPoulpi가 저장소를 리모트와 맞춰 유지하는 방법과, 그동안 
 | **스크립트 전체 순회 제한 시간** | 외부 스크립트가 기록 전체를 한 번 훑는 데 걸릴 수 있는 시간. 숫자와 단위(초, 분 또는 시간)를 표시합니다. 기본값 1시간, 최대 24시간 ([`rewrite.script_total_timeout_s`](config-toml.md#rewrite-기록-다시-쓰기), [`rewrite.script_total_timeout_unit`](config-toml.md#rewrite-기록-다시-쓰기)). |
 ### 프로필
 
-![프로필 페이지](../images/settings-profiles.png)
+![프로필 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-profiles.png)
 
 Commit 신원 프로필: GitPoulpi에서 만드는 commit에 사용하는 이름과 이메일입니다. **일반** 탭에는 **활성 프로필** 드롭다운이 있고, **프로필** 탭은 [목록](#목록)(추가, 복제, 제거, 순서 변경)과 선택한 프로필의 필드로 이루어집니다. 각 프로필에는 **프로필 ID**, **프로필 이름**, **작성자 이름**, **작성자 이메일**이 있습니다. 이메일이 없는 프로필은 목록에 `⚠`로 표시됩니다. 활성 프로필이 없거나, 이름 또는 이메일이 비어 있는 프로필이면 저장소 자체의 `user.name`과 `user.email`이 적용됩니다.
 
@@ -272,7 +272,7 @@ Commit 신원 프로필: GitPoulpi에서 만드는 commit에 사용하는 이름
 
 ### SSH 및 자격 증명
 
-![SSH 및 자격 증명 페이지](../images/settings-ssh.png)
+![SSH 및 자격 증명 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ssh.png)
 
 SSH는 시스템의 `ssh`를 사용하므로 ssh-agent와 ssh 구성이 계속 동작합니다. GitPoulpi는 키 자료를 읽지 않습니다.
 
@@ -299,7 +299,7 @@ SSH는 시스템의 `ssh`를 사용하므로 ssh-agent와 ssh 구성이 계속 �
 
 ### 연동
 
-![연동 페이지: 왼쪽의 제공자들과 GitHub의 연결 버튼](../images/settings-integrations.png)
+![연동 페이지: 왼쪽의 제공자들과 GitHub의 연결 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-integrations.png)
 
 계정을 연결합니다. **호스팅** 그룹에는 GitHub, GitHub Enterprise, GitLab, GitLab Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo, Gerrit이 있습니다. **이슈 트래커** 그룹에는 Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine, Local Markdown이 있습니다. 각 제공자에는 **연결**, 토큰 필드, 토큰에 필요한 스코프, 호스트의 토큰 페이지로 가는 링크가 있습니다. 이 페이지에는 별도의 안내서가 있습니다. [호스팅과 이슈 트래커](hosting-integration.md)를 참고하세요.
 
@@ -314,7 +314,7 @@ SSH는 시스템의 `ssh`를 사용하므로 ssh-agent와 ssh 구성이 계속 �
 
 ### AI
 
-![AI 페이지: AI 사용, 전역 지침, 동작별 블록](../images/settings-ai.png)
+![AI 페이지: AI 사용, 전역 지침, 동작별 블록](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ai.png)
 
 **일반** 탭: AI를 켜는 스위치, 기본 프로필, 모든 동작이 받는 지침, 각 동작의 프로필과 지침. **프로필 (연결)** 탭은 AI 프로필의 [목록](#목록)이며 환경 변수용 인라인 표가 있습니다. 일반 탭의 *코드 리뷰* 블록에는 [리뷰 컨텍스트](ai.md#리뷰-컨텍스트)의 기본값도 있습니다: **저장소에서 에이전트 실행**(*프로필 설정*, *예*, *아니요*), **CLAUDE.md 포함**, **AGENTS.md 포함**, **추가 파일**(경로 또는 링크, 비워 두면 추가하지 않으며, 아래에 파일 선택기를 여는 **찾아보기...** 버튼이 있고 버튼에서 `Enter`가 키보드 방식).  이 페이지에는 별도의 안내서가 있습니다. [AI 지원](ai.md)을 참고하세요.
 
@@ -352,9 +352,9 @@ AI 에이전트가 이 창에서 할 수 있는 일, MCP 서버의 실행 허용
 
 ### 모양
 
-![아래로 스크롤한 모양 페이지: 아바타 소스와 대체 이미지, 입력창 색상, 색상 깊이, 텍스트 커서, 그래프 색상의 시작 부분(날짜 형식은 그 아래)](../images/settings-ui.png)
+![아래로 스크롤한 모양 페이지: 아바타 소스와 대체 이미지, 입력창 색상, 색상 깊이, 텍스트 커서, 그래프 색상의 시작 부분(날짜 형식은 그 아래)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ui.png)
 
-![모양에서 열린 테마 콤보와 강조 표시된 Light: 설정 화면 전체가 이미 그 테마로 다시 그려짐](../images/settings-appearance-theme.png)
+![모양에서 열린 테마 콤보와 강조 표시된 Light: 설정 화면 전체가 이미 그 테마로 다시 그려짐](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-appearance-theme.png)
 
 | 옵션 | 동작 |
 |---|---|
@@ -380,13 +380,13 @@ AI 에이전트가 이 창에서 할 수 있는 일, MCP 서버의 실행 허용
 | **날짜/시간 로캘** | **시스템**(기본값): 인터페이스 언어의 월과 요일 이름. **english**: 항상 영어 이름. |
 | **날짜 형식**, **날짜/시간 형식**, **날짜 상세 형식** | 파일 기록과 Blame 날짜 열, Log의 날짜 열, commit 상세 정보의 날짜 패턴. 각각 실시간 미리 보기를 보여 줍니다. 토큰은 [설정 참조](tui-toml.md#tuitoml의-ui)를 참고하세요. |
 
-![그래프 색상 테마 콤보: 테마 따르기, 이어서 각 레인 팔레트와 그 색상 몇 가지](../images/settings-log-graph-lanes.png)
+![그래프 색상 테마 콤보: 테마 따르기, 이어서 각 레인 팔레트와 그 색상 몇 가지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-log-graph-lanes.png)
 
 테마와 그래프 색상(테마, 그래프 색상 테마, 레인 색칠과 배경, 행 색조 강도)은 설치마다 따로입니다: 여러 설치가 하나의 `config.toml`을 공유해도 한 곳에서 바꾼 것이 다른 곳을 바꾸지 않습니다. 주 설치만 공유되는 `ui.*` 키도 `tui.toml`에 함께 쓰고, 나머지 설치는 자기 값을 `config.toml`의 자기 항목에 보관합니다.
 
 ### 키보드 및 마우스
 
-![키보드 및 마우스 페이지: 컨텍스트별 모든 동작과 키, 검색 상자, 필터](../images/settings-keyboard.png)
+![키보드 및 마우스 페이지: 컨텍스트별 모든 동작과 키, 검색 상자, 필터](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-keyboard.png)
 
 **설정 > 키보드 및 마우스**에는 탭이 두 개 있습니다(클릭 또는 `Alt+Left` / `Alt+Right`).
 **일반**에는 키보드 프로토콜과 마우스 설정이 있고, **단축키**는 모든 단축키를 컨텍스트별로 나열하며 검색 상자(`/`)와 필터가 있습니다. 행에서는 다음과 같습니다.
@@ -402,7 +402,7 @@ AI 에이전트가 이 창에서 할 수 있는 일, MCP 서버의 실행 허용
 
 tmux, AutoHotkey, herdr 또는 터미널과의 충돌을 해결하는 데 사용하세요. 같은 설정이 `tui.toml`의 `[keybindings]` 테이블에 있습니다. [설정 참조](tui-toml.md#keybindings)와 [키 바인딩](keybindings.md)을 참고하세요.
 
-![Quit에서 c를 누른 뒤의 키보드 및 마우스 페이지: 충돌하는 두 동작인 Quit와 Stage or Unstage the Selected Row 모두에서 q 키가 빨간색으로 표시됩니다](../images/settings-keyboard-conflicts.png)
+![Quit에서 c를 누른 뒤의 키보드 및 마우스 페이지: 충돌하는 두 동작인 Quit와 Stage or Unstage the Selected Row 모두에서 q 키가 빨간색으로 표시됩니다](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-keyboard-conflicts.png)
 
 옵션 세 개는 **일반** 탭에 있습니다. 모두 터미널 설정이므로 데스크톱 창에는 하나도 없고, 이 페이지는 **단축키** 탭으로 열립니다. 이 탭은 `desktop.toml`의 [`[keybindings]`](desktop-toml.md#keybindings) 테이블에 저장합니다.
 
@@ -454,7 +454,7 @@ commit 그래프를 그리는 방법과 Log가 불러오는 commit 수입니다.
 
 ### Diff 및 편집기
 
-![Diff 및 편집기 페이지](../images/settings-editor.png)
+![Diff 및 편집기 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-editor.png)
 
 | 옵션 | 동작 |
 |---|---|
@@ -475,7 +475,7 @@ commit 그래프를 그리는 방법과 Log가 불러오는 commit 수입니다.
 
 ### 열기 위치
 
-![열기 위치 페이지, 항목 탭: 항목 목록, 레이블과 명령이 있는 편집 중인 항목, '+ 추가' 버튼](../images/settings-open-in.png)
+![열기 위치 페이지, 항목 탭: 항목 목록, 레이블과 명령이 있는 편집 중인 항목, '+ 추가' 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-open-in.png)
 
 제목 표시줄의 **열기 위치** 버튼 목록을 편집합니다. **일반** 탭에는 **종료 후 cd** 폴더 버튼, **기본 항목**, **감지된 기본값 복원**이 있습니다. **항목** 탭은 [목록](#목록)(각각 레이블과 명령)이며, **+ 추가 ▾**는 프리셋과 **사용자 지정**을 제공하고 기본 항목에는 `★`가 붙습니다. 선택한 항목의 필드에는 **워크트리 열기 가능**(기본적으로 선택됨: 이 항목이 워크트리 행의 열기 위치 메뉴에 표시됩니다. [워크트리](worktrees.md) 참고)과 **테스트** 버튼이 있습니다. [열기 위치](open-in.md)를 참고하세요.
 
@@ -529,11 +529,11 @@ git 작업을 어떤 구현이 하는지 정합니다(`gitpoulpi ui show setting
 | **기본 기준 브랜치** | 스위치 아래에 있습니다. 자체 목록이 없는 저장소가 사용하는 기준 브랜치 패턴 목록: 모든 브랜치인 **기본 제공 (`**`)**, 또는 이름 붙인 목록 중 하나([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-기준-브랜치-목록)). 설정을 닫을 때 열려 있는 저장소에 적용됩니다. **기본 제공 값으로 되돌리기**는 `**`로 돌아갑니다. |
 | **기준 브랜치 목록** | 이 페이지에 있습니다: 이름 붙인 기준 브랜치 패턴 목록(`[conflict_prevention.lists.<name>]`)이며 목록마다 블록 하나입니다. **이름**(이름을 바꿔도 기본 목록이었다면 계속 기본으로 유지됩니다. 이전 이름을 따르던 저장소는 바뀐 목록을 다시 고르기 전까지 기본 목록을 사용합니다), **패턴**(한 줄에 하나, `Enter` 또는 클릭으로 편집기를 열고 `Ctrl+S`로 유지), **기본으로 지정**, **목록 삭제**(먼저 묻고, 그 목록을 따르는 저장소는 대신 기본 목록을 사용한다고 알려 줍니다)가 있습니다. **새 목록**에 이름을 입력하고 `Enter`를 누르면 추가되며 `**`로 시작합니다. 목록을 편집하면 그것을 따르는 모든 저장소가 바뀝니다. |
 
-![설정 > 충돌 방지: 전역 스위치와 기본 기준 브랜치](../images/settings-conflict-prevention.png)
+![설정 > 충돌 방지: 전역 스위치와 기본 기준 브랜치](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-conflict-prevention.png)
 
 ### 저장소별: Git 및 인코딩
 
-![이 저장소의 Git 및 인코딩 페이지](../images/settings-git.png)
+![이 저장소의 Git 및 인코딩 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-git.png)
 
 | 옵션 | 동작 |
 |---|---|
@@ -718,7 +718,7 @@ commit 양식이 시작할 때 채워 두는 메시지입니다(`gitpoulpi ui sh
 - **워크플로의 기준 브랜치 사용**(저장소에 기준 브랜치가 있는 [브랜치 워크플로](branching-workflows.md)가 설정되어 있을 때 표시): 그 기준을 **자체 목록**에 채우며, 각각 로컬 브랜치와 모든 리모트의 브랜치로 넣습니다(`main`과 `*/main`). 한 번 복사할 뿐 이후 워크플로 변경은 따르지 않습니다.
 ### 저장소별: AI
 
-![저장소의 AI 페이지: 전역에 추가 또는 전역 대체가 있는 저장소 지침, 그리고 각 동작의 프로필과 지침](../images/settings-repo-ai.png)
+![저장소의 AI 페이지: 전역에 추가 또는 전역 대체가 있는 저장소 지침, 그리고 각 동작의 프로필과 지침](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-repo-ai.png)
 
 이 저장소의 각 동작에 대한 AI 프로필과 지침, 그리고 이 저장소의 모든 동작에 적용되는 *저장소 지침*입니다. 비어 있는 필드는 전역 AI 설정을 사용합니다. [AI 지원](ai.md#지침)을 참고하세요. *코드 리뷰* 블록은 리뷰 컨텍스트의 네 행을 반복합니다: 각 선택 항목은 전역 값을 보여 주는 *전역 사용 (값)*에서 시작하고, 비어 있는 **추가 파일**은 전역 값을 회색으로 보여 주며(같은 **찾아보기...** 버튼이 있고, 선택기는 저장소 루트에서 시작하며 저장소 안의 파일은 루트 기준 상대 경로로 저장됨), **추가 파일 없음** 스위치는 이 저장소에서 전역 추가 파일을 끄는 반면 빈 필드는 계속 전역 값을 따릅니다. 저장소가 고유 값을 가지면 나타나는 **전역으로 초기화**가 모두 되돌립니다. 값은 이 저장소의 `repo-state.toml`에 보관됩니다.
 

@@ -7,7 +7,7 @@ Issue'larınızı bir Markdown notları klasörü olarak tutun: hesap yok, token
 [Obsidian](https://obsidian.md) kasasının alt klasörü. GitPoulpi notları okur ve yazar. Obsidian, herhangi bir
 düzenleyici veya bir kabuk aynı anda onları düzenleyebilir ve listeler bunu izler.
 
-![Kenar çubuğundaki yerel Markdown issue'ları ve bir notun satır menüsü: notu aç, kapat, etiketlerini veya kilometre taşını düzenle](../images/local-issues.png)
+![Kenar çubuğundaki yerel Markdown issue'ları ve bir notun satır menüsü: notu aç, kapat, etiketlerini veya kilometre taşını düzenle](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/local-issues.png)
 
 ## Kurulum
 
@@ -115,7 +115,7 @@ Notların kullandığı ama `statuses` içinde listelenmeyen durumlar, listelene
 
 ## Kanban panosu
 
-![Bir notlar klasörünün panosu: durum başına bir sütun, atananları, etiketleri ve kilometre taşıyla kartlar](../images/issue-board.png)
+![Bir notlar klasörünün panosu: durum başına bir sütun, atananları, etiketleri ve kilometre taşıyla kartlar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/issue-board.png)
 
 Yalnız çalışıyorsanız ya da issue'larını kodun yanında tutan bir ekipteyseniz, klasör aynı zamanda bir Kanban
 panosudur. **ISSUE'LAR başlığı > Pano** ya da paletin **Issue'lar: Panoyu Aç** komutu onu pencerenin üzerinde açar;

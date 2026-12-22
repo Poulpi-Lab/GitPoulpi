@@ -27,7 +27,7 @@ carrés, consultez le [Dépannage](troubleshooting.md).
 terminal, voir [GitPoulpi Desktop](desktop.md). Le reste de cette page s'y
 applique tel quel.
 
-![La fenêtre principale : le panneau latéral Refs à gauche, le graphe du Log au milieu, et les modifications locales avec le formulaire de commit à droite](../images/hero.png)
+![La fenêtre principale : le panneau latéral Refs à gauche, le graphe du Log au milieu, et les modifications locales avec le formulaire de commit à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/hero.png)
 
 ## 2. Trois touches pour apprendre tout le reste
 
@@ -41,7 +41,7 @@ Tout se fait au clavier comme à la souris. La palette atteint chaque commande.
 Voir [Raccourcis clavier](keybindings.md) et
 [Souris et gestes](mouse-and-gestures.md).
 
-![La palette de commandes filtrée sur le mot stage, listant les commandes de stage avec leurs raccourcis](../images/palette.png)
+![La palette de commandes filtrée sur le mot stage, listant les commandes de stage avec leurs raccourcis](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/palette.png)
 
 ## 3. Parcourir l'historique
 
@@ -57,7 +57,7 @@ colorées, le graphe, le message, l'auteur, la date et le hash court.
   commits.
 - Faites un clic droit sur un commit pour son menu.
 
-![Le Log avec un commit de merge sélectionné : son message, son auteur et les deux fichiers qu'il ajoute, à droite](../images/log-graph.png)
+![Le Log avec un commit de merge sélectionné : son message, son auteur et les deux fichiers qu'il ajoute, à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/log-graph.png)
 
 ## 4. Modifier et indexer
 
@@ -73,7 +73,7 @@ unstaged** et **Fichiers staged**.
 
 Voir [Stage et commit](staging-and-committing.md).
 
-![Le diff d'un fichier modifié, avec les boutons Stage du hunk et Abandonner le hunk au-dessus de chaque hunk](../images/diff.png)
+![Le diff d'un fichier modifié, avec les boutons Stage du hunk et Abandonner le hunk au-dessus de chaque hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/diff.png)
 
 ## 5. Commiter
 
@@ -105,20 +105,20 @@ appuyez sur `Ctrl+O`. L'onglet **Accueil** liste vos dépôts ouverts, favoris e
 récents, avec les boutons **Parcourir**, **Cloner** et **Init**. Chaque dépôt
 s'ouvre dans son propre onglet. `Ctrl+W` ferme l'onglet courant.
 
-![L'onglet Accueil listant les dépôts ouverts et récents avec les boutons Parcourir, Cloner et Init](../images/home.png)
+![L'onglet Accueil listant les dépôts ouverts et récents avec les boutons Parcourir, Cloner et Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/home.png)
 
 **Cloner** demande une URL et un dossier, ou vous laisse choisir un dépôt dans un compte connecté (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit ; voir [Cloner depuis un compte connecté](hosting-integration.md#cloner-depuis-un-compte-connecté)). **Init** transforme un dossier en
 nouveau dépôt.
 Dans ces trois boîtes (et dans le sélecteur de dossier qu'elles ouvrent), `Ctrl+N` affiche un badge sur chaque champ et chaque bouton : appuyez sur le caractère pour placer le curseur dans le champ ou actionner le bouton.
 
-| ![La boîte Cloner : où cloner, l'URL, le nom du dossier, et les boutons Annuler et Cloner](../images/clone.png) | ![La boîte Initialiser un dépôt : le dossier, le nom et la branche initiale](../images/init.png) |
+| ![La boîte Cloner : où cloner, l'URL, le nom du dossier, et les boutons Annuler et Cloner](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/clone.png) | ![La boîte Initialiser un dépôt : le dossier, le nom et la branche initiale](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/init.png) |
 |---|---|
 
 ### Extraction partielle
 
 Un gros dépôt n'a pas besoin d'arriver en entier sur le disque. Dans la boîte Cloner, cochez **Extraction partielle (seulement certains dossiers)** et tapez les dossiers voulus, séparés par des espaces ou des virgules (`src docs/guide`). Seuls ces dossiers et les fichiers à la racine du dépôt sont extraits ; tout l'historique est quand même téléchargé, le Log, le blame et les branches fonctionnent donc comme d'habitude. Au moins un dossier est obligatoire tant que la case est cochée.
 
-![La boîte Extraction partielle avec deux dossiers saisis, et les boutons Annuler, Désactiver et Appliquer](../images/sparse-checkout.png)
+![La boîte Extraction partielle avec deux dossiers saisis, et les boutons Annuler, Désactiver et Appliquer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/sparse-checkout.png)
 
 N'importe quel dépôt peut être basculé plus tard : ouvrez la palette de commandes (`Ctrl+P`) et lancez **Dépôt : Extraction partielle...**, ou utilisez **Extraction partielle...** dans le menu de l'onglet du dépôt. La boîte liste dans un seul champ les dossiers actuellement extraits : ajoutez ou retirez des noms puis appuyez sur **Appliquer** (`Enter`), ou sur **Désactiver (extraction complète)** pour ramener tous les fichiers. Tant qu'un arbre de travail est partiel, la ligne d'état affiche un petit badge `partiel`. Les mêmes commandes forment une page des *Paramètres > Extraction partielle* (une liste de chemins, un par ligne, avec les boutons **Démarrer**, **Arrêter** et **Actualiser**).
 

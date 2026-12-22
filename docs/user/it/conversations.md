@@ -34,9 +34,9 @@ senza la funzionalità `conversation` fa lo stesso ovunque ([build personalizzat
 Una vista a finestra intera: l'intestazione (stato, chi l'ha aperta e quando, le etichette, il numero di commenti, **Mostra eventi**,
 **Indietro**, **Aggiorna**, **Apri nel browser**), la riga **Pubblichi come**, la cronologia, e sotto la casella dei commenti.
 
-![La conversazione della issue #7: la descrizione con un link a #9, due commenti, un evento di etichetta mostrato da Mostra eventi, e la casella Nuovo commento vuota con Scrivi, Anteprima e Affianca](../images/issue-conversation.png)
+![La conversazione della issue #7: la descrizione con un link a #9, due commenti, un evento di etichetta mostrato da Mostra eventi, e la casella Nuovo commento vuota con Scrivi, Anteprima e Affianca](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/issue-conversation.png)
 
-![La pagina Panoramica della merge request !58: la descrizione, una discussione sul codice non risolta e una risolta con i loro link a file e riga, i commenti, Rispondi e Cita sulla discussione selezionata, e la casella dei commenti](../images/pr-conversation.png)
+![La pagina Panoramica della merge request !58: la descrizione, una discussione sul codice non risolta e una risolta con i loro link a file e riga, i commenti, Rispondi e Cita sulla discussione selezionata, e la casella dei commenti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/pr-conversation.png)
 
 - La cronologia si legge dal più vecchio al più recente e parte dalla finestra più recente (al massimo 300 voci). **Carica precedenti** in
   alto (`m`, palette *Conversazione: Carica le voci più vecchie*) legge la finestra precedente, con il numero ancora da arrivare quando
@@ -84,7 +84,7 @@ finestra larga 100 colonne). `Ctrl+Enter` (anche `Ctrl+S` e `Alt+Enter`) o **Inv
 impaginata dallo stesso renderer della cronologia, con gli stessi riferimenti. Quando l'host non accetta Markdown il
 piè di pagina nomina il markup in cui il testo viene inviato (*Inviato come Jira wiki markup*, *Inviato come Textile*).
 
-![Una risposta a una issue scritta nella vista Affianca: la bozza Markdown a sinistra, la sua anteprima resa a destra, e Invia](../images/issue-reply-composer.png)
+![Una risposta a una issue scritta nella vista Affianca: la bozza Markdown a sinistra, la sua anteprima resa a destra, e Invia](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/issue-reply-composer.png)
 
 - Il commento viene aggiunto subito alla cronologia e prende il suo posto quando l'host risponde. Se l'host rifiuta, la
   voce sparisce e la casella si riapre con il tuo testo e il motivo.

@@ -413,11 +413,11 @@ repozytorium, z botem).
 
 ## W aplikacji
 
-![Pasek boczny z przepływem pracy Git Flow: main i develop oznaczone jako gałęzie bazowe, gałęzie feature w folderze Feature, reszta w Inne](../images/workflow-sidebar.png)
+![Pasek boczny z przepływem pracy Git Flow: main i develop oznaczone jako gałęzie bazowe, gałęzie feature w folderze Feature, reszta w Inne](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workflow-sidebar.png)
 
-![Rozpocznij Feature: typ, slug, punkt startu i nazwa gałęzi, którą to utworzy](../images/workflow-start.png)
+![Rozpocznij Feature: typ, slug, punkt startu i nazwa gałęzi, którą to utworzy](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workflow-start.png)
 
-![Ustawienia > Ustawienia repozytorium > Przepływ pracy, karta Ogólne: szablon, wykrywanie z gałęzi, hooki i przepływ zgłoszeń, obok karta Reguły](../images/workflow-settings.png)
+![Ustawienia > Ustawienia repozytorium > Przepływ pracy, karta Ogólne: szablon, wykrywanie z gałęzi, hooki i przepływ zgłoszeń, obok karta Reguły](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/workflow-settings.png)
 
 Wszystko poniżej pojawia się tylko w repozytorium, które ma przepływ pracy
 (`.gitpoulpi/workflow.toml` albo twoje nadpisanie). Bez niego nic się nie

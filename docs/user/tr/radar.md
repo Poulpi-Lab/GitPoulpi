@@ -14,7 +14,7 @@ takipçileri](hosting-integration.md); tek bir deponun listeleri [Pull request'l
 depoya hiç sorulmaz; onun yerine bir **Bağla...** satırı gösterir (aşağıda
 "Söyleyecek bir şeyi olan depolar" bölümüne bakın).
 
-![İki depo üzerinde Radar: sabitlenmiş bir request, ardından İncelememi bekleyenler, Benim pull request'lerim, Bana atananlar, issue'lar ve süren işler](../images/radar.png)
+![İki depo üzerinde Radar: sabitlenmiş bir request, ardından İncelememi bekleyenler, Benim pull request'lerim, Bana atananlar, issue'lar ve süren işler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/radar.png)
 
 Bir pull veya merge request satırındaki **İncele...** (veya `e`), depoyu isteğin uygulama içi incelemesiyle açar
 ([Bir pull veya merge request'i incelemek](review.md)). Klonladığınız ama barındırıcıya hiç bağlamadığınız bir deponun request'i için, klon önce request'in projesine bağlanır (zaten kendi pull request bağlantısı yoksa), böylece inceleme kendi sekmesinde başlar.

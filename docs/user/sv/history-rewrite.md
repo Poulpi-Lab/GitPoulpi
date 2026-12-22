@@ -57,7 +57,7 @@ markerade, *Öppna omskrivningsvyn...*) och bakom tangentkombinationen.
 
 `Ctrl+N` visar ett märke på varje kontroll i omskrivningsvyn (omfång, regler, fält, flikar, knappar); att trycka på ett märke gör vad ett klick på kontrollen gör, och `Esc` tar bort märkena (se [Märken](keybindings.md#märken)).
 
-![Arbetsbänken för att skriva om historiken: omfångsfältet, en lista med två regler av typen Byt ut en författare, fälten för den valda regeln och förhandsgranskningens sammanfattning av hur många commits som ändras](../images/history-rewrite.png)
+![Arbetsbänken för att skriva om historiken: omfångsfältet, en lista med två regler av typen Byt ut en författare, fälten för den valda regeln och förhandsgranskningens sammanfattning av hur många commits som ändras](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/history-rewrite.png)
 
 - **Omfångsraden:** vilka refs som flyttas (aktuell gren, alla lokala grenar,
   valda grenar och taggar, de markerade commits), rutan *Taggar* och, efter

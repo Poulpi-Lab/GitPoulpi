@@ -8,9 +8,9 @@
 以及已关联到它的仓库；其他提供方不支持评审。平台的限制会得到遵守：GitLab 没有“请求更改”结论，且每条评论只能针对一行。
 本页把它们统称为*请求*。
 
-![评审视图的“概览”页：请求的标题栏及其元数据按钮、描述、一个未解决和一个已解决的代码评论串、评论以及评论框](../images/review-overview.png)
+![评审视图的“概览”页：请求的标题栏及其元数据按钮、描述、一个未解决和一个已解决的代码评论串、评论以及评论框](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/review-overview.png)
 
-![“文件”页：更改的文件及其已查看复选框、行下方带评论讨论的 diff，以及所示行之外的一个已解决讨论](../images/review-files.png)
+![“文件”页：更改的文件及其已查看复选框、行下方带评论讨论的 diff，以及所示行之外的一个已解决讨论](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/review-files.png)
 
 ## 打开评审
 
@@ -160,7 +160,7 @@ Gerrit 服务器的连接方式与其他平台相同（见[托管平台与议题
 
 ## ✦ AI 评审草稿
 
-![文件页中两条 ✦ 建议位于各自的行之下，各有接受、编辑和忽略，旁边是一个已有的讨论](../images/review-ai.png)
+![文件页中两条 ✦ 建议位于各自的行之下，各有接受、编辑和忽略，旁边是一个已有的讨论](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/review-ai.png)
 
 开启 AI 后（*设置 > AI*，见 [AI 辅助](ai.md)），标题栏有一个 **`✦ 起草评审…`** 按钮（也可按 **`s`**，以及面板行*评审：✦ 起草评审…*）。
 它会打开[评审选项](#评审选项)，在其中按 **`Enter`** 才会询问模型。这是唯一会询问模型的操作：打开评审从不会。

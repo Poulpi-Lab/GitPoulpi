@@ -48,7 +48,7 @@ Es gibt zwei Wege, die KI mit GitPoulpi zu nutzen:
 
    **Voreinstellungen** (Sie können immer einen anderen Wert eintippen):
 
-   ![Die Dropdownliste Agententyp eines Profils für einen lokalen Agenten, mit Claude Code, OpenAI Codex CLI, Gemini CLI, opencode und den anderen Agenten-CLIs](../images/settings-ai-presets.png)
+   ![Die Dropdownliste Agententyp eines Profils für einen lokalen Agenten, mit Claude Code, OpenAI Codex CLI, Gemini CLI, opencode und den anderen Agenten-CLIs](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ai-presets.png)
 
    - **Lokaler Agent > Agententyp** ist eine Dropdownliste der gängigen Agenten-CLIs,
      die meistgenutzten zuerst: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode,
@@ -96,7 +96,7 @@ Es gibt zwei Wege, die KI mit GitPoulpi zu nutzen:
 4. Wählen Sie bei mehreren Profilen unten das **Standardprofil**; jede Aktion kann
    dennoch ihr eigenes nennen.
 
-![Der untere Teil des Blocks Profile der KI-Seite für einen lokalen Agenten: Ausführungsmodus, Argumente, Modell, Arbeitsordner, Zeitlimit, zwei Env-Zeilen, Umgebungsvariable hinzufügen und Verbindung testen](../images/settings-ai-agent.png)
+![Der untere Teil des Blocks Profile der KI-Seite für einen lokalen Agenten: Ausführungsmodus, Argumente, Modell, Arbeitsordner, Zeitlimit, zwei Env-Zeilen, Umgebungsvariable hinzufügen und Verbindung testen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ai-agent.png)
 
 **API-Schlüssel** werden mit `Enter` auf der Zeile **API-Schlüssel** eingegeben und im
 Credential-Helper Ihres Systems (Git Credential Manager, libsecret / `pass`, Keychain)
@@ -204,7 +204,7 @@ Einfügemarke, Ziehen oder `Shift`+Pfeiltasten markieren, `Ctrl+A` markiert alle
 wortweise, `Home` / `End`, `PageUp` / `PageDown` und das Mausrad bewegen sich durch langen
 Text. Die Seite selbst zeigt von jeder Anweisung nur eine Vorschau.
 
-![Die KI-Seite: globale Anweisungen, dann die Blöcke Erzeugung von Commit-Nachrichten und Änderungen erklären mit einer Profil-Dropdownliste und eigenen Anweisungen](../images/settings-ai.png)
+![Die KI-Seite: globale Anweisungen, dann die Blöcke Erzeugung von Commit-Nachrichten und Änderungen erklären mit einer Profil-Dropdownliste und eigenen Anweisungen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ai.png)
 
 **Pro Repository**: *Einstellungen > Repository-spezifische Einstellungen > KI* (solange
 ein Repository geöffnet ist) enthält die Repository-Anweisungen und, pro Aktion, ein
@@ -213,7 +213,7 @@ globale Einstellung (dort ausgegraut gezeigt); **Auf global zurücksetzen** entf
 eine Überschreibung. Gespeichert in der `.gitpoulpi/repo-state.toml` des Repositorys und
 auch von der CLI beachtet.
 
-![Die KI-Seite des Repositorys: Repository-Anweisungen mit der Dropdownliste Mit global kombinieren, dann ein Profil und Anweisungen für jede Aktion](../images/settings-repo-ai.png)
+![Die KI-Seite des Repositorys: Repository-Anweisungen mit der Dropdownliste Mit global kombinieren, dann ein Profil und Anweisungen für jede Aktion](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-repo-ai.png)
 
 ### Wie sich die Ebenen verbinden
 
@@ -307,9 +307,9 @@ Schranke, erhöhen Sie es also, wenn Ihr Modell genug Platz hat. Die Bedieneleme
 ausgeblendet, solange die KI aus ist, und ein Vorschlag speichert, stagt oder löst nie
 etwas: Prüfen Sie das Ergebnis, bearbeiten Sie es und speichern Sie wie gewohnt.
 
-![Das Commit-Formular nach einem Klick auf die Schaltfläche ✦: eine vom Modell geschriebene Zusammenfassung und Beschreibung, bereit zum Bearbeiten](../images/ai-commit-message.png)
+![Das Commit-Formular nach einem Klick auf die Schaltfläche ✦: eine vom Modell geschriebene Zusammenfassung und Beschreibung, bereit zum Bearbeiten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/ai-commit-message.png)
 
-![Das Popup Änderungen erklären: eine Erklärung und eine Liste von Dingen zum Gegenprüfen](../images/ai-explain.png)
+![Das Popup Änderungen erklären: eine Erklärung und eine Liste von Dingen zum Gegenprüfen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/ai-explain.png)
 
 ### Der Commit-Composer
 
@@ -319,7 +319,7 @@ noch Konflikte haben, wird nichts angefragt: Ein Dialog listet sie auf und öffn
 Konfliktlösungsansicht, denn der Composer braucht einen Baum ohne Konflikte. Sie prüfen den
 Plan, bevor etwas committet wird:
 
-![Die Composer-Prüfung: vier vorgeschlagene Commits mit ihren Dateien und die Schaltflächen Zurücksetzen, Abbrechen und 4 Commits erstellen](../images/composer.png)
+![Die Composer-Prüfung: vier vorgeschlagene Commits mit ihren Dateien und die Schaltflächen Zurücksetzen, Abbrechen und 4 Commits erstellen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/composer.png)
 
 | Taste | Maus | Tut |
 |---|---|---|

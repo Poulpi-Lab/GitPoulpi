@@ -10,7 +10,7 @@ GitPoulpi - Git-клиент для терминала с интерактивн
 идут в порядке чтения: начните сверху и переходите к справочным страницам, когда
 они понадобятся.
 
-![Главное окно GitPoulpi](../images/hero.png)
+![Главное окно GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ru/hero.png)
 
 ## С чего начать
 

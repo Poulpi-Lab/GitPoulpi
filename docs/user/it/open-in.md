@@ -13,7 +13,7 @@ cablato: ogni voce è un'etichetta e un comando.
   predefinita è segnata con `•`; l'ultima riga, **Configura...**, apre
   [Impostazioni](settings.md#apri-in) sulla pagina Apri in.
 
-  ![L'elenco Apri in: Terminale, due editor, uno strumento Git e il gestore file, con la voce predefinita segnata da un pallino e Configura in fondo](../images/open-in-menu.png)
+  ![L'elenco Apri in: Terminale, due editor, uno strumento Git e il gestore file, con la voce predefinita segnata da un pallino e Configura in fondo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/open-in-menu.png)
 
 - **Tastiera**: `Alt+O` apre lo stesso elenco (`Su`/`Giù`, `Enter`, `Esc`; con più di
   sette voci, digita per cercare). `Ctrl+Alt+O` esegue subito la voce predefinita.
@@ -111,7 +111,7 @@ programma è nel `PATH`), poi quelle installate, poi le altre. Digita nella comb
 per cercare, per esempio `lazygit` o `Strumento Git:`. **Prova sulla scheda corrente** permette di provare una voce
 prima di farci affidamento.
 
-![L'elenco + Aggiungi della pagina Apri in: prima le voci rilevate, poi Esplora risorse, Multiplexer e le altre categorie, ogni preimpostazione con il prefisso della sua categoria](../images/settings-open-in-presets.png)
+![L'elenco + Aggiungi della pagina Apri in: prima le voci rilevate, poi Esplora risorse, Multiplexer e le altre categorie, ogni preimpostazione con il prefisso della sua categoria](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-open-in-presets.png)
 
 Le preimpostazioni "esegui uno strumento in un pannello" (`lazygit in Herdr tab`, `yazi in tmux window`,
 `Claude Code in Herdr split`...) vengono proposte solo quando l'host (herdr, tmux,
@@ -177,7 +177,7 @@ Un file binario (un PDF, un documento Word, un foglio di calcolo, un archivio...
 
 `o` esegue l'applicazione predefinita e `Shift+O` apre la lista. Entrambi sono nella palette dei comandi (*File: Apri nell'app predefinita*, *File: Apri con...*), e **Apri con...** è nel menu contestuale di un file del pannello Stato e dell'elenco dei file di un commit. La ricerca avviene in background, una volta per estensione: nel frattempo la vista dice "ricerca delle app...". Un tipo per cui il sistema non conosce alcuna applicazione, e il testo semplice, mantengono l'avviso semplice e non hanno pulsante.
 
-![Un PDF nella vista del file con il suo elenco Apri in: prima l'applicazione predefinita, segnata da un punto, poi le altre applicazioni che il sistema registra per il tipo](../images/open-with.png)
+![Un PDF nella vista del file con il suo elenco Apri in: prima l'applicazione predefinita, segnata da un punto, poi le altre applicazioni che il sistema registra per il tipo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/open-with.png)
 
 Il file della directory di lavoro è consegnato all'applicazione così com'è. La versione di un commit (o dell'indice) è scritta in una **copia temporanea di sola lettura**, con un avviso nella barra di stato, così un'applicazione non può modificare il repository. Nessuna delle due modifica il repository: nessuna voce nel giornale, Annulla non è coinvolto.
 

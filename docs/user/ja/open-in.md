@@ -13,7 +13,7 @@
   エントリには `•` が付きます。最後の行の**設定...**は、
   [設定](settings.md#開く場所)の「開く場所」ページを開きます。
 
-  ![開く場所の一覧：ターミナル、2 つのエディター、Git ツール、ファイルマネージャー。既定には黒丸が付き、末尾に設定...がある](../images/open-in-menu.png)
+  ![開く場所の一覧：ターミナル、2 つのエディター、Git ツール、ファイルマネージャー。既定には黒丸が付き、末尾に設定...がある](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/open-in-menu.png)
 
 - **キーボード**：`Alt+O` で同じ一覧が開きます（`Up`/`Down`、`Enter`、`Esc`。
   エントリが 7 つを超える場合は、入力で検索）。`Ctrl+Alt+O` は既定のエントリを
@@ -108,7 +108,7 @@ Windows では、プログラムは `PATH` と `PATHEXT` から探されるの�
 それ以外の順になります。コンボボックスに入力して検索できます。たとえば `lazygit` や `Git ツール:` です。
 **現在のタブで試す**で、頼る前にエントリを試せます。
 
-![開く場所ページの「+ 追加」のリスト：検出されたエントリが先頭、次にエクスプローラー、マルチプレクサなどのカテゴリ。各プリセットの先頭にカテゴリが付いている](../images/settings-open-in-presets.png)
+![開く場所ページの「+ 追加」のリスト：検出されたエントリが先頭、次にエクスプローラー、マルチプレクサなどのカテゴリ。各プリセットの先頭にカテゴリが付いている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-open-in-presets.png)
 
 「ペインでツールを実行する」プリセット（`lazygit in Herdr tab`、`yazi in tmux window`、
 `Claude Code in Herdr split` など）は、ホスト（herdr、tmux、zellij、WezTerm、kitty、
@@ -169,7 +169,7 @@ herdr（通常のプリセット）、WezTerm、Alacritty、VS Code、Cursor、J
 
 `o` は既定のアプリを起動し、`Shift+O` はリストを開きます。どちらもコマンドパレット（*ファイル: 既定のアプリで開く*、*ファイル: アプリで開く...*）にあり、**アプリで開く...** はステータスペインのファイルや、commit のファイル一覧の右クリックメニューにもあります。検索はバックグラウンドで拡張子ごとに一度だけ実行され、その間ビューには「アプリを検索中...」と表示されます。システムが対応アプリを知らない種類やプレーンテキストには、これまでの通知だけが表示され、ボタンはありません。
 
-![ファイルビューの PDF と「Open in」の一覧：先頭に黒点つきの既定のアプリ、続いてシステムがその種類に登録している他のアプリ](../images/open-with.png)
+![ファイルビューの PDF と「Open in」の一覧：先頭に黒点つきの既定のアプリ、続いてシステムがその種類に登録している他のアプリ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/open-with.png)
 
 作業ツリーのファイルはそのままアプリに渡されます。commit（またはインデックス）のバージョンは **読み取り専用の一時コピー** に書き出され、ステータスバーに通知が出るため、アプリがリポジトリを変更することはありません。どちらもリポジトリを変更しません。ジャーナルのエントリは作られず、元に戻すにも影響しません。
 

@@ -215,7 +215,7 @@ własnym wpisie `[installation.settings.<id>]`, tak jak motyw). Plik motywu bez
 motyw nazwany jak wbudowana paleta ścieżek (na przykład `gruvbox`) zastępuje tę
 paletę na liście. Jeśli skonfigurowana nazwa już nie istnieje (plik usunięto lub
 zmieniono mu nazwę), graf używa kolorów ścieżek aktywnego motywu, a Ustawienia
-pokazują nazwę oznaczoną *nie znaleziono*, dopóki nie wybierzesz innej. ![Lista Motyw kolorów grafu na stronie Wygląd: Zgodnie z motywem, potem każda paleta ścieżek z kilkoma jej kolorami](../images/settings-log-graph-lanes.png)
+pokazują nazwę oznaczoną *nie znaleziono*, dopóki nie wybierzesz innej. ![Lista Motyw kolorów grafu na stronie Wygląd: Zgodnie z motywem, potem każda paleta ścieżek z kilkoma jej kolorami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-log-graph-lanes.png)
 
 W `tui.toml`:
 
@@ -376,7 +376,7 @@ zmieniają się, gdy przesuwa się podświetlenie.
 
 ![Lista Zmień motyw otwarta z palety, z wybranym prefiltrem Kolorowe](../images/theme-picker.png)
 
-![Lista Motyw otwarta z podświetlonym Jasne: ekran Ustawień jest już namalowany w Light](../images/settings-appearance-theme.png)
+![Lista Motyw otwarta z podświetlonym Jasne: ekran Ustawień jest już namalowany w Light](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-appearance-theme.png)
 
 Pod listą pasek próbek kolorów pokazuje obowiązujący motyw (tło, tekst,
 wyciszony, akcent, zaznaczenie, danger, diff dodane, diff usunięte, potem

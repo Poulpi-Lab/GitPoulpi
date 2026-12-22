@@ -220,7 +220,7 @@ van het bestand. Een eigen thema met dezelfde naam als een ingebouwd baanpalet (
 `gruvbox`) vervangt dat palet in de lijst. Bestaat de ingestelde naam
 niet meer (het bestand is verwijderd of hernoemd), dan gebruikt de grafiek de baankleuren van het
 actieve thema, en toont Instellingen de naam gemarkeerd als *niet gevonden* tot je
-een ander kiest. ![Het keuzelijst Kleurthema van de grafiek bij Weergave: Thema volgen, daarna elk baanpalet met een paar van zijn kleuren](../images/settings-log-graph-lanes.png)
+een ander kiest. ![Het keuzelijst Kleurthema van de grafiek bij Weergave: Thema volgen, daarna elk baanpalet met een paar van zijn kleuren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-log-graph-lanes.png)
 
 In `tui.toml`:
 
@@ -385,7 +385,7 @@ beweegt.
 
 ![De lijst Thema wijzigen vanuit het palet, met het voorfilter Gekleurd geselecteerd](../images/theme-picker.png)
 
-![Het keuzelijst Thema open met Licht gemarkeerd: het scherm Instellingen is al in Licht getekend](../images/settings-appearance-theme.png)
+![Het keuzelijst Thema open met Licht gemarkeerd: het scherm Instellingen is al in Licht getekend](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-appearance-theme.png)
 
 Onder het keuzelijst toont een strook kleurchips het geldende thema (achtergrond,
 tekst, gedempt, accent, selectie, danger, diff toegevoegd, diff verwijderd,

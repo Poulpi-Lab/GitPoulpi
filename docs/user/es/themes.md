@@ -217,7 +217,7 @@ del archivo. Un tema propio con el nombre de una paleta de carriles integrada (p
 `gruvbox`) sustituye a esa paleta en la lista. Si el nombre configurado ya no
 existe (el archivo se eliminó o se renombró), el grafo usa los colores de carril del tema
 activo, y Ajustes muestra el nombre marcado como *no encontrado* hasta que
-elijas otro. ![El combo Tema de color del grafo en Apariencia: Seguir el tema, luego cada paleta de carriles con algunos de sus colores](../images/settings-log-graph-lanes.png)
+elijas otro. ![El combo Tema de color del grafo en Apariencia: Seguir el tema, luego cada paleta de carriles con algunos de sus colores](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-log-graph-lanes.png)
 
 En `tui.toml`:
 
@@ -378,7 +378,7 @@ cambian al mover el resaltado.
 
 ![La lista Cambiar tema abierta desde la paleta, con el prefiltro Con color seleccionado](../images/theme-picker.png)
 
-![El combo Tema abierto con Light resaltado: la pantalla de Ajustes ya está pintada en Light](../images/settings-appearance-theme.png)
+![El combo Tema abierto con Light resaltado: la pantalla de Ajustes ya está pintada en Light](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-appearance-theme.png)
 
 Bajo el combo, una tira de chips de color muestra el tema en vigor (fondo,
 texto, atenuado, acento, selección, danger, diff añadido, diff eliminado, luego los

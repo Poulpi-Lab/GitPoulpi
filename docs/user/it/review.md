@@ -10,9 +10,9 @@ commenti, approvazione e richieste di modifiche. Richiede un profilo per uno di 
 offrono revisioni. I limiti di un host vengono rispettati: GitLab non ha l'esito *Richiedi modifiche* e accetta una riga
 per commento. Questa pagina le chiama tutte *richiesta*.
 
-![La vista di revisione, pagina Panoramica: l'intestazione della richiesta con i suoi pulsanti dei metadati, la descrizione e la conversazione con un'approvazione inviata](../images/review-overview.png)
+![La vista di revisione, pagina Panoramica: l'intestazione della richiesta con i suoi pulsanti dei metadati, la descrizione e la conversazione con un'approvazione inviata](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/review-overview.png)
 
-![La pagina File: i file modificati con le loro caselle «visto», il diff con una discussione sotto la sua riga, e una discussione risolta fuori dalle righe mostrate](../images/review-files.png)
+![La pagina File: i file modificati con le loro caselle «visto», il diff con una discussione sotto la sua riga, e una discussione risolta fuori dalle righe mostrate](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/review-files.png)
 
 ## Aprire una revisione
 
@@ -249,7 +249,7 @@ request (`#7`, chip `GR`) e rivedute nella stessa vista, con le differenze che G
 
 ## Bozza di revisione IA
 
-![Due suggerimenti ✦ sotto le loro righe nella pagina File, ciascuno con Accetta, Modifica e Ignora, accanto a una discussione esistente](../images/review-ai.png)
+![Due suggerimenti ✦ sotto le loro righe nella pagina File, ciascuno con Accetta, Modifica e Ignora, accanto a una discussione esistente](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/review-ai.png)
 
 Con l'IA attiva (*Impostazioni > IA*, vedi [IA](ai.md)) l'intestazione ha un pulsante **`✦ Bozza di revisione...`** (anche **`s`**,
 e la riga della palette *Revisione: ✦ Bozza di revisione...*). Apre le [opzioni di revisione](#opzioni-di-revisione) e

@@ -36,7 +36,7 @@ GitPoulpi で AI を使う方法は 2 つあります。
 
    **プリセット**（別の値をいつでも入力できます）：
 
-   ![ローカルエージェントのプロファイルにあるエージェントの種類ドロップダウン。Claude Code、OpenAI Codex CLI、Gemini CLI、opencode など各種エージェント CLI が並ぶ](../images/settings-ai-presets.png)
+   ![ローカルエージェントのプロファイルにあるエージェントの種類ドロップダウン。Claude Code、OpenAI Codex CLI、Gemini CLI、opencode など各種エージェント CLI が並ぶ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ai-presets.png)
 
    - **ローカルエージェント > エージェントの種類**は、よく使われるエージェント CLI のドロップダウンです。利用の多いものが先頭にあります。Claude Code、OpenAI Codex CLI、Gemini CLI、opencode、Cursor Agent、GitHub Copilot CLI、Pi、Qwen Code、Aider、Goose、Crush、Amp、そして*その他（候補なし）*です。種類は**コマンドとは別のもの**で、表示される候補を決めるだけです。種類を選ぶと、**コマンド**（前の種類の既定値のままの場合）と**引数**に、ヘッドレス実行用の呼び出し（`claude -p`、`codex exec -`、`gemini -p ...` など）が入力されます。**コマンド**は自由なテキストです。`/opt/bin/work-claude`、ラッパースクリプト、エイリアスの実体を書いても、種類とそのオプション、モデル一覧、変数はそのまま残ります。**エージェントの種類**が空のときは、GitPoulpi がコマンドから推測します。
    - **引数オプション**は、GitPoulpi の単発利用に合ったオプションを追加または削除します。それぞれ 1 行の理由が付いています。ツールなし、会話を保存しない、プレーンテキストで回答、推論を少なく、読み取り専用、許可を求めて止まらない、更新確認なし・利用統計なし、などです。エージェントごとに違いがあるため、一覧もエージェントごとに異なります（コマンドラインでツールを無効にできるのは一部だけで、opencode では環境変数を使います）。**モデル**はそのエージェントのモデルを一覧にし、正しいフラグを書き込みます（Claude Code は `--model haiku`、Codex は `-m gpt-6-luna`、opencode は `--model provider/model`）。*（既定 - フラグなし）*でフラグを削除します。Amp にはモデルフラグがありません。`aider` はプロンプトを `/dev/stdin` から読むため、Linux と macOS でのみ動作します。
@@ -46,7 +46,7 @@ GitPoulpi で AI を使う方法は 2 つあります。
 3. **接続テスト**を押します。*前回のテスト*に `接続できました：モデルが応答しました` または `失敗：<理由>` と表示されます。
 4. プロファイルが複数あるときは、下部で**既定のプロファイル**を選びます。各操作に個別のプロファイルを指定することもできます。
 
-![ローカルエージェント用の AI ページのプロファイルブロックの下半分：実行モード、引数、モデル、作業フォルダー、タイムアウト、2 つの Env 行、環境変数の追加、接続テスト](../images/settings-ai-agent.png)
+![ローカルエージェント用の AI ページのプロファイルブロックの下半分：実行モード、引数、モデル、作業フォルダー、タイムアウト、2 つの Env 行、環境変数の追加、接続テスト](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ai-agent.png)
 
 **API キー**は、**API キー**行で `Enter` を押して入力し、システムの認証情報ヘルパー（Git Credential Manager、libsecret / `pass`、Keychain）に `ai:<プロファイル ID>` という名前で保存されます。`config.toml` には保存されません。ヘルパーがない場合、GitPoulpi は保存したふりをせず、その旨を表示します。*設定 > SSH と認証情報 > すべてのユーザー名とパスワードを削除*でキーも削除されます。
 
@@ -140,11 +140,11 @@ timeout_secs = 180                  # 0 or absent: 120 headless, 180 terminal
 
 *カスタム指示*の行で `Enter` を押すと複数行エディターが開きます（`Ctrl+S` で保存、`Esc` でキャンセル）。テキストの上にある*クイック挿入*の行には、そのセクションのチップが並びます。チップをクリックすると、その文がキャレット位置に挿入されます。キーボードでは、`Tab` でその行に移動し、`Left`/`Right` でチップを選び、`Enter` または `Space` で挿入してテキストに戻ります（`Tab` または `Esc` なら挿入せずに戻ります）。その文がすでに指示に入っているチップは暗く表示され、もう一度挿入しても何も起こりません。テキスト部分はフル機能のエディターです。クリックでキャレットを置き、ドラッグまたは `Shift`+矢印キーで範囲を選択し、`Ctrl+A` で全選択、`Ctrl+C` / `Ctrl+X` で選択範囲をコピー/切り取り、`Ctrl`+矢印キーで単語単位に移動し、`Home` / `End`、`PageUp` / `PageDown`、マウスホイールで長いテキストを移動できます。ページ自体には、各指示のプレビューだけが表示されます。
 
-![AI ページ：全体の指示、続いてプロファイルのドロップダウンとカスタム指示を備えた commit メッセージの生成と変更の説明のブロック](../images/settings-ai.png)
+![AI ページ：全体の指示、続いてプロファイルのドロップダウンとカスタム指示を備えた commit メッセージの生成と変更の説明のブロック](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-ai.png)
 
 **リポジトリごと**：*設定 > リポジトリ別の設定 > AI*（リポジトリを開いている間）には、リポジトリの指示と、操作ごとに全体の設定を上書きするプロファイルと指示があります。空のフィールドは全体の設定を使います（そこではグレーで表示されます）。**全体にリセット**で上書きを削除します。リポジトリの `.gitpoulpi/repo-state.toml` に保存され、CLI にも反映されます。
 
-![リポジトリの AI ページ：全体と組み合わせるドロップダウン付きのリポジトリの指示、続いて操作ごとのプロファイルと指示](../images/settings-repo-ai.png)
+![リポジトリの AI ページ：全体と組み合わせるドロップダウン付きのリポジトリの指示、続いて操作ごとのプロファイルと指示](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/settings-repo-ai.png)
 
 ### レベルの組み合わせ方
 
@@ -203,15 +203,15 @@ timeout_secs = 180                  # 0 or absent: 120 headless, 180 terminal
 
 モデルに渡されるのは、ファイルのパスと言語、エディターに表示されるラベル付きの競合のベース、現在（A）、受け入れ側（B）の各ブロック、その前後それぞれ最大 20 行の merge 済みテキスト、そして自分で書いた指示（全体、リポジトリ、設定 > AI の*競合の解決*のもの）です。モデルは、その 1 つの競合の解決後のテキストをコードブロックで返します。コードではなく競合マーカーや雑談を含む回答は 1 回だけ差し戻され、それでも駄目なら拒否されます。40 KB（`ai.limits.conflict_bytes`、*設定 > AI > 上限*）を超える競合は、サイズと上限を示す警告の裏に保留され、*そのまま送信*（このリクエストのみ。プライバシーのチェックは引き続き適用）、*設定を開く*、*キャンセル*を選べます。この上限は GitPoulpi 独自の安全策なので、モデルに余裕があるときは引き上げてください。AI がオフの間はコントロールが非表示で、提案が何かを保存、ステージ、解決することはありません。出力を確認し、編集して、いつもどおり保存してください。
 
-![スパークルボタンを押した後の commit フォーム：モデルが書いた概要と説明が、編集できる状態で入力されている](../images/ai-commit-message.png)
+![スパークルボタンを押した後の commit フォーム：モデルが書いた概要と説明が、編集できる状態で入力されている](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/ai-commit-message.png)
 
-![作業中の変更を説明するポップアップ：説明と、再確認すべき点の一覧](../images/ai-explain.png)
+![作業中の変更を説明するポップアップ：説明と、再確認すべき点の一覧](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/ai-explain.png)
 
 ### commit コンポーザー
 
 モデルは作業中の変更を複数の commit に分割します（変更されたすべてのファイルがちょうど 1 つの commit に入ります。無効なプランは 1 回だけ差し戻され、それでも駄目なら拒否されます）。ファイルにまだ競合がある間は何も依頼されません。コンポーザーは競合のないツリーを必要とするため、ダイアログが競合のあるファイルを一覧し、競合解決ビューを開きます。何かが commit される前に、プランを確認します。
 
-![コンポーザーのレビュー：ファイル付きの 4 つの提案 commit と、リセット、キャンセル、commit 4 件を作成のボタン](../images/composer.png)
+![コンポーザーのレビュー：ファイル付きの 4 つの提案 commit と、リセット、キャンセル、commit 4 件を作成のボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/composer.png)
 
 | キー | マウス | 動作 |
 |---|---|---|

@@ -57,7 +57,7 @@ yazma ekranını aç...*) ve tuş akoru arkasında durur.
 
 `Ctrl+N` yeniden yazma ekranının her denetiminde (kapsam, kurallar, alanlar, sekmeler, düğmeler) bir rozet gösterir; bir rozete basmak o denetime tıklamakla aynı şeyi yapar ve `Esc` rozetleri kaldırır (bkz. [Rozetler](keybindings.md#rozetler)).
 
-![Yeniden yazma ekranı: kapsam çubuğu, iki "Bir yazarı değiştir" kuralının listesi, seçili kuralın alanları ve kaç commit'in değişeceğini söyleyen önizleme özeti](../images/history-rewrite.png)
+![Yeniden yazma ekranı: kapsam çubuğu, iki "Bir yazarı değiştir" kuralının listesi, seçili kuralın alanları ve kaç commit'in değişeceğini söyleyen önizleme özeti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/history-rewrite.png)
 
 - **Kapsam çubuğu:** hangi ref'lerin taşınacağı (geçerli dal, tüm yerel dallar,
   seçilen dallar ve tag'ler, seçili commit'ler), *Tag'ler* kutusu ve *Bu

@@ -10,7 +10,7 @@ s vymyšlenými autory.
 a navíc panel nabídek nad kartami (ve výchozím stavu skrytý, dokud nestisknete
 `Alt` nebo `F10`).
 
-![Hlavní okno s jednotlivými oblastmi: řádek karet, panel nástrojů, postranní panel Refs, Log, panel pracovních změn, formulář commitu a stavový řádek](../images/hero.png)
+![Hlavní okno s jednotlivými oblastmi: řádek karet, panel nástrojů, postranní panel Refs, Log, panel pracovních změn, formulář commitu a stavový řádek](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/hero.png)
 
 ## Rámec
 
@@ -34,9 +34,9 @@ minimalizovat, maximalizovat a zavřít a tlačítko **Paleta** hned vlevo od
 Globálního hledání, které otevře paletu příkazů (`Ctrl+P`); řádek karet tam
 tlačítko `⌘` nemá.
 
-![Okno O aplikaci nad hlavním oknem: pixelová chobotnice, verze, licence, funkce sestavení, odkazy a počet crates](../images/about.png)
+![Okno O aplikaci nad hlavním oknem: pixelová chobotnice, verze, licence, funkce sestavení, odkazy a počet crates](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/about.png)
 
-![Seznam crates třetích stran v okně O aplikaci: na každém řádku název, verze, odkaz na stránku crate a licence](../images/about-crates.png)
+![Seznam crates třetích stran v okně O aplikaci: na každém řádku název, verze, odkaz na stránku crate a licence](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/about-crates.png)
 
 ### Stavový řádek
 
@@ -111,7 +111,7 @@ za karty viditelné na obrazovce. `Ctrl+N` dá na každou živou šipku odznak.
   Novou kartu zavře a vrátí na kartu, na které jste byli. Do relace se nikdy
   neukládá.
 
-  ![Nová karta: zobrazení Domů s připraveným polem hledání nad otevřenými kartami](../images/new-tab.png)
+  ![Nová karta: zobrazení Domů s připraveným polem hledání nad otevřenými kartami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/new-tab.png)
 - Kliknutím pravým tlačítkem na kartu, nebo klávesou `Ctrl+T`, otevřete
   nabídku karty: **Nová karta**, **Zavřít kartu**, **Zavřít ostatní karty...**, **Zavřít karty
   vpravo...**, **Přidat do oblíbených** (nebo **Odebrat z oblíbených**),
@@ -137,7 +137,7 @@ za karty viditelné na obrazovce. `Ctrl+N` dá na každou živou šipku odznak.
   „Žádný pracovní prostor“) přepíná [pracovní prostor](workspaces.md): klikněte
   na něj nebo stiskněte `Alt+W`. Objeví se, až nějaký pracovní prostor máte.
 
-![Výběr karty se seznamem otevřených repozitářů](../images/tab-picker.png)
+![Výběr karty se seznamem otevřených repozitářů](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/tab-picker.png)
 
 Když je zapnuto **Pamatovat si karty** (výchozí stav), vaše karty se obnoví
 při dalším spuštění. Worktree se otevře na vlastní kartě. Tato karta se zavře,
@@ -167,7 +167,7 @@ Jedno vyhledávací pole filtruje všechno pod ním, včetně Oblíbených: repo
 
 **Klonovat** vypisuje pro každý připojený profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) repozitáře, ke kterým máte přístup, po jedné sekci na vlastníka: nejdřív vaše vlastní, pak po jedné na organizaci nebo skupinu (abecedně), každá pod nadpisem. Zámek označuje soukromý repozitář. Pole hledání filtruje všechny sekce; sekce bez shody zmizí. `Up` a `Down` přeskakují nadpisy a `Home`, `End`, `PgUp` a `PgDn` fungují v seznamu.
 
-![Karta Domů: otevřené, oblíbené a nedávné repozitáře a tlačítka Procházet, Klonovat a Init](../images/home.png)
+![Karta Domů: otevřené, oblíbené a nedávné repozitáře a tlačítka Procházet, Klonovat a Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/home.png)
 
 ## Panel nástrojů
 
@@ -197,7 +197,7 @@ zapíše. `Esc` ponechá výběr jen v GitPoulpi. Paleta:
 
 Každé tlačítko má příkaz v paletě a klávesovou zkratku.
 
-![Otevřený seznam Pull pod panelem nástrojů: Fetch všech a tři způsoby, jak provést pull](../images/pull-push-tooltip.png)
+![Otevřený seznam Pull pod panelem nástrojů: Fetch všech a tři způsoby, jak provést pull](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/pull-push-tooltip.png)
 
 ## Bannery
 
@@ -257,7 +257,7 @@ spuštění.
 
 ## Log (uprostřed)
 
-![Log: záhlaví se sloupci, řádek pracovních změn nahoře, řádek stashe, pilulky ref vlevo od grafu](../images/log-graph.png)
+![Log: záhlaví se sloupci, řádek pracovních změn nahoře, řádek stashe, pilulky ref vlevo od grafu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/log-graph.png)
 
 Jeden řádek na commit, nejnovější nahoře. Kliknutím pravým tlačítkem na
 záhlaví zobrazíte nebo skryjete sloupce. Tažením ohraničení mezi dvěma
@@ -278,7 +278,7 @@ Panel nemá titulek: říkají to záhlaví sloupců. Tagy se kreslí tam, kde j
 | **Změny** | Volitelně: změněné soubory a řádky `+přidáno -odebráno`. |
 | **SHA** | Krátký hash. |
 
-![Nabídka sloupců v záhlaví Logu se zaškrtávacími políčky Ref, Graf, Zpráva, Autor, Datum, Změny a SHA](../images/log-columns-menu.png)
+![Nabídka sloupců v záhlaví Logu se zaškrtávacími políčky Ref, Graf, Zpráva, Autor, Datum, Změny a SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/log-columns-menu.png)
 
 Zvláštní řádky:
 
@@ -294,7 +294,7 @@ Zvláštní řádky:
 Najetím na buňku zobrazíte nápovědu s celým textem. Kliknutím pravým tlačítkem
 na řádek otevřete [nabídku commitu](log-and-history.md#nabídka-commitu).
 
-![Nabídka commitu po kliknutí pravým tlačítkem: cherry-pick, revert, reset, úprava zprávy, vysvětlení, rebase, větev, tag, checkout, worktree, patch a akce kopírování](../images/context-menu.png)
+![Nabídka commitu po kliknutí pravým tlačítkem: cherry-pick, revert, reset, úprava zprávy, vysvětlení, rebase, větev, tag, checkout, worktree, patch a akce kopírování](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/context-menu.png)
 
 ## Pravý panel
 
@@ -347,7 +347,7 @@ Každý seznam souborů má nabídky pro soubory, složky a prázdnou část a v
 Kliknutím na změněný soubor se jeho zobrazení objeví místo Logu. `Esc` vrátí
 Log. Nahoře je řada tlačítek:
 
-![Změněný soubor otevřený jako diff s lištou zobrazení nad ním: Soubor, Blame, přepínač Historie │ Vše, Upravit, navigace mezi hunky, Sjednocené, Vedle sebe, Hunky, bílé znaky, Zalom. a Mapa](../images/diff.png)
+![Změněný soubor otevřený jako diff s lištou zobrazení nad ním: Soubor, Blame, přepínač Historie │ Vše, Upravit, navigace mezi hunky, Sjednocené, Vedle sebe, Hunky, bílé znaky, Zalom. a Mapa](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/diff.png)
 
 | Tlačítko | Co dělá |
 |---|---|
@@ -384,16 +384,16 @@ V diffu pracovního stromu má každý hunk tlačítka **Stage hunk** a **Zahodi
 hunk**. Klávesou `v` vyberete řádky a pak provedete stage nebo zahodíte jen
 tyto řádky.
 
-![Blame souboru: kód s barvami syntaxe a vpravo sloupec anotací pro každý hunk s avatarem, autorem, stářím a shrnutím, plus pruhy autora a stáří](../images/blame.png)
+![Blame souboru: kód s barvami syntaxe a vpravo sloupec anotací pro každý hunk s avatarem, autorem, stářím a shrnutím, plus pruhy autora a stáří](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/blame.png)
 
-![Historie souboru: commity souboru vlevo na dvou řádcích a diff vybraného commitu vpravo](../images/file-history.png)
+![Historie souboru: commity souboru vlevo na dvou řádcích a diff vybraného commitu vpravo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/file-history.png)
 
 Obě zobrazení jsou popsána v [Blame](log-and-history.md#blame) a [Historie souboru](log-and-history.md#historie-souboru).
 
 Vestavěný **editor** má barevné zvýraznění syntaxe, čísla řádků, zpět, hledání
 a stavový řádek s řádkem, sloupcem, koncem řádků, odsazením a jazykem.
 
-![Vestavěný editor se souborem Rust, zvýrazněnou syntaxí a čísly řádků](../images/editor.png)
+![Vestavěný editor se souborem Rust, zvýrazněnou syntaxí a čísly řádků](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/editor.png)
 
 Obrázek se zobrazí jako obrázek: před a po v diffu, nebo samotný soubor
 v pohledu Soubor. Viz [Obrázky](image-view.md).
@@ -410,7 +410,7 @@ Vlevo od souboru commitu, otevřeného jako diff, v zobrazení Soubor nebo v Bla
 
 Lišta tlačítek pohledu se vždy táhne přes celou šířku nad sloupcem, takže se žádné tlačítko nepohne, když se sloupec otevře, zavře nebo změní seznam. Přepínač **`Historie │ Vše`** na ní (dva segmenty jednoho ovládacího prvku, vždy stejně široké) vybírá seznam: kliknutí na segment ukáže jeho seznam a sloupec otevře, pokud byl skrytý; kliknutí na už vybraný segment, když je sloupec zobrazený, sloupec skryje. Segment seznamu na obrazovce je zvýrazněný; dokud je sloupec skrytý, je podtržený ten, se kterým se vrátí, a seznam zůstane zachován. Jeho tooltip uvádí kliknutí, opětovné kliknutí na vybraný segment a `Alt+C`. Historie souboru se otevře i z míst, odkud se otevírala vždy (nabídky souboru, `Historie souboru: ...` v paletě).
 
-![Sloupec commitů ve stavu Vše vedle diffu souboru commitu, se záhlavím Ref, Graf, Zpráva, Autor a Datum a štítky větví a tagů v části Ref](../images/commit-column-all.png)
+![Sloupec commitů ve stavu Vše vedle diffu souboru commitu, se záhlavím Ref, Graf, Zpráva, Autor a Datum a štítky větví a tagů v části Ref](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/commit-column-all.png)
 
 - **Zobrazit nebo skrýt**: `Alt+C` (v paletě `Zobrazení: Přepnout sloupec commitů`), kliknutí na vybraný segment přepínače, ✕ na sloupci nebo proužek `›`. V paletě vyberou stav `Zobrazení: Sloupec commitů: skrýt`, `...: historie souboru` a `...: všechny commity`. Volba se i se svým seznamem pamatuje spolu s ostatními nastaveními sloupce. Bez volby je seznam **Soubor** a o zobrazení sloupce rozhoduje šířka terminálu: zobrazí se od šířky 140 sloupců. Sloupec se nekreslí, když by pohledu vedle zbylo méně než 30 sloupců, a graf Vše se nekreslí pro diff pracovního stromu ani porovnání (historie souboru ano: nepotřebuje commit).
 - **Šířka**: přetáhněte jeho pravý okraj (zvýrazněný okraj sleduje ukazatel), nebo použijte `Zobrazení: Rozšířit sloupec commitů` a `Zobrazení: Zúžit sloupec commitů`. Může zabrat až 70 % středního sloupce (zbytek zůstává pohledu, který nikdy nemá méně než 30 sloupců). Pamatuje se spolu s ostatními velikostmi.
@@ -424,7 +424,7 @@ Seznam Vše stojí pod záhlavím (názvy sloupců samotného Logu). Jeden commi
 - **Výběr částí**: pravé tlačítko na záhlaví otevře nabídku s políčkem pro každou část, tedy pro každý sloupec, který nabízí Log: Ref, Graf, Zpráva, Autor, Datum, Změny a SHA. Zpráva je zobrazena vždy. **Ref**, **Změny** a **SHA** jsou ve výchozím stavu vypnuté; zobrazený nese Ref štítky větví a tagů commitu, Změny jeho soubory a řádky `+přidáno -odebráno` a SHA jeho krátký hash, vše jako vlastní sloupce Logu. Změny a SHA stejně jako Ref nikdy neustoupí kvůli místu: řádek se místo toho posouvá do stran. Z klávesnice otevře stejnou nabídku `Zobrazení: Sloupec commitů: vybrat sloupce` (šipky a `Enter` vyberou řádek) a `Zobrazení: Sloupec commitů: přepnout Ref`, `... přepnout Graf`, `... přepnout Autor`, `... přepnout Datum`, `... přepnout Změny` a `... přepnout SHA` část přepnou hned. Zobrazené části, jejich pořadí a jejich šířky patří jen tomuto sloupci: ukládají se do `tui.toml` (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`) a nikdy nemění sloupce samotného Logu, ani naopak.
 - **Přesun částí**: přetažením názvu v záhlaví přes jiný přesunete část na jeho místo, jako v Logu (řádek sleduje ukazatel; s `ui.column_resize = "header"` je první písmeno názvu hranice pro změnu šířky, takže stiskněte zbytek názvu). Jakákoli část může kamkoli, i dráhy a štítky Ref. Z klávesnice `Tab` vybere část a `<` / `>` ji přesunou o jedno místo doleva nebo doprava mezi zobrazenými (paleta má `Zobrazení: Sloupec commitů: přesunout část doleva` a `... přesunout část doprava`). Pořadí se pamatuje.
 
-  ![Nabídka pod pravým tlačítkem na záhlaví sloupce commitů: zaškrtávací políčko pro Ref, Graf, Zpráva (vždy zobrazena), Autor, Datum, Změny a SHA](../images/commit-column-menu.png)
+  ![Nabídka pod pravým tlačítkem na záhlaví sloupce commitů: zaškrtávací políčko pro Ref, Graf, Zpráva (vždy zobrazena), Autor, Datum, Změny a SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/commit-column-menu.png)
 
 
 Gesta myši jsou vypsána i v části [Myš a gesta](mouse-and-gestures.md#sloupec-commitů-seznam-vše).
@@ -463,9 +463,9 @@ na dělicí čáru nebo `Alt+0`.
   [Motivy](themes.md).
 - **Nápověda** (`?`): karty. **Klávesy** vypisuje každou klávesu a gesto; ostatní karty (Start, Log, Změny, Refs, Hosting, Nastavení, AI a CLI) jsou krátké průvodce akcemi s tím, jak se k nim dostat. Kartu přepnete pomocí `Tab` / `Shift+Tab`, `Left` / `Right`, `Alt+1`..`Alt+8` nebo kliknutím. Psaním filtrujete aktuální kartu. `Ctrl+D` nebo klik na odkaz dole otevře stránku dokumentace karty, na které jste.
 
-  ![Karta Hosting v nápovědě: stručný průvodce, jak se dostat ke každé akci](../images/help-hosting.png)
+  ![Karta Hosting v nápovědě: stručný průvodce, jak se dostat ke každé akci](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/help-hosting.png)
 
-  ![Překryvná nápověda: sekce Global se seznamem Ctrl+P, Ctrl+N, Ctrl+G, ? a kláves pohybu, poté sekce Mouse basics](../images/help.png)
+  ![Překryvná nápověda: sekce Global se seznamem Ctrl+P, Ctrl+N, Ctrl+G, ? a kláves pohybu, poté sekce Mouse basics](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/help.png)
 - **Lišta hledání** (`f`): vpravo nahoře v Logu. Zobrazuje `n z N` shod.
 - **Kontextové nabídky**: kliknutí pravým tlačítkem, nebo `.` na vybraném
   řádku. Řádek s `›` otevře podnabídku vedle nabídky, která zůstane otevřená.
@@ -476,17 +476,17 @@ na dělicí čáru nebo `Alt+0`.
   [Práce s Logem](log-and-history.md#interaktivní-rebase) a
   [Stagování a commitování](staging-and-committing.md#commit-composer-rozdělte-změny-do-commitů).
 
-  ![Commit composer kontroluje čtyři navržené commity, každý s jeho soubory, a tlačítka Reset, Cancel a Create 4 commits](../images/composer.png)
+  ![Commit composer kontroluje čtyři navržené commity, každý s jeho soubory, a tlačítka Reset, Cancel a Create 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/composer.png)
 
 - **Nastavení** (`Ctrl+,` nebo ozubené kolo): vlevo seznam stránek, vpravo
   volby dané stránky. Viz [Nastavení](settings.md).
 
-  ![Nastavení: vlevo seznam stránek s vyhledávacím polem nad ním, vpravo stránka Obecné](../images/settings.png)
+  ![Nastavení: vlevo seznam stránek s vyhledávacím polem nad ním, vpravo stránka Obecné](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings.png)
 
 - **Vyskakovací okna** pro dlouhé odpovědi, například okno **Vysvětlení změn**
   od AI (`↑` `↓` posun, `c` kopírovat, `Esc` zavřít).
 
-  ![Vyskakovací okno vysvětlení pracovních změn s vysvětlením od AI a seznamem věcí k dvojí kontrole](../images/ai-explain.png)
+  ![Vyskakovací okno vysvětlení pracovních změn s vysvětlením od AI a seznamem věcí k dvojí kontrole](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/ai-explain.png)
 
 Všechny seznamy ve vyskakovacích oknech fungují stejně. Viz
 [Klávesové zkratky](keybindings.md) a [Myš a gesta](mouse-and-gestures.md).

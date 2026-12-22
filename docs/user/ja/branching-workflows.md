@@ -357,11 +357,11 @@ Issue のブランチが現れると知らせます。引き継ぎで解消さ�
 
 ## アプリ内
 
-![Git Flow ワークフローのサイドバー：main と develop がベースブランチとして示され、feature ブランチは Feature フォルダーに、残りは「その他」の下に並ぶ](../images/workflow-sidebar.png)
+![Git Flow ワークフローのサイドバー：main と develop がベースブランチとして示され、feature ブランチは Feature フォルダーに、残りは「その他」の下に並ぶ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workflow-sidebar.png)
 
-![Start Feature：種類、スラッグ、開始位置、作成されるブランチ名](../images/workflow-start.png)
+![Start Feature：種類、スラッグ、開始位置、作成されるブランチ名](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workflow-start.png)
 
-![設定 > リポジトリ別 > ワークフロー、一般タブ：テンプレート、ブランチからの検出、フックと Issue の流れ。横にルールタブがあります](../images/workflow-settings.png)
+![設定 > リポジトリ別 > ワークフロー、一般タブ：テンプレート、ブランチからの検出、フックと Issue の流れ。横にルールタブがあります](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/workflow-settings.png)
 
 以下はすべて、ワークフローがあるリポジトリ（`.gitpoulpi/workflow.toml`、または自分の上書き）でのみ
 表示されます。ワークフローがなければ何も変わりません：サイドバーは通常のツリーのままで、

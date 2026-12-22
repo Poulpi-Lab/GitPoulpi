@@ -36,7 +36,7 @@ GitPoulpi 从不要求账号，并且 **AI 默认关闭**。开启 AI 后，它�
 
    **预设**（你始终可以输入其他值）：
 
-   ![本地代理配置的“代理类型”下拉列表，列出 Claude Code、OpenAI Codex CLI、Gemini CLI、opencode 以及其他代理 CLI](../images/settings-ai-presets.png)
+   ![本地代理配置的“代理类型”下拉列表，列出 Claude Code、OpenAI Codex CLI、Gemini CLI、opencode 以及其他代理 CLI](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ai-presets.png)
 
    - **本地代理 > 代理类型** 是常见代理 CLI 的下拉列表，最常用的排在前面：Claude Code、OpenAI Codex CLI、Gemini CLI、opencode、Cursor Agent、GitHub Copilot CLI、Pi、Qwen Code、Aider、Goose、Crush、Amp，或 *其他（无建议）*。类型与 **命令** 是 **相互独立的**：它只决定你能得到哪些建议。选择一个类型会用无头调用（`claude -p`、`codex exec -`、`gemini -p ...` 等）预填 **命令**（当它仍是上一个类型的默认值时）和 **参数**。**命令** 是自由文本：写入 `/opt/bin/work-claude`、包装脚本或别名目标，类型及其选项、模型列表和变量都会保留。当 **代理类型** 为空时，GitPoulpi 会根据命令推断它。
    - **参数选项** 添加或移除适合 GitPoulpi 一次性使用的选项，每项附有一行理由：不使用工具、不保存会话、纯文本输出、低推理强度、只读模式、无权限提示、无更新检查或分析。各代理的列表不同，因为代理本身不同（只有部分代理能从命令行关闭工具；对于 opencode 则是一个环境变量）。**模型** 列出该代理的模型并写入正确的标志（Claude Code 为 `--model haiku`，Codex 为 `-m gpt-6-luna`，opencode 为 `--model provider/model`）；*（默认 - 无标志）* 会将其移除。Amp 没有模型标志。`aider` 从 `/dev/stdin` 读取提示词，因此只能在 Linux 和 macOS 上使用。
@@ -46,7 +46,7 @@ GitPoulpi 从不要求账号，并且 **AI 默认关闭**。开启 AI 后，它�
 3. 按 **测试连接**：*上次测试* 显示 `connected: the model answered` 或 `failed: <reason>`。
 4. 有多个配置时，请在底部选择 **默认配置**；每个操作仍可指定自己的配置。
 
-![本地代理的 AI 页面“配置”区块的下半部分：运行模式、参数、模型、工作文件夹、超时（秒）、两个 Env 行、添加环境变量和测试连接](../images/settings-ai-agent.png)
+![本地代理的 AI 页面“配置”区块的下半部分：运行模式、参数、模型、工作文件夹、超时（秒）、两个 Env 行、添加环境变量和测试连接](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ai-agent.png)
 
 **API 密钥** 在 **API 密钥** 行上按 `Enter` 输入，并存储在系统凭据助手（Git Credential Manager、libsecret / `pass`、钥匙串）中，名称为 `ai:<profile id>`，绝不会写入 `config.toml`。没有凭据助手时，GitPoulpi 会如实说明，而不是假装保存了它。*设置 > SSH 与凭据 > 忘记所有用户名和密码* 会将它们移除。
 
@@ -116,11 +116,11 @@ timeout_secs = 180                  # 0 or absent: 120 headless, 180 terminal
 
 在 *自定义指令* 行上按 `Enter` 会打开多行编辑器（`Ctrl+S` 保存，`Esc` 取消）。文本上方有一行 *快速插入*，放着该区块的快捷项：点击其中一个，即可在光标处插入它的句子。用键盘时，`Tab` 移到这一行，`Left`/`Right` 选择快捷项，`Enter` 或 `Space` 插入并回到文本（`Tab` 或 `Esc` 不插入直接返回）。句子已在指令中的快捷项会变暗，再次插入不会有任何效果。文本部分是完整的编辑器：点击放置光标，拖动或 `Shift`+方向键选择，`Ctrl+A` 全选，`Ctrl+C` / `Ctrl+X` 复制和剪切所选内容，`Ctrl`+方向键按词跳转，`Home` / `End`、`PageUp` / `PageDown` 和鼠标滚轮可在长文本中移动。页面本身只显示每条指令的预览。
 
-![AI 页面：全局指令，然后是 Commit 消息生成和解释更改区块，带有配置下拉列表和自定义指令](../images/settings-ai.png)
+![AI 页面：全局指令，然后是 Commit 消息生成和解释更改区块，带有配置下拉列表和自定义指令](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ai.png)
 
 **按仓库设置**：*设置 > 仓库专属设置 > AI*（在打开仓库时）保存仓库指令，并按操作保存可覆盖全局设置的配置和指令。空字段使用全局设置（在其中以灰色显示）；**重置为全局** 会移除覆盖。保存在仓库的 `.gitpoulpi/repo-state.toml` 中，CLI 也会遵循。
 
-![仓库的 AI 页面：仓库指令及“与全局合并”下拉列表，然后是每个操作的配置和指令](../images/settings-repo-ai.png)
+![仓库的 AI 页面：仓库指令及“与全局合并”下拉列表，然后是每个操作的配置和指令](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-repo-ai.png)
 
 ### 各层级如何组合
 
@@ -179,15 +179,15 @@ timeout_secs = 180                  # 0 or absent: 120 headless, 180 terminal
 
 模型会收到文件的路径和语言、冲突的 base、当前（A）和传入（B）代码块（带有编辑器所显示的标签）、其前后各最多 20 行已 merge 的文本，以及你的指令（全局、仓库，以及设置 > AI 中的 *冲突解决* 指令）。它以代码块的形式回答该冲突的解决文本；如果答案带有冲突标记或闲聊而非代码，会被退回一次，之后拒绝。超过 40 KB（`ai.limits.conflict_bytes`，*设置 > AI > 限制*）的冲突会被拦下并给出警告，警告中写明它的大小和限制，并提供 *仍然发送*（仅限这一次请求，仍会经过隐私检查）、*打开设置* 和 *取消*；该限制是 GitPoulpi 自己的保护措施，所以当你的模型容量足够时可以调高。AI 关闭时这些控件会隐藏，建议绝不会保存、stage 或解决任何内容：请检查输出、进行编辑，然后照常保存。
 
-![点击闪光按钮之后的 commit 表单：由模型写好的摘要和描述，可供编辑](../images/ai-commit-message.png)
+![点击闪光按钮之后的 commit 表单：由模型写好的摘要和描述，可供编辑](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/ai-commit-message.png)
 
-![“解释工作区更改”弹出窗口：一段解释和一份需要再次核对的事项清单](../images/ai-explain.png)
+![“解释工作区更改”弹出窗口：一段解释和一份需要再次核对的事项清单](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/ai-explain.png)
 
 ### Commit 撰写器
 
 模型把工作区更改拆分为多个 commit（每个有改动的文件恰好属于一个 commit；无效的计划会被退回一次，之后拒绝）。只要仍有文件存在冲突，就不会发出任何请求：一个对话框会列出这些文件并打开冲突解决视图，因为撰写器需要一个没有冲突的工作区。在 commit 任何内容之前，你可以先审阅该计划：
 
-![撰写器评审：四个拟议的 commit 及其文件，以及重置、取消和创建 4 个 commit 按钮](../images/composer.png)
+![撰写器评审：四个拟议的 commit 及其文件，以及重置、取消和创建 4 个 commit 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/composer.png)
 
 | 按键 | 鼠标 | 作用 |
 |---|---|---|

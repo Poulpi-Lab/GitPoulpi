@@ -9,7 +9,7 @@ kommandopalett, integration med värdtjänster och ärendehantering, valfri AI-h
 och en CLI och en MCP-server som gör allt gränssnittet gör. Sidorna ligger i
 läsordning: börja överst och hoppa till referenssidorna när du behöver dem.
 
-![GitPoulpis huvudfönster](../images/hero.png)
+![GitPoulpis huvudfönster](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/hero.png)
 
 ## Börja här
 

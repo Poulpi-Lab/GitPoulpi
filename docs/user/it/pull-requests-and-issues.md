@@ -35,7 +35,7 @@ così via. Per Azure DevOps diventa `ELEMENTI DI LAVORO DI ...` e per Trello
 legge `ABC-12  titolo`, con il tipo e lo stato attenuati quando la barra laterale
 è abbastanza larga.
 
-![La sezione ISSUE della barra laterale con il menu del clic destro della issue #7 aperto, Apri conversazione per primo](../images/issues-sidebar.png)
+![La sezione ISSUE della barra laterale con il menu del clic destro della issue #7 aperto, Apri conversazione per primo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/issues-sidebar.png)
 
 ### Azioni su una riga
 

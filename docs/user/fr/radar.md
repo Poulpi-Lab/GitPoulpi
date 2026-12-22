@@ -14,7 +14,7 @@ Il demande un profil d'hébergeur de code (voir
 celui-ci, ou un profil dont les listes à l'échelle du compte sont activées (voir « Au-delà du périmètre » plus bas).
 Un dépôt qui n'est pas lié n'est jamais interrogé : il affiche à la place une ligne « Lier... » (voir « Dépôts qui ont quelque chose à dire » plus bas).
 
-![Le Radar sur deux dépôts : une demande épinglée, puis À relire par moi, Mes pull requests, Qui me sont assignées, des tickets et du travail en cours](../images/radar.png)
+![Le Radar sur deux dépôts : une demande épinglée, puis À relire par moi, Mes pull requests, Qui me sont assignées, des tickets et du travail en cours](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/radar.png)
 
 **Relire...** sur une ligne de pull ou merge request (ou `e`) ouvre le dépôt avec la revue intégrée de la demande
 ([Relire une pull request](review.md)). Pour une demande d'un dépôt que vous avez cloné mais jamais lié à l'hébergeur, le clone est

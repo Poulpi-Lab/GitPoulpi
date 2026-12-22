@@ -4,7 +4,7 @@
 
 Log 是 GitPoulpi 的中心：整个历史以图的形式呈现，每个分支、tag 和 stash 都在其上。本页介绍如何阅读它、在其中查找内容，以及你可以对 commit 和引用做的一切。各区域的名称见[界面导览](interface-tour.md)；确切的按键见[快捷键](keybindings.md)，鼠标手势见[鼠标与手势](mouse-and-gestures.md)。
 
-![选中了一个 merge commit 的 Log：其详情和文件显示在右侧](../images/log-graph.png)
+![选中了一个 merge commit 的 Log：其详情和文件显示在右侧](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/log-graph.png)
 
 ## 阅读图
 
@@ -40,7 +40,7 @@ Log 是 GitPoulpi 的中心：整个历史以图的形式呈现，每个分支�
 
 *最后一列的把手。*最后一列也有把手，位于它自己的最后一个单元格（不是窗格的边框，后者仍用于调整窗格大小）：拖动时它按指针移动的距离变化，由**消息**列补上差值。**SHA** 默认宽 8 格（7 位数字加上那个把手单元格）。
 
-![显示了“更改”列的 Log：每个 commit 列出其文件数以及添加和删除的行数](../images/log-changes-column.png)
+![显示了“更改”列的 Log：每个 commit 列出其文件数以及添加和删除的行数](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/log-changes-column.png)
 
 ### 作者与 `.mailmap`
 
@@ -89,7 +89,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 2. **在 `<remote>` 上删除**：对所有人移除它（`git push <remote> --delete`）。它会要求一次点名该远程的确认。你本地的 tag 保留。撤销会把同一个 tag 推回去（如果远程之后改过它则拒绝）。
 3. **在本地和 `<remote>` 上都删除**：经过同样的确认后两处都删，这样 fetch 就无法把它带回来。**撤销会在两处都恢复它**（同一个 tag 对象），一步完成。
 
-![删除 tag 对话框，有“仅在本地删除”“在 origin 上删除”“在本地和 origin 上都删除”三行，下方是 refs 窗格的 Tags 部分，每个 tag 都带有标记，表明它只在本地还是也在 origin 上](../images/tag-delete.png)
+![删除 tag 对话框，有“仅在本地删除”“在 origin 上删除”“在本地和 origin 上都删除”三行，下方是 refs 窗格的 Tags 部分，每个 tag 都带有标记，表明它只在本地还是也在 origin 上](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/tag-delete.png)
 
 有多个远程时，每个远程各有自己的行。只在本地的 tag 保持普通确认；只在一个远程上的 tag 会直接进入该远程的确认。命令行：`gitpoulpi tag delete <name> [--local | --remote <r> | --both [--remote <r>]]`。
 
@@ -124,7 +124,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 
 右键点击某个 commit（或在其上按 `.`）打开它的菜单：
 
-![commit 菜单：cherry-pick、revert、reset、编辑消息、用 AI 解释、交互式 rebase、创建分支、tag、检出、worktree、补丁和复制操作](../images/context-menu.png)
+![commit 菜单：cherry-pick、revert、reset、编辑消息、用 AI 解释、交互式 rebase、创建分支、tag、检出、worktree、补丁和复制操作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/context-menu.png)
 
 | 条目 | 作用 |
 |---|---|
@@ -194,7 +194,7 @@ commit 菜单中的 *拆分 commit…*（或命令面板：*Git：拆分所选 C
 
 在已检出分支的某个祖先 commit 上选择**从此处交互式 rebase…**，或者把一个分支拖到另一个分支上并选择*交互式 rebase*。Log 会被一个审阅界面取代：每个 commit 一行，最新的在上，每行带有一个拖动手柄和一个动作下拉列表。
 
-![交互式 rebase 界面：四个 commit，第二个设为 Squash，第三个设为 Drop，带有重置、取消 Rebase 和开始 Rebase 按钮](../images/rebase.png)
+![交互式 rebase 界面：四个 commit，第二个设为 Squash，第三个设为 Drop，带有重置、取消 Rebase 和开始 Rebase 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/rebase.png)
 
 | 动作 | 按键 | 效果 |
 |---|---|---|
@@ -213,7 +213,7 @@ commit 菜单中的 *拆分 commit…*（或命令面板：*Git：拆分所选 C
 
 ## 将 commit 复制为 Mermaid gitGraph
 
-![Copy as Mermaid gitGraph 弹窗，位于三个选中的 commit 之上：范围、详细程度和方向的选项，围栏选项和实时预览](../images/log-mermaid.png)
+![Copy as Mermaid gitGraph 弹窗，位于三个选中的 commit 之上：范围、详细程度和方向的选项，围栏选项和实时预览](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/log-mermaid.png)
 
 在 Log 中选择 commit（`Ctrl+点击`、`Shift+点击`、`Space`；或者只把光标停在一个 commit 上），然后打开**复制为 Mermaid gitGraph…**：在 Log 中按 `Shift+Y`，用 commit 菜单的**复制**子菜单，或用面板中的 `Log：复制为 Mermaid gitGraph…`。弹窗会实时显示生成的 [Mermaid](https://mermaid.js.org/syntax/gitgraph.html) 脚本，可滚动；按 `Enter`（或点击**复制**按钮）会把恰好这段文本放到剪贴板。把它粘贴到 README、pull request 描述或 [mermaid.live](https://mermaid.live) 中即可。
 
@@ -242,7 +242,7 @@ Mermaid 的 `gitGraph` 是一种重放语言（commit、branch、checkout、merg
 - 点击卡片会把 Log 光标移到那一行，并在图中闪一下；选择保持不变，所以之后按 `Space` 就能把那一行从选择中去掉；
 - 其下是常见的已更改文件列表（路径或树视图、筛选、排序），列出它们之间有差异的文件。点击文件或按 `Enter`，会在中央打开它的 diff，布局同样是内联或分栏，并在较新的一端提供 Blame、文件历史和文件视图。
 
-![选中三个 Log 行：比较窗格把它们列为带头像和起点 / 终点标签的卡片，其下是已更改的文件](../images/compare-cards.png)
+![选中三个 Log 行：比较窗格把它们列为带头像和起点 / 终点标签的卡片，其下是已更改的文件](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/compare-cards.png)
 
 比较的对象取决于选择：
 
@@ -279,7 +279,7 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 - **色条。** 注释旁是作者颜色条和**年龄热度条**：新的行偏暖，旧的行偏冷，以文件自身最旧和最新的一行为基准（图例在标题里）。尚未 commit 的行以点线显示，并标注“Not committed yet”。
 - **卡片。** 把指针在注释上停留片刻，或按 `i`，即可看到 hunk 的详情卡片：完整的 commit ID、作者和邮箱、日期、摘要及其操作。选中的 hunk 会着色。
 
-  ![开启缩略图并在选中的 hunk 上打开卡片的 Blame](../images/blame-card.png)
+  ![开启缩略图并在选中的 hunk 上打开卡片的 Blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/blame-card.png)
 - **操作**（卡片行、hunk 上的右键菜单、按键，以及命令面板中的 `Blame: ...`）：在 Log 中显示该 commit（`Enter`）、复制其 ID（`Shift+Y`）、显示该 commit 对此文件的 diff（`d`）、对该 commit 的父级做 Blame（`b`，会跟随重命名）、打开文件历史（`Shift+H`）。
 - **移动。** `j` / `k`、PageUp/PageDown、Home、`Shift+G` 和滚轮与别处相同；`n` / `p` 下一个 / 上一个 hunk，`Shift+N` / `Shift+P` 同一 commit 的下一个 / 上一个 hunk，`g` 跳到某一行号。
 - **较高的 hunk。** 三行及以上的 hunk 会在摘要下方显示 commit 的短 ID 和完整日期（淡色），让这一列不至于空着。
@@ -295,9 +295,9 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 - **Diff / 文件 / Blame。** 视图栏自己的**文件视图**、**Diff 视图**和 **Blame** 按钮用来选择右侧为所选 commit 显示的内容：该 commit 的 diff、文件（该 commit 时的文件）或其 blame，全部在分栏内完成，列表保留在左侧，列选择器的 `本文件` 段保持高亮。所选模式在切换行时保持，右侧跟随选择。按键 `Alt+1` / `Alt+2` / `Alt+3`（在列表中也可用 `d` / `o` / `b`），两半都可使用，命令面板中的 `文件历史：...` 各行效果相同；`Esc` 返回 Diff。
 - **列。** 该列表就是显示其**本文件**列表的 *commit 列*：隐藏、显示、尺寸和 `本文件 │ 全部` 选择器统一在 [Commit 列](interface-tour.md#commit-列)中介绍。点击 `全部` 会离开文件历史，并让视图停留在所选 commit 上。
 
-  ![选中中间一个 commit 的文件历史：右侧是它的 diff](../images/file-history.png)
+  ![选中中间一个 commit 的文件历史：右侧是它的 diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/file-history.png)
 
-  ![右侧为 Blame 模式的文件历史，所选 commit 时文件的 blame](../images/file-history-blame.png)
+  ![右侧为 Blame 模式的文件历史，所选 commit 时文件的 blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/file-history-blame.png)
 - **比较两个 commit。** `Shift+Up` / `Shift+Down` 或 `Shift+点击` 选择一个范围；右侧显示两端之间该文件的 diff，各自带有自己的路径。`Esc` 放弃该范围。
 - **焦点。** `Tab`（或点击）把键盘交给 diff，再交回；diff 保留自己的按键。
 - **操作**（右键菜单、按键，以及命令面板中的 `文件历史：...`）：在 Log 中显示（`Enter`、双击；Log 会按需向前加载）、复制 ID（`y`）或摘要（`Shift+Y`）、显示 diff（`d`）、在右侧显示该 commit 时的文件（`o`）或其 blame（`b`）、与工作区比较（`c`，再按一次退出）、把文件恢复到该版本（`Shift+R`，需确认）。

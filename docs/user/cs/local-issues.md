@@ -7,7 +7,7 @@ repozitáře (`docs/issues/`, commitovaná spolu s kódem) nebo kdekoli na disku
 vaultu [Obsidian](https://obsidian.md). GitPoulpi poznámky čte a zapisuje. Obsidian, jakýkoli editor nebo shell je může
 upravovat zároveň a seznamy to sledují.
 
-![Lokální issues Markdown v postranním panelu, s nabídkou řádku jedné poznámky: otevřít poznámku, zavřít ji, upravit její štítky nebo milník](../images/local-issues.png)
+![Lokální issues Markdown v postranním panelu, s nabídkou řádku jedné poznámky: otevřít poznámku, zavřít ji, upravit její štítky nebo milník](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/local-issues.png)
 
 ## Nastavení
 
@@ -115,7 +115,7 @@ Stavy, které poznámky používají, ale nejsou v `statuses`, následují za uv
 
 ## Tabule Kanban
 
-![Tabule složky poznámek: jeden sloupec na stav, karty s řešiteli, štítky a milníkem](../images/issue-board.png)
+![Tabule složky poznámek: jeden sloupec na stav, karty s řešiteli, štítky a milníkem](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/issue-board.png)
 
 Pokud pracujete sami, nebo v týmu, který drží issues vedle kódu, je složka také tabulí Kanban.
 **Záhlaví ISSUES > Tabule**, nebo příkaz z palety **Issues: Otevřít tabuli**, ji otevře přes okno; `Esc` ji zavře.

@@ -246,11 +246,11 @@ assignees = []
 
 ## 在应用中
 
-![带有 Git Flow 工作流的侧栏：main 和 develop 标为基础分支，feature 分支在 Feature 文件夹中，其余在 Other 下](../images/workflow-sidebar.png)
+![带有 Git Flow 工作流的侧栏：main 和 develop 标为基础分支，feature 分支在 Feature 文件夹中，其余在 Other 下](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workflow-sidebar.png)
 
-![开始 Feature：类型、slug、起点以及它将创建的分支名](../images/workflow-start.png)
+![开始 Feature：类型、slug、起点以及它将创建的分支名](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workflow-start.png)
 
-![设置 > 仓库专属设置 > 工作流，常规标签页：模板、从分支检测、钩子和议题流程，旁边是规则标签页](../images/workflow-settings.png)
+![设置 > 仓库专属设置 > 工作流，常规标签页：模板、从分支检测、钩子和议题流程，旁边是规则标签页](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/workflow-settings.png)
 
 下面的一切只出现在有工作流的仓库中（一个 `.gitpoulpi/workflow.toml`，或你自己的覆盖项）。没有工作流时什么都不会变：侧栏就是普通的树，也没有 `Flow` 按钮。
 

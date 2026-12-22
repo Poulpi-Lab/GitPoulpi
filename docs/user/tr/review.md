@@ -10,9 +10,9 @@ de burasıdır: yorumlar, onay ve değişiklik istekleri. Bu görünüm, bu bar�
 başka sağlayıcılar inceleme sunmaz. Barındırıcının sınırlarına uyulur: GitLab'da *Değişiklik iste* kararı yoktur ve yorum
 başına bir satır kabul eder. Bu sayfa hepsine *istek* der.
 
-![İnceleme görünümü, Genel Bakış sayfası: isteğin üst bilgisi ve üst veri düğmeleri, açıklama, çözülmemiş ve çözülmüş birer kod yorum dizisi, yorumlar ve yorum kutusu](../images/review-overview.png)
+![İnceleme görünümü, Genel Bakış sayfası: isteğin üst bilgisi ve üst veri düğmeleri, açıklama, çözülmemiş ve çözülmüş birer kod yorum dizisi, yorumlar ve yorum kutusu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/review-overview.png)
 
-![Dosyalar sayfası: görüldü kutularıyla değişen dosyalar, satırının altında bir yorum dizisi olan diff ve gösterilen satırların dışında çözülmüş bir yorum dizisi](../images/review-files.png)
+![Dosyalar sayfası: görüldü kutularıyla değişen dosyalar, satırının altında bir yorum dizisi olan diff ve gösterilen satırların dışında çözülmüş bir yorum dizisi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/review-files.png)
 
 ## Bir incelemeyi açmak
 
@@ -247,7 +247,7 @@ request olarak listelenir (`#7`, `GR` çipi) ve aynı görünümde incelenir; Ge
 
 ## ✦ YZ inceleme taslağı
 
-![Dosyalar sayfasında satırlarının altında iki ✦ önerisi, her birinde Kabul et, Düzenle ve Yoksay; yanlarında var olan bir yorum dizisi](../images/review-ai.png)
+![Dosyalar sayfasında satırlarının altında iki ✦ önerisi, her birinde Kabul et, Düzenle ve Yoksay; yanlarında var olan bir yorum dizisi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/review-ai.png)
 
 YZ açıkken (*Ayarlar > YZ*, bkz. [YZ desteği](ai.md)) üst bilgide bir **`✦ İnceleme taslağı...`** düğmesi (ayrıca **`s`** ve
 *İnceleme: ✦ İnceleme Taslağı...* palet satırı) bulunur. [İnceleme seçeneklerini](#i̇nceleme-seçenekleri) açar ve

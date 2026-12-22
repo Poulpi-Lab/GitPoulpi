@@ -16,7 +16,7 @@ subito a sinistra dell'ingranaggio). Trova:
   non corrisponde e hai digitato almeno tre caratteri),
 - **pull o merge request** e **issue** (per titolo, `#numero`, autore e branch).
 
-![Il popup di ricerca su due repository aperti: branch, uno stash e un commit che corrispondono a «main», ciascuno con il proprio repository a destra](../images/workspace-search.png)
+![Il popup di ricerca su due repository aperti: branch, uno stash e un commit che corrispondono a «main», ciascuno con il proprio repository a destra](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/workspace-search.png)
 
 I risultati sono raggruppati per tipo, con la corrispondenza migliore per prima
 all'interno di ogni gruppo. Ogni riga ha l'icona del tipo, i caratteri corrispondenti

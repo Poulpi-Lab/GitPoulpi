@@ -6,7 +6,7 @@ Radar 是一个独立的标签页，紧跟在主页之后。它是一个列表�
 
 它需要一个代码托管平台配置（参见[托管平台与议题跟踪器](hosting-integration.md)；单个仓库的列表见 [Pull request 和议题](pull-requests-and-issues.md)，某一行的讨论会作为[对话](conversations.md)打开）以及关联到该配置的仓库，或者一个已开启账户范围列表的配置（参见下面的“范围之外”）。未关联的仓库不会被查询：它会显示一行**关联…**（参见下面的“有话要说的仓库”）。
 
-![覆盖两个仓库的 Radar：一个已固定的请求，然后是等待我评审、我的 pull request、指派给我、议题和进行中的工作](../images/radar.png)
+![覆盖两个仓库的 Radar：一个已固定的请求，然后是等待我评审、我的 pull request、指派给我、议题和进行中的工作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/radar.png)
 
 pull 或 merge request 行上的**评审…**（或 `e`）会打开该仓库，并打开该请求的应用内评审（[评审 pull request](review.md)）。对于你克隆过但从未关联到托管平台的仓库中的请求，会先把该克隆关联到请求所属的项目（除非它已有自己的 pull request 关联），这样评审就在它的标签页中开始。
 

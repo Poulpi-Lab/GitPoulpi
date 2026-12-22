@@ -9,6 +9,9 @@ ALL_SHOTS=(hero about about-crates activity-log activity-log-repository compare-
 # --- helpers shared by the shots -------------------------------------------
 seed_config() {
   mkdir -p "$GITPOULPI_CONFIG_DIR"
+  # the TUI derives tui.toml from config.toml once, then reads its [ui] and
+  # [keybindings] from tui.toml only: drop it so a restart picks up this [ui]
+  rm -f "$GITPOULPI_CONFIG_DIR/tui.toml"
   cat > "$GITPOULPI_CONFIG_DIR/config.toml" <<T
 [general]
 auto_fetch_interval_minutes = 0
@@ -16,7 +19,7 @@ fetch_on_tab_open = false
 remember_tabs = false
 
 [ui]
-language = "en"
+language = "$GPD_LANG"
 open_in_default = "Terminal: kitty"
 ${GPD_UI_EXTRA:-}
 
@@ -97,8 +100,8 @@ start_tui() {
     "$TUI" -s gpdocs --repo "$1"
   wait_text "main" 30
   case $1 in
-    *orbit-tools) wait_text "feat(chart): two" 30 ;;
-    *orbit-rebase) wait_text "Rebasing feature" 30 ;;
+    *orbit-tools) wait_text "feat(chart): t" 30 ;;
+    *orbit-rebase) wait_text "Skip" 30 ;;   # the rebase banner's button
     *orbit-conflict) wait_text "Merge in progress" 30 ;;
     *) wait_text "docs: design" 30 || wait_text "Merge" 5 ;;
   esac
@@ -110,7 +113,7 @@ stop_tui() { kitty_down; "$CLI" -s gpdocs daemon stop >/dev/null 2>&1 || true; }
 # esc_all: back to the plain main window.
 esc_all() {
   esc; esc; esc
-  local i; for i in 1 2 3; do screen | grep -qF "Repository Management" || break; esc; done
+  local i; for i in 1 2 3; do on_screen "Repository Management" || break; esc; done
   norm_layout
 }
 # The Log | right pane divider sits at column 129 on a fresh layout; views that
@@ -376,13 +379,13 @@ shot_clone-hosted() {
 }
 # ... and the search narrowing it (the dialog is still open from the shot above).
 shot_clone-hosted-search() {
-  screen | grep -qF "harbor-guild (2)" || shot_clone-hosted
+  on_screen "harbor-guild (2)" || shot_clone-hosted
   local p; p=$(find_text "Where to clone to") || die "no clone dialog"; set -- $p
   click $(($1 + 2)) $(($2 + 4)); text "lumen"
   wait_text "lumen-labs (5)"; shot clone-hosted-search
   esc; esc; unset GPD_CONFIG_EXTRA; stop_tui   # the next shot restarts without the fake profiles
 }
-shot_init()  { screen | grep -qF "OPEN REPOSITORIES" || { esc_all; key ctrl+o; wait_text "OPEN REPOSITORIES"; }; clickt_home Init; wait_text "Initialize in"; shot init; esc; esc; }
+shot_init()  { on_screen "OPEN REPOSITORIES" || { esc_all; key ctrl+o; wait_text "OPEN REPOSITORIES"; }; clickt_home Init; wait_text "Initialize in"; shot init; esc; esc; }
 clickt_home() { click_text "$1" 1 1; sleep 0.8; }
 shot_log-graph() {
   esc_all; click_text "b7ef09f" 1 1; wait_text "Merge branch 'feature/moons'"; shot log-graph
@@ -400,7 +403,11 @@ shot_log-changes-column() {
   rclick_text "Message" 1 2; wait_text "Columns (click"; click_text "[x] Changes" 1 5; sleep 0.5; esc_all   # back to the default columns
 }
 shot_context-menu() {
-  esc_all; rclick_text "477b211" 1 1; wait_text "Cherry"; shot context-menu; esc_all
+  esc_all
+  local i; for i in 1 2 3; do   # a right-click right after another view can be eaten: try again
+    rclick_text "477b211" 1 1; wait_text "Create branch here..." 5 2>/dev/null && break; esc
+  done
+  wait_text "Create branch here..." 2; shot context-menu; esc_all
 }
 shot_diff() {
   select_wip; click_text "table.rs" 1 1; wait_text "Hunk"; shot diff
@@ -420,7 +427,10 @@ shot_blame-card() { blame_open; key n; key n; key i; sleep 1; shot blame-card; e
 history_open() {
   restart_tui 'avatars = "graph"
 minimap = true'
-  select_wip; click_text "planet.rs" 1 1; wait_text "Blame"; click_text "File" 2 1; sleep 1.2
+  select_wip; click_text "planet.rs" 1 1; wait_text "Blame"
+  # the File tab is the first "File" right of Blame (File View can be "File..." too)
+  local b; b=$(find_text "Blame") || die "no diff toolbar"; set -- $b
+  GPD_ROW=$2 GPD_MINCOL=$1 click_text "File" 1 1; sleep 1.2
   key Down; key Down; sleep 1
 }
 shot_file-history()       { history_open; shot file-history; esc_all; restart_tui ""; }
@@ -430,9 +440,10 @@ shot_file-history-blame() { history_open; key alt+3; sleep 1.5; shot file-histor
 editor_open() {
   select_wip; click_text "table.rs" 1 1; wait_text "Edit"; click_text "Edit" 1 1; sleep 1
   local i; for i in $(seq 1 40); do   # an idle editor may keep "highlighting..." until the next input: nudge it
-    screen | grep -qF "highlighting" || break; raw '\e[<35;60;30M'; sleep 0.3
+    on_screen "highlighting" || break; raw '\e[<35;60;30M'; sleep 0.3
   done
-  wait_text "Rust" 20; sleep 0.5
+  # the language label ("Rust") is the first to go when a translated toolbar is full
+  wait_text "Rust" 8 2>/dev/null || wait_text "UTF-8" 20; sleep 0.5
 }
 shot_editor()       { editor_open; shot editor; esc_all; esc_all; }
 shot_editor-encoding-menu() { editor_open; click_text "UTF-8" 1 1; sleep 0.8; shot editor-encoding-menu; esc; esc_all; esc_all; }
@@ -441,11 +452,14 @@ shot_editor-eol-menu() { editor_open; click_text " LF " 1 1; sleep 0.8; shot edi
 ai_send() {
   local i
   for i in $(seq 1 40); do
-    if screen | grep -qF "Review what is sent"; then key Return; return 0; fi
+    if on_screen "Review what is sent"; then key Return; return 0; fi
     sleep 0.1
   done
 }
-shot_composer()     { select_wip; click_text "Compose commits with AI" 1 2; ai_send; wait_text "The AI proposes"; shot composer; esc_all; }
+shot_composer()     {   # a long translation shows the short label
+  select_wip
+  if on_screen "Compose commits with AI"; then click_text "Compose commits with AI" 1 2; else click_text "Compose with AI" 1 2; fi
+  ai_send; wait_text "The AI proposes"; shot composer; esc_all; }
 shot_ai-commit-message() {
   select_wip; click_text "✦ 72" 1 0; ai_send; wait_text "status section" 15; shot ai-commit-message
 }
@@ -453,7 +467,7 @@ shot_ai-explain()   { select_wip; key ctrl+g; key w; ai_send; wait_text "double-
 shot_help()         { esc_all; text "?"; wait_text "Hosting"; click_text "Keys" 1 1; wait_text "Mouse"; shot help; esc_all; }
 shot_help-hosting() { esc_all; text "?"; wait_text "Hosting"; click_text "Hosting" 1 1; wait_text "Link a repository"; shot help-hosting; esc_all; }
 about_open() {
-  esc_all; key ctrl+p; wait_text "Command Palette"; text "About"; wait_text "About GitPoulpi"; key Return
+  esc_all; key ctrl+p; wait_text "Command Palette"; text "About"; wait_text "Help: About GitPoulpi"; key Return
   wait_text "Third-party crates"
 }
 shot_about() { about_open; shot about; esc_all; }
@@ -511,11 +525,26 @@ shot_rebase() {
 
 # --- Settings ----------------------------------------------------------------
 settings_open() { esc_all; key ctrl+comma; wait_text "Settings - Tab"; sleep 0.5; }
-settings_page() { screen | grep -qF "Settings - Tab" || settings_open; GPD_MAXCOL=28 click_text "$1" "${2:-1}" 3; sleep 0.7; }
+# settings_page <label> [n]: a sidebar entry. Entries are indented by two
+# spaces, which keeps "Current profile" from matching a translated "Profiles".
+settings_page() {
+  on_screen "Settings - Tab" || settings_open
+  local c p=""
+  while IFS= read -r c; do p=$(GPD_MAXCOL=28 find_text_exact "  $c" "${2:-1}") && break; done < <(l10n "$1" | tr '\t' '\n')
+  # a long label is cut with an ellipsis in the sidebar: match its start
+  [ -n "$p" ] || while IFS= read -r c; do
+    [ ${#c} -gt 20 ] && p=$(GPD_MAXCOL=28 find_text_exact "  ${c:0:18}" "${2:-1}") && break
+  done < <(l10n "$1" | tr '\t' '\n')
+  [ -n "$p" ] || die "no '$1' settings page"
+  set -- $p; click $(($1 + 5)) "$2"; sleep 0.7
+}
 # settings_tab <label>: a sub-tab of a master-detail page (General, or the list
 # tab's name). The strip reads " General   <label> ", unlike the sidebar rows.
 settings_tab() {   # General is the strip's first match: it is above the sidebar's own row
-  if [ "$1" = General ]; then click_text " General " 1 2; else click_text "General   $1" 1 11; fi; sleep 0.7
+  if [ "$1" = General ]; then click_text " General " 1 2; sleep 0.7; return; fi
+  # the label on the strip's row (labels are translated one by one, so no "General   <label>")
+  local g; g=$(find_text " General ") || die "no settings tab strip"
+  GPD_ROW=${g#* } click_text "$1" 1 1; sleep 0.7
 }
 shot_settings()          { settings_open; settings_page "General"; shot settings; }
 shot_settings-launcher() {   # the Launcher page (own sidebar entry)
@@ -526,7 +555,7 @@ shot_settings-conflict-prevention() {   # the global Conflict prevention page
   settings_open; settings_page "Conflict prevention"; sleep 0.6
   shot settings-conflict-prevention
 }
-shot_settings-search()   { click_text "Search settings" 1 2; text "diff"; sleep 0.8; shot settings-search; esc; esc; }
+shot_settings-search()   { on_screen "Settings - Tab" || settings_open; click_text "Search settings" 1 2; text "diff"; sleep 0.8; shot settings-search; esc; esc; }
 shot_settings-profiles() {   # two identity profiles defined, the first selected
   GPD_CONFIG_EXTRA=$(printf '\n[[profiles]]\nid = "work"\nname = "Work"\nauthor_name = "Mara Vance"\nauthor_email = "mara@orbit.example"\n\n[[profiles]]\nid = "personal"\nname = "Personal"\nauthor_name = "Mara Vance"\nauthor_email = ""\n'); export GPD_CONFIG_EXTRA
   restart_tui ""
@@ -535,7 +564,11 @@ shot_settings-profiles() {   # two identity profiles defined, the first selected
 }
 shot_settings-ssh()      { settings_page "SSH"; shot settings-ssh; }
 shot_settings-integrations() { settings_page "Integrations"; shot settings-integrations; }
-shot_settings-connect()  { settings_page "Integrations"; click_text "Connect" 2 2; sleep 0.8; shot settings-connect; click_text "Cancel" 1 2; }
+shot_settings-connect()  { settings_page "Integrations"; local p="" q n; for n in 1 2 3 4; do q=$(find_text "Connect" $n) && p=$q || break; done   # the button: the last "Connect", below help text that may say it too
+  [ -n "$p" ] || die "no 'Connect' button"
+  set -- $p; click $(($1 + 2)) "$2"; sleep 0.8; shot settings-connect
+  # a long translation can push Cancel below the panel's fold
+  if on_screen "Cancel"; then click_text "Cancel" 1 2; else esc_all; fi; }
 shot_settings-ai()       { settings_page "AI"; settings_tab "General"; sleep 0.5; shot settings-ai; }
 shot_settings-ai-agent()    { settings_page "AI"; settings_tab "Profiles (connections)"; for i in 1 2 3 4 5 6 7 8; do wheel 100 30 1; done; sleep 0.5; shot settings-ai-agent; }
 shot_settings-appearance-theme() {
@@ -544,7 +577,7 @@ shot_settings-appearance-theme() {
   shot settings-appearance-theme; esc; esc   # Esc restores the previous theme
 }
 shot_settings-log-graph-lanes() {
-  settings_page "Appearance"; local i; for i in 1 2 3 4 5 6; do find_text "Graph color theme" >/dev/null && break; wheel 100 30 1; sleep 0.3; done; sleep 0.4; click_text "Graph color theme" 1 60; sleep 0.8
+  settings_page "Appearance"; local i; for i in $(seq 1 12); do find_text "Graph color theme" >/dev/null && break; wheel 100 30 1; sleep 0.3; done; sleep 0.4; click_text "Graph color theme" 1 60; sleep 0.8
   key Down; key Down; key Down; sleep 1; shot settings-log-graph-lanes; esc; esc
 }
 shot_settings-open-in() { GPD_CLEAN_ENV=1 restart_tui ""; settings_page "Open in"; settings_tab "Entries"; sleep 0.5; shot settings-open-in; }
@@ -567,7 +600,10 @@ stage_toggle = "q"'; export GPD_CONFIG_EXTRA
   shot settings-keyboard-conflicts; esc; esc_all
   unset GPD_CONFIG_EXTRA; stop_tui
 }
-shot_settings-language() { settings_page "General"; click_text "English" 1 1; sleep 0.8; shot settings-language; esc; }
+shot_settings-language() {   # the combobox shows the language's own name ("English", "Français"...)
+  local name; name=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["_meta"]["language_name"])' "$GPD_LOCALES/$GPD_LANG.toml")
+  settings_page "General"; click_text "$name" 1 1; sleep 0.8; shot settings-language; esc
+}
 shot_settings-ai-presets() {   # the Agent type dropdown of a local agent profile
   settings_page "AI"; settings_tab "Profiles (connections)"; click_text "(claude)" 1 1; sleep 0.8; shot settings-ai-presets; esc; esc_all
 }
@@ -610,12 +646,13 @@ parent = "main"
 finish = [{ into = "main", merge = "merge", tag = "v{version}" }, { into = "develop", merge = "merge" }]
 T
 }
-workflow_fixture_off() { rm -f "$GPD_ROOT/fx/orbit/.gitpoulpi/workflow.toml"; git -C "$GPD_ROOT/fx/orbit" branch -q -D develop 2>/dev/null || true; }
+workflow_fixture_off() {   # the TUI moves an untracked .gitpoulpi/workflow.toml into .git/gitpoulpi/
+  rm -f "$GPD_ROOT/fx/orbit/.gitpoulpi/workflow.toml" "$GPD_ROOT/fx/orbit/.git/gitpoulpi/workflow.toml"; git -C "$GPD_ROOT/fx/orbit" branch -q -D develop 2>/dev/null || true; }
 # workflow_up: the workflow file is there and the TUI has read it (any shot of
 # this group can run alone).
 workflow_up() {
   esc_all
-  screen | grep -qF "Feature (" && return 0
+  on_screen "Feature (" && return 0
   workflow_fixture; restart_tui ""; wait_text "Feature (" 20
 }
 shot_workflow-settings() {   # Settings > Repository > Workflow, the template and the bases
@@ -653,7 +690,10 @@ commit_column_open() {
   restart_tui 'commit_column_columns_visible = ["ref", "graph", "message", "author", "date"]'
   esc_all; click_text "0361f44" 1 1; sleep 1
   click_text "table.rs" 1 2; wait_text "Hunk"; sleep 0.6
-  screen | grep -qF "Graph" || { click_text "All" 1 1; sleep 0.8; }
+  # the column's All mode (a no-op when it is on already), on the diff toolbar
+  # right of Blame: a translated "All" can also start "Global search"
+  local b; b=$(find_text "Blame") || die "no diff toolbar"; set -- $b
+  GPD_ROW=$2 GPD_MINCOL=$1 click_text "All" 1 1; sleep 0.8
   # widen the column (drag the divider, the left border of the view, four cells
   # right of the column's close mark) so the Author part fits as well
   local p; p=$(GPD_MAXCOL=80 find_text "✕" 1) || die "no commit column"; set -- $p
@@ -665,8 +705,13 @@ shot_commit-column-all() { commit_column_open; shot commit-column-all; }
 # continues from commit-column-all (the widened width is remembered, so
 # opening it again would widen it twice) and restores the default config.
 shot_commit-column-menu() {
-  { screen | grep -qF "src/table.rs" && screen | grep -qF "Author"; } || commit_column_open
-  rclick_text "Graph" 1 1; wait_text "Date"; sleep 0.6
+  { on_screen "src/table.rs" && on_screen "Author"; } || commit_column_open
+  # the Graph header of the column, on the row under its "Commits" title (a
+  # short translated "Graph" can match elsewhere first)
+  local r; r=$(GPD_MAXCOL=60 find_text "Commits") || die "no commit column"
+  # (a long translation is cut there, "Grafi…": then the Ref header, same menu)
+  local h=Graph; GPD_ROW=$((${r#* } + 1)) find_text Graph >/dev/null || h=Ref
+  GPD_ROW=$((${r#* } + 1)) rclick_text "$h" 1 1; wait_text "Date"; sleep 0.6
   shot commit-column-menu; esc; esc_all; restart_tui ""
 }
 shot_ignore-picker() {
@@ -677,7 +722,8 @@ shot_ignore-picker() {
 shot_open-with() {
   printf '%%PDF-1.4\0\1\2\3 manual\n' > "$GPD_ROOT/fx/orbit/docs/manual.pdf"
   sleep 1.5; select_wip; click_text "manual.pdf" 1 3; sleep 1.2
-  click_text "File View" 1 2; sleep 1.2
+  # through the palette: a translated diff toolbar that runs out of room drops its File View button
+  key ctrl+p; wait_text "Command Palette"; text "Diff: File View"; wait_text "Diff: File View"; key Return; sleep 1.2
   text "O"; wait_text "Evince" 10; sleep 0.5
   shot open-with; esc; esc_all
   rm -f "$GPD_ROOT/fx/orbit/docs/manual.pdf"; sleep 1
@@ -845,7 +891,7 @@ shot_merge-editor-full-file() { click_text "Full file" 1 2; sleep 0.8; shot merg
 shot_merge-editor-card() {
   click_text "logo.bin" 1 1; key Return; wait_text "Keep A" 10; sleep 0.5
   # the file on disk is not git's merge text for a binary: take the editor's own start
-  screen | grep -qF "edited outside the editor" && { click_text "Start over from the merge" 1 3; sleep 0.8; }
+  on_screen "The file on disk was edited" && { click_text "Start over from the merge" 1 3; sleep 0.8; }
   shot merge-editor-card; esc
 }
 
@@ -865,12 +911,14 @@ shot_worktree-menu() {
 }
 shot_worktree-create() {
   tools_tui
-  GPD_MAXCOL=38 click_text "WORKTREES (3)" 1 28; wait_text "From the current branch"
+  GPD_MAXCOL=38 click_text "🌿" 1 31;   # the section header's + (its title is translated, the icon is not)
+  wait_text "From the current branch"
   click_text "From the current branch" 1 3; wait_text "Name after branch"
   # the proposed names carry a random id: write readable ones
   key ctrl+a; key BackSpace; text "legend-colors"
-  local p; p=$(find_text "Worktree branch") || die "no branch field"; set -- $p
-  click $(($1 + 20)) "$2"; wait_text "type your own"; text "feature/legend-colors"; wait_text "Use \"feature"; key Return
+  # the fields start where the name just typed does (the labels' width depends on the language)
+  local p v; p=$(find_text "Worktree branch") || die "no branch field"; v=$(find_text_exact "legend-colors") || die "no name field"
+  click $((${v% *} + 2)) "${p#* }"; wait_text "type your own"; text "feature/legend-colors"; wait_text "Use \"feature/legend-colors\""; key Return
   wait_text "new branch from main"; sleep 0.4
   shot worktree-create; esc; esc
 }
@@ -938,13 +986,13 @@ shot_conflict-commit-merge() {
   conflict_fresh orbit-conflict; resolve_orbit
   click_text "Save & mark resolved" 1 3; wait_text "1 CONFLICTED" 10; sleep 0.6
   click_text "logo.bin" 1 1; key Return; wait_text "Keep A" 10
-  screen | grep -qF "edited outside the editor" && { click_text "Start over from the merge" 1 3; sleep 0.8; }
+  on_screen "The file on disk was edited" && { click_text "Start over from the merge" 1 3; sleep 0.8; }
   click_text "Keep A" 1 3; wait_text "Commit merge" 10; sleep 0.6
   shot conflict-commit-merge
 }
 # A rebase stopped on a text conflict and a deleted-here, changed-there file.
 shot_conflict-banner-rebase() {
-  conflict_fresh orbit-rebase; wait_text "Rebasing feature/cleanup"
+  conflict_fresh orbit-rebase; wait_text "Skip"
   shot conflict-banner-rebase
 }
 shot_merge-editor-deleted-card() {

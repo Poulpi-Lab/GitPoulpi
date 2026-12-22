@@ -13,7 +13,7 @@ Nicht committete Arbeit ist die **erste Zeile des Logs** (gestrichelter Kreis,
 `// WIP`, mit Zählern `✎ n` geändert und `+ n` hinzugefügt). Wählen Sie sie aus, und
 der rechte Bereich zeigt die Änderungen:
 
-![Die Änderungen: rechts Unstaged und Staged Dateien, darunter das Commit-Formular](../images/hero.png)
+![Die Änderungen: rechts Unstaged und Staged Dateien, darunter das Commit-Formular](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/hero.png)
 
 - **Unstaged Dateien**: bearbeitete, hinzugefügte (nicht verfolgte) und gelöschte
   Dateien, die noch nicht im nächsten Commit sind.
@@ -87,7 +87,7 @@ Dateimanager öffnen (eingestellt unter
 
 Rechtsklick auf eine Datei > **Ignorieren**, um sie oder ihre Endung zu ignorieren, oder auf eine Ordnerzeile > **Alle Dateien im Ordner ignorieren**. GitPoulpi fragt zuerst, in welche Datei die Regel gehört: die `.gitignore` des Repositorys (Standard), die `.gitignore` jedes Ordners bis zu dem der Datei oder `.git/info/exclude` (nur dieser Klon, nie eingecheckt). Noch nicht vorhandene Dateien sind als *neu* markiert und werden beim Bestätigen angelegt. Die Zeile wird relativ zur gewählten Datei geschrieben: aus `src/a/b.txt` wird `/a/b.txt` in `src/.gitignore`. Mit den Pfeiltasten bewegen, zum Eingrenzen tippen, `Enter` schreibt, `Esc` bricht ab. `Ctrl+Z` macht das Schreiben in eine `.gitignore` rückgängig; `.git/info/exclude` liegt außerhalb des Arbeitsverzeichnisses und ist nicht rückgängig zu machen.
 
-![Die Liste, in welche Datei eine Ignorier-Regel kommt: die .gitignore des Repositorys, die .gitignore des Ordners der Datei oder .git/info/exclude, jeweils mit der Zeile, die geschrieben würde](../images/ignore-picker.png)
+![Die Liste, in welche Datei eine Ignorier-Regel kommt: die .gitignore des Repositorys, die .gitignore des Ordners der Datei oder .git/info/exclude, jeweils mit der Zeile, die geschrieben würde](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/ignore-picker.png)
 
 Rechtsklick auf eine Datei > **Als Binärdatei behandeln** (oder **Als Textdatei behandeln**, wenn git sie schon als binär diffet) schreibt eine `.gitattributes`-Regel: `binary` oder `text diff`. Wählen Sie die Datei selbst oder alle Dateien mit ihrer Endung, dann die zu schreibende `.gitattributes` mit derselben Liste wie oben (und `.git/info/attributes` nur für diesen Klon). Eine für dasselbe Muster schon geschriebene Regel wird ersetzt, nie widersprochen. Der Diff der Datei aktualisiert sich sofort, und die Statuszeile sagt, was wohin geschrieben wurde (und warnt, wenn eine andere Regel noch Vorrang hat). Eine Ordnerzeile hat **Dateien im Ordner behandeln als** > **Binär** oder **Text**. Dasselbe gibt es in der Befehlspalette (**Änderungen: Ausgewählte Datei als Binärdatei behandeln...**) und auf der Kommandozeile (`gitpoulpi treat binary|text <Pfade>`). Die Dateiansicht folgt der Regel ebenfalls: Eine als Text behandelte Datei zeigt ihre Zeilen auch dann, wenn sie ein NUL-Byte enthält, und eine Datei, die git als binär diffet, zeigt den Binärhinweis.
 
@@ -99,7 +99,7 @@ Die Dateilisten im rechten Bereich (Unstaged, Staged, die geänderten Dateien ei
 - **Eine Ordnerzeile**: **Ordner öffnen**, **Dateipfad kopieren**, **Alle Dateien im Ordner ignorieren**, **Dateien im Ordner behandeln als**, **Konvertieren**, **Eine Datei in diesem Ordner erstellen**.
 - **Der leere Teil einer Liste**: **Datei erstellen** und **Repository-Ordner öffnen**. Die Liste Unstaged ergänzt **Alle Änderungen stagen** und **Alle Änderungen verwerfen...**, die Liste Staged **Alle Änderungen unstagen**.
 
-![Das Rechtsklick-Menü einer Datei eines Commits: Diff öffnen, Dateiverlauf und Blame, in einem Editor oder dem Standardprogramm öffnen, Pfade kopieren, ignorieren, umwandeln, aus dem Commit wiederherstellen und löschen](../images/commit-file-menu.png)
+![Das Rechtsklick-Menü einer Datei eines Commits: Diff öffnen, Dateiverlauf und Blame, in einem Editor oder dem Standardprogramm öffnen, Pfade kopieren, ignorieren, umwandeln, aus dem Commit wiederherstellen und löschen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/commit-file-menu.png)
 
 ### Mehrere Dateien auswählen
 
@@ -107,7 +107,7 @@ Die Gesten sind die des Logs. **Ctrl+Klick** fügt eine Zeile zur Auswahl hinzu 
 
 Klicken Sie mit der rechten Maustaste auf eine gewählte Zeile (oder drücken Sie `.`) für das Menü der ganzen Auswahl mit dem Titel **N Dateien**: stagen oder unstagen, verwerfen, ignorieren, als Binär- oder Textdatei behandeln, konvertieren, Pfade kopieren, aus dem Commit wiederherstellen, löschen. Stagen, Unstagen und Wiederherstellen sind je eine Aktion; Verwerfen und Löschen fragen vorher und nennen die Anzahl. Ein Rechtsklick auf eine Zeile außerhalb der Auswahl beginnt die Auswahl mit dieser Zeile neu.
 
-![Vier in der Liste Unstaged ausgewählte Dateien, mit dem Menü mit dem Titel 4 Dateien: stagen, verwerfen, ignorieren, als Binär- oder Textdatei behandeln, konvertieren, Pfade kopieren und löschen](../images/file-pane-multiselect.png)
+![Vier in der Liste Unstaged ausgewählte Dateien, mit dem Menü mit dem Titel 4 Dateien: stagen, verwerfen, ignorieren, als Binär- oder Textdatei behandeln, konvertieren, Pfade kopieren und löschen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/file-pane-multiselect.png)
 
 ### Codierung, Zeilenenden und Einrückung konvertieren
 
@@ -124,7 +124,7 @@ Die Dateien im Arbeitsverzeichnis werden im Hintergrund mit denselben Funktionen
 Klicken Sie auf einen Dateinamen (oder drücken Sie `d` darauf), und sein Diff
 ersetzt in der Mitte das Log. `Esc` oder `q` bringt das Log zurück.
 
-![Ein Diff mit zwei Hunks, jeder mit den Schaltflächen Hunk verwerfen und Hunk stagen](../images/diff.png)
+![Ein Diff mit zwei Hunks, jeder mit den Schaltflächen Hunk verwerfen und Hunk stagen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/diff.png)
 
 Die Leiste darüber schaltet die Ansicht um:
 
@@ -154,7 +154,7 @@ Die Leiste darüber schaltet die Ansicht um:
   Verwerfen aus sind (wählen Sie **Automatisch erkennen**, um wieder zu stagen). Ein langsames Lesen sagt nach einem Moment *wird als ... gelesen...* im
   Titel.
 
-![Derselbe Diff im Split-Layout, Vorher und Nachher nebeneinander](../images/diff-split.png)
+![Derselbe Diff im Split-Layout, Vorher und Nachher nebeneinander](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/diff-split.png)
 
 Sie können Text mit der Maus markieren (ziehen oder Doppelklick auf ein Wort) und
 mit `y` oder `Ctrl+C` kopieren; kopiert wird nur der Dateitext, nie Zeilennummern
@@ -182,7 +182,7 @@ Das Commit-Formular steht unten im rechten Bereich, und seine **Zusammenfassung*
 zugleich das Feld in der Zeile der Änderungen im Log: Was Sie in einem eintippen,
 erscheint im anderen.
 
-![Das ausgefüllte Commit-Formular mit einer von der KI geschriebenen Nachricht: Zusammenfassung mit Zeichenzähler, Beschreibung und die grüne Commit-Schaltfläche](../images/ai-commit-message.png)
+![Das ausgefüllte Commit-Formular mit einer von der KI geschriebenen Nachricht: Zusammenfassung mit Zeichenzähler, Beschreibung und die grüne Commit-Schaltfläche](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/ai-commit-message.png)
 
 - **Zusammenfassung** (der Zähler zeigt, wie viele von 72 Zeichen übrig sind) und
   **Beschreibung**. `Enter` in der Zusammenfassung wechselt zur Beschreibung,
@@ -241,7 +241,7 @@ geänderte Datei steckt in genau einem Commit, und ein ungültiger Plan wird ein
 das Modell zurückgeschickt. Der Vorschlag öffnet sich als Prüfansicht, in der noch
 nichts committet ist:
 
-![Der Commit-Composer: vier vorgeschlagene Commits, jeder bis zu seinen Dateien aufklappbar, mit Bedienelementen für nach oben, nach unten, bearbeiten und verwerfen und den Schaltflächen Zurücksetzen, Abbrechen und 4 Commits erstellen](../images/composer.png)
+![Der Commit-Composer: vier vorgeschlagene Commits, jeder bis zu seinen Dateien aufklappbar, mit Bedienelementen für nach oben, nach unten, bearbeiten und verwerfen und den Schaltflächen Zurücksetzen, Abbrechen und 4 Commits erstellen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/composer.png)
 
 | Um | Tun Sie |
 |---|---|
@@ -282,7 +282,7 @@ Wiederholen, Suchen und eine Statuszeile (Position, Zeilenende, Einrückung, Spr
 Er bearbeitet immer die Arbeitskopie, auch wenn Sie ihn aus dem Diff eines alten
 Commits geöffnet haben.
 
-![Der Editor mit einer Rust-Datei, Syntaxhervorhebung und Zeilennummern; die Symbolleiste hat Speichern, Rückgängig, Wiederholen und Suchen](../images/editor.png)
+![Der Editor mit einer Rust-Datei, Syntaxhervorhebung und Zeilennummern; die Symbolleiste hat Speichern, Rückgängig, Wiederholen und Suchen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/editor.png)
 
 | Taste | Aktion |
 |---|---|
@@ -306,9 +306,9 @@ Schaltflächen: Jede öffnet ein Dropdown (Pfeiltasten oder Mausrad, zum Filtern
 tippen, `Enter` zum Wählen, `Esc` zum Schließen). Die Palette (`Ctrl+P`) öffnet
 dieselben Menüs: *Editor: Codierung ändern*, *Editor: Mit Codierung erneut öffnen*, *Editor: In Codierung umwandeln*, *Editor: Zeilenumbrüche umwandeln*, *Editor: Einrückung ändern*.
 
-![Das Codierungsmenü des Editors, geöffnet unter dem Feld UTF-8 der Leiste: die Datei mit einer anderen Codierung neu öffnen oder sie umwandeln](../images/editor-encoding-menu.png)
+![Das Codierungsmenü des Editors, geöffnet unter dem Feld UTF-8 der Leiste: die Datei mit einer anderen Codierung neu öffnen oder sie umwandeln](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/editor-encoding-menu.png)
 
-![Das Zeilenende-Menü des Editors, geöffnet unter dem Feld LF: die Datei in LF, CRLF oder CR umwandeln](../images/editor-eol-menu.png)
+![Das Zeilenende-Menü des Editors, geöffnet unter dem Feld LF: die Datei in LF, CRLF oder CR umwandeln](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/editor-eol-menu.png)
 
 - **Codierung.** Eine Datei wird in der Codierung geöffnet, die sie ankündigt (ein
   BOM: UTF-8 oder UTF-16), sonst als UTF-8, sonst als Windows-1252; die Leiste sagt,

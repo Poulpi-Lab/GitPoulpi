@@ -425,11 +425,11 @@ mit dem Bot).
 
 ## In der App
 
-![Die Seitenleiste mit einem Git-Flow-Workflow: main und develop als Basis-Branches markiert, Feature-Branches in einem Ordner Feature, der Rest unter Sonstige](../images/workflow-sidebar.png)
+![Die Seitenleiste mit einem Git-Flow-Workflow: main und develop als Basis-Branches markiert, Feature-Branches in einem Ordner Feature, der Rest unter Sonstige](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workflow-sidebar.png)
 
-![Feature starten: der Typ, der Slug, der Startpunkt und der Branch-Name, den es erstellen wird](../images/workflow-start.png)
+![Feature starten: der Typ, der Slug, der Startpunkt und der Branch-Name, den es erstellen wird](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workflow-start.png)
 
-![Einstellungen > Repository > Workflow, Tab Allgemein: die Vorlage, die Erkennung aus den Branches, Hooks und Issue-Ablauf, daneben der Tab Regeln](../images/workflow-settings.png)
+![Einstellungen > Repository > Workflow, Tab Allgemein: die Vorlage, die Erkennung aus den Branches, Hooks und Issue-Ablauf, daneben der Tab Regeln](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workflow-settings.png)
 
 Alles Folgende erscheint nur bei einem Repository, das einen Workflow hat (eine
 `.gitpoulpi/workflow.toml` oder eine Abweichung von Ihnen). Ohne einen ändert sich

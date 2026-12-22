@@ -215,7 +215,7 @@ wenn sie keine nennt), dieselbe Vererbung wie bei jeder anderen Farbe der Datei.
 Design mit dem Namen einer eingebauten Spurpalette (zum Beispiel `gruvbox`) ersetzt diese
 Palette in der Liste. Gibt es den konfigurierten Namen nicht mehr (die Datei wurde gelöscht oder
 umbenannt), verwendet der Graph die Spurfarben des aktiven Designs, und die Einstellungen zeigen
-den Namen als *nicht gefunden* markiert, bis Sie einen anderen wählen. ![Die Dropdownliste Farbschema des Graphen unter Darstellung: Design folgen, dann jede Spurpalette mit einigen ihrer Farben](../images/settings-log-graph-lanes.png)
+den Namen als *nicht gefunden* markiert, bis Sie einen anderen wählen. ![Die Dropdownliste Farbschema des Graphen unter Darstellung: Design folgen, dann jede Spurpalette mit einigen ihrer Farben](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-log-graph-lanes.png)
 
 In der `tui.toml`:
 
@@ -376,7 +376,7 @@ sich, während sich die Hervorhebung bewegt.
 
 ![Die Liste Design wechseln, aus der Palette geöffnet, mit ausgewähltem Vorfilter Farbig](../images/theme-picker.png)
 
-![Die Design-Auswahl geöffnet mit hervorgehobenem Hell: Der Einstellungsbildschirm ist bereits in Hell gemalt](../images/settings-appearance-theme.png)
+![Die Design-Auswahl geöffnet mit hervorgehobenem Hell: Der Einstellungsbildschirm ist bereits in Hell gemalt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-appearance-theme.png)
 
 Unter der Auswahl zeigt ein Streifen von Farb-Chips das geltende Design (Hintergrund, Text,
 gedämpft, Akzent, Auswahl, danger, Diff hinzugefügt, Diff entfernt, dann die ersten sechs

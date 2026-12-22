@@ -15,7 +15,7 @@ comando.
   **Configurar...**, abre as [Definições](settings.md#abrir-em) na página Abrir
   em.
 
-  ![A lista Abrir em: Terminal, dois editores, uma ferramenta Git e o gestor de ficheiros, a predefinida marcada com um ponto, e Configurar no fim](../images/open-in-menu.png)
+  ![A lista Abrir em: Terminal, dois editores, uma ferramenta Git e o gestor de ficheiros, a predefinida marcada com um ponto, e Configurar no fim](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/open-in-menu.png)
 
 - **Teclado**: `Alt+O` abre a mesma lista (`Up`/`Down`, `Enter`, `Esc`; com mais
   de sete entradas, escreva para pesquisar). `Ctrl+Alt+O` executa de imediato a
@@ -119,7 +119,7 @@ depois as restantes. Escreva na caixa combinada para pesquisar, por exemplo
 `lazygit` ou `Ferramenta Git:`. **Testar no separador atual** experimenta uma
 entrada antes de contar com ela.
 
-![A lista + Adicionar da página Abrir em: primeiro as entradas Detetado, depois Explorador, Multiplexador e as outras categorias, cada predefinição com o prefixo da sua categoria](../images/settings-open-in-presets.png)
+![A lista + Adicionar da página Abrir em: primeiro as entradas Detetado, depois Explorador, Multiplexador e as outras categorias, cada predefinição com o prefixo da sua categoria](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-open-in-presets.png)
 
 As predefinições "executar uma ferramenta num painel" (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) só são oferecidas quando
@@ -189,7 +189,7 @@ Um ficheiro binário (um PDF, um documento do Word, uma folha de cálculo, um ar
 
 `o` executa a aplicação predefinida e `Shift+O` abre a lista. Ambos estão na paleta de comandos (*Ficheiro: abrir na aplicação predefinida*, *Ficheiro: abrir com...*), e **Abrir com...** está no menu de contexto de um ficheiro do painel de estado e da lista de ficheiros de um commit. A pesquisa corre em segundo plano, uma vez por extensão: a vista mostra "a procurar aplicações..." enquanto isso. Um tipo para o qual o sistema não conhece nenhuma aplicação, e o texto simples, mantêm o aviso simples e não têm botão.
 
-![Um PDF na vista de ficheiro com a sua lista Abrir em: primeiro a aplicação predefinida, marcada com um ponto, depois as outras aplicações que o sistema regista para o tipo](../images/open-with.png)
+![Um PDF na vista de ficheiro com a sua lista Abrir em: primeiro a aplicação predefinida, marcada com um ponto, depois as outras aplicações que o sistema regista para o tipo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/open-with.png)
 
 O ficheiro da árvore de trabalho é entregue à aplicação tal como está. A versão de um commit (ou do índice) é escrita numa **cópia temporária só de leitura**, com um aviso na barra de estado, para que uma aplicação não possa alterar o repositório. Nenhuma das duas altera o repositório: sem entrada no diário, Desfazer não é afetado.
 

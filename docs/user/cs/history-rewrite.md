@@ -55,7 +55,7 @@ commitu po HEAD...*, *Vybrané commity...*, když je vybráno víc commitů,
 
 `Ctrl+N` ukáže odznak u každého ovládacího prvku nástroje (rozsah, pravidla, pole, karty, tlačítka); stisk odznaku udělá to, co klik na ten prvek, a `Esc` odznaky odstraní (viz [Odznaky](keybindings.md#odznaky)).
 
-![Pracovní stůl pro přepis historie: lišta rozsahu, seznam dvou pravidel Nahradit autora s poli vybraného pravidla a souhrn náhledu s počtem commitů, které se změní](../images/history-rewrite.png)
+![Pracovní stůl pro přepis historie: lišta rozsahu, seznam dvou pravidel Nahradit autora s poli vybraného pravidla a souhrn náhledu s počtem commitů, které se změní](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/history-rewrite.png)
 
 - **Lišta rozsahu:** které refy se přesunou (aktuální větev, všechny lokální větve,
   vybrané větve a tagy, vybrané commity), políčko *Tagy* a po *Od tohoto commitu

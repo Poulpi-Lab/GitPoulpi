@@ -15,7 +15,7 @@
 | `○` | не клоновано | оголошено в `.gitmodules` і записано, але його папка порожня: оновіть його, щоб клонувати |
 | `✗` | у конфлікті | у репозиторії є конфлікти merge на підмодулі |
 
-![Розділ SUBMODULES із трьома рядками: vendor/almanac не клоновано (○), vendor/ephemeris актуальний (✓) і vendor/starfield змінений (↑, на іншому commit'і, ніж записано), що також видно як змінений файл на панелі Status](../images/submodules.png)
+![Розділ SUBMODULES із трьома рядками: vendor/almanac не клоновано (○), vendor/ephemeris актуальний (✓) і vendor/starfield змінений (↑, на іншому commit'і, ніж записано), що також видно як змінений файл на панелі Status](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/submodules.png)
 
 | Дія | Миша | Клавіатура |
 |---|---|---|
@@ -26,7 +26,7 @@
 | Оновити кожен підмодуль | | `Ctrl+P`: `Git: оновити всі підмодулі` |
 | Перейти до розділу | клацання по його заголовку | `Ctrl+P`: `Навігація: фокус на Refs > Submodules` |
 
-![Контекстне меню зміненого рядка vendor/starfield: Оновити (клонувати за потреби), Ініціалізувати і Відкрити в новій вкладці](../images/submodule-menu.png)
+![Контекстне меню зміненого рядка vendor/starfield: Оновити (клонувати за потреби), Ініціалізувати і Відкрити в новій вкладці](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/submodule-menu.png)
 
 Оновлення може завантажувати з віддаленого репозиторію підмодуля, тож воно
 підпорядковується **Налаштування > SSH і облікові дані > Облікові дані HTTPS**,

@@ -17,7 +17,7 @@
 
 `Ctrl+Z` 撤回 GitPoulpi 对你的仓库所做的上一件事。`Ctrl+Y`（或 `Ctrl+Shift+Z`）把它恢复回来。工具栏有 **撤销** 和 **重做** 按钮，命令面板有 `编辑：撤销` 和 `编辑：重做`，每个按钮的工具提示会说明它将撤回什么（“撤销 Commit “fix typo” (a81b9e4)”）。
 
-![全部 stage 之后的工具栏：撤销按钮已点亮，其工具提示点明了它将撤回的操作](../images/undo-toolbar.png)
+![全部 stage 之后的工具栏：撤销按钮已点亮，其工具提示点明了它将撤回的操作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/undo-toolbar.png)
 
 重做从不重新执行操作。它恢复已记录的状态，所以被重做的 commit 就是原来的那个 commit，id 和时间戳都相同。
 
@@ -39,7 +39,7 @@
 
 由[序列](sequences.md)的某一步产生的行会带有徽标 `⟳ Backup`，它的详情行会说明是哪一步（“由序列“Backup”完成，第 3/4 步。”）。
 
-![删除一个分支并做了两次 commit 之后的撤销历史：已删除分支的那一行被选中，可以单独恢复](../images/undo-history.png)
+![删除一个分支并做了两次 commit 之后的撤销历史：已删除分支的那一行被选中，可以单独恢复](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/undo-history.png)
 
 ## Reflog
 
@@ -47,13 +47,13 @@
 
 Reflog 每次读取 200 个位置。更长的 reflog 会自动继续读取：把光标移到列表末尾附近（或滚动到那里）就会获取下一页，还有下一页时，最后一行显示 **… 加载更多**。**加载更多**（`m`，或命令面板中的 `Reflog：加载更多`）会立即获取，并在状态栏显示“已加载的位置：N”。使用 git reftable 格式的仓库的读取方式与其他仓库相同。
 
-![main 的 Reflog：它到过的每个位置，最新的在前，右侧描述所选的位置](../images/reflog.png)
+![main 的 Reflog：它到过的每个位置，最新的在前，右侧描述所选的位置](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/reflog.png)
 
 ## 丢失的工作
 
 `编辑：找回丢失的 Commits…`（Log 的 commit 菜单里也有）会找出没有任何分支、tag 或 stash 能到达的 commit：reflog 仍然记着的（已删除分支的 commit）、只有撤销固定点还保留着的，以及游离的 commit。列表会立即出现，较慢的游离 commit 扫描在转圈提示下逐步补全；它从不阻塞界面。
 
-![丢失的工作：已删除分支的两个 commit（通过 reflog 找到）和游离的 commit](../images/lost-work.png)
+![丢失的工作：已删除分支的两个 commit（通过 reflog 找到）和游离的 commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/lost-work.png)
 
 **在此创建分支**（`b`）会以你选的名称找回一个 commit，**在此创建 tag**（`t`）会用 tag 固定它（默认名称 `restored-<short id>`），**cherry-pick**（`c`）把它应用到当前分支。丢失的 commit 不在 Log 中，所以这个视图没有“在 Log 中显示”（Reflog 视图为仍可到达的 commit 保留了它）。
 

@@ -26,7 +26,7 @@ justo después de `⌂`: un punto de color y el nombre del espacio de trabajo
 activo, o "Sin espacio de trabajo" (atenuado). En una barra estrecha se reduce al
 punto, y en una muy estrecha desaparece.
 
-![El desplegable de espacios de trabajo sobre la barra de pestañas, con Sin espacio de trabajo, Orbit (marcado), Side projects, Archive y Gestionar espacios de trabajo, con el chip Orbit y su perfil "Work - del espacio de trabajo Orbit" en la barra de herramientas](../images/workspace-switch.png)
+![El desplegable de espacios de trabajo sobre la barra de pestañas, con Sin espacio de trabajo, Orbit (marcado), Side projects, Archive y Gestionar espacios de trabajo, con el chip Orbit y su perfil "Work - del espacio de trabajo Orbit" en la barra de herramientas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/workspace-switch.png)
 
 - **Haz clic en él**, pulsa `Alt+W` o ejecuta `Espacio de trabajo: Cambiar...`
   desde la paleta para abrir un desplegable: tus espacios de trabajo, "Sin
@@ -56,7 +56,7 @@ repositorios lista (y cuántos faltan), su perfil predeterminado y "activo" cuan
 la ventana está en él. `Right`, `Space` o un clic lo despliegan hasta sus
 repositorios.
 
-![La pestaña Espacios de trabajo: Orbit desplegado con sus dos repositorios, Side projects y Archive marcado con "1 ausente"](../images/workspaces.png)
+![La pestaña Espacios de trabajo: Orbit desplegado con sus dos repositorios, Side projects y Archive marcado con "1 ausente"](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/workspaces.png)
 
 | Por espacio de trabajo | Tecla | |
 |---|---|---|
@@ -77,7 +77,7 @@ todas las acciones están en la paleta bajo `Espacio de trabajo:`.
 
 ## El formulario Nuevo / Editar
 
-![El formulario Editar espacio de trabajo: nombre, color, descripción, perfil predeterminado y la lista de repositorios](../images/workspace-edit.png)
+![El formulario Editar espacio de trabajo: nombre, color, descripción, perfil predeterminado y la lista de repositorios](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/workspace-edit.png)
 
 - **Nombre**: obligatorio, único.
 - **Color**: un desplegable de colores del tema; el punto del chip y de las filas.

@@ -10,9 +10,9 @@ schválení a žádosti o změny. Potřebuje profil jednoho z těchto hostitelů
 kontroly nenabízejí. Omezení hostitele se respektují: GitLab nemá rozhodnutí *Požádat o změny* a bere jeden řádek na komentář.
 Tato stránka všem říká *žádost*.
 
-![Pohled kontroly, stránka Přehled: záhlaví žádosti s tlačítky metadat, popis, nevyřešené a vyřešené vlákno ke kódu, komentáře a pole komentáře](../images/review-overview.png)
+![Pohled kontroly, stránka Přehled: záhlaví žádosti s tlačítky metadat, popis, nevyřešené a vyřešené vlákno ke kódu, komentáře a pole komentáře](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/review-overview.png)
 
-![Stránka Soubory: změněné soubory s políčky zobrazeno, diff s vláknem komentářů pod řádkem a vyřešené vlákno mimo zobrazené řádky](../images/review-files.png)
+![Stránka Soubory: změněné soubory s políčky zobrazeno, diff s vláknem komentářů pod řádkem a vyřešené vlákno mimo zobrazené řádky](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/review-files.png)
 
 ## Otevření kontroly
 
@@ -244,7 +244,7 @@ requesty (`#7`, čip `GR`) a kontrolují se ve stejném pohledu, s rozdíly, kte
 
 ## ✦ Koncept kontroly od AI
 
-![Dva návrhy ✦ pod svými řádky na stránce Soubory, každý s Přijmout, Upravit a Odmítnout, vedle existujícího vlákna](../images/review-ai.png)
+![Dva návrhy ✦ pod svými řádky na stránce Soubory, každý s Přijmout, Upravit a Odmítnout, vedle existujícího vlákna](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/review-ai.png)
 
 Při zapnuté AI (*Nastavení > AI*, viz [AI](ai.md)) má záhlaví tlačítko **`✦ Koncept kontroly...`** (také **`s`**
 a řádek palety *Kontrola: ✦ Koncept kontroly...*). Otevře [možnosti kontroly](#možnosti-kontroly) a

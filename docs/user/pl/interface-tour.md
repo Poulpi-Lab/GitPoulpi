@@ -10,7 +10,7 @@ ze zmyślonymi autorami.
 samych nazwach, a do tego pasek menu nad kartami (domyślnie ukryty, dopóki nie
 naciśniesz `Alt` lub `F10`).
 
-![Główne okno z jego obszarami: pasek kart, pasek narzędzi, panel boczny Refs, Log, panel zmian roboczych, formularz commita i pasek stanu](../images/hero.png)
+![Główne okno z jego obszarami: pasek kart, pasek narzędzi, panel boczny Refs, Log, panel zmian roboczych, formularz commita i pasek stanu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/hero.png)
 
 ## Rama okna
 
@@ -35,9 +35,9 @@ przyciski okna minimalizuj, maksymalizuj i zamknij, a przycisk **Paleta** tuż n
 lewo od Szukaj wszędzie otwiera paletę poleceń (`Ctrl+P`); rząd kart nie ma tam
 przycisku `⌘`.
 
-![Okno O programie nad oknem głównym: pikselowa ośmiornica, wersja, licencja, funkcje kompilacji, linki i liczba crate'ów](../images/about.png)
+![Okno O programie nad oknem głównym: pikselowa ośmiornica, wersja, licencja, funkcje kompilacji, linki i liczba crate'ów](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/about.png)
 
-![Lista zewnętrznych crate'ów w oknie O programie: w każdym wierszu nazwa, wersja, link do strony crate'a i licencja](../images/about-crates.png)
+![Lista zewnętrznych crate'ów w oknie O programie: w każdym wierszu nazwa, wersja, link do strony crate'a i licencja](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/about-crates.png)
 
 ### Pasek stanu
 
@@ -106,7 +106,7 @@ przy każdej aktywnej strzałce.
   `Ctrl+W`, jej `x` albo kliknięcie środkowym przyciskiem zamyka Nową kartę
   i wraca do karty, na której byłeś. Nigdy nie jest zapisywana w sesji.
 
-  ![Nowa karta: widok Home z gotowym polem wyszukiwania, nad otwartymi kartami](../images/new-tab.png)
+  ![Nowa karta: widok Home z gotowym polem wyszukiwania, nad otwartymi kartami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/new-tab.png)
 - Kliknij kartę prawym przyciskiem albo naciśnij `Ctrl+T`, aby zobaczyć menu
   karty: **Nowa karta**, **Zamknij kartę**, **Zamknij inne karty...**, **Zamknij karty po
   prawej...**, **Dodaj do ulubionych** (albo **Usuń z ulubionych**), **Dodaj do
@@ -133,7 +133,7 @@ przy każdej aktywnej strzałce.
   „Brak obszaru”) przełącza [obszar roboczy](workspaces.md): kliknij ją albo
   naciśnij `Alt+W`. Pojawia się, gdy masz już jakiś obszar roboczy.
 
-![Selektor kart z listą otwartych repozytoriów](../images/tab-picker.png)
+![Selektor kart z listą otwartych repozytoriów](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/tab-picker.png)
 
 Gdy **Pamiętaj karty** jest włączone (domyślnie), karty wracają przy
 następnym uruchomieniu. Worktree otwiera się we własnej karcie. Ta karta
@@ -164,7 +164,7 @@ Jedno pole wyszukiwania filtruje wszystko pod nim, także Ulubione: repozytorium
 
 **Klonuj** wypisuje dla każdego połączonego profilu (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) repozytoria, do których masz dostęp, po jednej sekcji na właściciela: najpierw własne, potem po jednej na organizację lub grupę (alfabetycznie), każda pod nagłówkiem. Kłódka oznacza repozytorium prywatne. Pole wyszukiwania filtruje wszystkie sekcje; sekcja bez dopasowań znika. `Up` i `Down` pomijają nagłówki, a `Home`, `End`, `PgUp` i `PgDn` działają na liście.
 
-![Karta Home: otwarte, ulubione i ostatnie repozytoria oraz przyciski Przeglądaj, Klonuj i Init](../images/home.png)
+![Karta Home: otwarte, ulubione i ostatnie repozytoria oraz przyciski Przeglądaj, Klonuj i Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/home.png)
 
 ## Pasek narzędzi
 
@@ -194,7 +194,7 @@ zapisuje. `Esc` zachowuje wybór tylko w GitPoulpi. Paleta:
 
 Każdy przycisk ma polecenie w palecie i skrót.
 
-![Lista Pull otwarta pod paskiem narzędzi: Fetch wszystkich i trzy sposoby wykonania pull](../images/pull-push-tooltip.png)
+![Lista Pull otwarta pod paskiem narzędzi: Fetch wszystkich i trzy sposoby wykonania pull](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/pull-push-tooltip.png)
 
 ## Banery
 
@@ -259,7 +259,7 @@ zapisuje się na następne uruchomienie.
 
 ## Log (pośrodku)
 
-![Log: wiersz nagłówka z kolumnami, wiersz zmian roboczych na górze, wiersz stasha, plakietki refów po lewej od grafu](../images/log-graph.png)
+![Log: wiersz nagłówka z kolumnami, wiersz zmian roboczych na górze, wiersz stasha, plakietki refów po lewej od grafu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/log-graph.png)
 
 Jeden wiersz na commit, od najnowszego. Kliknij nagłówek prawym przyciskiem,
 aby pokazać lub ukryć kolumny. Przeciągnij granicę między dwoma nagłówkami,
@@ -281,7 +281,7 @@ Panel nie ma tytułu: mówią o tym nagłówki kolumn. Przy commicie bez refa na
 | **Zmiany** | Opcjonalnie: zmienione pliki oraz linie `+dodane -usunięte`. |
 | **SHA** | Krótki hash. |
 
-![Menu kolumn nagłówka Logu z polami wyboru Ref, Graf, Opis, Autor, Data, Zmiany i SHA](../images/log-columns-menu.png)
+![Menu kolumn nagłówka Logu z polami wyboru Ref, Graf, Opis, Autor, Data, Zmiany i SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/log-columns-menu.png)
 
 Wiersze specjalne:
 
@@ -297,7 +297,7 @@ Wiersze specjalne:
 Najedź na komórkę, aby zobaczyć podpowiedź z pełnym tekstem. Kliknij wiersz
 prawym przyciskiem, aby zobaczyć [menu commita](log-and-history.md#menu-commita).
 
-![Menu prawego przycisku commita: cherry-pick, revert, reset, edycja opisu, wyjaśnienie, rebase, gałąź, tag, checkout, worktree, patch i akcje kopiowania](../images/context-menu.png)
+![Menu prawego przycisku commita: cherry-pick, revert, reset, edycja opisu, wyjaśnienie, rebase, gałąź, tag, checkout, worktree, patch i akcje kopiowania](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/context-menu.png)
 
 ## Prawy panel
 
@@ -355,7 +355,7 @@ Każda lista plików ma menu dla plików, folderów i pustego miejsca, a wiele p
 Kliknij zmieniony plik, a jego widok zastąpi Log. `Esc` przywraca Log. Wzdłuż
 góry biegnie pasek przycisków:
 
-![Zmodyfikowany plik otwarty jako diff, z paskiem widoku nad nim: Widok pliku, Blame, przełącznik Plik │ Wszystkie, Edytuj, nawigacja po hunkach, W linii, Obok siebie, Hunki, białe znaki, Zawiń i Mapa](../images/diff.png)
+![Zmodyfikowany plik otwarty jako diff, z paskiem widoku nad nim: Widok pliku, Blame, przełącznik Plik │ Wszystkie, Edytuj, nawigacja po hunkach, W linii, Obok siebie, Hunki, białe znaki, Zawiń i Mapa](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/diff.png)
 
 | Przycisk | Co robi |
 |---|---|
@@ -394,16 +394,16 @@ W diffie drzewa roboczego każdy hunk ma przyciski **Stage hunk** i **Odrzuć
 hunk**. Naciśnij `v`, aby zaznaczyć linie, a potem zrób stage lub odrzuć
 tylko te linie.
 
-![Blame pliku: kod z kolorami składni i po prawej kolumna adnotacji dla każdego hunka z awatarem, autorem, wiekiem i podsumowaniem oraz paski autora i wieku](../images/blame.png)
+![Blame pliku: kod z kolorami składni i po prawej kolumna adnotacji dla każdego hunka z awatarem, autorem, wiekiem i podsumowaniem oraz paski autora i wieku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/blame.png)
 
-![Historia pliku: commity pliku po lewej, w dwóch wierszach, i diff wybranego commita po prawej](../images/file-history.png)
+![Historia pliku: commity pliku po lewej, w dwóch wierszach, i diff wybranego commita po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/file-history.png)
 
 Oba widoki opisano w [Blame](log-and-history.md#blame) i [Historia pliku](log-and-history.md#historia-pliku).
 
 Wbudowany **edytor** ma kolorowanie składni, numery linii, cofanie, szukanie
 oraz pasek stanu z linią, kolumną, końcem linii, wcięciem i językiem.
 
-![Wbudowany edytor pokazujący plik Rust z kolorowaniem składni i numerami linii](../images/editor.png)
+![Wbudowany edytor pokazujący plik Rust z kolorowaniem składni i numerami linii](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/editor.png)
 
 Plik graficzny jest pokazywany jako obraz: przed i po w diffie albo sam plik
 w widoku pliku. Zob. [Obrazy](image-view.md).
@@ -420,7 +420,7 @@ Po lewej stronie pliku commita otwartego jako diff, w widoku pliku lub w Blame m
 
 Pasek przycisków widoku zawsze biegnie przez całą szerokość nad kolumną, więc żaden przycisk się nie przesuwa, gdy kolumna się otwiera, zamyka albo zmienia listę. Na nim przełącznik **`Plik │ Wszystkie`** (dwa segmenty jednej kontrolki, zawsze tej samej szerokości) wybiera listę: kliknięcie segmentu pokazuje tę listę i otwiera kolumnę, jeśli była ukryta; kliknięcie segmentu, który jest już wybrany, ukrywa widoczną kolumnę. Segment listy widocznej na ekranie jest podświetlony; gdy kolumna jest ukryta, podkreślony jest ten, z którym wróci, a lista jest zachowana. Jego podpowiedź podaje kliknięcie, ponowne kliknięcie wybranego segmentu i `Alt+C`. Historia pliku otwiera się też z miejsc, które zawsze ją otwierały (menu plików, `Historia pliku: ...` w palecie).
 
-![Kolumna commitów w stanie Wszystkie obok diffa pliku commita, z nagłówkiem Ref, Graf, Opis, Autor i Data oraz etykietami gałęzi i tagów w części Ref](../images/commit-column-all.png)
+![Kolumna commitów w stanie Wszystkie obok diffa pliku commita, z nagłówkiem Ref, Graf, Opis, Autor i Data oraz etykietami gałęzi i tagów w części Ref](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/commit-column-all.png)
 
 - **Pokazywanie i ukrywanie**: `Alt+C` (paleta `Widok: Przełącz kolumnę commitów`), kliknięcie wybranego segmentu przełącznika, ✕ na kolumnie albo pasek `›`. W palecie `Widok: Kolumna commitów: Ukryj`, `... : Historia pliku` i `... : Wszystkie commity` wybierają stan. Wybór, razem z listą, jaką miała kolumna, jest zapamiętywany z innymi ustawieniami kolumny. Bez wyboru lista to **Plik**, a o tym, czy kolumna się pokazuje, decyduje szerokość terminala: od 140 kolumn. Kolumna nie jest rysowana, gdy widok obok miałby mniej niż 30 kolumn, ani graf Wszystkie dla diffa drzewa roboczego lub porównania (historia pliku nadal się pokazuje, bo nie potrzebuje commita).
 - **Szerokość**: przeciągnij jej prawą krawędź (podświetlona krawędź podąża za wskaźnikiem) albo użyj `Widok: Poszerz kolumnę commitów` i `Widok: Zawęź kolumnę commitów`. Może zająć do 70% kolumny środkowej (reszta zostaje widokowi, który nigdy nie dostaje mniej niż 30 kolumn). Jest zapamiętywana razem z innymi rozmiarami.
@@ -434,7 +434,7 @@ Lista Wszystkie stoi pod nagłówkiem (nazwy kolumn samego Logu). Jeden commit w
 - **Wybór części**: kliknięcie prawym przyciskiem w nagłówku otwiera menu z polem wyboru dla każdej części, czyli każdej kolumny Logu: Ref, Graf, Opis, Autor, Data, Zmiany i SHA. Opis jest zawsze widoczny. **Ref**, **Zmiany** i **SHA** są domyślnie wyłączone; włączone, Ref niesie etykiety gałęzi i tagów commita, Zmiany jego pliki i wiersze `+dodane -usunięte`, a SHA jego krótki skrót, wszystko jak własne kolumny Logu. Tak jak Ref, Zmiany i SHA nigdy nie ustępują miejsca: wiersz przewija się wtedy na boki. Z klawiatury `Widok: Kolumna commitów: Wybierz kolumny` otwiera to samo menu (strzałki i `Enter` wybierają wiersz), a `Widok: Kolumna commitów: Przełącz Ref`, `... Przełącz Graf`, `... Przełącz Autor`, `... Przełącz Data`, `... Przełącz Zmiany` i `... Przełącz SHA` przełączają część od razu. Widoczne części, ich kolejność i szerokości należą tylko do tej kolumny: są zapisywane w `tui.toml` (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), osobno od kolumn Logu, które nigdy się z nimi nie zmieniają, ani odwrotnie.
 - **Przesuwanie części**: przeciągnij nazwę w nagłówku nad inną, by przenieść tam część, jak w Logu (wiersz podąża za wskaźnikiem; przy `ui.column_resize = "header"` pierwsza litera nazwy jest granicą zmiany rozmiaru, więc naciśnij na pozostałą część nazwy). Każda część może trafić gdziekolwiek, także tory i etykiety Ref. Z klawiatury `Tab` wybiera część, a `<` / `>` przesuwają ją o jedno miejsce w lewo lub w prawo wśród widocznych (paleta ma `Widok: Kolumna commitów: Przesuń część w lewo` i `... Przesuń część w prawo`). Kolejność jest zapamiętywana.
 
-  ![Menu prawego przycisku nagłówka kolumny commitów: pole wyboru dla Ref, Graf, Opis (zawsze widoczny), Autor, Data, Zmiany i SHA](../images/commit-column-menu.png)
+  ![Menu prawego przycisku nagłówka kolumny commitów: pole wyboru dla Ref, Graf, Opis (zawsze widoczny), Autor, Data, Zmiany i SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/commit-column-menu.png)
 
 Gesty myszy są też wymienione w części [Mysz i gesty](mouse-and-gestures.md#kolumna-commitów-lista-wszystkie).
 
@@ -473,9 +473,9 @@ kliknięcie podziału lub `Alt+0`.
   i **Kolorowe**. Zob. [Motywy](themes.md).
 - **Pomoc** (`?`): karty. **Klawisze** wypisuje każdy klawisz i gest; pozostałe karty (Start, Log, Zmiany, Refs, Hosting, Ustaw., AI i CLI) to krótkie przewodniki po akcjach, z informacją, jak do nich dotrzeć. Kartę przełączasz klawiszami `Tab` / `Shift+Tab`, `Left` / `Right`, `Alt+1`..`Alt+8` lub kliknięciem. Wpisywanie filtruje bieżącą kartę. `Ctrl+D` albo kliknięcie linku na dole otwiera stronę dokumentacji karty, na której jesteś.
 
-  ![Karta Hosting pomocy: krótki przewodnik, jak dotrzeć do każdej akcji](../images/help-hosting.png)
+  ![Karta Hosting pomocy: krótki przewodnik, jak dotrzeć do każdej akcji](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/help-hosting.png)
 
-  ![Nakładka pomocy: sekcja Global z Ctrl+P, Ctrl+N, Ctrl+G, ? i klawiszami ruchu, potem sekcja Podstawy myszy](../images/help.png)
+  ![Nakładka pomocy: sekcja Global z Ctrl+P, Ctrl+N, Ctrl+G, ? i klawiszami ruchu, potem sekcja Podstawy myszy](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/help.png)
 - **Pasek wyszukiwania** (`f`): w prawym górnym rogu Logu. Pokazuje `n of N`
   dopasowań.
 - **Menu kontekstowe**: kliknij prawym przyciskiem albo naciśnij `.` na
@@ -488,17 +488,17 @@ kliknięcie podziału lub `Alt+0`.
   [Praca z Logiem](log-and-history.md#interaktywny-rebase) i
   [Stage i commity](staging-and-committing.md#kompozytor-commitów-podziel-zmiany-na-commity).
 
-  ![Kompozytor commitów przeglądający cztery proponowane commity, każdy ze swoimi plikami, oraz przyciski Resetuj, Anuluj i Utwórz 4 commity](../images/composer.png)
+  ![Kompozytor commitów przeglądający cztery proponowane commity, każdy ze swoimi plikami, oraz przyciski Resetuj, Anuluj i Utwórz 4 commity](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/composer.png)
 
 - **Ustawienia** (`Ctrl+,` lub koło zębate na pasku tytułu): lista stron po lewej i opcje
   strony po prawej. Zob. [Ustawienia](settings.md).
 
-  ![Ustawienia: lista stron po lewej, z polem wyszukiwania nad nią, i strona Ogólne po prawej](../images/settings.png)
+  ![Ustawienia: lista stron po lewej, z polem wyszukiwania nad nią, i strona Ogólne po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings.png)
 
 - **Okna podręczne** dla długich odpowiedzi, takie jak okno AI **Wyjaśnianie
   zmian** (`↑` `↓` przewijają, `c` kopiuje, `Esc` zamyka).
 
-  ![Okno Wyjaśnij zmiany robocze z wyjaśnieniem AI i listą rzeczy do ponownego sprawdzenia](../images/ai-explain.png)
+  ![Okno Wyjaśnij zmiany robocze z wyjaśnieniem AI i listą rzeczy do ponownego sprawdzenia](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/ai-explain.png)
 
 Wszystkie listy w oknach podręcznych działają tak samo. Zob.
 [Skróty klawiszowe](keybindings.md) i [Mysz i gesty](mouse-and-gestures.md).

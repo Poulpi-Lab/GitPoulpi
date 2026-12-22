@@ -66,13 +66,13 @@ värden visar den bara en gång.
 3. Tryck **Anslut**. För att lägga till ett andra konto för samma produkt, använd
    **+ Lägg till profil**.
 
-   ![Sidan Integrationer: produkterna till vänster och en Anslut-knapp för GitHub](../images/settings-integrations.png)
+   ![Sidan Integrationer: produkterna till vänster och en Anslut-knapp för GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-integrations.png)
 
 4. Fyll i formuläret och klistra in token. Token visas i klartext medan du
    skriver, så se till att ingen tittar. Formuläret listar de behörigheter
    som behövs.
 
-   ![Anslutningsformuläret: ett fält Personlig åtkomsttoken, behörigheterna repo, read:user och admin:public_key, en länk för att generera en token på github.com, och knapparna Anslut och Avbryt](../images/settings-connect.png)
+   ![Anslutningsformuläret: ett fält Personlig åtkomsttoken, behörigheterna repo, read:user och admin:public_key, en länk för att generera en token på github.com, och knapparna Anslut och Avbryt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-connect.png)
 
 5. Tryck **Anslut**. GitPoulpi kontrollerar token mot värden i
    bakgrunden. Sidan visar sedan ett kort med ditt namn och din inloggning,
@@ -272,11 +272,11 @@ Från CLI:t: `gitpoulpi hosting link pulls --id <profile>` (eller `issues`),
 
 En ansluten profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) är också en källa i dialogen **Klona** (knappen **Klona** på fliken Hem, eller `c` där). Varje profil står under **Klona med URL** som en egen källa (`GitHub · name`, `GitLab · name`); GitHub och GitLab blandas aldrig. Välj en så läses dess repositories in, grupperade efter ägare: först ditt eget konto, sedan en sektion per organisation eller grupp (`quarry/tools` för en GitLab-undergrupp), var och en under en rubrik med antalet. Ett lås markerar ett privat repository.
 
-![Dialogen Klona på ett anslutet GitHub-konto: en sektion per ägare och ett lås på ett privat repository](../images/clone-hosted.png)
+![Dialogen Klona på ett anslutet GitHub-konto: en sektion per ägare och ett lås på ett privat repository](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/clone-hosted.png)
 
 Sökfältet filtrerar över alla sektioner (namn, fullständig sökväg och beskrivning); en sektion utan träff försvinner. `Enter` på en rad fyller klonen med det repositoryts HTTPS-URL och ett mappnamn.
 
-![Dialogen Klona där sökningen begränsar listan till en organisation](../images/clone-hosted-search.png)
+![Dialogen Klona där sökningen begränsar listan till en organisation](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/clone-hosted-search.png)
 
 Listan för en profil som du har öppnat tidigare visas direkt från en sparad kopia medan värden tillfrågas på nytt (*uppdaterar...* bredvid etiketten); när svaret kommer visas nya repositories och borttagna försvinner, och det markerade och det valda repositoryt stannar där de är. Om uppdateringen misslyckas står den sparade listan kvar med en notis, och orsaken finns i Aktivitetsloggen.
 

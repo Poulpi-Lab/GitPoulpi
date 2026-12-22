@@ -9,9 +9,9 @@ pull request(GitHub, Gitea, Forgejo), merge request(GitLab) 또는 Gerrit 변경
 호스트의 제한은 그대로 따릅니다: GitLab에는 *변경 요청* 판정이 없고 댓글 하나에 한 줄만 달 수 있습니다.
 이 페이지는 이 모두를 *요청*이라고 부릅니다.
 
-![리뷰 보기의 개요 페이지: 메타데이터 버튼이 있는 요청 머리글, 설명, 미해결 코드 스레드와 해결된 코드 스레드, 댓글, 댓글 상자](../images/review-overview.png)
+![리뷰 보기의 개요 페이지: 메타데이터 버튼이 있는 요청 머리글, 설명, 미해결 코드 스레드와 해결된 코드 스레드, 댓글, 댓글 상자](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/review-overview.png)
 
-![파일 페이지: 확인함 체크박스가 있는 변경된 파일, 줄 아래에 댓글 스레드가 달린 diff, 표시된 줄 밖의 해결된 스레드](../images/review-files.png)
+![파일 페이지: 확인함 체크박스가 있는 변경된 파일, 줄 아래에 댓글 스레드가 달린 diff, 표시된 줄 밖의 해결된 스레드](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/review-files.png)
 
 ## 리뷰 열기
 
@@ -211,7 +211,7 @@ Gerrit만의 차이가 있습니다:
 
 ## ✦ AI 리뷰 초안
 
-![줄 아래의 ✦ 제안 두 개: 각각 수락, 편집, 무시 버튼이 있고 기존 스레드 옆에 있음](../images/review-ai.png)
+![줄 아래의 ✦ 제안 두 개: 각각 수락, 편집, 무시 버튼이 있고 기존 스레드 옆에 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/review-ai.png)
 
 AI를 켜면(*설정 > AI*, [AI](ai.md) 참고) 머리글에 **`✦ 리뷰 초안 작성...`** 버튼이 생깁니다(**`s`**와 팔레트 행 *리뷰: ✦ 리뷰 초안 작성...*도 같습니다).
 이 버튼은 [리뷰 옵션](#리뷰-옵션)을 열고 거기서 **`Enter`**를 누르면 모델에 요청합니다. 이것만이 모델에 요청하는 유일한 동작입니다: 리뷰를 여는 것만으로는 절대 요청하지 않습니다. 모델은 요청의 제목과 설명, 이미 있는 댓글(반복하지 않도록),

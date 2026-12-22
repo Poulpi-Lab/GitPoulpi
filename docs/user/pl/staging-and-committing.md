@@ -13,7 +13,7 @@ Niezatwierdzona praca to **pierwszy wiersz Logu** (przerywane kółko, `// WIP`,
 licznikami `✎ n` zmodyfikowanych i `+ n` dodanych). Zaznacz go, a prawy panel pokazuje
 zmiany robocze:
 
-![Zmiany robocze: pliki Unstaged i Staged po prawej, poniżej formularz commita](../images/hero.png)
+![Zmiany robocze: pliki Unstaged i Staged po prawej, poniżej formularz commita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/hero.png)
 
 - **Pliki unstaged**: edytowane, dodane (nieśledzone) i usunięte pliki, których jeszcze nie ma
   w następnym commicie.
@@ -85,7 +85,7 @@ w [Ustawienia > Diff i edytor](settings.md#diff-i-edytor)) i więcej.
 
 Kliknij plik prawym przyciskiem > **Ignoruj**, aby zignorować plik lub jego rozszerzenie, albo wiersz folderu > **Ignoruj wszystkie pliki w folderze**. GitPoulpi najpierw pyta, do którego pliku trafi reguła: `.gitignore` w katalogu głównym repozytorium (domyślnie), `.gitignore` każdego folderu aż do folderu pliku albo `.git/info/exclude` (tylko ten klon, nigdy nie zatwierdzany). Pliki, które jeszcze nie istnieją, są oznaczone jako *nowy* i tworzone po potwierdzeniu. Wiersz jest zapisywany względem wybranego pliku: `src/a/b.txt` staje się `/a/b.txt` w `src/.gitignore`. Poruszaj się strzałkami, wpisuj, aby zawęzić listę, `Enter` zapisuje, `Esc` anuluje. `Ctrl+Z` cofa zapis do `.gitignore`; `.git/info/exclude` leży poza drzewem roboczym i nie da się go cofnąć.
 
-![Lista pytająca, do którego pliku trafi reguła ignorowania: .gitignore repozytorium, .gitignore folderu pliku albo .git/info/exclude, każdy z wierszem, który zostałby zapisany](../images/ignore-picker.png)
+![Lista pytająca, do którego pliku trafi reguła ignorowania: .gitignore repozytorium, .gitignore folderu pliku albo .git/info/exclude, każdy z wierszem, który zostałby zapisany](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/ignore-picker.png)
 
 Kliknij plik prawym przyciskiem > **Traktuj jako binarny** (albo **Traktuj jako tekstowy**, gdy git już traktuje go jako binarny), aby zapisać regułę `.gitattributes`: `binary` lub `text diff`. Wybierz sam plik albo wszystkie pliki z jego rozszerzeniem, potem `.gitattributes` do zapisu, z tą samą listą co wyżej (i `.git/info/attributes` tylko dla tego klonu). Reguła już zapisana dla tego samego wzorca jest zastępowana, nigdy nie przeczy. Diff pliku odświeża się od razu, a pasek stanu mówi, co i gdzie zapisano (i ostrzega, gdy inna reguła nadal ma pierwszeństwo). Wiersz folderu ma **Traktuj pliki w folderze jako** > **Binarne** lub **Tekstowe**. To samo jest w palecie poleceń (**Zmiany robocze: Traktuj zaznaczony plik jako binarny...**) i w wierszu poleceń (`gitpoulpi treat binary|text <ścieżki>`). Widok pliku również stosuje tę regułę: plik traktowany jako tekst pokazuje swoje wiersze, nawet jeśli zawiera bajt NUL, a plik, który git porównuje jako binarny, pokazuje informację o pliku binarnym.
 
@@ -97,7 +97,7 @@ Listy plików w prawym panelu (Unstaged, Staged, zmienione pliki commitu i **Wsz
 - **Wiersz folderu**: **Otwórz folder**, **Kopiuj ścieżkę pliku**, **Ignoruj wszystkie pliki w folderze**, **Traktuj pliki w folderze jako**, **Konwertuj**, **Utwórz plik w tym folderze**.
 - **Puste miejsce listy**: **Utwórz plik** i **Otwórz folder repozytorium**. Lista Unstaged dodaje **Stage wszystkie zmiany** i **Odrzuć wszystkie zmiany...**, lista Staged - **Unstage wszystkie zmiany**.
 
-![Menu prawego przycisku myszy dla pliku commita: otwórz diff, historię i blame pliku, otwórz w edytorze lub programie domyślnym, kopiuj ścieżki, ignoruj, konwertuj, przywróć z commita i usuń](../images/commit-file-menu.png)
+![Menu prawego przycisku myszy dla pliku commita: otwórz diff, historię i blame pliku, otwórz w edytorze lub programie domyślnym, kopiuj ścieżki, ignoruj, konwertuj, przywróć z commita i usuń](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/commit-file-menu.png)
 
 ### Zaznaczanie wielu plików
 
@@ -105,7 +105,7 @@ Gesty są takie jak w Logu. **Ctrl+klik** dodaje wiersz do zaznaczenia lub go us
 
 Kliknij prawym przyciskiem zaznaczony wiersz (albo naciśnij `.`), aby otworzyć menu całego zaznaczenia z nagłówkiem **N plików**: stage lub unstage, odrzuć, ignoruj, traktuj jako binarny lub tekstowy, konwertuj, kopiuj ścieżki, przywróć z commitu, usuń. Stage, unstage i przywrócenie to po jednej akcji; odrzucenie i usunięcie najpierw pytają i podają liczbę plików. Kliknięcie prawym przyciskiem wiersza poza zaznaczeniem zaczyna zaznaczanie od nowa od tego wiersza.
 
-![Cztery pliki zaznaczone na liście Unstaged, z menu zatytułowanym 4 pliki: stage, odrzuć, ignoruj, traktuj jako binarny lub tekstowy, konwertuj, kopiuj ścieżki i usuń](../images/file-pane-multiselect.png)
+![Cztery pliki zaznaczone na liście Unstaged, z menu zatytułowanym 4 pliki: stage, odrzuć, ignoruj, traktuj jako binarny lub tekstowy, konwertuj, kopiuj ścieżki i usuń](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/file-pane-multiselect.png)
 
 ### Konwersja kodowania, zakończeń wierszy i wcięć
 
@@ -122,7 +122,7 @@ Pliki w drzewie roboczym są przepisywane w tle tymi samymi funkcjami co pasek s
 Kliknij nazwę pliku (albo naciśnij na nim `d`), a jego diff zastąpi Log
 pośrodku. `Esc` lub `q` przywraca Log.
 
-![Diff z dwoma hunkami, każdy z przyciskami Odrzuć hunk i Stage hunk](../images/diff.png)
+![Diff z dwoma hunkami, każdy z przyciskami Odrzuć hunk i Stage hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/diff.png)
 
 Pasek nad nim przełącza widok:
 
@@ -150,7 +150,7 @@ Pasek nad nim przełącza widok:
   odrzucanie są wyłączone (wybierz **Wykryj automatycznie**, aby znów dodawać do poczekalni). Wolny odczyt po chwili mówi *odczyt jako ...* w
   tytule.
 
-![Ten sam diff w układzie Obok siebie, przed i po obok siebie](../images/diff-split.png)
+![Ten sam diff w układzie Obok siebie, przed i po obok siebie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/diff-split.png)
 
 Tekst można zaznaczać myszą (przeciągnięciem lub dwukliknięciem słowa) i kopiować
 przez `y` lub `Ctrl+C`; kopiowany jest tylko tekst pliku, nigdy numery linii ani znaczniki `+`
@@ -178,7 +178,7 @@ Formularz commita jest na dole prawego panelu, a jego **Podsumowanie** jest też
 polem w wierszu zmian roboczych w Logu: tekst wpisany w jednym pojawia się w
 drugim.
 
-![Formularz commita wypełniony opisem napisanym przez AI: podsumowanie z licznikiem znaków, opis i zielony przycisk commita](../images/ai-commit-message.png)
+![Formularz commita wypełniony opisem napisanym przez AI: podsumowanie z licznikiem znaków, opis i zielony przycisk commita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/ai-commit-message.png)
 
 - **Podsumowanie** (licznik pokazuje, ile z 72 znaków zostało) i
   **Opis**. `Enter` w podsumowaniu przechodzi do opisu, `Enter`
@@ -234,7 +234,7 @@ kilka commitów, każdy z jego plikami; każdy zmieniony plik jest w dokładnie 
 commicie, a nieprawidłowy plan jest jednokrotnie odsyłany do modelu. Propozycja otwiera się
 jako przegląd, w którym nic jeszcze nie zostało zatwierdzone:
 
-![Kompozytor commitów: cztery proponowane commity, każdy rozwijany do swoich plików, ze sterowaniem w górę, w dół, edycją i pominięciem oraz przyciskami Resetuj, Anuluj i Utwórz 4 commity](../images/composer.png)
+![Kompozytor commitów: cztery proponowane commity, każdy rozwijany do swoich plików, ze sterowaniem w górę, w dół, edycją i pominięciem oraz przyciskami Resetuj, Anuluj i Utwórz 4 commity](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/composer.png)
 
 | Aby | Zrób |
 |---|---|
@@ -273,7 +273,7 @@ nad środkowym panelem: kolory składni, numery linii, cofanie i ponawianie, szu
 pasek stanu (pozycja, koniec linii, wcięcie, język). Zawsze edytuje
 kopię roboczą, nawet gdy otwarto go z diffa starego commita.
 
-![Edytor pokazujący plik Rust z podświetlaniem składni i numerami linii; pasek ma Zapisz, Cofnij, Ponów i Szukaj](../images/editor.png)
+![Edytor pokazujący plik Rust z podświetlaniem składni i numerami linii; pasek ma Zapisz, Cofnij, Ponów i Szukaj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/editor.png)
 
 | Klawisz | Akcja |
 |---|---|
@@ -294,9 +294,9 @@ Pasek stanu po prawej pokazuje **kodowanie**, **końce wierszy** i **wcięcia** 
 kursora i składnię. Pierwsze trzy to przyciski: każdy otwiera listę rozwijaną (strzałki lub kółko, wpisz
 tekst, aby filtrować, `Enter` wybiera, `Esc` zamyka). Paleta (`Ctrl+P`) otwiera te same menu: *Edytor: Zmień kodowanie*, *Edytor: Otwórz ponownie z kodowaniem*, *Edytor: Konwertuj na kodowanie*, *Edytor: Konwertuj końce linii*, *Edytor: Zmień wcięcia*.
 
-![Menu kodowania edytora otwarte pod polem UTF-8 na pasku: otwórz plik ponownie w innym kodowaniu albo go przekonwertuj](../images/editor-encoding-menu.png)
+![Menu kodowania edytora otwarte pod polem UTF-8 na pasku: otwórz plik ponownie w innym kodowaniu albo go przekonwertuj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/editor-encoding-menu.png)
 
-![Menu końców wierszy edytora otwarte pod polem LF: przekonwertuj plik na LF, CRLF lub CR](../images/editor-eol-menu.png)
+![Menu końców wierszy edytora otwarte pod polem LF: przekonwertuj plik na LF, CRLF lub CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/editor-eol-menu.png)
 
 - **Kodowanie.** Plik otwiera się w kodowaniu, które zapowiada (BOM: UTF-8 lub UTF-16), w przeciwnym razie
   jako UTF-8, w przeciwnym razie jako Windows-1252, a pasek mówi, które to. **Otwórz ponownie z kodowaniem**

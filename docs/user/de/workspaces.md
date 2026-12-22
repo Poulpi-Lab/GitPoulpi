@@ -26,7 +26,7 @@ Tab-Leiste: ein farbiger Punkt und der Name des aktiven Workspace oder „Kein
 Workspace“ (abgedunkelt). In einer schmalen Leiste schrumpft er auf den Punkt, in
 einer sehr schmalen verschwindet er.
 
-![Die Workspace-Auswahl über der Tab-Leiste mit Kein Workspace, Orbit (angehakt), Side projects, Archive und Workspaces verwalten, dazu der Chip Orbit und sein Profil „Work - aus Workspace Orbit“ in der Symbolleiste](../images/workspace-switch.png)
+![Die Workspace-Auswahl über der Tab-Leiste mit Kein Workspace, Orbit (angehakt), Side projects, Archive und Workspaces verwalten, dazu der Chip Orbit und sein Profil „Work - aus Workspace Orbit“ in der Symbolleiste](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workspace-switch.png)
 
 - **Klicken Sie darauf**, drücken Sie `Alt+W` oder führen Sie in der Palette
   `Workspace: Wechseln...` aus, um eine Auswahl zu öffnen: Ihre Workspaces, „Kein
@@ -57,7 +57,7 @@ Repositories (und wie viele fehlen), seinem Standardprofil und „aktiv“, wenn
 Fenster in ihm ist. `Rechts`, `Leertaste` oder ein Klick klappt ihn zu seinen
 Repositories auf.
 
-![Der Tab Workspaces: Orbit aufgeklappt mit seinen zwei Repositories, Side projects und Archive mit der Markierung „1 fehlt“](../images/workspaces.png)
+![Der Tab Workspaces: Orbit aufgeklappt mit seinen zwei Repositories, Side projects und Archive mit der Markierung „1 fehlt“](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workspaces.png)
 
 | Pro Workspace | Taste | |
 |---|---|---|
@@ -78,7 +78,7 @@ Aktionen, und jede Aktion steht in der Palette unter `Workspace:`.
 
 ## Das Formular Neu / Bearbeiten
 
-![Das Formular Workspace bearbeiten: Name, Farbe, Beschreibung, Standardprofil und die Checkliste der Repositories](../images/workspace-edit.png)
+![Das Formular Workspace bearbeiten: Name, Farbe, Beschreibung, Standardprofil und die Checkliste der Repositories](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/workspace-edit.png)
 
 - **Name**: erforderlich, eindeutig.
 - **Farbe**: eine Auswahl der Designfarben; der Punkt am Chip und in den Zeilen.

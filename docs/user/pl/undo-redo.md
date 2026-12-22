@@ -28,7 +28,7 @@ przyciski **Cofnij** i **Ponów**, paleta ma `Edycja: Cofnij` i `Edycja: Ponów`
 a podpowiedź każdego przycisku mówi, co by cofnął („Cofnij Commit "fix typo"
 (a81b9e4)”).
 
-![Pasek narzędzi po Stage wszystkie zmiany: Cofnij jest podświetlone, a jego podpowiedź nazywa operację, którą by cofnął](../images/undo-toolbar.png)
+![Pasek narzędzi po Stage wszystkie zmiany: Cofnij jest podświetlone, a jego podpowiedź nazywa operację, którą by cofnął](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/undo-toolbar.png)
 
 Ponów nigdy nie uruchamia operacji od nowa. Przywraca zapisany stan,
 więc ponowiony commit jest dokładnie tym samym commitem, z tym samym
@@ -86,7 +86,7 @@ Wiersz zrobiony przez krok [sekwencji](sequences.md) nosi plakietkę `⟳ Backup
 a jego linia szczegółów mówi, który to był krok („Wykonana przez sekwencję „Backup”,
 krok 3/4.”).
 
-![Historia cofania po usunięciu gałęzi i zrobieniu dwóch commitów: wiersz usuniętej gałęzi jest zaznaczony i można go przywrócić osobno](../images/undo-history.png)
+![Historia cofania po usunięciu gałęzi i zrobieniu dwóch commitów: wiersz usuniętej gałęzi jest zaznaczony i można go przywrócić osobno](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/undo-history.png)
 
 ## Reflog
 
@@ -103,7 +103,7 @@ wiersz brzmi **... Wczytaj więcej**, dopóki jest co wczytać. **Wczytaj więce
 stanu „wczytane pozycje: N”. Repozytoria w formacie reftable gita są czytane tak
 samo jak inne.
 
-![Reflog gałęzi main: każda pozycja, na której była, od najnowszej, z opisem zaznaczonej po prawej](../images/reflog.png)
+![Reflog gałęzi main: każda pozycja, na której była, od najnowszej, z opisem zaznaczonej po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/reflog.png)
 
 Są też **Pokaż w Log** (`l`), **Utwórz gałąź tutaj** (`u`), **Utwórz tag tutaj**
 (`t`), **Zastosuj w drzewie roboczym** (`z`), **Zapisz jako stash** (`s`) (trzy
@@ -122,7 +122,7 @@ wymienia reflog (commity usuniętej gałęzi), te, które trzyma tylko pin cofan
 i osierocone. Lista pojawia się od razu, a wolniejsze szukanie osieroconych
 commitów uzupełnia ją, gdy kręci się wskaźnik; nigdy nie blokuje interfejsu.
 
-![Utracona praca: dwa commity usuniętej gałęzi (znalezione przez reflog) i commity osierocone](../images/lost-work.png)
+![Utracona praca: dwa commity usuniętej gałęzi (znalezione przez reflog) i commity osierocone](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/lost-work.png)
 
 **Utwórz gałąź tutaj** (`u`) odzyskuje commit pod wybraną nazwą, **Utwórz tag
 tutaj** (`t`) przypina go tagiem (domyślna nazwa `restored-<krótki id>`),

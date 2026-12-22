@@ -11,7 +11,7 @@ serveur MCP qui font tout ce que fait l'interface. Ces pages sont dans l'ordre
 de lecture : commencez par le haut, et passez aux pages de référence quand
 vous en avez besoin.
 
-![La fenêtre principale de GitPoulpi](../images/hero.png)
+![La fenêtre principale de GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/hero.png)
 
 ## Pour commencer
 

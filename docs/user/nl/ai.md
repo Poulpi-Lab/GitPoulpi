@@ -47,7 +47,7 @@ Er zijn twee manieren om AI met GitPoulpi te gebruiken:
 
    **Presets** (je kunt altijd een andere waarde typen):
 
-   ![De keuzelijst Agenttype van een profiel voor een lokale agent, met Claude Code, OpenAI Codex CLI, Gemini CLI, opencode en de andere agent-CLI's](../images/settings-ai-presets.png)
+   ![De keuzelijst Agenttype van een profiel voor een lokale agent, met Claude Code, OpenAI Codex CLI, Gemini CLI, opencode en de andere agent-CLI's](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ai-presets.png)
 
    - **Lokale agent > Agenttype** is een keuzelijst van de gangbare agent-CLI's, de
      meest gebruikte eerst: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode, Cursor
@@ -94,7 +94,7 @@ Er zijn twee manieren om AI met GitPoulpi te gebruiken:
 4. Kies bij meerdere profielen onderaan het **Standaardprofiel**; elke
    actie kan nog steeds een eigen profiel noemen.
 
-![Het onderste deel van het blok Profielen van de AI-pagina voor een lokale agent: Uitvoermodus, Argumenten, Model, Werkmap, Time-out, twee Env-rijen, Omgevingsvariabele toevoegen en Verbinding testen](../images/settings-ai-agent.png)
+![Het onderste deel van het blok Profielen van de AI-pagina voor een lokale agent: Uitvoermodus, Argumenten, Model, Werkmap, Time-out, twee Env-rijen, Omgevingsvariabele toevoegen en Verbinding testen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ai-agent.png)
 
 **API-sleutels** voer je in met `Enter` op de rij **API-sleutel**; ze worden opgeslagen in de
 credential helper van je systeem (Git Credential Manager, libsecret / `pass`, Keychain)
@@ -219,7 +219,7 @@ als het niet leeg is:
 `Enter` op een rij *Eigen instructies* opent een editor met meerdere regels (`Ctrl+S` slaat op,
 `Esc` annuleert). Boven de tekst staat een rij *Snel invoegen* met de chips van die sectie: klik op een chip om zijn zin bij de cursor in te voegen. Met het toetsenbord gaat `Tab` naar de rij, kiezen `Left`/`Right` een chip, voegt `Enter` of `Space` hem in en keer je terug naar de tekst (`Tab` of `Esc` keert terug zonder in te voegen). Een chip waarvan de zin al in de instructies staat, is gedimd en hem opnieuw invoegen doet niets. De tekst is een volwaardige editor: een klik plaatst de cursor, slepen of `Shift`+pijltjes selecteren, `Ctrl+A` selecteert alles, `Ctrl+C` / `Ctrl+X` kopiëren en knippen de selectie, `Ctrl`+pijltjes springen per woord, en `Home` / `End`, `PageUp` / `PageDown` en het muiswiel bewegen door lange tekst. De pagina zelf toont van elke instructie alleen een voorbeeld.
 
-![De AI-pagina: globale instructies, daarna de blokken Commit-berichten genereren en Wijzigingen uitleggen met een profielkeuzelijst en eigen instructies](../images/settings-ai.png)
+![De AI-pagina: globale instructies, daarna de blokken Commit-berichten genereren en Wijzigingen uitleggen met een profielkeuzelijst en eigen instructies](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ai.png)
 
 **Per repository**: *Instellingen > Repositoryspecifieke instellingen > AI* (terwijl een
 repository open is) bevat de repository-instructies en, per actie, een profiel
@@ -227,7 +227,7 @@ en instructies die de globale overschrijven. Een leeg veld gebruikt de globale
 instelling (daarin grijs getoond); **Terugzetten naar globaal** verwijdert een overschrijving. Opgeslagen in
 het `.gitpoulpi/repo-state.toml` van de repository, en ook door de CLI toegepast.
 
-![De AI-pagina van de repository: Repository-instructies met de keuzelijst Combineren met globaal, daarna een profiel en instructies voor elke actie](../images/settings-repo-ai.png)
+![De AI-pagina van de repository: Repository-instructies met de keuzelijst Combineren met globaal, daarna een profiel en instructies voor elke actie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-repo-ai.png)
 
 ### Hoe de niveaus combineren
 
@@ -318,9 +318,9 @@ nog steeds opgeschoond door de privacycontroles), *Instelling openen* en *Annule
 de eigen beveiliging van GitPoulpi, dus verhoog hem als je model genoeg ruimte heeft. De bediening is verborgen zolang AI uit staat, en een voorstel
 slaat niets op, stagt niets en lost niets op: bekijk de uitvoer, bewerk hem en sla op zoals gewoonlijk.
 
-![Het commit-formulier na de knop met de glinstering: een samenvatting en beschrijving geschreven door het model, klaar om te bewerken](../images/ai-commit-message.png)
+![Het commit-formulier na de knop met de glinstering: een samenvatting en beschrijving geschreven door het model, klaar om te bewerken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/ai-commit-message.png)
 
-![De pop-up Lokale wijzigingen uitleggen: een uitleg en een lijst met dingen om dubbel te controleren](../images/ai-explain.png)
+![De pop-up Lokale wijzigingen uitleggen: een uitleg en een lijst met dingen om dubbel te controleren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/ai-explain.png)
 
 ### De commit-composer
 
@@ -330,7 +330,7 @@ conflicten hebben, wordt er niets gevraagd: een dialoogvenster somt ze op en ope
 conflictoplossingsweergave, omdat de composer een boom zonder conflicten nodig heeft. Je bekijkt het plan
 voordat er iets wordt gecommit:
 
-![De review van de composer: vier voorgestelde commits met hun bestanden, en de knoppen Reset, Annuleren en 4 commits maken](../images/composer.png)
+![De review van de composer: vier voorgestelde commits met hun bestanden, en de knoppen Reset, Annuleren en 4 commits maken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/composer.png)
 
 | Toets | Muis | Doet |
 |---|---|---|

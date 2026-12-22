@@ -34,7 +34,7 @@ Bajo los desplegables: un cuadro de búsqueda, el desplegable de estado (*Abiert
 `ABC-12  título`, con el tipo y el estado atenuados cuando la barra lateral es lo bastante
 ancha.
 
-![La sección ISSUES de la barra lateral con el menú contextual del issue #7 abierto, Abrir conversación primero](../images/issues-sidebar.png)
+![La sección ISSUES de la barra lateral con el menú contextual del issue #7 abierto, Abrir conversación primero](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/issues-sidebar.png)
 
 ### Acciones sobre una fila
 

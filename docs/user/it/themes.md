@@ -219,7 +219,7 @@ del file. Un tema personalizzato che ha il nome di una palette di corsie integra
 `gruvbox`) sostituisce quella palette nell'elenco. Se il nome configurato non
 esiste più (il file è stato eliminato o rinominato), il grafo usa i colori delle corsie
 del tema attivo, e le Impostazioni mostrano il nome segnato *non trovato* finché non
-ne scegli un altro. ![Il combo Tema colori del grafo in Aspetto: Segui il tema, poi ogni palette di corsie con alcuni dei suoi colori](../images/settings-log-graph-lanes.png)
+ne scegli un altro. ![Il combo Tema colori del grafo in Aspetto: Segui il tema, poi ogni palette di corsie con alcuni dei suoi colori](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-log-graph-lanes.png)
 
 In `tui.toml`:
 
@@ -382,7 +382,7 @@ mentre sposti l'evidenziazione.
 
 ![L'elenco Cambia tema aperto dalla palette, con il prefiltro Colorati selezionato](../images/theme-picker.png)
 
-![Il combo Tema aperto con Light evidenziato: la schermata Impostazioni è già disegnata in Light](../images/settings-appearance-theme.png)
+![Il combo Tema aperto con Light evidenziato: la schermata Impostazioni è già disegnata in Light](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/settings-appearance-theme.png)
 
 Sotto il combo, una fila di chip di colore mostra il tema in uso (sfondo, testo,
 attenuato, accento, selezione, danger, diff aggiunto, diff rimosso, poi i primi

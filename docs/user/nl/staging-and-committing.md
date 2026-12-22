@@ -13,7 +13,7 @@ Niet-gecommit werk is de **eerste rij van de Log** (gestippelde cirkel, `// WIP`
 tellers `✎ n` gewijzigd en `+ n` toegevoegd). Selecteer hem en het rechterpaneel toont
 de lokale wijzigingen:
 
-![De lokale wijzigingen: Unstaged en Staged bestanden rechts, met het commit-formulier eronder](../images/hero.png)
+![De lokale wijzigingen: Unstaged en Staged bestanden rechts, met het commit-formulier eronder](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/hero.png)
 
 - **Unstaged bestanden**: gewijzigde, toegevoegde (untracked) en verwijderde bestanden die nog niet
   in de volgende commit zitten.
@@ -84,7 +84,7 @@ in [Instellingen > Diff & editor](settings.md#diff--editor)), en meer.
 
 Klik met rechts op een bestand > **Negeren** om het of zijn extensie te negeren, of op een maprij > **Alle bestanden in map negeren**. GitPoulpi vraagt eerst in welk bestand de regel komt: de `.gitignore` van de repository (standaard), de `.gitignore` van elke map tot die van het bestand, of `.git/info/exclude` (alleen deze kloon, nooit gecommit). Bestanden die nog niet bestaan zijn als *nieuw* gemarkeerd en worden bij bevestigen aangemaakt. De regel wordt relatief aan het gekozen bestand geschreven: `src/a/b.txt` wordt `/a/b.txt` in `src/.gitignore`. Beweeg met de pijltjestoetsen, typ om de lijst te filteren, `Enter` schrijft, `Esc` annuleert. `Ctrl+Z` maakt een schrijfactie naar een `.gitignore` ongedaan; `.git/info/exclude` staat buiten de werkmap en is niet ongedaan te maken.
 
-![De lijst die vraagt in welk bestand een negeerregel komt: de .gitignore van de repository, die van de map van het bestand of .git/info/exclude, elk met de regel die geschreven zou worden](../images/ignore-picker.png)
+![De lijst die vraagt in welk bestand een negeerregel komt: de .gitignore van de repository, die van de map van het bestand of .git/info/exclude, elk met de regel die geschreven zou worden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/ignore-picker.png)
 
 Klik met rechts op een bestand > **Als binair behandelen** (of **Als tekst behandelen** als git het al als binair behandelt) schrijft een `.gitattributes`-regel: `binary` of `text diff`. Kies het bestand zelf of alle bestanden met zijn extensie, en dan de `.gitattributes` om naar te schrijven, met dezelfde lijst als hierboven (en `.git/info/attributes` alleen voor deze kloon). Een regel die al voor hetzelfde patroon is geschreven wordt vervangen, nooit tegengesproken. De diff van het bestand wordt meteen bijgewerkt en de statusbalk zegt wat waar is geschreven (en waarschuwt als een andere regel nog voorrang heeft). Een maprij heeft **Bestanden in map behandelen als** > **Binair** of **Tekst**. Hetzelfde staat in het opdrachtenpalet (**Lokale wijzigingen: Geselecteerd bestand als binair behandelen...**) en op de opdrachtregel (`gitpoulpi treat binary|text <paden>`). De Bestandsweergave volgt de regel ook: een bestand dat je als tekst behandelt, toont zijn regels, ook met een NUL-byte, en een bestand dat git als binair diff't toont de binaire melding.
 
@@ -96,7 +96,7 @@ De bestandslijsten van het rechterpaneel (Unstaged, Staged, de gewijzigde bestan
 - **Een maprij**: **Map openen**, **Bestandspad kopiëren**, **Alle bestanden in map negeren**, **Bestanden in map behandelen als**, **Converteren**, **Een bestand in deze map maken**.
 - **Het lege deel van een lijst**: **Bestand maken** en **Repositorymap openen**. De lijst Unstaged voegt **Alle wijzigingen stagen** en **Alle wijzigingen verwerpen...** toe, de lijst Staged **Alle wijzigingen unstagen**.
 
-![Het rechtsklikmenu van een bestand van een commit: de diff, bestandsgeschiedenis en blame openen, openen in een editor of het standaardprogramma, paden kopiëren, negeren, converteren, herstellen uit de commit en verwijderen](../images/commit-file-menu.png)
+![Het rechtsklikmenu van een bestand van een commit: de diff, bestandsgeschiedenis en blame openen, openen in een editor of het standaardprogramma, paden kopiëren, negeren, converteren, herstellen uit de commit en verwijderen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/commit-file-menu.png)
 
 ### Meerdere bestanden selecteren
 
@@ -104,7 +104,7 @@ De gebaren zijn die van de Log. **Ctrl+klik** voegt een rij aan de selectie toe 
 
 Klik met rechts op een geselecteerde rij (of druk op `.`) voor het menu van de hele selectie, met als titel **N bestanden**: stagen of unstagen, verwerpen, negeren, als binair of tekst behandelen, converteren, paden kopiëren, herstellen uit de commit, verwijderen. Stagen, unstagen en herstellen zijn elk één actie; verwerpen en verwijderen vragen eerst en noemen het aantal bestanden. Een rechtsklik op een rij buiten de selectie begint de selectie opnieuw met die rij.
 
-![Vier bestanden geselecteerd in de lijst Unstaged bestanden, met het menu met de kop 4 bestanden: stagen, verwerpen, negeren, als binair of tekst behandelen, converteren, paden kopiëren en verwijderen](../images/file-pane-multiselect.png)
+![Vier bestanden geselecteerd in de lijst Unstaged bestanden, met het menu met de kop 4 bestanden: stagen, verwerpen, negeren, als binair of tekst behandelen, converteren, paden kopiëren en verwijderen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/file-pane-multiselect.png)
 
 ### Codering, regeleinden en inspringing converteren
 
@@ -121,7 +121,7 @@ De bestanden in de werkmap worden op de achtergrond herschreven met dezelfde fun
 Klik op een bestandsnaam (of druk er `d` op) en zijn diff vervangt de Log in het
 midden. `Esc` of `q` brengt de Log terug.
 
-![Een diff met twee hunks, elk met de knoppen Hunk verwerpen en Hunk stagen](../images/diff.png)
+![Een diff met twee hunks, elk met de knoppen Hunk verwerpen en Hunk stagen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/diff.png)
 
 De balk erboven wisselt de weergave:
 
@@ -150,7 +150,7 @@ De balk erboven wisselt de weergave:
   verwerpen staan uit (kies **Automatisch detecteren** om weer te stagen). Een trage leesbeurt zegt na een moment
   *lezen als ...* in de titel.
 
-![Dezelfde diff in de indeling Split, voor en na naast elkaar](../images/diff-split.png)
+![Dezelfde diff in de indeling Split, voor en na naast elkaar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/diff-split.png)
 
 Je kunt tekst met de muis selecteren (slepen, of dubbelklik op een woord) en kopiëren
 met `y` of `Ctrl+C`; alleen de bestandstekst wordt gekopieerd, nooit regelnummers of `+`
@@ -178,7 +178,7 @@ Het commit-formulier staat onderaan het rechterpaneel, en de **Samenvatting** er
 het veld in de rij met lokale wijzigingen van de Log: typen in het ene verschijnt in het
 andere.
 
-![Het commit-formulier ingevuld met een door AI geschreven bericht: samenvatting met een tekenteller, beschrijving en de groene commit-knop](../images/ai-commit-message.png)
+![Het commit-formulier ingevuld met een door AI geschreven bericht: samenvatting met een tekenteller, beschrijving en de groene commit-knop](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/ai-commit-message.png)
 
 - **Samenvatting** (de teller toont hoeveel van de 72 tekens over zijn) en
   **Beschrijving**. `Enter` in de samenvatting gaat naar de beschrijving, `Enter`
@@ -232,7 +232,7 @@ meerdere commits voor, elk met zijn bestanden; elk gewijzigd bestand zit in prec
 commit, en een ongeldig plan wordt één keer naar het model teruggestuurd. Het voorstel opent
 als een review waarin nog niets is gecommit:
 
-![De commit-composer: vier voorgestelde commits, elk uit te klappen naar zijn bestanden, met besturing voor omhoog, omlaag, bewerken en weglaten en de knoppen Reset, Annuleren en 4 commits maken](../images/composer.png)
+![De commit-composer: vier voorgestelde commits, elk uit te klappen naar zijn bestanden, met besturing voor omhoog, omlaag, bewerken en weglaten en de knoppen Reset, Annuleren en 4 commits maken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/composer.png)
 
 | Wil je | Doe dan |
 |---|---|
@@ -271,7 +271,7 @@ over het middelste paneel: syntaxiskleuren, regelnummers, ongedaan maken en opni
 statusbalk (positie, regeleinde, inspringing, taal). Hij bewerkt altijd de
 werkkopie, ook als je hem opende vanuit de diff van een oude commit.
 
-![De editor met een Rust-bestand met syntaxiskleuring en regelnummers; de balk heeft Opslaan, Ongedaan, Opnieuw en Zoeken](../images/editor.png)
+![De editor met een Rust-bestand met syntaxiskleuring en regelnummers; de balk heeft Opslaan, Ongedaan, Opnieuw en Zoeken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/editor.png)
 
 | Toets | Actie |
 |---|---|
@@ -293,9 +293,9 @@ daarna de cursorpositie en de syntaxis. De eerste drie zijn knoppen: elk opent e
 of wiel, typ om te filteren, `Enter` om te kiezen, `Esc` om te sluiten). Het palet (`Ctrl+P`) opent
 dezelfde menu's: *Editor: Codering wijzigen*, *Editor: Opnieuw openen met codering*, *Editor: Converteren naar codering*, *Editor: Regeleinden converteren*, *Editor: Inspringing wijzigen*.
 
-![Het coderingsmenu van de editor geopend onder het UTF-8-vakje van de balk: het bestand met een andere codering heropenen of omzetten](../images/editor-encoding-menu.png)
+![Het coderingsmenu van de editor geopend onder het UTF-8-vakje van de balk: het bestand met een andere codering heropenen of omzetten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/editor-encoding-menu.png)
 
-![Het regeleindemenu van de editor geopend onder het LF-vakje: het bestand omzetten naar LF, CRLF of CR](../images/editor-eol-menu.png)
+![Het regeleindemenu van de editor geopend onder het LF-vakje: het bestand omzetten naar LF, CRLF of CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/editor-eol-menu.png)
 
 - **Codering.** Een bestand opent in de codering die het zelf aangeeft (een BOM: UTF-8 of UTF-16), anders als
   UTF-8, anders als Windows-1252, en de balk zegt welke het is. **Opnieuw openen met codering** leest de bytes

@@ -13,7 +13,7 @@ lista. Nada é fixo no código: cada entrada é um rótulo e um comando.
   A entrada padrão é marcada com `•`; a última linha, **Configurar...**, abre as
   [Configurações](settings.md#abrir-em) na página Abrir em.
 
-  ![A lista Abrir em: Terminal, dois editores, uma ferramenta Git e o gerenciador de arquivos, o padrão marcado com um ponto e Configurar no final](../images/open-in-menu.png)
+  ![A lista Abrir em: Terminal, dois editores, uma ferramenta Git e o gerenciador de arquivos, o padrão marcado com um ponto e Configurar no final](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/open-in-menu.png)
 
 - **Teclado**: `Alt+O` abre a mesma lista (`Up`/`Down`, `Enter`, `Esc`; com mais de
   sete entradas, digite para buscar). `Ctrl+Alt+O` executa a entrada padrão na
@@ -115,7 +115,7 @@ instaladas, depois o resto. Digite na caixa de combinação para buscar, por exe
 `Git tool:`. **Testar na aba atual** experimenta uma entrada antes de você
 confiar nela.
 
-![A lista + Adicionar da página Abrir em: as entradas detectadas primeiro, depois Explorador, Multiplexador e as outras categorias, cada predefinição com sua categoria como prefixo](../images/settings-open-in-presets.png)
+![A lista + Adicionar da página Abrir em: as entradas detectadas primeiro, depois Explorador, Multiplexador e as outras categorias, cada predefinição com sua categoria como prefixo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/settings-open-in-presets.png)
 
 As predefinições “Executar uma ferramenta em um painel” (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) só são oferecidas quando o host
@@ -182,7 +182,7 @@ Um arquivo binário (um PDF, um documento do Word, uma planilha, um arquivo comp
 
 `o` executa o aplicativo padrão e `Shift+O` abre a lista. Ambos estão na paleta de comandos (*Arquivo: abrir no aplicativo padrão*, *Arquivo: abrir com...*), e **Abrir com...** está no menu de contexto de um arquivo do painel de status e da lista de arquivos de um commit. A busca roda em segundo plano, uma vez por extensão: a visão mostra “procurando aplicativos...” enquanto isso. Um tipo para o qual o sistema não conhece nenhum aplicativo, e o texto simples, mantêm o aviso simples e não têm botão.
 
-![Um PDF na visualização de arquivo com sua lista Abrir em: primeiro o aplicativo padrão, marcado com um ponto, depois os outros aplicativos que o sistema registra para o tipo](../images/open-with.png)
+![Um PDF na visualização de arquivo com sua lista Abrir em: primeiro o aplicativo padrão, marcado com um ponto, depois os outros aplicativos que o sistema registra para o tipo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/open-with.png)
 
 O arquivo da árvore de trabalho é entregue ao aplicativo como está. A versão de um commit (ou do índice) é gravada em uma **cópia temporária somente leitura**, com um aviso na linha de status, para que um aplicativo não possa alterar o repositório. Nenhuma das duas altera o repositório: sem entrada no diário, Desfazer não é afetado.
 

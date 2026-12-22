@@ -34,7 +34,7 @@ listami: pole wyszukiwania, lista stanu (*Otwarte*, *Przypisane do mnie*,
 `ABC-12  title`, z przyciemnionym typem i statusem, gdy panel boczny jest
 dość szeroki.
 
-![Sekcja ZGŁOSZENIA panelu bocznego z otwartym menu prawego przycisku dla zgłoszenia #7, Otwórz rozmowę na pierwszym miejscu](../images/issues-sidebar.png)
+![Sekcja ZGŁOSZENIA panelu bocznego z otwartym menu prawego przycisku dla zgłoszenia #7, Otwórz rozmowę na pierwszym miejscu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/issues-sidebar.png)
 
 ### Akcje na wierszu
 

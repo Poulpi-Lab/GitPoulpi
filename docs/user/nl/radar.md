@@ -12,7 +12,7 @@ repositories die eraan gekoppeld zijn, of een profiel met zijn accountbrede lijs
 Een repository die niet gekoppeld is wordt nooit bevraagd: ze toont
 een regel **Koppelen...** (zie "Repositories met iets te melden" hieronder).
 
-![De Radar boven twee repositories: een vastgepinde aanvraag, dan Wacht op mijn review, Mijn pull requests, Aan mij toegewezen, issues en werk in uitvoering](../images/radar.png)
+![De Radar boven twee repositories: een vastgepinde aanvraag, dan Wacht op mijn review, Mijn pull requests, Aan mij toegewezen, issues en werk in uitvoering](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/radar.png)
 
 **Reviewen...** op de rij van een pull- of merge request (of `e`) opent de repository met de review van de aanvraag in de app
 ([Een pull request reviewen](review.md)). Bij een aanvraag van een repository die je klonde maar nooit aan de host koppelde, wordt de kloon eerst

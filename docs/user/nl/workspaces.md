@@ -26,7 +26,7 @@ Zodra je een werkruimte hebt, verschijnt er een chip op de tabbalk, direct na de
 werkruimte" (gedimd). Op een smalle balk krimpt hij tot de stip, en op een heel
 smalle verdwijnt hij.
 
-![De werkruimte-keuzelijst boven de tabbalk, met Geen werkruimte, Orbit (aangevinkt), Side projects, Archive en Werkruimtes beheren, met de chip Orbit en zijn profiel "Work - uit werkruimte Orbit" in de werkbalk](../images/workspace-switch.png)
+![De werkruimte-keuzelijst boven de tabbalk, met Geen werkruimte, Orbit (aangevinkt), Side projects, Archive en Werkruimtes beheren, met de chip Orbit en zijn profiel "Work - uit werkruimte Orbit" in de werkbalk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workspace-switch.png)
 
 - **Klik erop**, druk op `Alt+W`, of voer `Werkruimte: Wisselen...` uit het
   palet uit om een keuzelijst te openen: je werkruimtes, "Geen werkruimte" en
@@ -57,7 +57,7 @@ Elke werkruimte is een rij met haar kleurstip, naam, hoeveel repositories ze
 bevat (en hoeveel ontbreken), haar standaardprofiel, en "actief" als het venster
 erin zit. `Right`, `Space` of een klik klapt haar uit tot haar repositories.
 
-![Het tabblad Werkruimtes: Orbit uitgeklapt tot zijn twee repositories, Side projects, en Archive met de markering "1 ontbreekt"](../images/workspaces.png)
+![Het tabblad Werkruimtes: Orbit uitgeklapt tot zijn twee repositories, Side projects, en Archive met de markering "1 ontbreekt"](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workspaces.png)
 
 | Per werkruimte | Toets | |
 |---|---|---|
@@ -78,7 +78,7 @@ elke actie staat in het palet onder `Werkruimte:`.
 
 ## Het formulier Nieuw / Bewerken
 
-![Het formulier Werkruimte bewerken: naam, kleur, beschrijving, standaardprofiel en de checklist van repositories](../images/workspace-edit.png)
+![Het formulier Werkruimte bewerken: naam, kleur, beschrijving, standaardprofiel en de checklist van repositories](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workspace-edit.png)
 
 - **Naam**: verplicht, uniek.
 - **Kleur**: een keuzelijst met themakleuren; de stip op de chip en de rijen.

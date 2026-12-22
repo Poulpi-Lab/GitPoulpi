@@ -10,7 +10,7 @@ oraz CLI i serwerem MCP, które robią wszystko to, co interfejs. Strony są
 ułożone w kolejności czytania: zacznij od góry, a do stron referencyjnych
 przechodź wtedy, gdy będą potrzebne.
 
-![Główne okno GitPoulpi](../images/hero.png)
+![Główne okno GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/hero.png)
 
 ## Zacznij tutaj
 

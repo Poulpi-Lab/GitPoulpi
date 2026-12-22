@@ -13,7 +13,7 @@ verdrahtet: Jeder Eintrag besteht aus einer Bezeichnung und einem Befehl.
   Eintrag führt ihn aus. Der Standardeintrag ist mit `•` markiert; die letzte
   Zeile, **Konfigurieren...**, öffnet die [Einstellungen](settings.md#öffnen-in) auf der Seite Öffnen in.
 
-  ![Die Liste Öffnen in: Terminal, zwei Editoren, ein Git-Werkzeug und der Dateimanager, der Standard mit einem Punkt markiert, und am Ende Konfigurieren](../images/open-in-menu.png)
+  ![Die Liste Öffnen in: Terminal, zwei Editoren, ein Git-Werkzeug und der Dateimanager, der Standard mit einem Punkt markiert, und am Ende Konfigurieren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/open-in-menu.png)
 
 - **Tastatur**: `Alt+O` öffnet dieselbe Liste (`Up`/`Down`, `Enter`, `Esc`; bei
   mehr als sieben Einträgen tippen Sie zum Suchen). `Ctrl+Alt+O` führt den
@@ -116,7 +116,7 @@ das Kombinationsfeld, um zu suchen, zum Beispiel `lazygit` oder `Git-Werkzeug:`.
 **Im aktuellen Tab testen** probiert einen Eintrag aus, bevor Sie sich darauf
 verlassen.
 
-![Die Liste + Hinzufügen der Seite Öffnen in: erkannte Einträge zuerst, dann Explorer, Multiplexer und die anderen Kategorien, jede Voreinstellung mit ihrer Kategorie als Präfix](../images/settings-open-in-presets.png)
+![Die Liste + Hinzufügen der Seite Öffnen in: erkannte Einträge zuerst, dann Explorer, Multiplexer und die anderen Kategorien, jede Voreinstellung mit ihrer Kategorie als Präfix](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-open-in-presets.png)
 
 Voreinstellungen vom Typ „Werkzeug in einem Bereich ausführen“ (`lazygit in
 Herdr tab`, `yazi in tmux window`, `Claude Code in Herdr split`...) werden nur
@@ -186,7 +186,7 @@ Eine Binärdatei (ein PDF, ein Word-Dokument, eine Tabelle, ein Archiv ...) hat 
 
 `o` startet die Standardanwendung und `Shift+O` öffnet die Liste. Beide stehen in der Befehlspalette (*Datei: In Standardanwendung öffnen*, *Datei: Öffnen mit...*), und **Öffnen mit...** steht im Kontextmenü einer Datei im Status-Bereich und in der Dateiliste eines Commits. Die Suche läuft im Hintergrund, einmal pro Endung: die Ansicht zeigt währenddessen „Suche nach Apps...“. Ein Typ, für den das System keine Anwendung kennt, und reiner Text behalten den einfachen Hinweis und haben keine Schaltfläche.
 
-![Eine PDF-Datei in der Dateiansicht mit ihrer Liste Öffnen in: zuerst die Standardanwendung, mit einem Punkt markiert, dann die übrigen Anwendungen, die das System für den Typ kennt](../images/open-with.png)
+![Eine PDF-Datei in der Dateiansicht mit ihrer Liste Öffnen in: zuerst die Standardanwendung, mit einem Punkt markiert, dann die übrigen Anwendungen, die das System für den Typ kennt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/open-with.png)
 
 Die Datei des Arbeitsverzeichnisses wird der Anwendung unverändert übergeben. Die Version eines Commits (oder des Index) wird in eine **schreibgeschützte temporäre Kopie** geschrieben, mit einem Hinweis in der Statuszeile, damit eine Anwendung das Repository nicht ändern kann. Beides ändert das Repository nicht: kein Journal-Eintrag, Rückgängig bleibt unberührt.
 

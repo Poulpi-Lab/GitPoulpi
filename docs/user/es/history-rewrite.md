@@ -57,7 +57,7 @@ varios seleccionados, *Abrir el editor de reescritura...*) y tras el acorde.
 
 `Ctrl+N` muestra una insignia en cada control del banco de trabajo (alcance, reglas, campos, pestañas, botones); pulsar una insignia hace lo que un clic en ese control, y `Esc` quita las insignias (consulta [Insignias](keybindings.md#insignias)).
 
-![El banco de trabajo de reescritura del historial: la barra de alcance, una lista de dos reglas Reemplazar un autor con los campos de la regla seleccionada y el resumen de la vista previa con cuántos commits cambian](../images/history-rewrite.png)
+![El banco de trabajo de reescritura del historial: la barra de alcance, una lista de dos reglas Reemplazar un autor con los campos de la regla seleccionada y el resumen de la vista previa con cuántos commits cambian](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/history-rewrite.png)
 
 - **Barra de alcance:** qué refs se mueven (la rama actual, todas las ramas
   locales, las ramas y tags elegidos, los commits seleccionados), la casilla

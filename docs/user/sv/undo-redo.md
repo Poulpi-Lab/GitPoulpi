@@ -28,7 +28,7 @@ tangenten så som du har bundit den. Tooltipen för Ångra säger hur många
 och tooltipen på varje knapp säger vad den skulle ta tillbaka (”Ångra
 Commit 'fix typo' (a81b9e4)”).
 
-![Verktygsfältet efter Stage alla ändringar: Ångra är tänd och dess tooltip namnger operationen den skulle ta tillbaka](../images/undo-toolbar.png)
+![Verktygsfältet efter Stage alla ändringar: Ångra är tänd och dess tooltip namnger operationen den skulle ta tillbaka](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/undo-toolbar.png)
 
 Gör om kör aldrig operationen igen. Den återställer det tillstånd som
 registrerades, så en omgjord commit är exakt samma commit, med samma id och
@@ -84,7 +84,7 @@ En rad som gjorts av ett steg i en [sekvens](sequences.md) bär ett märke, `⟳
 och dess detaljrad säger vilket steg det var (”Gjord av sekvensen ”Backup”,
 steg 3/4.”).
 
-![Ångrahistoriken efter att en gren tagits bort och två commits gjorts: den borttagna grenens rad är markerad och kan återställas för sig](../images/undo-history.png)
+![Ångrahistoriken efter att en gren tagits bort och två commits gjorts: den borttagna grenens rad är markerad och kan återställas för sig](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/undo-history.png)
 
 ## Reflog
 
@@ -101,7 +101,7 @@ eller `Reflog: Ladda fler` i paletten) hämtar den direkt och skriver ”inläst
 positioner: N” på statusraden. Repositories som använder gits reftable-format
 läses som alla andra.
 
-![Reflog för main: varje position den har haft, nyaste först, med den markerade beskriven till höger](../images/reflog.png)
+![Reflog för main: varje position den har haft, nyaste först, med den markerade beskriven till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/reflog.png)
 
 **Visa i Log** (`i`), **Skapa gren här** (`n`), **Skapa tag här** (`a`),
 **Tillämpa på arbetskatalogen** (`t`), **Spara som stash** (`s`) (de tre sista
@@ -121,7 +121,7 @@ commits som ingen gren, tag eller stash når: de som en reflog fortfarande nämn
 dinglande commits fylls på medan en snurra visas; den blockerar aldrig
 gränssnittet.
 
-![Förlorat arbete: de två commits som hörde till en borttagen gren (hittade via reflog) och dinglande commits](../images/lost-work.png)
+![Förlorat arbete: de två commits som hörde till en borttagen gren (hittade via reflog) och dinglande commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/lost-work.png)
 
 **Skapa gren här** (`n`) räddar en commit under ett namn du väljer,
 **Skapa tag här** (`a`) fäster den med en tag (standardnamn `restored-<kort id>`),

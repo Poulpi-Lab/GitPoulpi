@@ -34,7 +34,7 @@ Abaixo dos menus: uma caixa de busca, o menu de estado (*Abertas*,
 `ABC-12  title`, com o tipo e o status esmaecidos quando a barra lateral é larga
 o bastante.
 
-![A seção ISSUES da barra lateral com o menu de clique direito da issue #7 aberto, Abrir conversa em primeiro lugar](../images/issues-sidebar.png)
+![A seção ISSUES da barra lateral com o menu de clique direito da issue #7 aberto, Abrir conversa em primeiro lugar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/issues-sidebar.png)
 
 ### Ações em uma linha
 

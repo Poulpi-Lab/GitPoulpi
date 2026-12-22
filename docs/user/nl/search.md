@@ -16,7 +16,7 @@ vergrootglas met zijn label in de titelbalk, direct links van het tandwiel) open
 - **pull of merge requests** en **issues** (op titel, `#nummer`, auteur en
   branch).
 
-![De zoekpopup boven twee open repositories: branches, een stash en een commit die overeenkomen met "main", elk met zijn repository rechts](../images/workspace-search.png)
+![De zoekpopup boven twee open repositories: branches, een stash en een commit die overeenkomen met "main", elk met zijn repository rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/workspace-search.png)
 
 Resultaten zijn gegroepeerd per soort, binnen elke groep de beste treffer
 eerst. Elke rij heeft het pictogram van de soort, de overeenkomende tekens

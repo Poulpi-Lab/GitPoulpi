@@ -13,7 +13,7 @@ en tu carpeta de configuración ([por qué dos archivos](config-reference.md#dos
 
 **Escritorio.** [GitPoulpi Desktop](desktop.md) abre la misma pantalla y guarda sus ajustes de interfaz en [`desktop.toml`](desktop-toml.md) en lugar de `tui.toml`, así que cada interfaz conserva su propio tema, idioma, disposición y atajos de teclado. Una fila marcada *(solo interfaz de terminal)* no aparece allí; una fila marcada *(solo escritorio)* solo existe allí.
 
-![La pantalla de Ajustes: un cuadro de búsqueda y la lista de páginas a la izquierda, la página General a la derecha](../images/settings.png)
+![La pantalla de Ajustes: un cuadro de búsqueda y la lista de páginas a la izquierda, la página General a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings.png)
 
 ## Usar la pantalla de Ajustes
 
@@ -134,7 +134,7 @@ descripción de cada opción de cada página. Haz clic en él, o pulsa `/` o
 opción y su página. `Up` / `Down` eligen, `Enter` va a la opción, `Esc` cierra la
 lista.
 
-![Búsqueda en los Ajustes de «diff»: las opciones coincidentes de las páginas IA y Diff y editor](../images/settings-search.png)
+![Búsqueda en los Ajustes de «diff»: las opciones coincidentes de las páginas IA y Diff y editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-search.png)
 
 ## Ajustes desde la paleta de comandos
 
@@ -145,7 +145,7 @@ La mayoría de los ajustes se cambian sin abrir esta pantalla: escribe `Ajustes:
 - Un número o un texto abre un aviso con el valor actual. Un valor que la página rechazaría (no es un número, fuera del rango) se rechaza igual y el aviso sigue abierto.
 - Un ajuste que necesita su página (una lista, un combo cuyas opciones se descubren al ejecutar) abre los Ajustes en él.
 
-![La paleta de comandos filtrada por Settings: con una fila por ajuste y su valor actual a la derecha](../images/palette-settings.png)
+![La paleta de comandos filtrada por Settings: con una fila por ajuste y su valor actual a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/palette-settings.png)
 
 Un valor se guarda en su archivo (`tui.toml` o `config.toml`) y se aplica exactamente como lo hace la página. Las palabras en inglés de la clave del ajuste (`remember tabs`) encuentran la fila en cualquier idioma.
 
@@ -159,7 +159,7 @@ La lista de páginas tiene dos grupos:
 
 ### General
 
-![El desplegable Idioma de la página General: Auto y los diecisiete idiomas, con un campo de búsqueda](../images/settings-language.png)
+![El desplegable Idioma de la página General: Auto y los diecisiete idiomas, con un campo de búsqueda](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-language.png)
 
 | Opción | Qué hace |
 |---|---|
@@ -235,7 +235,7 @@ Actualizar; solo **Crear** (para un acceso directo que aún no existe) y **Quita
 
 **Agrupación en la barra de tareas y el dock.** GitPoulpi se ejecuta dentro de una ventana de terminal, así que la barra de tareas suele mostrarlo bajo el icono del terminal, sin el punto de «en ejecución» bajo el icono de GitPoulpi anclado. Windows: los accesos directos llevan el AppUserModelID `GitPoulpi.GitPoulpi`, y un GitPoulpi iniciado desde uno de ellos da a la ventana de su terminal el mismo ID y su icono (encuentra la ventana a través del programa de terminal que lo ejecuta o, si no, poniéndole un instante un título único, y conserva `GitPoulpi` como título de la ventana; los pasos aparecen en el registro de actividad como `window grouping: ...`), de modo que la ventana queda bajo el icono de GitPoulpi anclado. Mantén **Shift** al hacer clic en el icono anclado para abrir una ventana nueva en lugar de mostrar la que está abierta. Una ventana de terminal con varias pestañas se mueve como un todo: todas sus pestañas se agrupan bajo el icono de GitPoulpi mientras GitPoulpi se ejecuta en ella. Los accesos directos y los anclajes de la barra de tareas creados antes los reescribe la misma sincronización; si un anclaje sigue mostrando el icono del terminal, desancla y vuelve a anclar. El nombre del archivo del icono lleva un hash de la imagen (`gitpoulpi-<hash>.ico` en la carpeta GitPoulpi de los datos locales de aplicación), así que un color de logo nuevo llega también al botón anclado; los archivos antiguos se borran cuando ya ningún acceso directo los usa. Linux: kitty, foot, Alacritty, WezTerm y Ghostty se inician con la clase de ventana `gitpoulpi` y la entrada `.desktop` la nombra (`StartupWMClass`), así que un dock agrupa la ventana bajo el icono del lanzador; los demás terminales conservan su propio icono. macOS: nada que hacer, el Dock agrupa por aplicación.
 
-![Ajustes > Lanzador: el terminal de los accesos directos, la compilación del lanzador, los alias del comando y de añadir pestaña, el estado de los alias y la comprobación del PATH](../images/settings-launcher.png)
+![Ajustes > Lanzador: el terminal de los accesos directos, la compilación del lanzador, los alias del comando y de añadir pestaña, el estado de los alias y la comprobación del PATH](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-launcher.png)
 
 #### Alias del comando y PATH, según el sistema
 
@@ -284,7 +284,7 @@ La paleta tiene **Lanzador: Instalar menú Abrir en GitPoulpi** y **Lanzador: Qu
 Cómo mantiene GitPoulpi un repositorio al día con sus remotos, y qué hace con tus
 cambios locales mientras tanto.
 
-![La página Sincronización: el intervalo de auto-fetch como un número y una unidad (minutos) en una sola línea, y debajo las demás opciones](../images/settings-quantity.png)
+![La página Sincronización: el intervalo de auto-fetch como un número y una unidad (minutos) en una sola línea, y debajo las demás opciones](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-quantity.png)
 
 | Opción | Qué hace |
 |---|---|
@@ -316,7 +316,7 @@ También en esta página, bajo **Reescritura del historial**, los límites de ti
 
 ### Perfiles
 
-![La página Perfiles](../images/settings-profiles.png)
+![La página Perfiles](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-profiles.png)
 
 Perfiles de identidad de commit: el nombre y el correo usados en los commits
 hechos desde GitPoulpi. La pestaña **General** contiene el desplegable **Perfil
@@ -337,7 +337,7 @@ los perfiles de IA de la página IA.
 
 ### SSH y credenciales
 
-![La página SSH y credenciales](../images/settings-ssh.png)
+![La página SSH y credenciales](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-ssh.png)
 
 SSH usa el `ssh` de tu sistema, así que tu ssh-agent y tu configuración de ssh
 siguen funcionando. GitPoulpi nunca lee el material de las claves.
@@ -371,7 +371,7 @@ Una clave también puede pertenecer a una cuenta de alojamiento; consulta
 
 ### Integraciones
 
-![La página Integraciones: los proveedores a la izquierda y el botón Conectar de GitHub](../images/settings-integrations.png)
+![La página Integraciones: los proveedores a la izquierda y el botón Conectar de GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-integrations.png)
 
 Conecta tus cuentas. El grupo **Alojamiento** tiene GitHub, GitHub Enterprise,
 GitLab, GitLab Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo y Gerrit. El grupo **Gestores de issues** tiene Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine y Local Markdown. Cada proveedor tiene **Conectar**, un campo de token, los
@@ -391,7 +391,7 @@ llegar a ellas.
 
 ### IA
 
-![La página IA: Activar IA, instrucciones globales y los bloques por acción](../images/settings-ai.png)
+![La página IA: Activar IA, instrucciones globales y los bloques por acción](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-ai.png)
 
 En la pestaña **General**: el interruptor que activa la IA, el perfil
 predeterminado, las instrucciones que recibe cada acción, y un perfil e
@@ -438,9 +438,9 @@ las compilaciones que incluyen el servidor; consulta [MCP y agentes](mcp-and-age
 
 ### Apariencia
 
-![La página Apariencia desplazada hacia abajo: fuentes y avatar de reserva, color de entrada, profundidad de color, cursor de texto y el inicio de los colores del grafo (los formatos de fecha van debajo)](../images/settings-ui.png)
+![La página Apariencia desplazada hacia abajo: fuentes y avatar de reserva, color de entrada, profundidad de color, cursor de texto y el inicio de los colores del grafo (los formatos de fecha van debajo)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-ui.png)
 
-![El combo Tema abierto en Apariencia con Claro resaltado: toda la pantalla de Ajustes ya se repinta con ese tema](../images/settings-appearance-theme.png)
+![El combo Tema abierto en Apariencia con Claro resaltado: toda la pantalla de Ajustes ya se repinta con ese tema](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-appearance-theme.png)
 
 | Opción | Qué hace |
 |---|---|
@@ -466,13 +466,13 @@ las compilaciones que incluyen el servidor; consulta [MCP y agentes](mcp-and-age
 | **Configuración regional de fecha/hora** | **sistema** (por defecto): nombres de meses y de días de la semana en el idioma de la interfaz. **english**: siempre nombres en inglés. |
 | **Formato de fecha**, **Formato de fecha/hora**, **Formato de fecha detallado** | Los patrones de fecha de la columna de fecha del Historial de archivo y del Blame, de la columna Fecha del Log y de los detalles del commit. Cada uno muestra una vista previa en directo. Consulta la [referencia de configuración](tui-toml.md#ui-en-tuitoml) para ver los tokens. |
 
-![El combo Tema de color del grafo: Seguir el tema y luego todas las paletas de carriles con algunos de sus colores](../images/settings-log-graph-lanes.png)
+![El combo Tema de color del grafo: Seguir el tema y luego todas las paletas de carriles con algunos de sus colores](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-log-graph-lanes.png)
 
 El tema y los colores del grafo (el Tema, el tema de color del grafo, la colorización y el fondo de los carriles, la intensidad del tinte de fila) pertenecen a cada instalación: con varias instalaciones que comparten una misma carpeta de ajustes, cambiarlos en una nunca cambia las demás. Solo la instalación primaria escribe además las claves `ui.*` compartidas, en `tui.toml`; las demás guardan las suyas en su propia entrada de `config.toml`.
 
 ### Teclado y ratón
 
-![La página Teclado y ratón: cada acción por contexto con sus teclas, un cuadro de búsqueda y filtros](../images/settings-keyboard.png)
+![La página Teclado y ratón: cada acción por contexto con sus teclas, un cuadro de búsqueda y filtros](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-keyboard.png)
 
 **Ajustes > Teclado y ratón** tiene dos pestañas (clic, o `Alt+Left` / `Alt+Right`).
 **General** contiene el protocolo de teclado y los ajustes del ratón; **Atajos de teclado**
@@ -492,7 +492,7 @@ ajustes están en la tabla `[keybindings]` de `tui.toml`; consulta la
 [referencia de configuración](tui-toml.md#keybindings) y
 [Atajos de teclado](keybindings.md).
 
-![La página Teclado y ratón tras pulsar c sobre Quit: la tecla q aparece en rojo en Quit y en Stage or Unstage the Selected Row, las dos acciones que chocan](../images/settings-keyboard-conflicts.png)
+![La página Teclado y ratón tras pulsar c sobre Quit: la tecla q aparece en rojo en Quit y en Stage or Unstage the Selected Row, las dos acciones que chocan](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-keyboard-conflicts.png)
 
 Hay tres opciones en la pestaña **General**. Todas son ajustes de terminal, así que la ventana de escritorio no tiene ninguna y abre esta página en su pestaña **Atajos de teclado**, que guarda en la tabla [`[keybindings]`](desktop-toml.md#keybindings) de `desktop.toml`.
 
@@ -550,7 +550,7 @@ del grafo están en la página **Apariencia**.
 
 ### Diff y editor
 
-![La página Diff y editor](../images/settings-editor.png)
+![La página Diff y editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-editor.png)
 
 | Opción | Qué hace |
 |---|---|
@@ -571,7 +571,7 @@ del grafo están en la página **Apariencia**.
 
 ### Abrir en
 
-![La página Abrir en, pestaña Entradas: la lista de entradas, la entrada que se edita con su etiqueta y su comando, y el botón «+ Añadir»](../images/settings-open-in.png)
+![La página Abrir en, pestaña Entradas: la lista de entradas, la entrada que se edita con su etiqueta y su comando, y el botón «+ Añadir»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-open-in.png)
 
 Edita la lista del botón **Abrir en** de la barra de título. La pestaña
 **General** contiene los botones de carpeta **Salir y cd**, la **Entrada
@@ -649,11 +649,11 @@ La parte global de la detección proactiva de conflictos (`gitpoulpi ui show set
 | **Ramas base predeterminadas** | Bajo el interruptor. La lista de patrones de ramas base que usan los repositorios que no tienen una propia: **Integrada (`**`)**, que son todas las ramas, o una de tus listas con nombre ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-listas-de-ramas-base)). Se aplica a los repositorios abiertos al cerrar Ajustes. **Volver a la lista integrada** regresa a `**`. |
 | **Listas de ramas base** | También en esta página: tus listas con nombre de patrones de ramas base (`[conflict_prevention.lists.<name>]`), un bloque cada una con su **Nombre** (renombrar la mantiene como predeterminada si lo era; un repositorio que seguía el nombre anterior usa la lista predeterminada hasta que vuelvas a elegir la renombrada), sus **Patrones** (uno por línea, `Enter` o un clic abre el editor, `Ctrl+S` lo conserva), **Hacer predeterminada** y **Eliminar lista** (pregunta antes, y avisa de que los repositorios que la siguen usarán la lista predeterminada). Escribe un nombre en **Nueva lista** y pulsa `Enter` para añadir una; empieza con `**`. Editar una lista cambia todos los repositorios que la siguen. |
 
-![Ajustes > Prevención de conflictos: el interruptor global y las ramas base predeterminadas](../images/settings-conflict-prevention.png)
+![Ajustes > Prevención de conflictos: el interruptor global y las ramas base predeterminadas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-conflict-prevention.png)
 
 ### Ajustes del repositorio: Git y codificación
 
-![La página Git y codificación de este repositorio](../images/settings-git.png)
+![La página Git y codificación de este repositorio](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-git.png)
 
 | Opción | Qué hace |
 |---|---|
@@ -865,7 +865,7 @@ repositorio (consulta [Resolver conflictos de merge](merge-conflicts.md#prevenci
 
 ### Ajustes del repositorio: IA
 
-![La página IA del repositorio: instrucciones del repositorio, con Añadir a las globales o Sustituir las globales, y un perfil e instrucciones para cada acción](../images/settings-repo-ai.png)
+![La página IA del repositorio: instrucciones del repositorio, con Añadir a las globales o Sustituir las globales, y un perfil e instrucciones para cada acción](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-repo-ai.png)
 
 El perfil de IA de este repositorio y las instrucciones para cada acción, y las
 *Instrucciones del repositorio* que se aplican a todas las acciones en este

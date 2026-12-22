@@ -10,7 +10,7 @@ verzonnen auteurs.
 dezelfde namen, plus een menubalk boven de tabbladen (standaard verborgen tot
 `Alt` of `F10`).
 
-![Het hoofdvenster met zijn gebieden: tabbalk, werkbalk, zijbalk Refs, Log, paneel met lokale wijzigingen, commit-formulier en statusbalk](../images/hero.png)
+![Het hoofdvenster met zijn gebieden: tabbalk, werkbalk, zijbalk Refs, Log, paneel met lokale wijzigingen, commit-formulier en statusbalk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/hero.png)
 
 ## Het kader
 
@@ -34,9 +34,9 @@ knoppen minimaliseren, maximaliseren en sluiten van het venster, en een knop
 **Palet** direct links van Globaal zoeken opent het opdrachtenpalet (`Ctrl+P`);
 de tabbladrij heeft daar geen knop `⌘`.
 
-![Het venster Over boven het hoofdvenster: de pixeloctopus, versie, licentie, buildfuncties, links en het aantal crates](../images/about.png)
+![Het venster Over boven het hoofdvenster: de pixeloctopus, versie, licentie, buildfuncties, links en het aantal crates](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/about.png)
 
-![De lijst met crates van derden in het venster Over: op elke regel de naam, de versie, een link naar de pagina van de crate en de licentie](../images/about-crates.png)
+![De lijst met crates van derden in het venster Over: op elke regel de naam, de versie, een link naar de pagina van de crate en de licentie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/about-crates.png)
 
 ### Statusbalk
 
@@ -92,7 +92,7 @@ rij zolang je het daar houdt, zodat je het voorbij de zichtbare tabbladen kunt n
   Nieuwe tabblad en brengt je terug naar het tabblad waar je was. Het wordt nooit met je
   sessie bewaard.
 
-  ![Een Nieuw tabblad: de weergave Start met het zoekveld klaar, boven de open tabbladen](../images/new-tab.png)
+  ![Een Nieuw tabblad: de weergave Start met het zoekveld klaar, boven de open tabbladen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/new-tab.png)
 - Klik met rechts op een tabblad, of druk op `Ctrl+T`, voor het tabbladmenu: **Nieuw tabblad**, **Tabblad
   sluiten**, **Andere tabbladen sluiten...**, **Tabbladen rechts sluiten...**, **Aan favorieten
   toevoegen** (of **Uit favorieten verwijderen**), **Aan werkruimte toevoegen** (of **Uit
@@ -115,7 +115,7 @@ rij zolang je het daar houdt, zodat je het voorbij de zichtbare tabbladen kunt n
   "Geen werkruimte") wisselt van [werkruimte](workspaces.md): klik erop of druk op `Alt+W`.
   Hij verschijnt zodra je een werkruimte hebt.
 
-![De tabbladkiezer met de lijst van geopende repositories](../images/tab-picker.png)
+![De tabbladkiezer met de lijst van geopende repositories](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/tab-picker.png)
 
 Met **Tabbladen onthouden** aan (de standaard) komen je tabbladen bij de volgende start
 terug. Een worktree opent in een eigen tabblad. Dat tabblad sluit als de worktree wordt
@@ -145,7 +145,7 @@ Eén zoekveld filtert alles eronder, ook de favorieten: een repository blijft st
 
 **Klonen** toont, voor elk verbonden profiel (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit), de repositories waartoe je toegang hebt, één sectie per eigenaar: eerst je eigen, dan één per organisatie of groep (alfabetisch), elk onder een kop. Een slotje markeert een privérepository. Het zoekvak filtert over alle secties; een sectie zonder treffer verdwijnt. `Up` en `Down` slaan de koppen over, en `Home`, `End`, `PgUp` en `PgDn` werken in de lijst.
 
-![Het tabblad Start: geopende, favoriete en recente repositories, en de knoppen Bladeren, Klonen en Init](../images/home.png)
+![Het tabblad Start: geopende, favoriete en recente repositories, en de knoppen Bladeren, Klonen en Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/home.png)
 
 ## Werkbalk
 
@@ -174,7 +174,7 @@ worden geschreven (`user.name`, `user.email`). **Naar git-configuratie schrijven
 
 Elke knop heeft een opdracht in het palet en een sneltoets.
 
-![De lijst Pull geopend onder de werkbalk: Fetch All en de drie manieren om te pullen](../images/pull-push-tooltip.png)
+![De lijst Pull geopend onder de werkbalk: Fetch All en de drie manieren om te pullen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/pull-push-tooltip.png)
 
 ## Banners
 
@@ -228,7 +228,7 @@ De twee zijpanelen (de zijbalk Refs, `Ctrl+N Shift+H`, en het rechterpaneel, `Ct
 
 ## De Log (midden)
 
-![De Log: een kopregel met kolommen, bovenaan de rij met lokale wijzigingen, een stash-rij, refpillen links van de grafiek](../images/log-graph.png)
+![De Log: een kopregel met kolommen, bovenaan de rij met lokale wijzigingen, een stash-rij, refpillen links van de grafiek](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/log-graph.png)
 
 Eén rij per commit, de nieuwste eerst. Klik met rechts op de kop om kolommen te tonen of te
 verbergen. Sleep de rand tussen twee koppen om een kolom van grootte te veranderen. Sleep een
@@ -249,7 +249,7 @@ Het paneel heeft geen titel: de kolomkoppen zeggen wat het is.
 | **Wijzigingen** | Optioneel: gewijzigde bestanden en `+toegevoegd -verwijderd` regels. |
 | **SHA** | De korte hash. |
 
-![Het kolommenmenu van de Log-kop met de selectievakjes Ref, Grafiek, Bericht, Auteur, Datum, Wijzigingen en SHA](../images/log-columns-menu.png)
+![Het kolommenmenu van de Log-kop met de selectievakjes Ref, Grafiek, Bericht, Auteur, Datum, Wijzigingen en SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/log-columns-menu.png)
 
 Bijzondere rijen:
 
@@ -265,7 +265,7 @@ Bijzondere rijen:
 Wijs een cel aan voor een tooltip met de volledige tekst. Klik met rechts op een rij voor het
 [commit-menu](log-and-history.md#het-commit-menu).
 
-![Het rechtsklikmenu van een commit: cherry-pick, revert, reset, bericht bewerken, uitleggen, rebase, branch, tag, uitchecken, worktree, patch en kopieeracties](../images/context-menu.png)
+![Het rechtsklikmenu van een commit: cherry-pick, revert, reset, bericht bewerken, uitleggen, rebase, branch, tag, uitchecken, worktree, patch en kopieeracties](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/context-menu.png)
 
 ## Het rechterpaneel
 
@@ -321,7 +321,7 @@ Elke bestandslijst heeft menu's voor bestanden, mappen en het lege deel, en meer
 Klik op een gewijzigd bestand en zijn weergave vervangt de Log. `Esc` brengt de Log terug.
 Bovenaan loopt een balk met knoppen:
 
-![Een gewijzigd bestand geopend als diff, met de weergavebalk erboven: Inhoud, Blame, de keuze Bestand │ Alles, Bewerken, hunknavigatie, Inline, Split, Hunks, witruimte, Afbr. en Kaart](../images/diff.png)
+![Een gewijzigd bestand geopend als diff, met de weergavebalk erboven: Inhoud, Blame, de keuze Bestand │ Alles, Bewerken, hunknavigatie, Inline, Split, Hunks, witruimte, Afbr. en Kaart](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/diff.png)
 
 | Knop | Wat hij doet |
 |---|---|
@@ -358,16 +358,16 @@ onderstreept getoond.
 In een diff van de werkmap heeft elke hunk de knoppen **Hunk stagen** en **Hunk verwerpen**.
 Druk op `v` om regels te selecteren en stage of verwerp dan alleen die regels.
 
-![Blame van een bestand: de code met syntaxiskleuren en rechts een annotatiekolom per hunk met avatar, auteur, leeftijd en samenvatting, plus de stroken voor auteur en leeftijd](../images/blame.png)
+![Blame van een bestand: de code met syntaxiskleuren en rechts een annotatiekolom per hunk met avatar, auteur, leeftijd en samenvatting, plus de stroken voor auteur en leeftijd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/blame.png)
 
-![Bestandsgeschiedenis: de commits van het bestand links, op twee regels, en de diff van de geselecteerde commit rechts](../images/file-history.png)
+![Bestandsgeschiedenis: de commits van het bestand links, op twee regels, en de diff van de geselecteerde commit rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/file-history.png)
 
 Beide weergaven staan beschreven bij [Blame](log-and-history.md#blame) en [Bestandsgeschiedenis](log-and-history.md#bestandsgeschiedenis).
 
 De ingebouwde **editor** heeft syntaxiskleuren, regelnummers, ongedaan maken, zoeken en een
 statusbalk met de regel, kolom, het regeleinde, de inspringing en de taal.
 
-![De ingebouwde editor met een Rust-bestand met syntaxiskleuring en regelnummers](../images/editor.png)
+![De ingebouwde editor met een Rust-bestand met syntaxiskleuring en regelnummers](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/editor.png)
 
 Een afbeeldingsbestand wordt als afbeelding getoond: voor en na in de diff, of het bestand
 zelf in de Bestandsweergave. Zie [Afbeeldingen](image-view.md).
@@ -384,7 +384,7 @@ Links van de bestandsdiff, de bestandsweergave of de Blame van een commit kan é
 
 De knoppenbalk van de weergave loopt altijd over de hele breedte boven de kolom, zodat geen knop verschuift als de kolom opent, sluit of van lijst wisselt. Daarop kiest de keuze **`Bestand │ Alles`** (twee segmenten van één bedieningselement, altijd even breed) de lijst: een klik op een segment toont die lijst en opent de kolom als die verborgen was; een klik op het segment dat al gekozen is verbergt de kolom als die zichtbaar is. Het segment van de lijst op het scherm licht op; zolang de kolom verborgen is, is het segment waarmee ze terugkomt onderstreept en blijft de lijst bewaard. De tooltip noemt de klik, de tweede klik op het gekozen segment en `Alt+C`. De Bestandsgeschiedenis opent ook vanaf de plekken waar ze altijd al opende (bestandsmenu's, `Bestandsgeschiedenis: ...` in het palet).
 
-![De commit-kolom in de stand Alles naast de bestandsdiff van een commit, met een kopregel Ref, Grafiek, Bericht, Auteur en Datum en branch- en taglabels in het deel Ref](../images/commit-column-all.png)
+![De commit-kolom in de stand Alles naast de bestandsdiff van een commit, met een kopregel Ref, Grafiek, Bericht, Auteur en Datum en branch- en taglabels in het deel Ref](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/commit-column-all.png)
 
 - **Tonen of verbergen**: `Alt+C` (palet `Weergave: commit-kolom tonen of verbergen`), een klik op het gekozen segment van de keuze, de ✕ op de kolom of de strook `›`. In het palet kiezen `Weergave: commit-kolom: verbergen`, `... : bestandsgeschiedenis` en `... : alle commits` een stand. De keuze wordt, met de lijst die de kolom had, onthouden met de andere instellingen van de kolom. Zonder keuze is de lijst **Bestand**, en de breedte van de terminal beslist of de kolom verschijnt: vanaf 140 kolommen breed. De kolom wordt niet getekend als de weergave ernaast minder dan 30 kolommen zou houden, en de grafiek Alles niet voor een diff van de werkmap of een vergelijking (de bestandsgeschiedenis wel: die heeft geen commit nodig).
 - **Breedte**: sleep de rechterrand (de gemarkeerde rand volgt de aanwijzer), of gebruik `Weergave: commit-kolom verbreden` en `Weergave: commit-kolom versmallen`. Ze kan tot 70% van de middenkolom innemen (de rest blijft aan de weergave, die nooit onder 30 kolommen komt). Ze wordt onthouden met de andere afmetingen.
@@ -398,7 +398,7 @@ De lijst Alles staat onder een kopregel (de kolomnamen van de Log zelf). Eén co
 - **De delen kiezen**: een rechtsklik op de kopregel opent een menu met een selectievakje per deel, elke kolom die de Log biedt: Ref, Grafiek, Bericht, Auteur, Datum, Wijzigingen en SHA. Bericht is altijd zichtbaar. **Ref**, **Wijzigingen** en **SHA** staan standaard uit; getoond draagt Ref de branch- en taglabels van de commit, Wijzigingen zijn bestanden en regels `+toegevoegd -verwijderd` en SHA zijn korte hash, alles zoals de eigen kolommen van de Log. Net als Ref worden Wijzigingen en SHA nooit opgegeven voor ruimte: de rij scrolt dan zijwaarts. Met het toetsenbord opent `Weergave: commit-kolom: kolommen kiezen` hetzelfde menu (pijltjes en `Enter` kiezen een rij) en schakelen `Weergave: commit-kolom: Ref omschakelen`, `... Grafiek omschakelen`, `... Auteur omschakelen`, `... Datum omschakelen`, `... Wijzigingen omschakelen` en `... SHA omschakelen` meteen een deel om. De getoonde delen, hun volgorde en hun breedtes horen bij de kolom alleen: ze worden bewaard in `tui.toml` (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), los van de eigen kolommen van de Log, die er nooit door veranderen, noch omgekeerd.
 - **De delen verplaatsen**: sleep een naam van de kopregel over een andere om dat deel daarheen te verplaatsen, zoals in de Log (de rij volgt de aanwijzer; met `ui.column_resize = "header"` is de eerste letter van een naam de schaalgrens, druk dan op de rest van de naam). Elk deel kan overal heen, ook de banen en de Ref-labels. Met het toetsenbord kiest `Tab` het deel en verplaatsen `<` / `>` het één plaats naar links of rechts onder de getoonde (het palet heeft `Weergave: commit-kolom: deel naar links verplaatsen` en `... deel naar rechts verplaatsen`). De volgorde wordt onthouden.
 
-  ![Het rechtsklikmenu van de kopregel van de commit-kolom: een selectievakje voor Ref, Grafiek, Bericht (altijd zichtbaar), Auteur, Datum, Wijzigingen en SHA](../images/commit-column-menu.png)
+  ![Het rechtsklikmenu van de kopregel van de commit-kolom: een selectievakje voor Ref, Grafiek, Bericht (altijd zichtbaar), Auteur, Datum, Wijzigingen en SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/commit-column-menu.png)
 
 De muisgebaren staan ook in [Muis en gebaren](mouse-and-gestures.md#de-commit-kolom-lijst-alles).
 
@@ -440,9 +440,9 @@ scheidingslijn of `Alt+0`.
   tabblad te filteren. `Ctrl+D`, of een klik op de link onderaan, opent de
   documentatiepagina van het tabblad waarop je staat.
 
-  ![Het tabblad Hosting van de help: een korte gids met hoe je elke actie bereikt](../images/help-hosting.png)
+  ![Het tabblad Hosting van de help: een korte gids met hoe je elke actie bereikt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/help-hosting.png)
 
-  ![De help-overlay: de sectie Global met Ctrl+P, Ctrl+N, Ctrl+G, ? en de bewegingstoetsen, daarna de sectie Mouse basics](../images/help.png)
+  ![De help-overlay: de sectie Global met Ctrl+P, Ctrl+N, Ctrl+G, ? en de bewegingstoetsen, daarna de sectie Mouse basics](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/help.png)
 - **Zoekbalk** (`f`): rechtsboven in de Log. Ze toont `n van N` treffers.
 - **Contextmenu's**: klik met rechts, of druk op `.` op de geselecteerde rij. Een rij met
   `›` opent een submenu naast het menu, dat open blijft.
@@ -453,17 +453,17 @@ scheidingslijn of `Alt+0`.
   beoordelingsscherm. Zie [Werken met de Log](log-and-history.md#interactieve-rebase) en
   [Stagen en committen](staging-and-committing.md#de-commit-composer-verdeel-je-wijzigingen-over-commits).
 
-  ![De commit-composer die vier voorgestelde commits beoordeelt, elk met zijn bestanden, en de knoppen Reset, Annuleren en 4 commits maken](../images/composer.png)
+  ![De commit-composer die vier voorgestelde commits beoordeelt, elk met zijn bestanden, en de knoppen Reset, Annuleren en 4 commits maken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/composer.png)
 
 - **Instellingen** (`Ctrl+,` of het tandwiel): links een lijst met pagina's en rechts de
   opties van de pagina. Zie [Instellingen](settings.md).
 
-  ![De Instellingen: links de paginalijst met een zoekvak erboven, rechts de pagina Algemeen](../images/settings.png)
+  ![De Instellingen: links de paginalijst met een zoekvak erboven, rechts de pagina Algemeen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings.png)
 
 - **Pop-ups** voor lange antwoorden, zoals de AI-pop-up **Wijzigingen uitleggen**
   (`↑` `↓` scrollen, `c` kopiëren, `Esc` sluiten).
 
-  ![De pop-up Lokale wijzigingen uitleggen met een AI-uitleg en een lijst met dingen om dubbel te controleren](../images/ai-explain.png)
+  ![De pop-up Lokale wijzigingen uitleggen met een AI-uitleg en een lijst met dingen om dubbel te controleren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/ai-explain.png)
 
 Alle lijsten in pop-ups werken op dezelfde manier. Zie [Sneltoetsen](keybindings.md) en
 [Muis en gebaren](mouse-and-gestures.md).

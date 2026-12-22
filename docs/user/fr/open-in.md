@@ -13,7 +13,7 @@ n'est câblé en dur : chaque entrée est un libellé et une commande.
   pour la lancer. L'entrée par défaut est marquée d'un `•` ; la dernière ligne,
   **Configurer...**, ouvre les [Paramètres](settings.md#ouvrir-dans) sur la page Ouvrir dans.
 
-  ![La liste Ouvrir dans : Terminal, deux éditeurs, un outil Git et le gestionnaire de fichiers, le défaut marqué d'une puce, et Configurer à la fin](../images/open-in-menu.png)
+  ![La liste Ouvrir dans : Terminal, deux éditeurs, un outil Git et le gestionnaire de fichiers, le défaut marqué d'une puce, et Configurer à la fin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/open-in-menu.png)
 
 - **Clavier** : `Alt+O` ouvre la même liste (`Up`/`Down`, `Enter`, `Esc` ;
   au-delà de sept entrées, tapez pour chercher). `Ctrl+Alt+O` lance
@@ -117,7 +117,7 @@ installés, puis le reste. Tapez dans la liste déroulante pour chercher, par
 exemple `lazygit` ou `Outil Git :`. **Tester sur l'onglet actuel** essaie une
 entrée avant de vous y fier.
 
-![La liste + Ajouter de la page Ouvrir dans : les entrées détectées d'abord, puis Explorateur, Multiplexeur et les autres catégories, chaque préréglage préfixé de sa catégorie](../images/settings-open-in-presets.png)
+![La liste + Ajouter de la page Ouvrir dans : les entrées détectées d'abord, puis Explorateur, Multiplexeur et les autres catégories, chaque préréglage préfixé de sa catégorie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-open-in-presets.png)
 
 Les préréglages « lancer un outil dans un volet » (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) ne sont proposés que
@@ -185,7 +185,7 @@ Un fichier binaire (un PDF, un document Word, un tableur, une archive...) n'a pa
 
 `o` lance l'application par défaut et `Shift+O` ouvre la liste. Les deux sont dans la palette de commandes (*Fichier : Ouvrir dans l'application par défaut*, *Fichier : Ouvrir avec...*), et **Ouvrir avec...** est dans le menu clic droit d'un fichier du volet Statut et de la liste des fichiers d'un commit. La recherche tourne en arrière-plan, une fois par extension : la vue affiche « recherche des applications... » pendant ce temps. Un type pour lequel le système ne connaît aucune application, et le texte brut, gardent l'avis simple et n'ont pas de bouton.
 
-![Un PDF dans la vue Fichier avec sa liste Ouvrir dans : l'application par défaut en premier, marquée d'une puce, puis les autres applications que le système associe au type](../images/open-with.png)
+![Un PDF dans la vue Fichier avec sa liste Ouvrir dans : l'application par défaut en premier, marquée d'une puce, puis les autres applications que le système associe au type](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/open-with.png)
 
 Le fichier de l'arbre de travail est transmis tel quel à l'application. La version d'un commit (ou de l'index) est écrite dans une **copie temporaire en lecture seule**, avec un message dans la ligne d'état, pour qu'une application ne puisse pas modifier le dépôt. Aucun des deux ne modifie le dépôt : pas d'entrée de journal, l'Annulation n'est pas concernée.
 

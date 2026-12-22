@@ -17,7 +17,7 @@ vänster om kugghjulet) öppnar den också. Den hittar:
 - **pull/merge requests** och **ärenden** (efter titel, `#nummer`, författare och
   gren).
 
-![Sökrutan över två öppna repositories: grenar, en stash och en commit som matchar ”main”, var och en med sitt repository till höger](../images/workspace-search.png)
+![Sökrutan över två öppna repositories: grenar, en stash och en commit som matchar ”main”, var och en med sitt repository till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workspace-search.png)
 
 Resultaten är grupperade efter typ, bästa träff först inom varje grupp. Varje rad
 har typens ikon, de matchade tecknen framhävda, en dämpad detalj (en grens

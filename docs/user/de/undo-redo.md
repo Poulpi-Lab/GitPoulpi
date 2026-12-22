@@ -29,7 +29,7 @@ Schaltflächen **Rückgängig** und **Wiederholen**, die Palette hat `Bearbeiten
 und `Bearbeiten: Wiederholen`, und der Tooltip jeder Schaltfläche sagt, was sie
 zurücknehmen würde („Commit "fix typo" (a81b9e4) rückgängig“).
 
-![Die Symbolleiste nach Alle Änderungen stagen: Rückgängig leuchtet, und sein Tooltip nennt den Vorgang, den es zurücknehmen würde](../images/undo-toolbar.png)
+![Die Symbolleiste nach Alle Änderungen stagen: Rückgängig leuchtet, und sein Tooltip nennt den Vorgang, den es zurücknehmen würde](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/undo-toolbar.png)
 
 Wiederholen führt den Vorgang nie erneut aus. Es stellt den aufgezeichneten
 Zustand wieder her, sodass ein wiederholter Commit genau derselbe Commit ist, mit
@@ -92,7 +92,7 @@ Rechtsklick auf eine Zeile (oder `.`) öffnet dieselben Aktionen als Menü.
 Eine Zeile, die ein Schritt einer [Sequenz](sequences.md) erzeugt hat, trägt ein Abzeichen, `⟳ Sicherung`,
 und ihre Detailzeile nennt den Schritt („Ausgeführt von der Sequenz „Sicherung“, Schritt 3/4.“).
 
-![Der Rückgängig-Verlauf nach dem Löschen eines Branches und zwei Commits: Die Zeile des gelöschten Branches ist ausgewählt und lässt sich einzeln wiederherstellen](../images/undo-history.png)
+![Der Rückgängig-Verlauf nach dem Löschen eines Branches und zwei Commits: Die Zeile des gelöschten Branches ist ausgewählt und lässt sich einzeln wiederherstellen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/undo-history.png)
 
 ## Das Reflog
 
@@ -110,7 +110,7 @@ gibt. **Mehr laden** (`m`, oder `Reflog: Mehr laden` in der Palette) holt sie so
 und meldet in der Statuszeile „geladene Positionen: N“. Repositories im reftable-Format von
 git werden wie jedes andere gelesen.
 
-![Das Reflog von main: jede Position, die main hatte, die neueste zuerst, rechts die Beschreibung der gewählten](../images/reflog.png)
+![Das Reflog von main: jede Position, die main hatte, die neueste zuerst, rechts die Beschreibung der gewählten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/reflog.png)
 
 **Im Log zeigen** (`l`), **Branch hier erstellen** (`b`), **Tag hier erstellen** (`t`),
 **Auf Arbeitsverzeichnis anwenden** (`a`), **Als Stash sichern** (`s`) (die letzten drei
@@ -130,7 +130,7 @@ Rückgängig-Sicherung am Leben hält, und unreferenzierte. Die Liste erscheint
 sofort, und der langsamere Scan nach unreferenzierten Commits füllt sie auf,
 während ein Spinner läuft; die Oberfläche blockiert er nie.
 
-![Verlorene Arbeit: die zwei Commits eines gelöschten Branches (über das Reflog gefunden) und unreferenzierte Commits](../images/lost-work.png)
+![Verlorene Arbeit: die zwei Commits eines gelöschten Branches (über das Reflog gefunden) und unreferenzierte Commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/lost-work.png)
 
 **Branch hier erstellen** (`b`) rettet einen Commit unter einem Namen Ihrer Wahl,
 **Tag hier erstellen** (`t`) heftet ihn mit einem Tag fest (Standardname

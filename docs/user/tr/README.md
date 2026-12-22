@@ -10,7 +10,7 @@ ve issue takipçisi entegrasyonu, isteğe bağlı YZ yardımı ve arayüzün yap
 istemcisidir. Bu sayfalar okuma sırasındadır: en üstten başlayın, gerektiğinde
 başvuru sayfalarına atlayın.
 
-![GitPoulpi ana penceresi](../images/hero.png)
+![GitPoulpi ana penceresi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/hero.png)
 
 ## Buradan başlayın
 

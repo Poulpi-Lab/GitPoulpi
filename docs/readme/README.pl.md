@@ -11,7 +11,7 @@ funkcji, integrację z hostingami kodu (GitHub, GitLab, Gitea, Forgejo, Azure De
 i serwer MCP, dzięki czemu agent AI może nim sterować dokładnie tak jak Ty.
 GitPoulpi jest inspirowany GitKraken i napisany od nowa w Rust: natywne pliki binarne, lekkie na dysku i w pamięci, bez Electrona, bez konta i bez telemetrii. Działa w Twoim ulubionym terminalu ([w którym?](../../docs/user/pl/terminals.md)), bo niektórzy z nas w nim mieszkają. Dla pozostałych jest [GitPoulpi Desktop](../../docs/user/pl/desktop.md): ten sam klient we własnym natywnym oknie.
 
-![GitPoulpi z grafem commitów z gałęziami, tagami i stashem, panelem Refs po lewej oraz zmianami roboczymi z formularzem commita po prawej](../../docs/user/images/hero.png)
+![GitPoulpi z grafem commitów z gałęziami, tagami i stashem, panelem Refs po lewej oraz zmianami roboczymi z formularzem commita po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/hero.png)
 
 - **Mysz i klawiatura na równi.** Klikaj, klikaj dwukrotnie, używaj prawego
   przycisku i przeciągaj refy na commity; albo naciśnij `Ctrl+P` i wpisz, co
@@ -43,9 +43,9 @@ GitPoulpi jest inspirowany GitKraken i napisany od nowa w Rust: natywne pliki bi
 
 | | |
 |---|---|
-| ![Graf Log z paletą ścieżek Material i włączonym zabarwieniem wierszy](../../docs/user/images/theme-material.png) **Graf commitów**, tu z paletą ścieżek Material i zabarwieniem wierszy. | ![Diff zmodyfikowanego pliku z przyciskami Stage hunk i Odrzuć hunk przy każdym hunku](../../docs/user/images/diff.png) **Diff**, ze stage i odrzucaniem dla hunka lub pojedynczej linii. |
-| ![Paleta poleceń przefiltrowana słowem stash](../../docs/user/images/palette.png) **Paleta poleceń** (`Ctrl+P`) sięga każdego polecenia. | ![Kompozytor commitów proponujący cztery commity dla zmian roboczych, gotowe do przeglądu](../../docs/user/images/composer.png) **Kompozytor commitów** pozwala przejrzeć commity zaproponowane przez AI, zanim cokolwiek zostanie zatwierdzone. |
-| ![Menu prawego przycisku commita z akcjami cherry-pick, revert, reset, rebase, gałąź i tag](../../docs/user/images/context-menu.png) **Prawy przycisk** na czymkolwiek pokazuje jego akcje. | ![Strona AI w Ustawieniach z profilami, instrukcjami dla poszczególnych akcji i przełącznikiem włączenia](../../docs/user/images/settings-ai.png) **Ustawienia**, z wyszukiwaniem, także ze stroną opcjonalnego AI. |
+| ![Graf Log z paletą ścieżek Material i włączonym zabarwieniem wierszy](../../docs/user/images/theme-material.png) **Graf commitów**, tu z paletą ścieżek Material i zabarwieniem wierszy. | ![Diff zmodyfikowanego pliku z przyciskami Stage hunk i Odrzuć hunk przy każdym hunku](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/diff.png) **Diff**, ze stage i odrzucaniem dla hunka lub pojedynczej linii. |
+| ![Paleta poleceń przefiltrowana słowem stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/palette.png) **Paleta poleceń** (`Ctrl+P`) sięga każdego polecenia. | ![Kompozytor commitów proponujący cztery commity dla zmian roboczych, gotowe do przeglądu](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/composer.png) **Kompozytor commitów** pozwala przejrzeć commity zaproponowane przez AI, zanim cokolwiek zostanie zatwierdzone. |
+| ![Menu prawego przycisku commita z akcjami cherry-pick, revert, reset, rebase, gałąź i tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/context-menu.png) **Prawy przycisk** na czymkolwiek pokazuje jego akcje. | ![Strona AI w Ustawieniach z profilami, instrukcjami dla poszczególnych akcji i przełącznikiem włączenia](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ai.png) **Ustawienia**, z wyszukiwaniem, także ze stroną opcjonalnego AI. |
 
 Więcej obrazków, z objaśnieniami, jest w [dokumentacji użytkownika](../../docs/user/pl/README.md).
 

@@ -7,7 +7,7 @@ repository (`docs/issues/`, committata insieme al codice) o in un punto qualsias
 vault [Obsidian](https://obsidian.md). GitPoulpi legge e scrive le note. Obsidian, qualsiasi editor o una shell possono modificarle
 nello stesso momento, e gli elenchi seguono.
 
-![Issue Markdown locali nella barra laterale, con il menu della riga di una nota: apri la nota, chiudila, modifica le sue etichette o la sua milestone](../images/local-issues.png)
+![Issue Markdown locali nella barra laterale, con il menu della riga di una nota: apri la nota, chiudila, modifica le sue etichette o la sua milestone](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/local-issues.png)
 
 ## Configurarle
 
@@ -127,7 +127,7 @@ Gli stati usati dalle note ma non elencati in `statuses` seguono quelli elencati
 
 ## La bacheca Kanban
 
-![La bacheca di una cartella di note: una colonna per stato, le card con i loro assegnatari, etichette e milestone](../images/issue-board.png)
+![La bacheca di una cartella di note: una colonna per stato, le card con i loro assegnatari, etichette e milestone](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/issue-board.png)
 
 Se lavori da solo, o in un team che tiene le issue accanto al codice, la cartella è anche una bacheca Kanban.
 **Intestazione ISSUE > Bacheca**, o **Issue: Apri la bacheca** della palette, la apre sopra la finestra; `Esc` la chiude.

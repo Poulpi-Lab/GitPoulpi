@@ -10,7 +10,7 @@ issues, ajuda opcional de IA, e uma CLI e um servidor MCP que fazem tudo o que a
 interface faz. Estas páginas estão por ordem de leitura: comece pelo topo e salte
 para as páginas de referência quando precisar delas.
 
-![A janela principal do GitPoulpi](../images/hero.png)
+![A janela principal do GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/hero.png)
 
 ## Comece aqui
 

@@ -68,13 +68,13 @@ Token: Der Host zeigt es nur einmal.
 3. Drücken Sie **Verbinden**. Um ein zweites Konto desselben Produkts hinzuzufügen,
    nutzen Sie **+ Profil hinzufügen**.
 
-   ![Die Seite Integrationen: links die Produkte und eine Schaltfläche Verbinden für GitHub](../images/settings-integrations.png)
+   ![Die Seite Integrationen: links die Produkte und eine Schaltfläche Verbinden für GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-integrations.png)
 
 4. Füllen Sie das Formular aus und fügen Sie das Token ein. Das Token wird beim Tippen
    im Klartext angezeigt, vergewissern Sie sich also, dass niemand zusieht. Das Formular
    listet die Berechtigungen auf, die es braucht.
 
-   ![Das Verbindungsformular: ein Feld Personal Access Token, die Berechtigungen repo, read:user und admin:public_key, ein Link zum Erzeugen eines Tokens auf github.com und die Schaltflächen Verbinden und Abbrechen](../images/settings-connect.png)
+   ![Das Verbindungsformular: ein Feld Personal Access Token, die Berechtigungen repo, read:user und admin:public_key, ein Link zum Erzeugen eines Tokens auf github.com und die Schaltflächen Verbinden und Abbrechen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-connect.png)
 
 5. Drücken Sie **Verbinden**. GitPoulpi prüft das Token im Hintergrund beim Host. Die
    Seite zeigt dann eine Karte mit Ihrem Namen und Login, *Verbunden* in Grün und den
@@ -272,11 +272,11 @@ zum Trennen, `--filter` für die zusätzliche Abfrage. Siehe die
 
 Ein verbundenes Profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) ist auch eine Quelle im Dialog **Klonen** (die Schaltfläche **Klonen** im Home-Tab, oder dort `c`). Jedes Profil steht unter **Per URL klonen** als eigene Quelle (`GitHub · name`, `GitLab · name`); GitHub und GitLab werden nie vermischt. Wählen Sie eines aus, und seine Repositories werden geladen, nach Eigentümer gruppiert: zuerst Ihr eigenes Konto, dann ein Abschnitt pro Organisation oder Gruppe (`quarry/tools` für eine GitLab-Untergruppe), jeweils unter einer Überschrift mit der Anzahl. Ein Schloss kennzeichnet ein privates Repository.
 
-![Der Dialog Klonen mit einem verbundenen GitHub-Konto: ein Abschnitt pro Eigentümer, ein Schloss bei einem privaten Repository](../images/clone-hosted.png)
+![Der Dialog Klonen mit einem verbundenen GitHub-Konto: ein Abschnitt pro Eigentümer, ein Schloss bei einem privaten Repository](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/clone-hosted.png)
 
 Das Suchfeld filtert über alle Abschnitte hinweg (Name, vollständiger Pfad und Beschreibung); ein Abschnitt ohne Treffer verschwindet. `Enter` auf einer Zeile füllt den Klon mit der HTTPS-URL dieses Repositorys und einem Ordnernamen.
 
-![Der Dialog Klonen, die Suche grenzt die Liste auf eine Organisation ein](../images/clone-hosted-search.png)
+![Der Dialog Klonen, die Suche grenzt die Liste auf eine Organisation ein](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/clone-hosted-search.png)
 
 Die Liste eines Profils, das Sie schon einmal geöffnet haben, erscheint sofort aus einer gespeicherten Kopie, während der Host erneut gefragt wird (*wird aktualisiert...* neben der Beschriftung); sobald die Antwort eintrifft, erscheinen neue Repositories und verschwundene fallen weg, und das markierte und das gewählte Repository bleiben, wo sie sind. Schlägt die Aktualisierung fehl, bleibt die gespeicherte Liste mit einem Hinweis stehen, und der Grund steht im Aktivitätsprotokoll.
 

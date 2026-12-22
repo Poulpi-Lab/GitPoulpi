@@ -35,9 +35,9 @@ Uma vista de janela inteira: o cabeçalho (estado, quem a abriu e quando, as eti
 **Mostrar eventos**, **Voltar**, **Atualizar**, **Abrir no navegador**), a linha **A publicar como**, a cronologia e,
 por baixo, a caixa de comentário.
 
-![A conversa da issue #7: a descrição com uma ligação para #9, dois comentários, um evento de etiqueta mostrado por Mostrar eventos, e a caixa Novo comentário vazia com Escrever, Prévia e Lado a lado](../images/issue-conversation.png)
+![A conversa da issue #7: a descrição com uma ligação para #9, dois comentários, um evento de etiqueta mostrado por Mostrar eventos, e a caixa Novo comentário vazia com Escrever, Prévia e Lado a lado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/issue-conversation.png)
 
-![A página Resumo do merge request !58: a descrição, um tópico de código por resolver e um resolvido com as suas ligações de ficheiro e linha, os comentários, Responder e Citar no tópico selecionado, e a caixa de comentário](../images/pr-conversation.png)
+![A página Resumo do merge request !58: a descrição, um tópico de código por resolver e um resolvido com as suas ligações de ficheiro e linha, os comentários, Responder e Citar no tópico selecionado, e a caixa de comentário](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/pr-conversation.png)
 
 - A cronologia lê-se do mais antigo para o mais recente e começa na janela mais recente (no máximo 300 entradas).
   **Carregar mais antigos** no seu topo (`m`, paleta *Conversa: carregar entradas mais antigas*) lê a janela anterior,
@@ -89,7 +89,7 @@ IA](ai.md#ajuda-de-escrita-num-host)). A prévia é desenhada pelo mesmo desenha
 referências. Quando o host não aceita Markdown, o rodapé nomeia a marcação em que o texto é enviado (*Enviado como Jira
 wiki markup*, *Enviado como Textile*).
 
-![Uma resposta a uma issue a ser escrita na vista Lado a lado: o rascunho Markdown à esquerda, a sua prévia desenhada à direita, e Enviar](../images/issue-reply-composer.png)
+![Uma resposta a uma issue a ser escrita na vista Lado a lado: o rascunho Markdown à esquerda, a sua prévia desenhada à direita, e Enviar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/issue-reply-composer.png)
 
 - O comentário é adicionado à cronologia de imediato e ocupa o seu lugar quando o host responde. Se o host recusar, a
   entrada desaparece e a caixa volta a abrir com o seu texto e o motivo.

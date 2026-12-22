@@ -48,7 +48,7 @@ Z AI w GitPoulpi można korzystać na dwa sposoby:
 
    **Ustawienia wstępne** (zawsze można wpisać inną wartość):
 
-   ![Lista Typ agenta profilu agenta lokalnego, wyliczająca Claude Code, OpenAI Codex CLI, Gemini CLI, opencode i inne agenty CLI](../images/settings-ai-presets.png)
+   ![Lista Typ agenta profilu agenta lokalnego, wyliczająca Claude Code, OpenAI Codex CLI, Gemini CLI, opencode i inne agenty CLI](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ai-presets.png)
 
    - **Agent lokalny > Typ agenta** to lista popularnych agentów CLI, najczęściej
      używane pierwsze: Claude Code, OpenAI Codex CLI, Gemini CLI, opencode, Cursor
@@ -94,7 +94,7 @@ Z AI w GitPoulpi można korzystać na dwa sposoby:
 4. Przy kilku profilach wybierz **Profil domyślny** na dole; każda akcja może
    nadal wskazać własny.
 
-![Dolna część bloku Profile strony AI dla agenta lokalnego: Tryb uruchomienia, Argumenty, Model, Folder roboczy, Limit czasu, dwa wiersze Env, Dodaj zmienną środowiskową i Testuj połączenie](../images/settings-ai-agent.png)
+![Dolna część bloku Profile strony AI dla agenta lokalnego: Tryb uruchomienia, Argumenty, Model, Folder roboczy, Limit czasu, dwa wiersze Env, Dodaj zmienną środowiskową i Testuj połączenie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ai-agent.png)
 
 **Klucze API** wpisuje się przez `Enter` w wierszu **Klucz API** i zapisuje w
 systemowym menedżerze poświadczeń (Git Credential Manager, libsecret / `pass`,
@@ -226,7 +226,7 @@ zaznaczenie, `Ctrl`+strzałki przeskakują po słowach, a `Home` / `End`, `PageU
 `PageDown` i kółko myszy przesuwają po długim tekście. Sama strona pokazuje tylko
 podgląd każdej instrukcji.
 
-![Strona AI: instrukcje globalne, potem bloki Generowanie opisów commitów i Wyjaśnianie zmian z listą profilu i własnymi instrukcjami](../images/settings-ai.png)
+![Strona AI: instrukcje globalne, potem bloki Generowanie opisów commitów i Wyjaśnianie zmian z listą profilu i własnymi instrukcjami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ai.png)
 
 **Dla repozytorium**: *Ustawienia > Ustawienia repozytorium > AI* (przy otwartym
 repozytorium) zawiera instrukcje repozytorium oraz, dla każdej akcji, profil
@@ -235,7 +235,7 @@ i instrukcje nadpisujące globalne. Puste pole używa ustawienia globalnego
 Zapisywane w `.gitpoulpi/repo-state.toml` repozytorium i respektowane także
 przez CLI.
 
-![Strona AI repozytorium: Instrukcje repozytorium z listą Połącz z globalnymi, potem profil i instrukcje dla każdej akcji](../images/settings-repo-ai.png)
+![Strona AI repozytorium: Instrukcje repozytorium z listą Połącz z globalnymi, potem profil i instrukcje dla każdej akcji](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-repo-ai.png)
 
 ### Jak poziomy się łączą
 
@@ -327,9 +327,9 @@ model ma zapas. Elementy sterujące są ukryte, gdy AI jest
 wyłączone, a sugestia nigdy niczego nie zapisuje, nie dodaje do poczekalni ani
 nie rozwiązuje: przejrzyj Wynik, edytuj go i zapisz jak zwykle.
 
-![Formularz commita po przycisku z iskrą: podsumowanie i opis napisane przez model, gotowe do edycji](../images/ai-commit-message.png)
+![Formularz commita po przycisku z iskrą: podsumowanie i opis napisane przez model, gotowe do edycji](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/ai-commit-message.png)
 
-![Okno Wyjaśnij zmiany robocze: wyjaśnienie i lista rzeczy do sprawdzenia](../images/ai-explain.png)
+![Okno Wyjaśnij zmiany robocze: wyjaśnienie i lista rzeczy do sprawdzenia](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/ai-explain.png)
 
 ### Kompozytor commitów
 
@@ -339,7 +339,7 @@ mają konflikty, o nic się nie pyta: okno wypisuje je i otwiera widok rozwiązy
 konfliktów, bo kompozytor potrzebuje drzewa bez konfliktów. Plan
 przeglądasz, zanim cokolwiek zostanie zatwierdzone:
 
-![Przegląd kompozytora: cztery proponowane commity z plikami oraz przyciski Resetuj, Anuluj i Utwórz 4 commity](../images/composer.png)
+![Przegląd kompozytora: cztery proponowane commity z plikami oraz przyciski Resetuj, Anuluj i Utwórz 4 commity](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/composer.png)
 
 | Klawisz | Mysz | Działanie |
 |---|---|---|

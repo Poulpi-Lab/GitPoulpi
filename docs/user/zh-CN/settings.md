@@ -8,7 +8,7 @@
 
 **桌面版。** [GitPoulpi Desktop](desktop.md) 打开同一个界面，但把它的界面设置写入 [`desktop.toml`](desktop-toml.md) 而不是 `tui.toml`，因此每个界面都保留自己的主题、语言、布局和键位绑定。标注为 *（仅终端界面）* 的行在那里不显示；标注为 *（仅桌面窗口）* 的行只在那里存在。
 
-![设置界面：左侧是搜索框和页面列表，右侧是“常规”页](../images/settings.png)
+![设置界面：左侧是搜索框和页面列表，右侧是“常规”页](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings.png)
 
 ## 使用设置界面
 
@@ -95,7 +95,7 @@
 
 页面列表顶部的框会搜索每一页上每个选项的名称和说明。点击它，或按 `/` 或 `Ctrl+F`，然后输入。匹配项列表会下拉显示。每个匹配项显示选项及其所在页面。`Up` / `Down` 选择，`Enter` 跳转到该选项，`Esc` 关闭列表。
 
-![在设置中搜索 “diff”：来自“AI”和“Diff 与编辑器”页面的匹配选项](../images/settings-search.png)
+![在设置中搜索 “diff”：来自“AI”和“Diff 与编辑器”页面的匹配选项](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-search.png)
 
 ## 通过命令面板修改设置
 
@@ -106,7 +106,7 @@
 - 数字或文本会打开一个已填入当前值的输入框。页面会拒绝的值（不是数字、超出范围）同样会被拒绝，输入框保持打开。
 - 需要整页的设置（列表、选项在运行时才能确定的组合框）会在设置界面中打开对应位置。
 
-![按 Settings: 过滤的命令面板：每项设置一行，右侧是它的当前值](../images/palette-settings.png)
+![按 Settings: 过滤的命令面板：每项设置一行，右侧是它的当前值](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/palette-settings.png)
 
 值会保存到它所属的文件（`tui.toml` 或 `config.toml`），并与页面完全一样地生效。设置键的英文单词（`remember tabs`）在任何语言下都能找到该行。
 
@@ -119,7 +119,7 @@
 
 ### 常规
 
-![“常规”页的语言下拉列表：自动和十七种语言，带有搜索字段](../images/settings-language.png)
+![“常规”页的语言下拉列表：自动和十七种语言，带有搜索字段](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-language.png)
 
 | 选项 | 作用 |
 |---|---|
@@ -183,7 +183,7 @@
 
 **任务栏与 Dock 分组。** GitPoulpi 运行在终端窗口里，因此任务栏通常把它显示在终端的图标下，固定的 GitPoulpi 图标下没有“正在运行”的圆点。Windows：快捷方式带有 AppUserModelID `GitPoulpi.GitPoulpi`，从快捷方式启动的 GitPoulpi 会给自己的终端窗口设置同样的 ID 和图标（它通过运行它的终端程序找到窗口，找不到时暂时给窗口设置一个唯一标题，并把 `GitPoulpi` 保留为窗口标题；各步骤以 `window grouping: ...` 记在活动日志中），于是窗口归入固定的 GitPoulpi 图标之下。点击固定的图标时按住 **Shift** 会打开新窗口，而不是显示已打开的窗口。有多个标签页的终端窗口会作为一个整体：GitPoulpi 在其中运行时，它的所有标签页都归在 GitPoulpi 的图标下。之前创建的快捷方式和任务栏固定项会由同一套同步重写；如果某个固定项仍显示终端的图标，请取消固定后重新固定。图标文件名带有图片的哈希值（本地应用数据的 GitPoulpi 文件夹中的 `gitpoulpi-<hash>.ico`），因此新的徽标颜色也会到达固定的按钮；不再有快捷方式使用的旧文件会被删除。Linux：kitty、foot、Alacritty、WezTerm 和 Ghostty 以窗口类 `gitpoulpi` 启动，`.desktop` 条目写明了它（`StartupWMClass`），所以 Dock 会把窗口归在启动器的图标下；其他终端保留自己的图标。macOS：无需操作，Dock 按应用分组。
 
-![设置 > 启动器：快捷方式使用的终端、启动器构建、命令别名和新标签页别名、别名状态以及 PATH 检查](../images/settings-launcher.png)
+![设置 > 启动器：快捷方式使用的终端、启动器构建、命令别名和新标签页别名、别名状态以及 PATH 检查](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-launcher.png)
 
 #### 命令别名与 PATH，按系统
 
@@ -227,7 +227,7 @@ GitPoulpi 写入的每个文件和键都带有 `X-GitPoulpi=1` 标记（脚本�
 
 GitPoulpi 如何让仓库与其远程保持同步，以及在此期间如何处理你的本地更改。
 
-![“同步”页面：自动 fetch 的间隔在同一行显示为数字和单位（分钟），其下是其他选项](../images/settings-quantity.png)
+![“同步”页面：自动 fetch 的间隔在同一行显示为数字和单位（分钟），其下是其他选项](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-quantity.png)
 
 | 选项 | 作用 |
 |---|---|
@@ -259,7 +259,7 @@ GitPoulpi 如何让仓库与其远程保持同步，以及在此期间如何处�
 
 ### 配置
 
-![“配置”页](../images/settings-profiles.png)
+![“配置”页](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-profiles.png)
 
 commit 身份配置：从 GitPoulpi 进行的 commit 所使用的姓名和邮箱。**常规**标签页包含 **当前配置** 下拉列表；**配置**标签页是一个[列表](#列表)（可添加、创建副本、删除、重新排序），并带有所选配置的字段。每个配置有一个 **配置 ID**、一个 **配置名称**、一个 **作者姓名** 和一个 **作者邮箱**。没有邮箱的配置在列表中显示 `⚠`。没有当前配置，或配置的姓名或邮箱为空时，使用仓库自己的 `user.name` 和 `user.email`。
 
@@ -269,7 +269,7 @@ commit 身份配置：从 GitPoulpi 进行的 commit 所使用的姓名和邮箱
 
 ### SSH 与凭据
 
-![“SSH 与凭据”页](../images/settings-ssh.png)
+![“SSH 与凭据”页](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ssh.png)
 
 SSH 使用你系统的 `ssh`，因此你的 ssh-agent 和 ssh 配置仍然有效。GitPoulpi 从不读取密钥内容。
 
@@ -296,7 +296,7 @@ SSH 使用你系统的 `ssh`，因此你的 ssh-agent 和 ssh 配置仍然有效
 
 ### 集成
 
-![“集成”页：左侧是各提供商，GitHub 的“连接”按钮](../images/settings-integrations.png)
+![“集成”页：左侧是各提供商，GitHub 的“连接”按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-integrations.png)
 
 连接你的账号。**托管平台** 组包括 GitHub、GitHub Enterprise、GitLab、GitLab Self-Managed、Azure DevOps、Azure DevOps Server、Bitbucket、Bitbucket Data Center、Gitea、Forgejo 和 Gerrit。**议题跟踪器** 组包括 Jira Cloud、Jira Data Center、Trello、Linear、YouTrack、Redmine 和 Local Markdown。每个提供商都有 **连接**、一个令牌字段、令牌所需的权限范围，以及指向该主机令牌页面的链接。本页有专门的指南：[托管平台与议题跟踪器](hosting-integration.md)。
 
@@ -311,7 +311,7 @@ SSH 使用你系统的 `ssh`，因此你的 ssh-agent 和 ssh 配置仍然有效
 
 ### AI
 
-![AI 页：启用 AI、全局指令和按操作划分的区块](../images/settings-ai.png)
+![AI 页：启用 AI、全局指令和按操作划分的区块](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ai.png)
 
 **常规**标签页：开启 AI 的开关、默认配置、每个操作都会收到的指令，以及每个操作的配置和指令。**配置（连接）**标签页是 AI 配置的[列表](#列表)，其中有一张内嵌的表格用于配置的环境变量。常规标签页的*代码评审*块还包含[评审上下文](ai.md#评审上下文)的默认值：**在仓库中运行代理**（*按配置设置*、*是*、*否*）、**包含 CLAUDE.md**、**包含 AGENTS.md** 和**额外文件**（路径或链接；留空则不添加，其下有一个**浏览…**按钮，会打开文件选择器；按钮上的 `Enter` 是它的键盘形式）。本页有专门的指南：[AI 辅助](ai.md)。
 
@@ -349,9 +349,9 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 
 ### 外观
 
-![向下滚动后的“外观”页：头像来源和头像回退、输入框颜色、色深、文本光标以及图配色的开头（日期格式在下方）](../images/settings-ui.png)
+![向下滚动后的“外观”页：头像来源和头像回退、输入框颜色、色深、文本光标以及图配色的开头（日期格式在下方）](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ui.png)
 
-![“外观”页上已打开的主题下拉列表，高亮“浅色”：整个设置界面已经以该主题重绘](../images/settings-appearance-theme.png)
+![“外观”页上已打开的主题下拉列表，高亮“浅色”：整个设置界面已经以该主题重绘](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-appearance-theme.png)
 
 | 选项 | 作用 |
 |---|---|
@@ -377,13 +377,13 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 | **日期/时间区域** | **系统**（默认）：月份和星期名称使用界面语言。**english**：始终使用英文名称。 |
 | **日期格式**、**日期/时间格式**、**日期详细格式** | 文件历史和 Blame 日期列、Log 的日期列，以及 commit 详情的日期模式。每个都显示实时预览。各记号参见[配置参考](tui-toml.md#tuitoml-中的-ui)。 |
 
-![“图配色主题”下拉列表：跟随主题，然后是每个泳道调色板及其若干颜色](../images/settings-log-graph-lanes.png)
+![“图配色主题”下拉列表：跟随主题，然后是每个泳道调色板及其若干颜色](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-log-graph-lanes.png)
 
 主题和图配色（主题、图配色主题、泳道着色与背景、行底色强度）属于每个安装：当多个安装共用同一个设置文件夹时，在一个安装中更改它们绝不会改变其他安装。只有主安装还会在 `tui.toml` 中写入共享的 `ui.*` 键；其他安装把它们的保存在 `config.toml` 中各自的条目里。
 
 ### 键盘与鼠标
 
-![“键盘与鼠标”页：按上下文列出的每个操作及其按键，带有搜索框和过滤器](../images/settings-keyboard.png)
+![“键盘与鼠标”页：按上下文列出的每个操作及其按键，带有搜索框和过滤器](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-keyboard.png)
 
 **设置 > 键盘与鼠标** 有两个标签页（点击，或按 `Alt+Left` / `Alt+Right`）。**常规** 包含键盘协议和鼠标设置；**键位绑定** 按上下文列出每个快捷键，带有搜索框（`/`）和过滤器。在某一行上：
 
@@ -398,7 +398,7 @@ AI 代理在此窗口中可以做什么、MCP 服务器是否可以运行，以�
 
 可用它解决与 tmux、AutoHotkey、herdr 或你终端的冲突。相同的设置也存在于 `tui.toml` 的 `[keybindings]` 表中；参见[配置参考](tui-toml.md#keybindings)和[键位绑定](keybindings.md)。
 
-![在 Quit 上按 c 之后的“键盘和鼠标”页：互相冲突的两个操作 Quit 和 Stage or Unstage the Selected Row 的 q 键都显示为红色](../images/settings-keyboard-conflicts.png)
+![在 Quit 上按 c 之后的“键盘和鼠标”页：互相冲突的两个操作 Quit 和 Stage or Unstage the Selected Row 的 q 键都显示为红色](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-keyboard-conflicts.png)
 
 **常规** 标签页上有三个选项。它们都是终端设置，因此桌面窗口一个也没有，而是直接在 **键位绑定** 标签页打开此页面，该标签页保存到 `desktop.toml` 的 [`[keybindings]`](desktop-toml.md#keybindings) 表。
 
@@ -444,7 +444,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 ### Diff 与编辑器
 
-![“Diff 与编辑器”页](../images/settings-editor.png)
+![“Diff 与编辑器”页](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-editor.png)
 
 | 选项 | 作用 |
 |---|---|
@@ -465,7 +465,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 ### 打开方式
 
-![“打开方式”页的“条目”标签页：条目列表、正在编辑的条目及其标签和命令，以及“+ 添加”按钮](../images/settings-open-in.png)
+![“打开方式”页的“条目”标签页：条目列表、正在编辑的条目及其标签和命令，以及“+ 添加”按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-open-in.png)
 
 编辑标题栏中 **打开方式** 按钮的列表。**常规**标签页包含 **退出并 cd** 文件夹按钮、**默认条目**和**恢复检测到的默认值**。**条目**标签页是一个[列表](#列表)（各有一个标签和一个命令）：**+ 添加 ▾** 提供预设和**自定义**，默认条目以 `★` 标记。所选条目的字段中有 **可打开 worktree**（默认勾选：该条目会出现在 worktree 行的“打开方式”菜单中，参见 [Worktree](worktrees.md)）和一个**测试**按钮。参见[打开方式](open-in.md)。
 
@@ -518,11 +518,11 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **默认基础分支** | 在开关下方。仓库自己没有列表时所使用的基础分支模式列表：**内置（`**`）**，即所有分支，或你的某个命名列表（[`conflict_prevention.default_list`](config-toml.md#conflict_prevention基础分支列表)）。关闭设置时应用于已打开的仓库。**恢复内置默认** 会回到 `**`。 |
 | **基础分支列表** | 同在此页：你的基础分支模式命名列表（`[conflict_prevention.lists.<name>]`），每个一块，包括它的 **名称**（重命名时，若它是默认列表则仍保持默认；沿用旧名称的仓库会使用默认列表，直到你重新选择它）、它的 **模式**（每行一个，`Enter` 或点击打开编辑器，`Ctrl+S` 保留）、**设为默认** 和 **删除列表**（会先询问，并说明沿用它的仓库将改用默认列表）。在 **新建列表** 中输入名称并按 `Enter` 即可添加；新列表以 `**` 开头。编辑列表会更改每个沿用它的仓库。 |
 
-![设置 > 冲突预防：全局开关和默认基础分支](../images/settings-conflict-prevention.png)
+![设置 > 冲突预防：全局开关和默认基础分支](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-conflict-prevention.png)
 
 ### 仓库专属：Git 与编码
 
-![此仓库的“Git 与编码”页](../images/settings-git.png)
+![此仓库的“Git 与编码”页](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-git.png)
 
 | 选项 | 作用 |
 |---|---|
@@ -657,7 +657,7 @@ commit 表单开头预填的一段消息（`gitpoulpi ui show settings commit-te
 
 ### 仓库专属：AI
 
-![此仓库的 AI 页：仓库指令（追加到全局或替换全局），以及每个操作的配置和指令](../images/settings-repo-ai.png)
+![此仓库的 AI 页：仓库指令（追加到全局或替换全局），以及每个操作的配置和指令](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-repo-ai.png)
 
 此仓库中每个操作的 AI 配置和指令，以及适用于此仓库中每个操作的 *仓库指令*。空字段使用全局 AI 设置。参见 [AI 辅助](ai.md#指令)。其*代码评审*块重复那四个评审上下文行：每个选项都从*使用全局（值）*开始，显示全局值，空的**额外文件**则以灰色显示全局值（并有同样的**浏览…**按钮；选择器从仓库根目录开始，仓库内的文件以相对于根目录的路径保存）；**无额外文件**开关会为此仓库关掉全局的额外文件，而空字段则继续沿用它；**重置为全局**（仓库有了自己的值之后才显示）会把它们全部恢复。它们保存在此仓库的 `repo-state.toml` 中。
 

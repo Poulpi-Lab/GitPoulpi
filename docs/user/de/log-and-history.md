@@ -9,7 +9,7 @@ findet und alles, was Sie mit Commits und Refs tun können. Die Bereiche sind im
 stehen unter [Tastenkürzel](keybindings.md) und die Mausgesten unter
 [Maus und Gesten](mouse-and-gestures.md).
 
-![Das Log mit ausgewähltem Merge-Commit: rechts seine Details und Dateien](../images/log-graph.png)
+![Das Log mit ausgewähltem Merge-Commit: rechts seine Details und Dateien](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/log-graph.png)
 
 ## Den Graphen lesen
 
@@ -70,7 +70,7 @@ Per Tastatur wählt `Shift+C` (oder in der Palette `Ansicht: Log-Spalte: Spalte 
 
 *Der Griff der letzten Spalte.* Auch die letzte Spalte hat einen Griff, auf ihrer eigenen letzten Zelle (nicht der Rand des Bereichs, der weiterhin die Bereiche in der Größe ändert): Ein Ziehen verschiebt sie um die Strecke des Zeigers, wobei die **Nachricht** den Unterschied aufnimmt. **SHA** ist standardmäßig 8 Zellen breit (die 7 Ziffern und die Griffzelle).
 
-![Das Log mit eingeblendeter Spalte Änder.: Jeder Commit nennt die Zahl seiner Dateien und der hinzugefügten und entfernten Zeilen](../images/log-changes-column.png)
+![Das Log mit eingeblendeter Spalte Änder.: Jeder Commit nennt die Zahl seiner Dateien und der hinzugefügten und entfernten Zeilen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/log-changes-column.png)
 
 ### Autoren und `.mailmap`
 
@@ -182,7 +182,7 @@ Zeile erklärt sich darunter selbst:
    nicht zurückbringen kann. **Rückgängig stellt ihn an beiden Orten wieder her** (dasselbe
    Tag-Objekt), in einem Schritt.
 
-![Der Dialog Tag löschen mit seinen drei Zeilen Lokal löschen, Auf origin löschen und Lokal und auf origin löschen, über dem Bereich Tags der Refs-Spalte, in dem jeder Tag eine Markierung trägt, ob er nur lokal oder auch auf origin liegt](../images/tag-delete.png)
+![Der Dialog Tag löschen mit seinen drei Zeilen Lokal löschen, Auf origin löschen und Lokal und auf origin löschen, über dem Bereich Tags der Refs-Spalte, in dem jeder Tag eine Markierung trägt, ob er nur lokal oder auch auf origin liegt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/tag-delete.png)
 
 Bei mehreren Remotes bekommt jedes seine eigenen Zeilen. Ein Tag nur hier behält die einfache
 Bestätigung; ein Tag nur auf einem Remote geht direkt zur Bestätigung dieses Remotes.
@@ -262,7 +262,7 @@ wenn die Branches auseinandergelaufen sind. Dieselben Zeilen und Beschriftungen 
 
 Rechtsklick auf einen Commit (oder `.` darauf) öffnet sein Menü:
 
-![Das Commit-Menü: Cherry-Pick, Revert, Reset, Nachricht bearbeiten, mit KI erklären, interaktiver Rebase, Branch erstellen, Tag, Checkout, Worktree, Patches und Kopieraktionen](../images/context-menu.png)
+![Das Commit-Menü: Cherry-Pick, Revert, Reset, Nachricht bearbeiten, mit KI erklären, interaktiver Rebase, Branch erstellen, Tag, Checkout, Worktree, Patches und Kopieraktionen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/context-menu.png)
 
 | Eintrag | Wirkung |
 |---|---|
@@ -384,7 +384,7 @@ wählen Sie *Interaktiver Rebase*. Das Log wird durch einen Prüfbildschirm erse
 eine Zeile pro Commit, der neueste oben, jede mit einem Ziehgriff und einer
 Aktions-Dropdownliste.
 
-![Der Bildschirm des interaktiven Rebase: vier Commits, der zweite auf Squash und der dritte auf Drop gestellt, mit den Schaltflächen Zurücksetzen, Rebase abbrechen und Rebase starten](../images/rebase.png)
+![Der Bildschirm des interaktiven Rebase: vier Commits, der zweite auf Squash und der dritte auf Drop gestellt, mit den Schaltflächen Zurücksetzen, Rebase abbrechen und Rebase starten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/rebase.png)
 
 | Aktion | Taste | Wirkung |
 |---|---|---|
@@ -414,7 +414,7 @@ der Reihe nach ab.
 
 ## Commits als Mermaid gitGraph kopieren
 
-![Das Popup „Als Mermaid gitGraph kopieren“ über drei ausgewählten Commits: Auswahl von Umfang, Detail und Richtung, die Option für den Codeblock und die Live-Vorschau](../images/log-mermaid.png)
+![Das Popup „Als Mermaid gitGraph kopieren“ über drei ausgewählten Commits: Auswahl von Umfang, Detail und Richtung, die Option für den Codeblock und die Live-Vorschau](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/log-mermaid.png)
 
 Wählen Sie im Log Commits aus (`Ctrl+Klick`, `Shift+Klick`, `Space`; oder lassen Sie den Cursor einfach auf einem
 stehen) und öffnen Sie **Als Mermaid gitGraph kopieren...**: `Shift+Y` im Log, das Untermenü **Kopieren** des
@@ -466,7 +466,7 @@ Wählen Sie zwei oder mehr Zeilen des Logs aus: `Ctrl+Klick` schaltet eine Zeile
 - Ein Klick auf eine Karte setzt den Log-Cursor auf diese Zeile und lässt sie im Graphen aufblitzen; die Auswahl bleibt unberührt, `Space` nimmt diese Zeile also anschließend aus ihr heraus;
 - darunter listet die gewohnte Liste der geänderten Dateien (Pfad- oder Baumansicht, Filter, Sortierung) die Dateien auf, die sich zwischen ihnen unterscheiden. Klicken Sie auf eine Datei oder drücken Sie `Enter`, um ihr Diff in der Mitte zu öffnen, in denselben Layouts (vereint oder nebeneinander), mit Blame, Dateiverlauf und Dateiansicht am neueren Ende.
 
-![Drei ausgewählte Log-Zeilen: Der Bereich Vergleich listet sie als Karten mit Avataren und Etiketten Von / Bis auf, über den geänderten Dateien](../images/compare-cards.png)
+![Drei ausgewählte Log-Zeilen: Der Bereich Vergleich listet sie als Karten mit Avataren und Etiketten Von / Bis auf, über den geänderten Dateien](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/compare-cards.png)
 
 Was verglichen wird, hängt von der Auswahl ab:
 
@@ -507,7 +507,7 @@ Blame zeigt die ganze Datei mit Zeilennummern und Syntaxfarben und rechts vom Co
 - **Streifen.** Neben der Annotation: der Farbbalken des Autors und ein **Alters-Hitzestreifen**: warm für junge, kalt für alte Zeilen, bezogen auf die älteste und die neueste Zeile der Datei (die Legende steht im Titel). Noch nicht committete Zeilen sind gepunktet und sagen „Noch nicht committet“.
 - **Karte.** Lassen Sie den Mauszeiger kurz auf einer Annotation ruhen oder drücken Sie `i`, dann erscheint die Detailkarte des Hunks: vollständige Commit-ID, Autor und E-Mail, Datum, Zusammenfassung und ihre Aktionen. Der gewählte Hunk ist getönt.
 
-  ![Blame mit eingeschalteter Minimap und der Karte am gewählten Hunk](../images/blame-card.png)
+  ![Blame mit eingeschalteter Minimap und der Karte am gewählten Hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/blame-card.png)
 - **Aktionen** (Kartenzeilen, Rechtsklickmenü auf einem Hunk, Tasten und `Blame: ...` in der Palette): den Commit im Log zeigen (`Enter`), seine ID kopieren (`Shift+Y`), den Datei-Diff des Commits zeigen (`d`), Blame beim Eltern-Commit (`b`, folgt Umbenennungen), den Dateiverlauf öffnen (`Shift+H`).
 - **Bewegen.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` und das Mausrad wie überall; `n` / `p` nächster / vorheriger Hunk, `Shift+N` / `Shift+P` nächster / vorheriger Hunk desselben Commits, `g` zu einer Zeilennummer springen.
 - **Hohe Hunks.** Unter der Zusammenfassung zeigt ein Hunk ab drei Zeilen die kurze Commit-ID und das volle Datum (gedämpft), damit die Spalte nicht leer bleibt.
@@ -523,9 +523,9 @@ Blame zeigt die ganze Datei mit Zeilennummern und Syntaxfarben und rechts vom Co
 - **Diff / Datei / Blame.** Die Schaltflächen **Dateiansicht**, **Diff** und **Blame** der Ansichtsleiste wählen, was die rechte Seite für den gewählten Commit zeigt: seine **Diff-Ansicht**, die **Dateiansicht** (die Datei, wie sie bei diesem Commit war) oder sein **Blame**, alles innerhalb der Teilung, die Liste bleibt links, und das Segment `Datei` der Spaltenauswahl bleibt hervorgehoben. Der gewählte Modus bleibt erhalten, wenn Sie die Zeile wechseln; die rechte Seite folgt der Auswahl. Tasten `Alt+1` / `Alt+2` / `Alt+3` (in der Liste auch `d` / `o` / `b`), aus beiden Hälften, und die `Dateiverlauf: ...`-Zeilen der Palette tun dasselbe; `Esc` führt zum Diff zurück.
 - **Die Spalte.** Die Liste ist die *Commit-Spalte* mit ihrer Liste **Datei**: Aus- und Einblenden, Größen und die Auswahl `Datei │ Alle` sind an einer Stelle beschrieben, unter [Die Commit-Spalte](interface-tour.md#die-commit-spalte). Ein Klick auf `Alle` verlässt den Dateiverlauf und lässt die Ansicht beim gewählten Commit.
 
-  ![Dateiverlauf mit einem mittleren Commit gewählt: sein Diff rechts](../images/file-history.png)
+  ![Dateiverlauf mit einem mittleren Commit gewählt: sein Diff rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/file-history.png)
 
-  ![Dateiverlauf mit der rechten Seite im Blame-Modus, dem Blame der Datei beim gewählten Commit](../images/file-history-blame.png)
+  ![Dateiverlauf mit der rechten Seite im Blame-Modus, dem Blame der Datei beim gewählten Commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/file-history-blame.png)
 - **Zwei Commits vergleichen.** `Shift+Up` / `Shift+Down` oder `Shift+Klick` wählen einen Bereich; die rechte Seite zeigt den Diff der Datei zwischen den beiden Enden, jedes mit seinem eigenen Pfad. `Esc` verwirft den Bereich.
 - **Fokus.** `Tab` (oder ein Klick) gibt die Tastatur an den Diff und zurück; der Diff behält seine eigenen Tasten.
 - **Aktionen** (Rechtsklickmenü, Tasten und `Dateiverlauf: ...` in der Palette): im Log zeigen (`Enter`, Doppelklick; das Log lädt so weit zurück wie nötig), die ID (`y`) oder die Zusammenfassung (`Shift+Y`) kopieren, den Diff zeigen (`d`), die Datei bei diesem Commit (`o`) oder ihren Blame (`b`) rechts zeigen, mit dem Arbeitsverzeichnis vergleichen (`c`, nochmals zum Verlassen), die Datei auf diese Version wiederherstellen (`Shift+R`, mit Rückfrage).

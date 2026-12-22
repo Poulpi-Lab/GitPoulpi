@@ -12,7 +12,7 @@ e de repositórios vinculados a ele, ou de um perfil com as listas de toda a con
 Um repositório que não está vinculado nunca é consultado: ele mostra uma
 linha **Vincular...** (veja "Repositórios com algo a dizer" abaixo).
 
-![O Radar sobre dois repositórios: um item fixado, depois Aguardando minha revisão, Meus pull requests, Atribuídos a mim, issues e trabalho em andamento](../images/radar.png)
+![O Radar sobre dois repositórios: um item fixado, depois Aguardando minha revisão, Meus pull requests, Atribuídos a mim, issues e trabalho em andamento](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/radar.png)
 
 **Revisar...** em uma linha de pull ou merge request (ou `e`) abre o repositório com a revisão da solicitação no aplicativo
 ([Revisando um pull request](review.md)). Para uma solicitação de um repositório que você clonou mas nunca vinculou ao host, o clone é

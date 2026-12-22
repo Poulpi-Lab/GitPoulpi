@@ -33,7 +33,7 @@ Dropdownlisten: ein Suchfeld, die Zustands-Dropdownliste (*Offen*, *Mir zugewies
 *Geschlossen*, *Alle*) und die Issues. Eine Jira-Zeile lautet `ABC-12  Titel`, mit
 abgedunkeltem Typ und Status, wenn die Seitenleiste breit genug ist.
 
-![Der Abschnitt ISSUES der Seitenleiste mit geöffnetem Rechtsklickmenü von Issue #7, Unterhaltung öffnen als erste Zeile](../images/issues-sidebar.png)
+![Der Abschnitt ISSUES der Seitenleiste mit geöffnetem Rechtsklickmenü von Issue #7, Unterhaltung öffnen als erste Zeile](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/issues-sidebar.png)
 
 ### Aktionen auf einer Zeile
 

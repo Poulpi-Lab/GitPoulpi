@@ -13,7 +13,7 @@ afbeeldingen, sneltoetsen...) in `tui.toml`, al het andere in `config.toml`, bei
 
 **Desktop.** [GitPoulpi Desktop](desktop.md) opent hetzelfde scherm en schrijft zijn interface-instellingen naar [`desktop.toml`](desktop-toml.md) in plaats van `tui.toml`, zodat elke interface een eigen thema, taal, indeling en eigen sneltoetsen houdt. Een rij gemarkeerd met *(alleen terminal-UI)* wordt daar niet getoond; een rij gemarkeerd met *(alleen desktop)* bestaat alleen daar.
 
-![Het scherm Instellingen: links een zoekvak en de paginalijst, rechts de pagina Algemeen](../images/settings.png)
+![Het scherm Instellingen: links een zoekvak en de paginalijst, rechts de pagina Algemeen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings.png)
 
 ## Het scherm Instellingen gebruiken
 
@@ -132,7 +132,7 @@ pagina. Klik erop, of druk op `/` of `Ctrl+F`, en typ. Er klapt een lijst met tr
 Elke treffer toont de optie en haar pagina. `Up` / `Down` kiezen, `Enter` gaat naar de optie,
 `Esc` sluit de lijst.
 
-![De Instellingen doorzoeken op "diff": de overeenkomende opties van de pagina's AI en Diff & editor](../images/settings-search.png)
+![De Instellingen doorzoeken op "diff": de overeenkomende opties van de pagina's AI en Diff & editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-search.png)
 
 ## Instellingen via het opdrachtenpalet
 
@@ -143,7 +143,7 @@ De meeste instellingen kun je wijzigen zonder dit scherm te openen: typ `Instell
 - Een getal of tekst opent een invoerveld met de huidige waarde. Een waarde die de pagina zou weigeren (geen getal, buiten het bereik) wordt op dezelfde manier geweigerd en het veld blijft open.
 - Een instelling die haar pagina nodig heeft (een lijst, een keuzelijst met opties die pas tijdens het draaien bekend zijn) opent Instellingen daarop.
 
-![Het opdrachtenpalet gefilterd op Instellingen: met één regel per instelling en rechts de huidige waarde](../images/palette-settings.png)
+![Het opdrachtenpalet gefilterd op Instellingen: met één regel per instelling en rechts de huidige waarde](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/palette-settings.png)
 
 Een waarde wordt opgeslagen in zijn bestand (`tui.toml` of `config.toml`) en precies toegepast zoals de pagina dat doet. De Engelse woorden van de sleutel van de instelling (`remember tabs`) vinden de rij in elke taal.
 
@@ -157,7 +157,7 @@ De paginalijst heeft twee groepen:
 
 ### Algemeen
 
-![De keuzelijst Taal van de pagina Algemeen: Auto en de zeventien talen, met een zoekveld](../images/settings-language.png)
+![De keuzelijst Taal van de pagina Algemeen: Auto en de zeventien talen, met een zoekveld](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-language.png)
 
 | Optie | Wat ze doet |
 |---|---|
@@ -228,7 +228,7 @@ logokleur (Over GitPoulpi > kleur); op Linux heeft elke kleur zijn eigen pictogr
 
 **Groeperen in taakbalk en Dock.** GitPoulpi draait in een terminalvenster, dus de taakbalk toont het normaal onder het pictogram van de terminal, zonder “actief”-stip onder het vastgemaakte GitPoulpi-pictogram. Windows: de snelkoppelingen dragen de AppUserModelID `GitPoulpi.GitPoulpi`, en een GitPoulpi dat vanuit een ervan is gestart geeft zijn terminalvenster dezelfde ID en zijn pictogram (het vindt het venster via het terminalprogramma dat het uitvoert, anders door het even een unieke titel te geven, en houdt `GitPoulpi` als venstertitel; de stappen staan in het activiteitenlogboek als `window grouping: ...`), zodat het venster onder het vastgemaakte GitPoulpi-pictogram staat. Houd **Shift** ingedrukt terwijl je op het vastgemaakte pictogram klikt om een nieuw venster te openen in plaats van het open venster te tonen. Een terminalvenster met meerdere tabbladen verplaatst als geheel: al zijn tabbladen groeperen onder het GitPoulpi-pictogram zolang GitPoulpi erin draait. Eerder gemaakte snelkoppelingen en vastgemaakte taakbalkitems worden door dezelfde synchronisatie herschreven; toont een vastgemaakt item nog het pictogram van de terminal, maak het dan los en maak het opnieuw vast. De bestandsnaam van het pictogram bevat een hash van de afbeelding (`gitpoulpi-<hash>.ico` in de GitPoulpi-map van de lokale appgegevens), zodat een nieuwe logokleur ook de vastgemaakte knop bereikt; oudere bestanden worden verwijderd zodra geen snelkoppeling ze nog gebruikt. Linux: kitty, foot, Alacritty, WezTerm en Ghostty worden gestart met de vensterklasse `gitpoulpi` en het `.desktop`-bestand noemt die (`StartupWMClass`), zodat een dock het venster onder het pictogram van de starter groepeert; andere terminals houden hun eigen pictogram. macOS: niets te doen, het Dock groepeert per app.
 
-![Instellingen > Starter: de terminal voor snelkoppelingen, de starterbuild, de opdracht en de aliassen voor een nieuw tabblad, de aliasstatus en de PATH-controle](../images/settings-launcher.png)
+![Instellingen > Starter: de terminal voor snelkoppelingen, de starterbuild, de opdracht en de aliassen voor een nieuw tabblad, de aliasstatus en de PATH-controle](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-launcher.png)
 
 #### Opdrachtalias en PATH, per systeem
 
@@ -276,7 +276,7 @@ Het palet heeft **Starter: Menu Openen in GitPoulpi installeren** en **Starter: 
 Hoe GitPoulpi een repository gelijk houdt met zijn remotes, en wat het ondertussen met je
 lokale wijzigingen doet.
 
-![De pagina Synchronisatie: het interval voor automatisch ophalen als getal en eenheid (minuten) op één regel, daaronder de overige opties](../images/settings-quantity.png)
+![De pagina Synchronisatie: het interval voor automatisch ophalen als getal en eenheid (minuten) op één regel, daaronder de overige opties](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-quantity.png)
 
 | Optie | Wat ze doet |
 |---|---|
@@ -308,7 +308,7 @@ Ook op deze pagina, onder **Geschiedenis herschrijven**, de tijdslimieten van ex
 
 ### Profielen
 
-![De pagina Profielen](../images/settings-profiles.png)
+![De pagina Profielen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-profiles.png)
 
 Profielen met commit-identiteit: de naam en het e-mailadres die voor commits vanuit GitPoulpi
 worden gebruikt. Het tabblad **Algemeen** bevat de keuzelijst **Actief profiel**; het tabblad
@@ -328,7 +328,7 @@ van de pagina AI.
 
 ### SSH & inloggegevens
 
-![De pagina SSH & inloggegevens](../images/settings-ssh.png)
+![De pagina SSH & inloggegevens](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ssh.png)
 
 SSH gebruikt je systeem-`ssh`, zodat je ssh-agent en je ssh-configuratie blijven werken.
 GitPoulpi leest nooit sleutelmateriaal.
@@ -359,7 +359,7 @@ Een sleutel kan ook bij een hostingaccount horen; zie
 
 ### Integraties
 
-![De pagina Integraties: links de providers en de knop Verbinden voor GitHub](../images/settings-integrations.png)
+![De pagina Integraties: links de providers en de knop Verbinden voor GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-integrations.png)
 
 Verbindt je accounts. De groep **Hosting** heeft GitHub, GitHub Enterprise, GitLab, GitLab
 Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo en Gerrit. De groep
@@ -379,7 +379,7 @@ Twee opties staan boven de providers. Druk op `Up` bij de eerste provider om ze 
 
 ### AI
 
-![De pagina AI: AI inschakelen, globale instructies en de blokken per actie](../images/settings-ai.png)
+![De pagina AI: AI inschakelen, globale instructies en de blokken per actie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ai.png)
 
 Op het tabblad **Algemeen**: de schakelaar die AI aanzet, het standaardprofiel, de instructies die
 elke actie krijgt, en een profiel en instructies voor elke actie. Het tabblad
@@ -432,9 +432,9 @@ de server bevatten; zie [MCP en agents](mcp-and-agents.md).
 
 ### Weergave
 
-![De pagina Weergave naar beneden gescrold: avatarbronnen en terugval, invoerkleur, kleurdiepte, tekstcursor en het begin van de grafiekkleuren (de datumformaten volgen hieronder)](../images/settings-ui.png)
+![De pagina Weergave naar beneden gescrold: avatarbronnen en terugval, invoerkleur, kleurdiepte, tekstcursor en het begin van de grafiekkleuren (de datumformaten volgen hieronder)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-ui.png)
 
-![De keuzelijst Thema open op Weergave met Licht gemarkeerd: het hele scherm Instellingen verft al in dat thema](../images/settings-appearance-theme.png)
+![De keuzelijst Thema open op Weergave met Licht gemarkeerd: het hele scherm Instellingen verft al in dat thema](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-appearance-theme.png)
 
 | Optie | Wat ze doet |
 |---|---|
@@ -460,13 +460,13 @@ de server bevatten; zie [MCP en agents](mcp-and-agents.md).
 | **Landinstelling voor datum/tijd** | **system** (standaard): maand- en dagnamen in de taal van de interface. **english**: altijd Engelse namen. |
 | **Datumformaat**, **Datum-/tijdformaat**, **Uitgebreid datumformaat** | De datumpatronen van de datumkolom van Bestandsgeschiedenis en Blame, van de kolom Datum van de Log en van de commit-details. Elk toont een live voorbeeld. Zie de [configuratiereferentie](tui-toml.md#ui-in-tuitoml) voor de tokens. |
 
-![De keuzelijst Kleurthema van de grafiek: Thema volgen, daarna elk baanpalet met enkele van zijn kleuren](../images/settings-log-graph-lanes.png)
+![De keuzelijst Kleurthema van de grafiek: Thema volgen, daarna elk baanpalet met enkele van zijn kleuren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-log-graph-lanes.png)
 
 Het thema en de grafiekkleuren (het Thema, het kleurthema van de grafiek, de kleuring en achtergrond van de banen, de sterkte van de rijtint) horen bij elke installatie: als meerdere installaties één instellingenmap delen, verandert het wijzigen ervan in de ene nooit de andere. Alleen de primaire installatie schrijft ook de gedeelde `ui.*`-sleutels, in `tui.toml`; de andere houden de hunne in hun eigen item van `config.toml`.
 
 ### Toetsenbord & muis
 
-![De pagina Toetsenbord & muis: elke actie per context met zijn toetsen, een zoekvak en filters](../images/settings-keyboard.png)
+![De pagina Toetsenbord & muis: elke actie per context met zijn toetsen, een zoekvak en filters](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-keyboard.png)
 
 **Instellingen > Toetsenbord & muis** heeft twee tabbladen (klik, of `Alt+Left` / `Alt+Right`).
 **Algemeen** bevat het toetsenbordprotocol en de muisinstellingen; **Sneltoetsen**
@@ -485,7 +485,7 @@ Gebruik dit om botsingen met tmux, AutoHotkey, herdr of je terminal op te lossen
 instellingen staan in de tabel `[keybindings]` van `tui.toml`; zie de
 [configuratiereferentie](tui-toml.md#keybindings) en [Sneltoetsen](keybindings.md).
 
-![De pagina Toetsenbord & muis na c op Quit: de toets q is rood bij Quit en bij Stage or Unstage the Selected Row, de twee acties die botsen](../images/settings-keyboard-conflicts.png)
+![De pagina Toetsenbord & muis na c op Quit: de toets q is rood bij Quit en bij Stage or Unstage the Selected Row, de twee acties die botsen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-keyboard-conflicts.png)
 
 Drie opties staan op het tabblad **Algemeen**. Het zijn allemaal terminalinstellingen, dus het desktopvenster heeft er geen van en opent deze pagina op het tabblad **Sneltoetsen**, dat opslaat in de tabel [`[keybindings]`](desktop-toml.md#keybindings) van `desktop.toml`.
 
@@ -543,7 +543,7 @@ op de pagina **Weergave**.
 
 ### Diff & editor
 
-![De pagina Diff & editor](../images/settings-editor.png)
+![De pagina Diff & editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-editor.png)
 
 | Optie | Wat ze doet |
 |---|---|
@@ -564,7 +564,7 @@ op de pagina **Weergave**.
 
 ### Openen in
 
-![De pagina Openen in, tabblad Items: de lijst met items, het item dat wordt bewerkt met zijn label en opdracht, en de knop + Toevoegen](../images/settings-open-in.png)
+![De pagina Openen in, tabblad Items: de lijst met items, het item dat wordt bewerkt met zijn label en opdracht, en de knop + Toevoegen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-open-in.png)
 
 Bewerkt de lijst van de knop **Openen in** in de titelbalk. Het tabblad **Algemeen** bevat de
 knoppen **Afsluiten & cd hier**, het **Standaarditem** en **Gedetecteerde standaardwaarden herstellen**.
@@ -634,11 +634,11 @@ Het globale deel van de proactieve conflictdetectie (`gitpoulpi ui show settings
 | **Standaard basisbranches** | Onder de schakelaar. De lijst met patronen van basisbranches die repositories gebruiken als ze er geen eigen hebben: **Ingebouwd (`**`)**, dat is elke branch, of een van je lijsten met een naam ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-lijsten-met-basisbranches)). Geldt voor de geopende repositories zodra Instellingen sluit. **Terug naar ingebouwde standaard** gaat terug naar `**`. |
 | **Lijsten met basisbranches** | Ook op deze pagina: je lijsten met een naam met patronen van basisbranches (`[conflict_prevention.lists.<naam>]`), elk een blok met zijn **Naam** (hernoemen laat hem de standaard blijven als hij dat was; een repository die de oude naam volgde, gebruikt de standaardlijst tot je hem opnieuw kiest), zijn **Patronen** (één per regel, `Enter` of een klik opent de editor, `Ctrl+S` bewaart), **Als standaard instellen** en **Lijst verwijderen** (vraagt eerst, en zegt dat repositories die hem volgen in plaats daarvan de standaardlijst gebruiken). Typ een naam bij **Nieuwe lijst** en druk op `Enter` om er een toe te voegen; hij begint met `**`. Een lijst bewerken wijzigt elke repository die hem volgt. |
 
-![Instellingen > Conflictpreventie: de globale schakelaar en de standaard basisbranches](../images/settings-conflict-prevention.png)
+![Instellingen > Conflictpreventie: de globale schakelaar en de standaard basisbranches](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-conflict-prevention.png)
 
 ### Repositoryspecifiek: Git & codering
 
-![De pagina Git & codering voor deze repository](../images/settings-git.png)
+![De pagina Git & codering voor deze repository](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-git.png)
 
 | Optie | Wat ze doet |
 |---|---|
@@ -846,7 +846,7 @@ Een bericht waarmee het commitformulier begint (`gitpoulpi ui show settings comm
 
 ### Repositoryspecifiek: AI
 
-![De AI-pagina van de repository: repositoryinstructies, met Aan globale toevoegen of Globale vervangen, en een profiel en instructies voor elke actie](../images/settings-repo-ai.png)
+![De AI-pagina van de repository: repositoryinstructies, met Aan globale toevoegen of Globale vervangen, en een profiel en instructies voor elke actie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-repo-ai.png)
 
 Het AI-profiel en de instructies van deze repository voor elke actie, en de
 *Repository-instructies* die op elke actie in deze repository van toepassing zijn. Lege velden

@@ -10,9 +10,9 @@ approbation et demandes de modifications. Elle demande un profil pour l'un de ce
 pas de revue. Les limites de l'hébergeur sont respectées : GitLab n'a pas de verdict *Demander des modifications* et prend une ligne par commentaire.
 Cette page appelle toutes ces choses une *demande*.
 
-![La vue de revue, page Aperçu : l'en-tête de la demande avec ses boutons de métadonnées, la description, un fil de code non résolu et un résolu, les commentaires et la zone de commentaire](../images/review-overview.png)
+![La vue de revue, page Aperçu : l'en-tête de la demande avec ses boutons de métadonnées, la description, un fil de code non résolu et un résolu, les commentaires et la zone de commentaire](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/review-overview.png)
 
-![La page Fichiers : les fichiers modifiés avec leurs cases « vu », le diff avec un fil de discussion sous sa ligne, et un fil résolu hors des lignes affichées](../images/review-files.png)
+![La page Fichiers : les fichiers modifiés avec leurs cases « vu », le diff avec un fil de discussion sous sa ligne, et un fil résolu hors des lignes affichées](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/review-files.png)
 
 ## Ouvrir une revue
 
@@ -248,7 +248,7 @@ requests (`#7`, pastille `GR`) et relus dans la même vue, avec les différences
 
 ## ✦ Brouillon de revue IA
 
-![Deux suggestions ✦ sous leurs lignes dans la page Fichiers, chacune avec Accepter, Modifier et Écarter, à côté d'un fil existant](../images/review-ai.png)
+![Deux suggestions ✦ sous leurs lignes dans la page Fichiers, chacune avec Accepter, Modifier et Écarter, à côté d'un fil existant](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/review-ai.png)
 
 Avec l'IA activée (*Paramètres > IA*, voir [IA](ai.md)), l'en-tête a un bouton **`✦ Rédiger une revue...`** (aussi **`s`**,
 et la ligne de palette *Revue : ✦ Rédiger une revue...*). Il ouvre les [options de la revue](#options-de-la-revue) et

@@ -6,7 +6,7 @@
 
 **一个用起来像桌面应用的终端 Git 客户端。** GitPoulpi 为您提供一张可以点击、拖动和右键操作的完整 commit 图、一个以键盘为先且能触达所有功能的命令面板、与代码托管平台（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit，云端或自托管）和议题跟踪器（Jira、Trello、Linear、YouTrack、Redmine，或一个 Markdown 笔记文件夹）的集成，以及同样的操作所对应的可脚本化 CLI 和 MCP 服务器，因此 AI 代理可以像您一样操控它。GitPoulpi 受 GitKraken 启发，并用 Rust 从头重写：原生二进制文件，磁盘和内存占用都很小，没有 Electron，无需账号，无遥测。它运行在您喜欢的终端里（[哪一个？](../../docs/user/zh-CN/terminals.md)），因为我们中有些人就住在里面。其他人则可以使用 [GitPoulpi Desktop](../../docs/user/zh-CN/desktop.md)：同一个客户端，运行在自己的原生窗口中。
 
-![GitPoulpi 显示带有分支、tag 和一个 stash 的 commit 图，左侧是引用侧边栏，右侧是工作更改和 commit 表单](../../docs/user/images/hero.png)
+![GitPoulpi 显示带有分支、tag 和一个 stash 的 commit 图，左侧是引用侧边栏，右侧是工作更改和 commit 表单](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/hero.png)
 
 - **鼠标与键盘，同等对待。** 点击、双击、右键，并把引用拖放到 commit 上；或者按 `Ctrl+P` 输入您想要的操作。每个鼠标手势都有对应的键盘操作，每条命令都在面板中。
 - **真正的 commit 图。** 分支、merge、tag、stash 和工作副本都在同一个可滚动的 Log 中，在支持的终端里以像素绘制，在其他地方则以字符绘制。提供多种深色和浅色配色主题、作者头像和搜索。
@@ -21,9 +21,9 @@
 
 | | |
 |---|---|
-| ![采用 Material 泳道配色并启用行着色的 Log 图](../../docs/user/images/theme-material.png) **commit 图**，此处为 Material 泳道配色加行着色。 | ![已修改文件的 diff，每个 hunk 上都有 stage Hunk 和丢弃 Hunk 按钮](../../docs/user/images/diff.png) **diff**，可按 hunk 或按行 stage 和丢弃。 |
-| ![按 stash 一词筛选的命令面板](../../docs/user/images/palette.png) **命令面板**（`Ctrl+P`）可触达每条命令。 | ![commit 撰写器为工作更改提出四个 commit，等待审阅](../../docs/user/images/composer.png) **commit 撰写器**会在 commit 任何内容之前，先让您审阅 AI 提出的 commit。 |
-| ![commit 的右键菜单，含 cherry-pick、revert、reset、rebase、分支和 tag 操作](../../docs/user/images/context-menu.png) **右键点击**任何内容即可看到其操作。 | ![设置中的 AI 页面，含配置、各操作的指令和启用开关](../../docs/user/images/settings-ai.png) **设置**，带搜索，包括可选的 AI 页面。 |
+| ![采用 Material 泳道配色并启用行着色的 Log 图](../../docs/user/images/theme-material.png) **commit 图**，此处为 Material 泳道配色加行着色。 | ![已修改文件的 diff，每个 hunk 上都有 stage Hunk 和丢弃 Hunk 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/diff.png) **diff**，可按 hunk 或按行 stage 和丢弃。 |
+| ![按 stash 一词筛选的命令面板](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/palette.png) **命令面板**（`Ctrl+P`）可触达每条命令。 | ![commit 撰写器为工作更改提出四个 commit，等待审阅](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/composer.png) **commit 撰写器**会在 commit 任何内容之前，先让您审阅 AI 提出的 commit。 |
+| ![commit 的右键菜单，含 cherry-pick、revert、reset、rebase、分支和 tag 操作](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/context-menu.png) **右键点击**任何内容即可看到其操作。 | ![设置中的 AI 页面，含配置、各操作的指令和启用开关](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ai.png) **设置**，带搜索，包括可选的 AI 页面。 |
 
 更多带说明的图片见[用户文档](../../docs/user/zh-CN/README.md)。
 

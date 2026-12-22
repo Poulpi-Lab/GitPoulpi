@@ -34,9 +34,9 @@ dawniej, a build bez funkcji `conversation` robi tak wszędzie ([własne buildy]
 Widok na całe okno: nagłówek (stan, kto i kiedy to otworzył, etykiety, liczba komentarzy, **Pokaż zdarzenia**,
 **Wstecz**, **Odśwież**, **Otwórz w przeglądarce**), linia **Publikowanie jako**, oś czasu, a pod nią pole komentarza.
 
-![Rozmowa zgłoszenia #7: opis z odnośnikiem do #9, dwa komentarze, zdarzenie etykiety pokazane przez Pokaż zdarzenia i puste pole Nowy komentarz z Pisanie, Podgląd i Podział](../images/issue-conversation.png)
+![Rozmowa zgłoszenia #7: opis z odnośnikiem do #9, dwa komentarze, zdarzenie etykiety pokazane przez Pokaż zdarzenia i puste pole Nowy komentarz z Pisanie, Podgląd i Podział](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/issue-conversation.png)
 
-![Strona Przegląd merge requesta !58: opis, nierozwiązany i rozwiązany wątek w kodzie z odnośnikami do pliku i linii, komentarze, Odpowiedz i Cytuj przy zaznaczonym wątku oraz pole komentarza](../images/pr-conversation.png)
+![Strona Przegląd merge requesta !58: opis, nierozwiązany i rozwiązany wątek w kodzie z odnośnikami do pliku i linii, komentarze, Odpowiedz i Cytuj przy zaznaczonym wątku oraz pole komentarza](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/pr-conversation.png)
 
 - Oś czasu czyta się od najstarszego do najnowszego i zaczyna od najnowszego okna (najwyżej 300 wpisów). **Wczytaj
   starsze** na jej górze (`m`, paleta *Rozmowa: Wczytaj starsze wpisy*) czyta okno wcześniejsze, z liczbą wpisów,
@@ -85,7 +85,7 @@ i wymaga okna szerokiego na 100 kolumn). `Ctrl+Enter` (także `Ctrl+S` i `Alt+En
 Podgląd jest układany tym samym rendererem co oś czasu, z tymi samymi odwołaniami. Gdy host nie przyjmuje Markdown,
 stopka podaje, w jakich znacznikach tekst jest wysyłany (*Wysłano jako Jira wiki markup*, *Wysłano jako Textile*).
 
-![Odpowiedź na zgłoszenie pisana w widoku Podział: szkic Markdown po lewej, jego renderowany podgląd po prawej i przycisk Wyślij](../images/issue-reply-composer.png)
+![Odpowiedź na zgłoszenie pisana w widoku Podział: szkic Markdown po lewej, jego renderowany podgląd po prawej i przycisk Wyślij](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/issue-reply-composer.png)
 
 - Komentarz jest dodawany do osi czasu od razu i zajmuje swoje miejsce, gdy host odpowie. Jeśli host odmówi, wpis
   znika, a pole otwiera się ponownie z twoim tekstem i powodem.

@@ -27,7 +27,7 @@ ripercorrere all'indietro.
 la palette ha `Modifica: Annulla` e `Modifica: Ripeti`, e il tooltip di ciascun
 pulsante dice cosa annullerebbe ("Annulla Commit \"fix typo\" (a81b9e4)").
 
-![La barra degli strumenti dopo Stage di tutto: Annulla è acceso e il suo tooltip nomina l'operazione che annullerebbe](../images/undo-toolbar.png)
+![La barra degli strumenti dopo Stage di tutto: Annulla è acceso e il suo tooltip nomina l'operazione che annullerebbe](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/undo-toolbar.png)
 
 Ripeti non esegue mai di nuovo l'operazione. Ripristina lo stato che era stato registrato,
 quindi un commit ripetuto è esattamente lo stesso commit, con lo stesso id e lo stesso
@@ -85,7 +85,7 @@ Una riga prodotta da un passo di una [sequenza](sequences.md) porta un badge, `�
 e la sua riga di dettaglio dice di quale passo si trattava («Creata dalla sequenza «Backup»,
 passo 3/4.»).
 
-![La Cronologia annullamenti dopo aver eliminato un branch e fatto due commit: la riga del branch eliminato è selezionata e può essere ripristinata da sola](../images/undo-history.png)
+![La Cronologia annullamenti dopo aver eliminato un branch e fatto due commit: la riga del branch eliminato è selezionata e può essere ripristinata da sola](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/undo-history.png)
 
 ## Il Reflog
 
@@ -103,7 +103,7 @@ altro** (`m`, o `Reflog: Carica altro` nella palette) la carica subito e scrive 
 barra di stato. I repository che usano il formato reftable di git sono letti
 come tutti gli altri.
 
-![Il Reflog di main: ogni posizione che ha avuto, dalla più recente, con quella selezionata descritta a destra](../images/reflog.png)
+![Il Reflog di main: ogni posizione che ha avuto, dalla più recente, con quella selezionata descritta a destra](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/reflog.png)
 
 **Mostra nel Log** (`l`), **Crea branch qui** (`b`), **Crea tag qui** (`t`),
 **Applica alla directory di lavoro** (`a`), **Salva come stash** (`s`) (gli ultimi
@@ -122,7 +122,7 @@ commit che nessun branch, tag o stash raggiunge: quelli che un reflog nomina anc
 e quelli orfani. L'elenco compare subito e la ricerca più lenta dei commit orfani si
 completa mentre gira un indicatore di attività; non blocca mai l'interfaccia.
 
-![Lavoro perso: i due commit di un branch eliminato (trovati tramite il reflog) e i commit orfani](../images/lost-work.png)
+![Lavoro perso: i due commit di un branch eliminato (trovati tramite il reflog) e i commit orfani](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/lost-work.png)
 
 **Crea branch qui** (`b`) recupera un commit con un nome che scegli, **Crea tag qui**
 (`t`) lo fissa con un tag (nome predefinito `restored-<id breve>`), **Cherry-pick**

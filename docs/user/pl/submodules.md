@@ -15,7 +15,7 @@ Gdy repozytorium ma `.gitmodules`, panel boczny Refs dostaje sekcję **SUBMODUŁ
 | `○` | niesklonowany | zadeklarowany w `.gitmodules` i zapisany, ale jego folder jest pusty: zaktualizuj go, aby go sklonować |
 | `✗` | w konflikcie | repozytorium ma konflikty merge na submodule |
 
-![Sekcja SUBMODUŁY z trzema wierszami: vendor/almanac niesklonowany (○), vendor/ephemeris aktualny (✓) i vendor/starfield zmodyfikowany (↑, na innym commicie niż zapisany), co widać też jako zmieniony plik w panelu Status](../images/submodules.png)
+![Sekcja SUBMODUŁY z trzema wierszami: vendor/almanac niesklonowany (○), vendor/ephemeris aktualny (✓) i vendor/starfield zmodyfikowany (↑, na innym commicie niż zapisany), co widać też jako zmieniony plik w panelu Status](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/submodules.png)
 
 | Czynność | Mysz | Klawiatura |
 |---|---|---|
@@ -26,7 +26,7 @@ Gdy repozytorium ma `.gitmodules`, panel boczny Refs dostaje sekcję **SUBMODUŁ
 | Zaktualizować każdy submoduł | | `Ctrl+P`: `Git: Aktualizuj wszystkie submoduły` |
 | Przejść do sekcji | kliknięcie jej nagłówka | `Ctrl+P`: `Nawigacja: Przejdź do Refs > Submodules` |
 
-![Menu prawego przycisku zmodyfikowanego wiersza vendor/starfield: Aktualizuj (sklonuj w razie potrzeby), Zainicjuj i Otwórz w nowej karcie](../images/submodule-menu.png)
+![Menu prawego przycisku zmodyfikowanego wiersza vendor/starfield: Aktualizuj (sklonuj w razie potrzeby), Zainicjuj i Otwórz w nowej karcie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/submodule-menu.png)
 
 Aktualizacja może pobierać dane ze zdalnego repozytorium submodułu, więc podlega ustawieniu **Ustawienia > SSH i poświadczenia > Poświadczenia HTTPS** jak każdy inny transfer. Niesklonowany submoduł nie ma czego otworzyć w karcie; pasek stanu to mówi i wskazuje aktualizację.
 

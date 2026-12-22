@@ -20,7 +20,7 @@ de volledige toetsenlijst staat in [Sneltoetsen](keybindings.md).
 Er opent niets uit zichzelf: een gestopte bewerking toont alleen de banner en de
 `!`-rijen.
 
-![De Log van een repository die op een conflicterende merge is gestopt: de banner Merge bezig met Conflicten oplossen en Merge afbreken, en twee bestanden met conflict gemarkeerd met een rode !](../images/conflict-banner.png)
+![De Log van een repository die op een conflicterende merge is gestopt: de banner Merge bezig met Conflicten oplossen en Merge afbreken, en twee bestanden met conflict gemarkeerd met een rode !](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/conflict-banner.png)
 
 De editor neemt de volle vensterbreedte: de Refs-zijbalk en het
 rechterpaneel zijn verborgen zolang hij open is en komen terug als je hem sluit (`F9`
@@ -30,14 +30,14 @@ Diff & editor; `0` betekent altijd); smaller krijg je één kant tegelijk achter
 regels scrollen zijwaarts, A en B samen (`Shift+←` / `Shift+→`, Shift+wiel of een
 zijwaarts wiel); ze worden nooit afgebroken.
 
-![De merge-editor: A (huidig) en B (inkomend) naast elkaar boven de Uitvoer, conflict 1 overgenomen van A en conflict 2 van B, conflict 3 nog te kiezen](../images/merge-editor.png)
+![De merge-editor: A (huidig) en B (inkomend) naast elkaar boven de Uitvoer, conflict 1 overgenomen van A en conflict 2 van B, conflict 3 nog te kiezen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor.png)
 
 ## Kiezen
 
 Elk conflict is een omkaderd blok in A en in B, met een selectievakje op de kop en een
 `+` / `✓` voor elke regel. Rechtsklik op een blok voor de keuzes van dat conflict:
 
-![Een rechtsklikmenu op conflict 2 van de merge-editor: Alleen A overnemen, Alleen B overnemen, A dan B, B dan A, Niets nemen, Keuze ongedaan maken, Bewerken in uitvoer en Oplossing voorstellen](../images/merge-editor-chunk-menu.png)
+![Een rechtsklikmenu op conflict 2 van de merge-editor: Alleen A overnemen, Alleen B overnemen, A dan B, B dan A, Niets nemen, Keuze ongedaan maken, Bewerken in uitvoer en Oplossing voorstellen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor-chunk-menu.png)
 
 | Om... | Toets | Muis |
 |---|---|---|
@@ -74,18 +74,18 @@ al op het scherm, dus daar sleept de klik de greep).
 
 Beide nemen (**A dan B**) schrijft de regels van A en daarna die van B onder de markering van het conflict in de Uitvoer, elk gelabeld met zijn kant; de badges `1st` / `2nd` op de twee blokken geven de volgorde aan, en `s` wisselt ze om:
 
-![Conflict 2 van beide kanten overgenomen: zijn A-regel en zijn B-regel zijn aangevinkt, en de Uitvoer toont ze na elkaar, gelabeld A en B, terwijl conflicten 1 en 3 nog op een keuze wachten](../images/merge-editor-take-both.png)
+![Conflict 2 van beide kanten overgenomen: zijn A-regel en zijn B-regel zijn aangevinkt, en de Uitvoer toont ze na elkaar, gelabeld A en B, terwijl conflicten 1 en 3 nog op een keuze wachten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor-take-both.png)
 
 **Heel bestand** toont het hele bestand in A en B met elk verschil gekleurd, niet alleen de conflicten:
 
-![Modus Heel bestand: het hele bestand in A en B, met de wijzigingen gekleurd](../images/merge-editor-full-file.png)
+![Modus Heel bestand: het hele bestand in A en B, met de wijzigingen gekleurd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor-full-file.png)
 
 De Uitvoer is een echte editor: klik erin en typ, selecteer, knip en plak, zoek met
 `Ctrl+F`. Een keuze op een conflict dat je met de hand hebt bewerkt, vervangt je bewerking (`Ctrl+Z`
 haalt hem terug). Opslaan met een conflict waarvoor niets is gekozen, of met een regel
 die nog op een conflictmarkering lijkt, vraagt eerst om bevestiging.
 
-![De merge-editor met elk conflict afgehandeld: conflict 1 overgenomen van A, conflict 2 van beide kanten, conflict 3 met de hand getypt in de Uitvoer (gemarkeerd met een potlood en als bewerkt geteld), en de knop Opslaan & als opgelost markeren gemarkeerd in de werkbalk](../images/merge-editor-output-edited.png)
+![De merge-editor met elk conflict afgehandeld: conflict 1 overgenomen van A, conflict 2 van beide kanten, conflict 3 met de hand getypt in de Uitvoer (gemarkeerd met een potlood en als bewerkt geteld), en de knop Opslaan & als opgelost markeren gemarkeerd in de werkbalk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor-output-edited.png)
 
 ### ✦ Een oplossing voorstellen (AI)
 
@@ -102,7 +102,7 @@ Na **Opslaan & als opgelost markeren** is het bestand gestaged en is de lijst me
 terug; open het volgende bestand zelf. `Ctrl+Z` (of de knop Ongedaan)
 draait de laatste "als opgelost markeren" terug.
 
-![Na Opslaan & als opgelost markeren: de banner luidt "Merge bezig, 1 bestand met conflict", orbit.rs is naar Staged bestanden verplaatst en logo.bin is het enige bestand dat onder Unstaged bestanden overblijft, gemarkeerd met een rode !](../images/conflict-file-resolved.png)
+![Na Opslaan & als opgelost markeren: de banner luidt "Merge bezig, 1 bestand met conflict", orbit.rs is naar Staged bestanden verplaatst en logo.bin is het enige bestand dat onder Unstaged bestanden overblijft, gemarkeerd met een rode !](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/conflict-file-resolved.png)
 
 Zolang een merge stilstaat (op conflicten, of na `git merge --no-commit`),
 bevat het veld voor het commitbericht het mergebericht van git, zoals
@@ -115,15 +115,15 @@ Als er geen bestand meer over is, biedt de banner
 **Merge afbreken**, dat eerst vraagt: het zet HEAD, de index en de werkmap
 terug zoals ze waren.
 
-![De banner zodra elk bestand is opgelost: "Merge bezig, alle conflicten opgelost" met de knoppen Commit merge en Merge afbreken, en het opgeloste bestand onder Staged bestanden](../images/conflict-commit-merge.png)
+![De banner zodra elk bestand is opgelost: "Merge bezig, alle conflicten opgelost" met de knoppen Commit merge en Merge afbreken, en het opgeloste bestand onder Staged bestanden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/conflict-commit-merge.png)
 
 Een rebase stopt op dezelfde manier, stap voor stap. Zijn banner noemt de branch en waarop die wordt gerebased, en heeft **Conflicten oplossen...**, **Doorgaan**, **Overslaan** en **Afbreken**:
 
-![De banner van een rebase die op twee conflicten is gestopt: "feature/cleanup rebasen op ..." met Conflicten oplossen..., Doorgaan, Overslaan en Afbreken, en de twee bestanden met conflict in het paneel Status](../images/conflict-banner-rebase.png)
+![De banner van een rebase die op twee conflicten is gestopt: "feature/cleanup rebasen op ..." met Conflicten oplossen..., Doorgaan, Overslaan en Afbreken, en de twee bestanden met conflict in het paneel Status](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/conflict-banner-rebase.png)
 
 Zodra het laatste bestand is opgelost, is dezelfde banner klaar om **Door te gaan**:
 
-![De rebasebanner nadat beide bestanden zijn opgelost: alleen Doorgaan, Overslaan en Afbreken blijven over, en beide bestanden staan onder Staged bestanden](../images/conflict-banner-continue.png)
+![De rebasebanner nadat beide bestanden zijn opgelost: alleen Doorgaan, Overslaan en Afbreken blijven over, en beide bestanden staan onder Staged bestanden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/conflict-banner-continue.png)
 
 Een merge waarvan het resultaat gelijk is aan HEAD (je nam overal onze kant) heeft niets
 gestaged en geen gewijzigd bestand, maar kan toch worden afgerond: **Commit merge**
@@ -157,9 +157,9 @@ Als het bestand een afbeelding is (PNG, JPEG, GIF, WebP, BMP, ICO), tonen de vak
 de afbeeldingen van A, B en Basis, passend gemaakt en alleen-lezen, in een venster dat breed genoeg
 voor ze is; zie [Afbeeldingen](image-view.md#in-de-merge-editor).
 
-![De kaart van een binair conflict: wat A, B en de basis bevatten, en de knoppen A behouden, B overnemen, Basis overnemen en Openen in merge-tool](../images/merge-editor-card.png)
+![De kaart van een binair conflict: wat A, B en de basis bevatten, en de knoppen A behouden, B overnemen, Basis overnemen en Openen in merge-tool](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor-card.png)
 
-![De kaart van een bestand dat in A is gewijzigd en in B is verwijderd: het vak A toont de grootte en modus van het bestand, het vak B luidt "geen bestand hier (verwijderd)", het vak Basis toont het origineel, en de knoppen zijn Bestand behouden en Verwijdering accepteren](../images/merge-editor-deleted-card.png)
+![De kaart van een bestand dat in A is gewijzigd en in B is verwijderd: het vak A toont de grootte en modus van het bestand, het vak B luidt "geen bestand hier (verwijderd)", het vak Basis toont het origineel, en de knoppen zijn Bestand behouden en Verwijdering accepteren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/merge-editor-deleted-card.png)
 
 `Esc` sluit de kaart zonder te kiezen. De externe merge-tool is
 `general.external_merge_tool` in Instellingen > Diff & editor (`{base}`, `{local}` = A,

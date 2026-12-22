@@ -27,7 +27,7 @@ consulta la [Solución de problemas y preguntas frecuentes](troubleshooting.md).
 terminal, consulta [GitPoulpi Desktop](desktop.md). El resto de esta página se
 le aplica tal cual.
 
-![La ventana principal: la barra lateral Refs a la izquierda, el grafo del Log en el centro y los cambios de trabajo con el formulario de commit a la derecha](../images/hero.png)
+![La ventana principal: la barra lateral Refs a la izquierda, el grafo del Log en el centro y los cambios de trabajo con el formulario de commit a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/hero.png)
 
 ## 2. Tres teclas para aprender todo lo demás
 
@@ -41,7 +41,7 @@ Puedes hacerlo todo con el teclado o con el ratón. La paleta da acceso a todos
 los comandos. Consulta los [Atajos de teclado](keybindings.md) y
 [Ratón y gestos](mouse-and-gestures.md).
 
-![La paleta de comandos filtrada por la palabra stage, con los comandos de stage y sus atajos](../images/palette.png)
+![La paleta de comandos filtrada por la palabra stage, con los comandos de stage y sus atajos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/palette.png)
 
 ## 3. Mirar el historial
 
@@ -56,7 +56,7 @@ mensaje, el autor, la fecha y el hash corto.
 - `j` / `k` o las flechas mueven la selección. `f` busca entre los commits.
 - Haz clic derecho en un commit para ver su menú.
 
-![El Log con un commit de merge seleccionado: su mensaje, su autor y los dos archivos que añade, a la derecha](../images/log-graph.png)
+![El Log con un commit de merge seleccionado: su mensaje, su autor y los dos archivos que añade, a la derecha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/log-graph.png)
 
 ## 4. Hacer un cambio y pasarlo a stage
 
@@ -72,7 +72,7 @@ staged**.
 
 Consulta [Stage y commit](staging-and-committing.md).
 
-![El diff de un archivo modificado, con botones Stage hunk y Descartar hunk encima de cada hunk](../images/diff.png)
+![El diff de un archivo modificado, con botones Stage hunk y Descartar hunk encima de cada hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/diff.png)
 
 ## 5. Hacer commit
 
@@ -105,13 +105,13 @@ pulsa `Ctrl+O`. La pestaña **Inicio** enumera tus repositorios abiertos,
 favoritos y recientes, con los botones **Examinar**, **Clonar** e **Init**. Cada
 repositorio se abre en su propia pestaña. `Ctrl+W` cierra la pestaña actual.
 
-![La pestaña Inicio con la lista de repositorios abiertos y recientes y los botones Examinar, Clonar e Init](../images/home.png)
+![La pestaña Inicio con la lista de repositorios abiertos y recientes y los botones Examinar, Clonar e Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/home.png)
 
 **Clonar** pide una URL y una carpeta, o te deja elegir un repositorio de una cuenta conectada (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; consulta [Clonar desde una cuenta conectada](hosting-integration.md#clonar-desde-una-cuenta-conectada)). **Init** convierte una carpeta en un
 repositorio nuevo.
 En los tres diálogos (y en el selector de carpetas que abren), `Ctrl+N` muestra una insignia en cada campo y botón: pulsa el carácter para poner el cursor en el campo o pulsar el botón.
 
-| ![El diálogo Clonar: dónde clonar, la URL, el nombre de la carpeta, y los botones Cancelar y Clonar](../images/clone.png) | ![El diálogo Inicializar un repositorio: la carpeta, el nombre y la rama inicial](../images/init.png) |
+| ![El diálogo Clonar: dónde clonar, la URL, el nombre de la carpeta, y los botones Cancelar y Clonar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/clone.png) | ![El diálogo Inicializar un repositorio: la carpeta, el nombre y la rama inicial](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/init.png) |
 |---|---|
 
 ### Checkout parcial
@@ -124,7 +124,7 @@ repositorio; el historial completo se descarga igualmente, así que el Log, blam
 y las ramas funcionan como siempre. Con la casilla marcada hace falta al menos un
 directorio.
 
-![El diálogo Checkout parcial con dos directorios escritos y los botones Cancelar, Desactivar y Aplicar](../images/sparse-checkout.png)
+![El diálogo Checkout parcial con dos directorios escritos y los botones Cancelar, Desactivar y Aplicar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/sparse-checkout.png)
 
 Cualquier repositorio se puede cambiar más tarde: abre la paleta de comandos
 (`Ctrl+P`) y ejecuta **Repositorio: Checkout parcial...**, o usa **Checkout

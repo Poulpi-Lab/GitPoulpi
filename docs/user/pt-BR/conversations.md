@@ -35,9 +35,9 @@ Uma visão de janela inteira: o cabeçalho (estado, quem abriu e quando, as etiq
 eventos**, **Voltar**, **Atualizar**, **Abrir no navegador**), a linha **Publicando como**, a linha do tempo e, sob ela, a
 caixa de comentário.
 
-![A conversa da issue #7: a descrição com um link para #9, dois comentários, um evento de etiqueta exibido por Mostrar eventos e a caixa Novo comentário vazia com Escrever, Prévia e Lado a lado](../images/issue-conversation.png)
+![A conversa da issue #7: a descrição com um link para #9, dois comentários, um evento de etiqueta exibido por Mostrar eventos e a caixa Novo comentário vazia com Escrever, Prévia e Lado a lado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/issue-conversation.png)
 
-![A página Visão geral do merge request !58: a descrição, uma thread de código não resolvida e uma resolvida com os links de arquivo e linha, os comentários, Responder e Citar na thread selecionada e a caixa de comentário](../images/pr-conversation.png)
+![A página Visão geral do merge request !58: a descrição, uma thread de código não resolvida e uma resolvida com os links de arquivo e linha, os comentários, Responder e Citar na thread selecionada e a caixa de comentário](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/pr-conversation.png)
 
 - A linha do tempo se lê da mais antiga para a mais nova e começa na janela mais nova (no máximo 300 entradas).
   **Carregar anteriores** no topo dela (`m`, comando da paleta *Conversa: carregar entradas anteriores*) lê a janela
@@ -87,7 +87,7 @@ lado e precisa de uma janela de 100 colunas). `Ctrl+Enter` (também `Ctrl+S` e `
 A prévia é montada pelo mesmo renderizador da linha do tempo, com as mesmas referências. Quando o host não aceita
 Markdown, o rodapé nomeia a marcação em que o texto é enviado (*Enviado como Jira wiki markup*, *Enviado como Textile*).
 
-![Uma resposta a uma issue sendo escrita na visão Lado a lado: o rascunho em Markdown à esquerda, a prévia renderizada à direita e Enviar](../images/issue-reply-composer.png)
+![Uma resposta a uma issue sendo escrita na visão Lado a lado: o rascunho em Markdown à esquerda, a prévia renderizada à direita e Enviar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/issue-reply-composer.png)
 
 - O comentário é adicionado à linha do tempo na hora e assume o seu lugar quando o host responde. Se o host recusa, a
   entrada some e a caixa abre de novo com o seu texto e o motivo.

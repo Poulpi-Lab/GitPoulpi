@@ -10,7 +10,7 @@
 탭 위에 메뉴 표시줄이 더 있습니다(기본적으로 `Alt`나 `F10`을 누를 때까지
 숨겨짐).
 
-![영역이 표시된 메인 창: 탭 표시줄, 도구 모음, Refs 사이드바, Log, 작업 변경 창, commit 양식, 상태 표시줄](../images/hero.png)
+![영역이 표시된 메인 창: 탭 표시줄, 도구 모음, Refs 사이드바, Log, 작업 변경 창, commit 양식, 상태 표시줄](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/hero.png)
 
 ## 프레임
 
@@ -30,9 +30,9 @@
 최대화, 닫기 버튼도 있고, 전체 검색 바로 왼쪽의 **팔레트** 버튼이 명령 팔레트를
 엽니다(`Ctrl+P`). 그곳의 탭 표시줄에는 `⌘` 버튼이 없습니다.
 
-![메인 창 위에 열린 정보 창: 픽셀 문어, 버전, 라이선스, 빌드 기능, 링크, crate 수](../images/about.png)
+![메인 창 위에 열린 정보 창: 픽셀 문어, 버전, 라이선스, 빌드 기능, 링크, crate 수](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/about.png)
 
-![정보 창의 서드파티 크레이트 목록: 각 줄에 이름, 버전, 크레이트 페이지 링크, 라이선스가 표시됩니다](../images/about-crates.png)
+![정보 창의 서드파티 크레이트 목록: 각 줄에 이름, 버전, 크레이트 페이지 링크, 라이선스가 표시됩니다](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/about-crates.png)
 
 ### 상태 표시줄
 
@@ -64,7 +64,7 @@
   `x`, 가운데 클릭은 새 탭을 닫고 이전에 보던 탭으로 돌아갑니다. 세션에는 절대
   저장되지 않습니다.
 
-  ![새 탭: 검색 필드가 준비된 홈 보기와 그 뒤의 열린 탭](../images/new-tab.png)
+  ![새 탭: 검색 필드가 준비된 홈 보기와 그 뒤의 열린 탭](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/new-tab.png)
 - 탭을 오른쪽 클릭하거나 `Ctrl+T`를 누르면 탭 메뉴가 나옵니다. **새 탭**, **탭 닫기**,
   **다른 탭 닫기...**, **오른쪽 탭 닫기...**, **즐겨찾기에 추가**(또는
   **즐겨찾기에서 제거**), **워크스페이스에 추가**(워크스페이스가 있을 때는 **워크스페이스에서
@@ -80,7 +80,7 @@
   [워크스페이스](workspaces.md)를 전환합니다. 클릭하거나 `Alt+W`를 누르세요.
   워크스페이스가 하나 생기면 나타납니다.
 
-![열린 저장소를 나열한 탭 선택기](../images/tab-picker.png)
+![열린 저장소를 나열한 탭 선택기](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/tab-picker.png)
 
 **탭 기억**이 켜져 있으면(기본값) 다음 실행 때 탭이 복원됩니다. 워크트리는 자체
 탭에서 열리며, 워크트리를 제거하면 그 탭도 닫힙니다.
@@ -108,7 +108,7 @@ worktree 탭은 해당 저장소 탭 바로 뒤에 놓이고, 끌어서 떼어 �
 
 **클론**은 연결된 프로필(GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit)마다 접근할 수 있는 저장소를 소유자별 섹션으로 나열합니다. 먼저 내 저장소, 그다음 조직 또는 그룹별로(알파벳 순) 각각 머리글 아래에 나옵니다. 자물쇠 표시는 비공개 저장소입니다. 검색 상자는 모든 섹션에 걸쳐 필터링하며, 일치하는 것이 없는 섹션은 사라집니다. `Up`과 `Down`은 머리글을 건너뛰고, `Home`, `End`, `PgUp`, `PgDn`도 목록에서 동작합니다.
 
-![홈 탭: 열린 저장소, 즐겨찾기, 최근 저장소와 찾아보기, 클론, 초기화 버튼](../images/home.png)
+![홈 탭: 열린 저장소, 즐겨찾기, 최근 저장소와 찾아보기, 클론, 초기화 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/home.png)
 
 ## 도구 모음
 
@@ -137,7 +137,7 @@ worktree 탭은 해당 저장소 탭 바로 뒤에 놓이고, 끌어서 떼어 �
 
 모든 버튼에는 팔레트 명령과 단축키가 있습니다.
 
-![도구 모음 아래에 열린 Pull 목록: Fetch All과 pull하는 세 가지 방법](../images/pull-push-tooltip.png)
+![도구 모음 아래에 열린 Pull 목록: Fetch All과 pull하는 세 가지 방법](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/pull-push-tooltip.png)
 
 ## 배너
 
@@ -192,7 +192,7 @@ diff, 파일 보기 또는 편집기가 열려 있는 동안 둘 중 하나를 �
 
 ## Log (가운데)
 
-![Log: 열 머리글 줄, 맨 위의 작업 변경 행, stash 행, 그래프 왼쪽의 ref 필](../images/log-graph.png)
+![Log: 열 머리글 줄, 맨 위의 작업 변경 행, stash 행, 그래프 왼쪽의 ref 필](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/log-graph.png)
 
 commit마다 한 행이며 최신 commit이 맨 위에 옵니다. 머리글을 오른쪽 클릭하면 열을
 표시하거나 숨길 수 있습니다. 두 머리글 사이의 경계를 드래그하면 열 너비가 바뀝니다.
@@ -211,7 +211,7 @@ commit마다 한 행이며 최신 commit이 맨 위에 옵니다. 머리글을 �
 | **변경** | 선택 사항: 변경된 파일과 `+추가 -삭제` 줄 수. |
 | **SHA** | 짧은 해시. |
 
-![Log 머리글의 열 메뉴: Ref, 그래프, 메시지, 작성자, 날짜, 변경, SHA 체크박스](../images/log-columns-menu.png)
+![Log 머리글의 열 메뉴: Ref, 그래프, 메시지, 작성자, 날짜, 변경, SHA 체크박스](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/log-columns-menu.png)
 
 특별한 행:
 
@@ -224,7 +224,7 @@ commit마다 한 행이며 최신 commit이 맨 위에 옵니다. 머리글을 �
 셀에 마우스를 올리면 전체 텍스트가 툴팁으로 나옵니다. 행을 오른쪽 클릭하면
 [commit 메뉴](log-and-history.md#commit-메뉴)가 나옵니다.
 
-![commit의 오른쪽 클릭 메뉴: cherry-pick, revert, reset, 메시지 편집, 설명, rebase, 브랜치, tag, checkout, 워크트리, 패치, 복사 동작](../images/context-menu.png)
+![commit의 오른쪽 클릭 메뉴: cherry-pick, revert, reset, 메시지 편집, 설명, rebase, 브랜치, tag, checkout, 워크트리, 패치, 복사 동작](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/context-menu.png)
 
 ## 오른쪽 창
 
@@ -268,7 +268,7 @@ commit마다 한 행이며 최신 commit이 맨 위에 옵니다. 머리글을 �
 변경된 파일을 클릭하면 그 보기가 Log를 대신합니다. `Esc`를 누르면 Log로
 돌아옵니다. 맨 위에는 버튼 막대가 이어집니다.
 
-![diff로 열린 수정된 파일과 그 위의 보기 막대: 파일 보기, Blame, 파일 │ 전체 선택기, 편집, hunk 이동, 인라인, 분할, Hunk, 공백, 줄바꿈, 맵](../images/diff.png)
+![diff로 열린 수정된 파일과 그 위의 보기 막대: 파일 보기, Blame, 파일 │ 전체 선택기, 편집, hunk 이동, 인라인, 분할, Hunk, 공백, 줄바꿈, 맵](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/diff.png)
 
 | 버튼 | 동작 |
 |---|---|
@@ -298,16 +298,16 @@ commit마다 한 행이며 최신 commit이 맨 위에 옵니다. 머리글을 �
 작업 트리의 diff에서는 각 hunk에 **Hunk 스테이징**과 **Hunk 버리기** 버튼이 있습니다.
 `v`를 눌러 줄을 선택하면 그 줄만 스테이징하거나 버릴 수 있습니다.
 
-![파일의 Blame: 구문 색상이 입혀진 코드와, 오른쪽에 hunk별 주석 열(아바타, 작성자, 경과 시간, 요약), 작성자와 경과 시간 스트립](../images/blame.png)
+![파일의 Blame: 구문 색상이 입혀진 코드와, 오른쪽에 hunk별 주석 열(아바타, 작성자, 경과 시간, 요약), 작성자와 경과 시간 스트립](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/blame.png)
 
-![파일 기록: 왼쪽에 파일의 commit(두 줄씩), 오른쪽에 선택한 commit의 diff](../images/file-history.png)
+![파일 기록: 왼쪽에 파일의 commit(두 줄씩), 오른쪽에 선택한 commit의 diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/file-history.png)
 
 두 보기는 [Blame](log-and-history.md#blame)과 [파일 기록](log-and-history.md#파일-기록)에서 설명합니다.
 
 기본 제공 **편집기**에는 구문 색상, 줄 번호, 실행 취소, 찾기가 있으며, 상태 표시줄에
 줄, 열, 줄 끝, 들여쓰기, 언어가 표시됩니다.
 
-![구문 강조와 줄 번호가 있는 기본 제공 편집기에서 연 Rust 파일](../images/editor.png)
+![구문 강조와 줄 번호가 있는 기본 제공 편집기에서 연 Rust 파일](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/editor.png)
 
 그림 파일은 그림으로 표시됩니다. diff에서는 변경 전과 후가, 파일 보기에서는 파일
 자체가 나옵니다. [Diff 보기와 파일 보기의 그림](image-view.md)을 참고하세요.
@@ -324,7 +324,7 @@ commit의 파일이 diff, 파일 보기 또는 Blame으로 열려 있을 때, �
 
 보기의 버튼 막대는 항상 열 위로 전체 너비에 걸쳐 있으므로, 열이 열리거나 닫히거나 목록이 바뀌어도 버튼은 움직이지 않습니다. 막대의 **`파일 │ 전체`** 선택기(한 컨트롤의 두 부분이며 너비는 항상 같습니다)가 목록을 고릅니다. 한 부분을 클릭하면 그 목록이 표시되고, 열이 숨겨져 있었다면 열립니다. 열이 표시된 상태에서 이미 선택된 부분을 클릭하면 열이 숨겨집니다. 화면에 있는 목록의 부분이 밝게 표시되고, 열이 숨겨져 있는 동안에는 다시 열릴 때의 목록에 밑줄이 그어지며 목록은 그대로 유지됩니다. 선택기의 툴팁에 클릭, 선택된 부분 다시 클릭, `Alt+C`가 나옵니다. 파일 기록은 예전부터 열던 곳(파일 메뉴, 팔레트의 `파일 기록: ...`)에서도 열립니다.
 
-![전체 상태의 commit 열이 commit의 파일 diff 옆에 있고, 머리글은 Ref, 그래프, 메시지, 작성자, 날짜이며 Ref 부분에 브랜치와 tag 레이블이 표시됨](../images/commit-column-all.png)
+![전체 상태의 commit 열이 commit의 파일 diff 옆에 있고, 머리글은 Ref, 그래프, 메시지, 작성자, 날짜이며 Ref 부분에 브랜치와 tag 레이블이 표시됨](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/commit-column-all.png)
 
 - **표시 또는 숨기기**: `Alt+C`(팔레트의 `보기: Commit 열 전환`), 선택기에서 선택된 부분 클릭, 열의 ✕, 또는 `›` 띠. 팔레트의 `보기: Commit 열: 숨기기`, `... : 파일 기록`, `... : 모든 Commits`가 상태를 고릅니다. 선택은 그때의 목록과 함께 열의 다른 설정과 같이 기억됩니다. 선택이 없으면 목록은 **파일**이며, 열이 표시되는지는 터미널 너비가 정합니다: 140열 이상에서 표시됩니다. 옆의 보기가 30열 미만으로 남게 되면 열은 그려지지 않고, 작업 트리의 diff나 비교에서는 전체 목록의 그래프가 그려지지 않습니다(파일 기록은 commit이 필요 없으므로 표시됩니다).
 - **너비**: 오른쪽 테두리를 드래그하거나(밝아진 테두리가 포인터를 따라갑니다) `보기: Commit 열 넓히기`와 `보기: Commit 열 좁히기`를 사용합니다. 가운데 열의 70%까지 차지할 수 있습니다(나머지는 보기의 몫이며, 보기는 30열 미만으로 줄어들지 않습니다). 다른 크기와 함께 기억됩니다.
@@ -338,7 +338,7 @@ commit의 파일이 diff, 파일 보기 또는 Blame으로 열려 있을 때, �
 - **표시할 부분 고르기**: 머리글을 오른쪽 클릭하면 부분마다 체크 박스가 있는 메뉴가 열립니다. 로그가 제공하는 모든 열, 즉 Ref, 그래프, 메시지, 작성자, 날짜, 변경, SHA입니다. 메시지는 항상 표시됩니다. **Ref**, **변경**, **SHA**는 기본값이 꺼짐이며, 켜면 Ref는 그 commit의 브랜치와 태그 레이블을, 변경은 파일 수와 `+추가 -삭제` 줄 수를, SHA는 짧은 해시를 보여 주며 모두 로그 자체의 열과 같습니다. Ref처럼 변경과 SHA도 공간이 모자라도 줄어들지 않고, 대신 행이 옆으로 스크롤됩니다. 키보드에서는 `보기: Commit 열: 표시할 열 선택`이 같은 메뉴를 열고(화살표와 `Enter`로 행을 고릅니다) `보기: Commit 열: Ref 열 표시 전환`, `... 그래프 열 표시 전환`, `... 작성자 열 표시 전환`, `... 날짜 열 표시 전환`, `... 변경 열 표시 전환`, `... SHA 열 표시 전환`이 부분을 바로 켜고 끕니다. 표시할 부분, 그 순서와 너비는 이 열에만 속합니다. `tui.toml`에 저장되며(`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), 로그 자체의 열은 이에 따라 바뀌지 않고, 그 반대도 마찬가지입니다.
 - **부분 옮기기**: 머리글의 이름을 다른 이름 위로 드래그하면 그 부분이 그 자리로 옮겨집니다. 로그와 같습니다(행이 포인터를 따라가며, `ui.column_resize = "header"`에서는 이름의 첫 글자가 크기 조절 경계이므로 이름의 나머지 부분을 누르세요). 레인과 Ref 레이블을 포함해 어떤 부분이든 어디로든 갈 수 있습니다. 키보드에서는 `Tab`이 부분을 고르고 `<` / `>`가 표시된 부분 사이에서 한 칸 왼쪽이나 오른쪽으로 옮깁니다(팔레트에는 `보기: Commit 열: 부분을 왼쪽으로 이동`과 `... 부분을 오른쪽으로 이동`이 있습니다). 순서는 기억됩니다.
 
-  ![commit 열 머리글의 오른쪽 클릭 메뉴: Ref, 그래프, 메시지(항상 표시), 작성자, 날짜, 변경, SHA 체크 박스](../images/commit-column-menu.png)
+  ![commit 열 머리글의 오른쪽 클릭 메뉴: Ref, 그래프, 메시지(항상 표시), 작성자, 날짜, 변경, SHA 체크 박스](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/commit-column-menu.png)
 
 마우스 동작은 [마우스와 제스처](mouse-and-gestures.md#commit-열-전체-목록)에도 나와 있습니다.
 
@@ -377,9 +377,9 @@ GitPoulpi는 드래그해서 바꾼 모든 크기를 탭을 전환하거나 재�
   탭을 바꿉니다. 입력하면 현재 탭이 필터링됩니다. `Ctrl+D` 또는 맨 아래 링크를 클릭하면
   현재 탭에 해당하는 문서 페이지가 열립니다.
 
-  ![도움말의 호스팅 탭: 각 동작과 그 실행 방법을 담은 짧은 안내](../images/help-hosting.png)
+  ![도움말의 호스팅 탭: 각 동작과 그 실행 방법을 담은 짧은 안내](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/help-hosting.png)
 
-  ![도움말 오버레이: Ctrl+P, Ctrl+N, Ctrl+G, ?와 이동 키를 나열한 전역 섹션, 그다음 마우스 기본 섹션](../images/help.png)
+  ![도움말 오버레이: Ctrl+P, Ctrl+N, Ctrl+G, ?와 이동 키를 나열한 전역 섹션, 그다음 마우스 기본 섹션](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/help.png)
 - **검색 막대**(`f`): Log의 오른쪽 위. 일치 항목을 `n of N`으로 표시합니다.
 - **컨텍스트 메뉴**: 오른쪽 클릭, 또는 선택한 행에서 `.`. `›`가 있는 행은 메뉴
   옆에 하위 메뉴를 열고, 원래 메뉴는 열린 채로 남습니다.
@@ -390,17 +390,17 @@ GitPoulpi는 드래그해서 바꾼 모든 크기를 탭을 전환하거나 재�
   [스테이징과 commit](staging-and-committing.md#commit-작성기-변경-사항을-여러-commit으로-나누기)을
   참고하세요.
 
-  ![commit 4개 제안을 각 파일과 함께 검토하는 commit 작성기와 초기화, 취소, commits 4개 만들기 버튼](../images/composer.png)
+  ![commit 4개 제안을 각 파일과 함께 검토하는 commit 작성기와 초기화, 취소, commits 4개 만들기 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/composer.png)
 
 - **설정**(`Ctrl+,` 또는 톱니바퀴): 왼쪽의 페이지 목록과 오른쪽의 해당 페이지
   옵션. [설정](settings.md)을 참고하세요.
 
-  ![설정: 검색 상자가 위에 있는 왼쪽의 페이지 목록과 오른쪽의 일반 페이지](../images/settings.png)
+  ![설정: 검색 상자가 위에 있는 왼쪽의 페이지 목록과 오른쪽의 일반 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings.png)
 
 - 긴 답변을 위한 **팝업**. 예를 들어 AI **변경 사항 설명** 팝업이 있습니다(`↑` `↓`
   스크롤, `c` 복사, `Esc` 닫기).
 
-  ![AI 설명과 다시 확인할 항목 목록이 있는 작업 변경 설명 팝업](../images/ai-explain.png)
+  ![AI 설명과 다시 확인할 항목 목록이 있는 작업 변경 설명 팝업](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/ai-explain.png)
 
 팝업의 모든 목록은 같은 방식으로 작동합니다. [키보드 단축키](keybindings.md)와
 [마우스와 제스처](mouse-and-gestures.md)를 참고하세요.

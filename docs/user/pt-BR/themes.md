@@ -217,7 +217,7 @@ do arquivo. Um tema personalizado com o nome de uma paleta de faixas embutida (p
 `gruvbox`) substitui essa paleta na lista. Se o nome configurado
 não existe mais (o arquivo foi excluído ou renomeado), o grafo usa as cores de faixa do
 tema ativo, e as Configurações mostram o nome marcado como *não encontrado* até você
-escolher outro. ![A lista suspensa Tema de cores do grafo em Aparência: Seguir o tema, depois cada paleta de faixas com algumas de suas cores](../images/settings-log-graph-lanes.png)
+escolher outro. ![A lista suspensa Tema de cores do grafo em Aparência: Seguir o tema, depois cada paleta de faixas com algumas de suas cores](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/settings-log-graph-lanes.png)
 
 No `tui.toml`:
 
@@ -371,7 +371,7 @@ jeito: as faixas do Log e a interface inteira mudam conforme o destaque se move.
 
 ![A lista Mudar tema aberta pela paleta, com o pré-filtro Coloridos selecionado](../images/theme-picker.png)
 
-![A lista suspensa Tema aberta com Claro destacado: a tela de Configurações já está pintada em Claro](../images/settings-appearance-theme.png)
+![A lista suspensa Tema aberta com Claro destacado: a tela de Configurações já está pintada em Claro](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/settings-appearance-theme.png)
 
 Sob a lista suspensa, uma faixa de chips de cor mostra o tema em vigor (fundo, texto,
 atenuado, destaque, seleção, perigo, diff adicionado, diff removido, depois as seis

@@ -9,7 +9,7 @@ GitPoulpi는 클릭할 수 있는 commit 그래프, 명령 팔레트, 호스팅 
 터미널용 Git 클라이언트입니다. 이 페이지들은 읽는 순서대로 되어 있습니다:
 맨 위부터 시작하고, 필요할 때 참조 페이지로 건너뛰세요.
 
-![GitPoulpi 메인 창](../images/hero.png)
+![GitPoulpi 메인 창](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/hero.png)
 
 ## 여기서 시작
 

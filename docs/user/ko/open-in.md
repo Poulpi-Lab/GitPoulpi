@@ -8,7 +8,7 @@
 
 - **열기 위치 ▾ 클릭**: 목록이 펼쳐집니다. 항목을 클릭하면 실행됩니다. 기본 항목은 `•`로 표시되며, 마지막 행인 **설정...**은 [설정](settings.md#열기-위치)의 열기 위치 페이지를 엽니다.
 
-  ![열기 위치 목록: 터미널, 편집기 두 개, Git 도구, 파일 관리자가 있고 기본 항목에는 점이 표시되며 맨 끝에 설정이 있음](../images/open-in-menu.png)
+  ![열기 위치 목록: 터미널, 편집기 두 개, Git 도구, 파일 관리자가 있고 기본 항목에는 점이 표시되며 맨 끝에 설정이 있음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/open-in-menu.png)
 
 - **키보드**: `Alt+O`가 같은 목록을 엽니다(`Up`/`Down`, `Enter`, `Esc`, 항목이 일곱 개를 넘으면 입력해서 검색). `Ctrl+Alt+O`는 기본 항목을 바로 실행합니다. 팔레트(`Ctrl+P`): `탭: 열기 위치...`와 `탭: 기본 위치에서 열기`. 제목 표시줄에 버튼을 놓을 공간이 없어도 팔레트 명령은 동작합니다. 두 키 모두 다시 할당할 수 있습니다. [단축키](keybindings.md)를 참고하세요.
 - **레이블로**: [시퀀스](config-toml.md#sequences) 단계 `tab_open_in`은 지정한 **레이블**의 항목을 실행하므로
@@ -79,7 +79,7 @@ Windows에서는 프로그램을 `PATH`와 `PATHEXT`로 찾으므로 `code`와 `
 
 설정 > 열기 위치 > **프리셋 추가**에는 사용 중인 운영 체제용으로 미리 만들어 둔 항목만 카테고리별로 나열됩니다(Windows 프리셋은 Linux에 표시되지 않는 식입니다). 행은 카테고리로 시작합니다: `탐색기: ...`, `멀티플렉서: ...`, `터미널: ...`, `편집기: ...`, `Git 도구: ...`, `AI 에이전트: ...`, `웹: ...`. 맨 위의 **감지됨**은 계산된 기본 목록의 항목입니다. 각 카테고리 안에서는 바로 사용할 수 있는 프리셋(그 멀티플렉서나 터미널 안에서 실행 중이고 프로그램이 `PATH`에 있는 경우)이 먼저, 그다음 설치된 것, 그다음 나머지 순입니다. 콤보박스에 입력해서 검색할 수 있습니다. 예를 들어 `lazygit`이나 `Git 도구:`를 입력합니다. **현재 탭에서 테스트**로 항목을 쓰기 전에 미리 시험해 볼 수 있습니다.
 
-![열기 위치 페이지의 '+ 추가' 목록: 감지된 항목이 먼저, 이어서 탐색기, 멀티플렉서 등의 카테고리가 나오며 각 프리셋 앞에 카테고리가 붙음](../images/settings-open-in-presets.png)
+![열기 위치 페이지의 '+ 추가' 목록: 감지된 항목이 먼저, 이어서 탐색기, 멀티플렉서 등의 카테고리가 나오며 각 프리셋 앞에 카테고리가 붙음](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-open-in-presets.png)
 
 "창에서 도구 실행" 프리셋(`lazygit in Herdr tab`, `yazi in tmux window`, `Claude Code in Herdr split` 등)은 호스트(herdr, tmux, zellij, WezTerm, kitty, `xdg-terminal-exec`, Windows Terminal)와 도구가 모두 설치되어 있을 때만 제공됩니다. `$EDITOR in ...`은 `EDITOR` 변수에 지정된 편집기(herdr에서는 `vi`로 대체)를 herdr나 tmux에서 실행합니다.
 
@@ -124,7 +124,7 @@ Windows의 WSL: `wsl.exe --cd ${cwd}`는 Windows 경로를 그대로 받으며, 
 
 `o`는 기본 앱을 실행하고 `Shift+O`는 목록을 엽니다. 둘 다 명령 팔레트(*파일: 기본 앱으로 열기*, *파일: 연결 프로그램...*)에 있고, **연결 프로그램...**은 Status 창의 파일과 commit의 파일 목록에서 오른쪽 클릭 메뉴에도 있습니다. 검색은 확장자마다 한 번씩 백그라운드에서 실행되며, 그동안 보기에는 "앱 찾는 중..."이 표시됩니다. 시스템이 앱을 모르는 형식과 일반 텍스트는 기존 안내를 그대로 유지하고 버튼이 없습니다.
 
-![파일 보기의 PDF와 Open in 목록: 점으로 표시된 기본 앱이 맨 위에, 그 아래에 시스템이 해당 형식에 등록한 다른 앱](../images/open-with.png)
+![파일 보기의 PDF와 Open in 목록: 점으로 표시된 기본 앱이 맨 위에, 그 아래에 시스템이 해당 형식에 등록한 다른 앱](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/open-with.png)
 
 작업 트리의 파일은 그대로 앱에 전달됩니다. commit(또는 인덱스)의 버전은 **읽기 전용 임시 사본**으로 기록되고 상태 표시줄에 안내가 표시되므로 앱이 저장소를 바꿀 수 없습니다. 둘 다 저장소를 바꾸지 않습니다. 저널 항목이 없고 실행 취소에도 영향이 없습니다.
 

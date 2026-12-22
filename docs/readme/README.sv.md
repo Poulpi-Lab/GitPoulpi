@@ -10,7 +10,7 @@ på, en tangentbordsstyrd kommandopalett som når varje funktion, integration me
 AI-agent kan styra det precis som du. GitPoulpi är inspirerat av GitKraken och
 omskrivet från grunden i Rust: nativa binärer, lätta på disk och i minne, inget Electron, inget konto, ingen telemetri. Det körs i din favoritterminal ([vilken?](../../docs/user/sv/terminals.md)), för en del av oss bor där. För alla andra finns [GitPoulpi Desktop](../../docs/user/sv/desktop.md): samma klient i ett eget inbyggt fönster.
 
-![GitPoulpi visar commit-grafen med grenar, tags och en stash, sidopanelen Refs till vänster och arbetsändringarna med commit-formuläret till höger](../../docs/user/images/hero.png)
+![GitPoulpi visar commit-grafen med grenar, tags och en stash, sidopanelen Refs till vänster och arbetsändringarna med commit-formuläret till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/hero.png)
 
 - **Mus och tangentbord, lika fullt ut.** Klicka, dubbelklicka, högerklicka och
   dra och släpp refs på commits, eller tryck `Ctrl+P` och skriv vad du vill.
@@ -42,9 +42,9 @@ omskrivet från grunden i Rust: nativa binärer, lätta på disk och i minne, in
 
 | | |
 |---|---|
-| ![Log-grafen med spårpaletten Material och radfärgning påslagen](../../docs/user/images/theme-material.png) **Commit-grafen**, här med spårpaletten Material och radfärgning. | ![En diff av en ändrad fil med knapparna Stage hunk och Förkasta hunken på varje hunk](../../docs/user/images/diff.png) **Diffen**, med stage och förkasta per hunk eller per rad. |
-| ![Kommandopaletten filtrerad på ordet stash](../../docs/user/images/palette.png) **Kommandopaletten** (`Ctrl+P`) når varje kommando. | ![Commit-composern föreslår fyra commits för arbetsändringarna, redo att granskas](../../docs/user/images/composer.png) **Commit-composern** låter dig granska AI-föreslagna commits innan något committas. |
-| ![Högerklicksmenyn för en commit med åtgärderna cherry-pick, revert, reset, rebase, gren och tag](../../docs/user/images/context-menu.png) **Högerklicka** på vad som helst för dess åtgärder. | ![AI-sidan i Inställningar med profiler, instruktioner per åtgärd och på/av-knappen](../../docs/user/images/settings-ai.png) **Inställningar**, med sökning, inklusive den valfria AI-sidan. |
+| ![Log-grafen med spårpaletten Material och radfärgning påslagen](../../docs/user/images/theme-material.png) **Commit-grafen**, här med spårpaletten Material och radfärgning. | ![En diff av en ändrad fil med knapparna Stage hunk och Förkasta hunken på varje hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/diff.png) **Diffen**, med stage och förkasta per hunk eller per rad. |
+| ![Kommandopaletten filtrerad på ordet stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/palette.png) **Kommandopaletten** (`Ctrl+P`) når varje kommando. | ![Commit-composern föreslår fyra commits för arbetsändringarna, redo att granskas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/composer.png) **Commit-composern** låter dig granska AI-föreslagna commits innan något committas. |
+| ![Högerklicksmenyn för en commit med åtgärderna cherry-pick, revert, reset, rebase, gren och tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/context-menu.png) **Högerklicka** på vad som helst för dess åtgärder. | ![AI-sidan i Inställningar med profiler, instruktioner per åtgärd och på/av-knappen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/settings-ai.png) **Inställningar**, med sökning, inklusive den valfria AI-sidan. |
 
 Fler bilder, med förklaringar, finns i [användardokumentationen](../../docs/user/sv/README.md).
 

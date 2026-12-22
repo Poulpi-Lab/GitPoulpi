@@ -25,9 +25,9 @@ Ein Issue eines Hosts, der keine zu lesen hat (Bitbucket und Gerrit haben keine 
 
 Eine Ansicht im ganzen Fenster: die Kopfzeile (Status, wer es wann geöffnet hat, die Labels, die Zahl der Kommentare, **Ereignisse zeigen**, **Zurück**, **Neu laden**, **Im Browser öffnen**), die Zeile **Senden als**, die Zeitleiste und darunter das Kommentarfeld.
 
-![Die Unterhaltung von Issue #7: die Beschreibung mit einem Link auf #9, zwei Kommentare, ein Label-Ereignis, das Ereignisse zeigen einblendet, und das leere Feld Neuer Kommentar mit Schreiben, Vorschau und Geteilt](../images/issue-conversation.png)
+![Die Unterhaltung von Issue #7: die Beschreibung mit einem Link auf #9, zwei Kommentare, ein Label-Ereignis, das Ereignisse zeigen einblendet, und das leere Feld Neuer Kommentar mit Schreiben, Vorschau und Geteilt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/issue-conversation.png)
 
-![Die Seite Übersicht von Merge Request !58: die Beschreibung, ein offener und ein gelöster Code-Thread mit ihren Datei- und Zeilenlinks, die Kommentare, Antworten und Zitieren beim ausgewählten Thread und das Kommentarfeld](../images/pr-conversation.png)
+![Die Seite Übersicht von Merge Request !58: die Beschreibung, ein offener und ein gelöster Code-Thread mit ihren Datei- und Zeilenlinks, die Kommentare, Antworten und Zitieren beim ausgewählten Thread und das Kommentarfeld](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/pr-conversation.png)
 
 - Die Zeitleiste liest sich vom ältesten zum neuesten Eintrag und beginnt im neuesten Fenster (höchstens 300 Einträge). **Ältere laden** an ihrem Anfang (`m`, Palette *Unterhaltung: Ältere Einträge laden*) liest das Fenster davor, mit der Zahl der noch ausstehenden, wenn der Host sie nennt.
 - Ein Kommentar zeigt seinen Autor, das Datum, ein Chip `bearbeitet`, ein Chip `Bot` bei Bots, `intern` bei privaten Notizen und die Schaltflächen **Antworten**, **Zitieren**, **Bearbeiten**, **Löschen** und **Links**, die der ausgewählte Eintrag erlaubt. Ein Thread am Code zeigt `Pfad:Zeile`, `gelöst` oder `ungelöst`, `veraltet` und seine Kommentare. Ein Review zeigt sein Urteil.
@@ -60,7 +60,7 @@ Eine Ansicht im ganzen Fenster: die Kopfzeile (Status, wer es wann geöffnet hat
 
 **Neuer Kommentar** (`c`, oder `Tab` zum Feld), **Antworten** (`r`), **Zitieren** (`Q`) und **Bearbeiten** (`e`) nutzen das eine Markdown-Textfeld: **Schreiben**, **Vorschau** und **Geteilt** (`Alt+P` tauscht Schreiben und Vorschau, `Alt+L` schaltet Geteilt ein und braucht ein Fenster mit 100 Spalten). `Ctrl+Enter` (auch `Ctrl+S` und `Alt+Enter`) oder **Senden** sendet, **Abbrechen** verwirft das Feld, und `Alt+E` öffnet **Mit KI schreiben**, wo KI an ist ([das KI-Kapitel](ai.md#schreibhilfe-auf-einem-host)). Die Vorschau wird vom selben Renderer wie die Zeitleiste dargestellt, mit denselben Verweisen. Nimmt der Host kein Markdown an, nennt die Fußzeile das Markup, in dem der Text gesendet wird (*Gesendet als Jira wiki markup*, *Gesendet als Textile*).
 
-![Eine Issue-Antwort wird in der Ansicht Geteilt geschrieben: der Markdown-Entwurf links, seine gerenderte Vorschau rechts und Senden](../images/issue-reply-composer.png)
+![Eine Issue-Antwort wird in der Ansicht Geteilt geschrieben: der Markdown-Entwurf links, seine gerenderte Vorschau rechts und Senden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/issue-reply-composer.png)
 
 - Der Kommentar erscheint sofort in der Zeitleiste und nimmt seinen Platz ein, wenn der Host antwortet. Lehnt der Host ab, verschwindet der Eintrag, und das Feld öffnet sich wieder mit Ihrem Text und dem Grund.
 - Ein Text, den Sie nicht gesendet haben, wird je Element gemerkt (`remote-conversations.toml` im Konfigurationsordner) und ist beim nächsten Öffnen dieses Felds wieder da; Senden oder Verwerfen entfernt ihn. Das Schließen eines Felds mit Text fragt zuerst.

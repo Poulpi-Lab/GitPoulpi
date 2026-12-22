@@ -26,7 +26,7 @@ GitPoulpi는 현재 폴더가 속한
 [GitPoulpi Desktop](desktop.md)을 보세요. 이 페이지의 나머지 내용은 그대로
 적용됩니다.
 
-![왼쪽의 Refs 사이드바, 가운데의 Log 그래프, 오른쪽의 작업 중인 변경 사항과 commit 양식이 있는 메인 창](../images/hero.png)
+![왼쪽의 Refs 사이드바, 가운데의 Log 그래프, 오른쪽의 작업 중인 변경 사항과 commit 양식이 있는 메인 창](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/hero.png)
 
 ## 2. 나머지를 모두 배우는 세 가지 키
 
@@ -39,7 +39,7 @@ GitPoulpi는 현재 폴더가 속한
 모든 것을 키보드나 마우스로 할 수 있습니다. 팔레트는 모든 명령에 닿습니다.
 [단축키](keybindings.md)와 [마우스와 제스처](mouse-and-gestures.md)를 참고하세요.
 
-![stage라는 단어로 필터링되어 단축키와 함께 스테이징 명령을 나열한 명령 팔레트](../images/palette.png)
+![stage라는 단어로 필터링되어 단축키와 함께 스테이징 명령을 나열한 명령 팔레트](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/palette.png)
 
 ## 3. 기록 살펴보기
 
@@ -52,7 +52,7 @@ GitPoulpi는 현재 폴더가 속한
 - `j` / `k` 또는 화살표 키로 선택을 이동합니다. `f`는 commit을 검색합니다.
 - commit을 오른쪽 클릭하면 메뉴가 나옵니다.
 
-![merge commit을 선택한 Log: 오른쪽에 메시지, 작성자, 추가한 파일이 보입니다](../images/log-graph.png)
+![merge commit을 선택한 Log: 오른쪽에 메시지, 작성자, 추가한 파일이 보입니다](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/log-graph.png)
 
 ## 4. 변경하고 스테이징하기
 
@@ -67,7 +67,7 @@ GitPoulpi는 현재 폴더가 속한
 
 [스테이징과 commit](staging-and-committing.md)을 참고하세요.
 
-![각 hunk 위에 Hunk 스테이징과 Hunk 버리기 버튼이 있는 수정된 파일의 diff](../images/diff.png)
+![각 hunk 위에 Hunk 스테이징과 Hunk 버리기 버튼이 있는 수정된 파일의 diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/diff.png)
 
 ## 5. Commit하기
 
@@ -96,19 +96,19 @@ GitPoulpi는 사용 중인 `git`이 이미 쓰는 인증(credential helper, ssh-
 저장소, 즐겨찾기, 최근 저장소가 나열되며 **찾아보기**, **클론**, **초기화** 버튼이
 있습니다. 저장소마다 자기 탭에서 열립니다. `Ctrl+W`는 현재 탭을 닫습니다.
 
-![열려 있는 저장소와 최근 저장소를 나열하고 찾아보기, 클론, 초기화 버튼이 있는 홈 탭](../images/home.png)
+![열려 있는 저장소와 최근 저장소를 나열하고 찾아보기, 클론, 초기화 버튼이 있는 홈 탭](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/home.png)
 
 **클론**은 URL과 폴더를 묻거나, 연결된 계정(GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit)에서 저장소를 고르게 해 줍니다([연결된 계정에서 클론하기](hosting-integration.md#연결된-계정에서-클론하기) 참고). **초기화**는 폴더를 새 저장소로 만듭니다.
 세 대화상자 모두(그리고 이들이 여는 폴더 선택기에서도) `Ctrl+N`이 각 필드와 버튼에 배지를 표시합니다. 해당 글자를 누르면 필드에 커서가 놓이거나 버튼이 눌립니다.
 
-| ![클론할 위치, URL, 폴더 이름, 취소와 클론 버튼이 있는 저장소 클론 대화상자](../images/clone.png) | ![폴더, 이름, 초기 브랜치가 있는 저장소 초기화 대화상자](../images/init.png) |
+| ![클론할 위치, URL, 폴더 이름, 취소와 클론 버튼이 있는 저장소 클론 대화상자](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/clone.png) | ![폴더, 이름, 초기 브랜치가 있는 저장소 초기화 대화상자](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/init.png) |
 |---|---|
 
 ### 스파스 체크아웃
 
 큰 저장소를 통째로 디스크에 둘 필요는 없습니다. 클론 대화상자에서 **스파스 체크아웃(일부 디렉터리만)**을 선택하고 원하는 디렉터리를 공백이나 쉼표로 구분해 입력합니다(`src docs/guide`). 그 디렉터리와 저장소 루트의 파일만 체크아웃되며, 전체 기록은 그래도 내려받으므로 Log, blame, 브랜치는 평소처럼 동작합니다. 상자를 선택한 동안에는 디렉터리가 하나 이상 있어야 합니다.
 
-![두 디렉터리를 입력한 스파스 체크아웃 대화상자와 취소, 끄기, 적용 버튼](../images/sparse-checkout.png)
+![두 디렉터리를 입력한 스파스 체크아웃 대화상자와 취소, 끄기, 적용 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/sparse-checkout.png)
 
 어떤 저장소든 나중에 바꿀 수 있습니다. 명령 팔레트(`Ctrl+P`)를 열어 **저장소: 스파스 체크아웃...**을 실행하거나, 저장소 탭 메뉴의 **스파스 체크아웃...**을 사용합니다. 대화상자에는 현재 체크아웃된 디렉터리가 한 필드에 나열됩니다. 거기서 이름을 추가하거나 지우고 **적용**(`Enter`)을 누르거나, **끄기(전체 체크아웃)**로 모든 파일을 되돌립니다. 작업 트리가 스파스인 동안 상태 표시줄에 작은 `스파스` 배지가 표시됩니다. 같은 컨트롤이 *설정 > 스파스 체크아웃* 페이지에도 있습니다(한 줄에 경로 하나씩의 목록과 **시작**, **중지**, **새로 고침** 버튼).
 

@@ -10,7 +10,7 @@ Demo-Repository mit erfundenen Autoren.
 denselben Namen, dazu eine Menüleiste über den Tabs (standardmäßig verborgen bis
 `Alt` oder `F10`).
 
-![Das Hauptfenster mit seinen Bereichen: Tab-Leiste, Symbolleiste, Refs-Seitenleiste, Log, Bereich der Änderungen, Commit-Formular und Statuszeile](../images/hero.png)
+![Das Hauptfenster mit seinen Bereichen: Tab-Leiste, Symbolleiste, Refs-Seitenleiste, Log, Bereich der Änderungen, Commit-Formular und Statuszeile](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/hero.png)
 
 ## Der Rahmen
 
@@ -35,9 +35,9 @@ die Knöpfe Minimieren, Maximieren und Schließen des Fensters, und ein Knopf
 **Palette** direkt links von Globale Suche öffnet die Befehlspalette
 (`Ctrl+P`); die Tab-Zeile hat dort keinen Knopf `⌘`.
 
-![Das Fenster „Über GitPoulpi“ über dem Hauptfenster: der Pixel-Oktopus, Version, Lizenz, Build-Funktionen, Links und die Anzahl der Crates](../images/about.png)
+![Das Fenster „Über GitPoulpi“ über dem Hauptfenster: der Pixel-Oktopus, Version, Lizenz, Build-Funktionen, Links und die Anzahl der Crates](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/about.png)
 
-![Die Liste der Fremd-Crates im Fenster „Über GitPoulpi“: in jeder Zeile Name, Version, ein Link zur Seite des Crates und die Lizenz](../images/about-crates.png)
+![Die Liste der Fremd-Crates im Fenster „Über GitPoulpi“: in jeder Zeile Name, Version, ein Link zur Seite des Crates und die Lizenz](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/about-crates.png)
 
 ### Statuszeile
 
@@ -92,7 +92,7 @@ Passen die Repository-Tabs nicht in die Zeile, scrollt sie, statt sie zu verklei
   ein Mittelklick schließt den Neuen Tab und kehrt zum vorherigen Tab zurück. Er
   wird nie mit Ihrer Sitzung gespeichert.
 
-  ![Ein Neuer Tab: die Home-Ansicht mit bereitem Suchfeld, über den offenen Tabs](../images/new-tab.png)
+  ![Ein Neuer Tab: die Home-Ansicht mit bereitem Suchfeld, über den offenen Tabs](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/new-tab.png)
 - Rechtsklick auf einen Tab oder `Ctrl+T` öffnet das Tab-Menü: **Neuer Tab**, **Tab schließen**,
   **Andere Tabs schließen...**, **Tabs rechts schließen...**, **Zu Favoriten hinzufügen**
   (oder **Aus Favoriten entfernen**), **Zum Workspace hinzufügen** (oder **Aus dem
@@ -119,7 +119,7 @@ Passen die Repository-Tabs nicht in die Zeile, scrollt sie, statt sie zu verklei
   „Kein Workspace“) wechselt den [Workspace](workspaces.md): Klicken Sie darauf oder
   drücken Sie `Alt+W`. Er erscheint, sobald Sie einen Workspace haben.
 
-![Die Tab-Auswahl mit den geöffneten Repositories](../images/tab-picker.png)
+![Die Tab-Auswahl mit den geöffneten Repositories](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/tab-picker.png)
 
 Mit eingeschaltetem **Tabs merken** (Standard) kommen Ihre Tabs beim nächsten
 Start zurück. Ein Worktree öffnet sich in einem eigenen Tab. Dieser Tab schließt
@@ -150,7 +150,7 @@ Ein einziges Suchfeld filtert alles darunter, auch die Favoriten: Ein Repository
 
 **Klonen** listet für jedes verbundene Profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) die Repositorys auf, auf die Sie Zugriff haben, ein Abschnitt pro Eigentümer: zuerst Ihre eigenen, dann je einer pro Organisation oder Gruppe (alphabetisch), jeder unter einer Überschrift. Ein Schloss kennzeichnet ein privates Repository. Das Suchfeld filtert alle Abschnitte; ein Abschnitt ohne Treffer verschwindet. `Up` und `Down` überspringen die Überschriften, und `Home`, `End`, `PgUp` und `PgDn` funktionieren in der Liste.
 
-![Der Home-Tab: geöffnete, favorisierte und zuletzt verwendete Repositories und die Schaltflächen Durchsuchen, Klonen und Init](../images/home.png)
+![Der Home-Tab: geöffnete, favorisierte und zuletzt verwendete Repositories und die Schaltflächen Durchsuchen, Klonen und Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/home.png)
 
 ## Symbolleiste
 
@@ -180,7 +180,7 @@ Wahl nur in GitPoulpi. Palette: `Repository: Profil wechseln...`.
 
 Jede Schaltfläche hat einen Palettenbefehl und ein Tastenkürzel.
 
-![Die Pull-Liste geöffnet unter der Symbolleiste: Fetch All und die drei Arten zu pullen](../images/pull-push-tooltip.png)
+![Die Pull-Liste geöffnet unter der Symbolleiste: Fetch All und die drei Arten zu pullen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/pull-push-tooltip.png)
 
 ## Banner
 
@@ -239,7 +239,7 @@ Die beiden seitlichen Bereiche (die Refs-Seitenleiste, `Ctrl+N Shift+H`, und der
 
 ## Das Log (Mitte)
 
-![Das Log: eine Kopfzeile mit Spalten, oben die Zeile der Änderungen, eine Stash-Zeile, Ref-Pillen links vom Graphen](../images/log-graph.png)
+![Das Log: eine Kopfzeile mit Spalten, oben die Zeile der Änderungen, eine Stash-Zeile, Ref-Pillen links vom Graphen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/log-graph.png)
 
 Eine Zeile pro Commit, der neueste zuerst. Rechtsklick auf die Kopfzeile blendet
 Spalten ein oder aus. Ziehen Sie den Rand zwischen zwei Kopfzellen, um eine Spalte
@@ -259,7 +259,7 @@ Der Bereich hat keinen Titel: die Spaltenköpfe sagen, was er ist. Bei einem Com
 | **Änder.** | Optional: geänderte Dateien und `+hinzugefügt -entfernt` Zeilen. |
 | **SHA** | Der kurze Hash. |
 
-![Das Spaltenmenü der Log-Kopfzeile mit den Kontrollkästchen Ref, Graph, Nachricht, Autor, Datum, Änder. und SHA](../images/log-columns-menu.png)
+![Das Spaltenmenü der Log-Kopfzeile mit den Kontrollkästchen Ref, Graph, Nachricht, Autor, Datum, Änder. und SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/log-columns-menu.png)
 
 Besondere Zeilen:
 
@@ -275,7 +275,7 @@ Besondere Zeilen:
 Fahren Sie über eine Zelle für einen Tooltip mit dem vollen Text. Rechtsklick auf
 eine Zeile öffnet das [Commit-Menü](log-and-history.md#das-commit-menü).
 
-![Das Rechtsklick-Menü eines Commits: Aktionen Cherry-Pick, Revert, Reset, Nachricht bearbeiten, erklären, Rebase, Branch, Tag, Checkout, Worktree, Patch und Kopieren](../images/context-menu.png)
+![Das Rechtsklick-Menü eines Commits: Aktionen Cherry-Pick, Revert, Reset, Nachricht bearbeiten, erklären, Rebase, Branch, Tag, Checkout, Worktree, Patch und Kopieren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/context-menu.png)
 
 ## Der rechte Bereich
 
@@ -325,7 +325,7 @@ Jede Dateiliste hat Menüs für Dateien, Ordner und den leeren Teil, und mehrere
 Klicken Sie auf eine geänderte Datei, und ihre Ansicht ersetzt das Log. `Esc`
 bringt das Log zurück. Oben läuft eine Schaltflächenleiste:
 
-![Eine geänderte Datei als Diff geöffnet, mit der Ansichtsleiste darüber: Dateiansicht, Blame, die Auswahl Datei │ Alle, Bearb., Hunk-Navigation, Inline, Split, Hunks, WS, Umbr. und Map](../images/diff.png)
+![Eine geänderte Datei als Diff geöffnet, mit der Ansichtsleiste darüber: Dateiansicht, Blame, die Auswahl Datei │ Alle, Bearb., Hunk-Navigation, Inline, Split, Hunks, WS, Umbr. und Map](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/diff.png)
 
 | Schaltfläche | Was sie tut |
 |---|---|
@@ -363,16 +363,16 @@ In einem Diff des Arbeitsverzeichnisses hat jeder Hunk die Schaltflächen **Hunk
 stagen** und **Hunk verwerfen**. Drücken Sie `v`, um Zeilen auszuwählen, und stagen
 oder verwerfen Sie dann nur diese Zeilen.
 
-![Blame einer Datei: der Code mit Syntaxfarben und rechts eine Annotationsspalte je Hunk mit Avatar, Autor, Alter und Zusammenfassung sowie die Streifen für Autor und Alter](../images/blame.png)
+![Blame einer Datei: der Code mit Syntaxfarben und rechts eine Annotationsspalte je Hunk mit Avatar, Autor, Alter und Zusammenfassung sowie die Streifen für Autor und Alter](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/blame.png)
 
-![Dateiverlauf: links die Commits der Datei, zweizeilig, rechts der Diff des gewählten Commits](../images/file-history.png)
+![Dateiverlauf: links die Commits der Datei, zweizeilig, rechts der Diff des gewählten Commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/file-history.png)
 
 Beide Ansichten sind unter [Blame](log-and-history.md#blame) und [Dateiverlauf](log-and-history.md#dateiverlauf) beschrieben.
 
 Der eingebaute **Editor** hat Syntaxfarben, Zeilennummern, Rückgängig, Suchen und
 eine Statuszeile mit Zeile, Spalte, Zeilenende, Einrückung und Sprache.
 
-![Der eingebaute Editor mit einer Rust-Datei, Syntaxhervorhebung und Zeilennummern](../images/editor.png)
+![Der eingebaute Editor mit einer Rust-Datei, Syntaxhervorhebung und Zeilennummern](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/editor.png)
 
 Eine Bilddatei wird als Bild gezeigt: vorher und nachher im Diff oder die Datei
 selbst in der Dateiansicht. Siehe [Bilder](image-view.md).
@@ -389,7 +389,7 @@ Eine Spalte kann links neben dem Datei-Diff, der Dateiansicht oder dem Blame ein
 
 Die Schaltflächenleiste der Ansicht reicht immer über die ganze Breite, auch über die Spalte, sodass sich keine Schaltfläche bewegt, wenn die Spalte auf- oder zugeht oder die Liste wechselt. Darauf wählt die Auswahl **`Datei │ Alle`** (zwei Segmente eines Bedienelements, immer gleich breit) die Liste: Ein Klick auf ein Segment zeigt diese Liste und öffnet die Spalte, falls sie ausgeblendet war; ein Klick auf das bereits gewählte Segment blendet die angezeigte Spalte aus. Das Segment der angezeigten Liste ist hervorgehoben; solange die Spalte ausgeblendet ist, ist das Segment unterstrichen, mit dem sie zurückkommt, und die Liste bleibt erhalten. Ihr Tooltip nennt den Klick, den erneuten Klick auf das gewählte Segment und `Alt+C`. Der Dateiverlauf lässt sich weiterhin dort öffnen, wo er sich schon immer öffnen ließ (Dateimenüs, `Dateiverlauf: ...` in der Palette).
 
-![Die Commit-Spalte im Zustand Alle neben dem Datei-Diff eines Commits, mit einer Kopfzeile aus Ref, Graph, Nachricht, Autor und Datum und Branch- und Tag-Labels im Teil Ref](../images/commit-column-all.png)
+![Die Commit-Spalte im Zustand Alle neben dem Datei-Diff eines Commits, mit einer Kopfzeile aus Ref, Graph, Nachricht, Autor und Datum und Branch- und Tag-Labels im Teil Ref](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/commit-column-all.png)
 
 - **Ein- oder ausblenden**: `Alt+C` (Palette `Ansicht: Commit-Spalte umschalten`), ein Klick auf das gewählte Segment der Auswahl, das ✕ an der Spalte oder der Streifen `›`. In der Palette wählen `Ansicht: Commit-Spalte: ausblenden`, `... : Dateiverlauf` und `... : alle Commits` einen Zustand. Die Wahl wird mit ihrer Liste zusammen mit den anderen Einstellungen der Spalte gemerkt. Ohne Wahl ist die Liste **Datei**, und die Breite des Terminals entscheidet, ob die Spalte erscheint: ab 140 Spalten Breite. Die Spalte wird nicht gezeichnet, wenn der Ansicht daneben weniger als 30 Spalten blieben, und der Graph der Liste Alle nicht bei einem Diff des Arbeitsverzeichnisses oder einem Vergleich (der Dateiverlauf schon: Er braucht keinen Commit).
 - **Breite**: den rechten Rand ziehen (der hervorgehobene Rand folgt dem Zeiger) oder `Ansicht: Commit-Spalte verbreitern` und `Ansicht: Commit-Spalte verschmälern` benutzen. Sie kann bis zu 70 % der mittleren Spalte einnehmen (der Rest bleibt der Ansicht, die nie unter 30 Spalten fällt). Sie wird wie die anderen Größen gemerkt.
@@ -403,7 +403,7 @@ Die Liste Alle steht unter einer Kopfzeile (die Spaltennamen des Logs). Ein Comm
 - **Teile wählen**: Ein Rechtsklick auf die Kopfzeile öffnet ein Menü mit einem Kontrollkästchen pro Teil, jede Spalte des Logs: Ref, Graph, Nachricht, Autor, Datum, Änder. und SHA. Die Nachricht ist immer sichtbar. **Ref**, **Änder.** und **SHA** sind standardmäßig aus; eingeblendet trägt Ref die Branch- und Tag-Labels des Commits, Änder. seine Dateien und die Zeilen `+hinzugefügt -entfernt` und SHA seinen kurzen Hash, alles wie die eigenen Spalten des Logs. Wie Ref geben Änder. und SHA nie Platz ab: Stattdessen scrollt die Zeile seitlich. Mit der Tastatur öffnet `Ansicht: Commit-Spalte: Spalten wählen` dasselbe Menü (Pfeiltasten und `Enter` wählen eine Zeile), und `Ansicht: Commit-Spalte: Refs umschalten`, `... Graph umschalten`, `... Autor umschalten`, `... Datum umschalten`, `... Änder. umschalten` und `... SHA umschalten` schalten einen Teil sofort um. Die angezeigten Teile, ihre Reihenfolge und ihre Breiten gehören der Spalte allein: Sie werden in `tui.toml` gespeichert (`ui.commit_column_columns_visible`, `ui.commit_column_columns_order`, `ui.commit_column_columns_widths`), getrennt von den Spalten des Logs, die sich nie mit ihnen ändern, und umgekehrt ebenso wenig.
 - **Teile verschieben**: Ziehen Sie einen Namen der Kopfzeile über einen anderen, um den Teil dorthin zu verschieben, wie im Log (die Zeile folgt dem Zeiger; mit `ui.column_resize = "header"` ist der erste Buchstabe eines Namens die Grenze zum Einstellen, drücken Sie also auf den Rest des Namens). Jeder Teil kann überallhin, auch die Spuren und die Ref-Labels. Mit der Tastatur: `Tab` wählt den Teil, und `<` / `>` verschieben ihn unter den angezeigten um eine Stelle nach links oder rechts (die Palette hat `Ansicht: Commit-Spalte: Teil nach links verschieben` und `... Teil nach rechts verschieben`). Die Reihenfolge wird gemerkt.
 
-  ![Das Rechtsklickmenü der Kopfzeile der Commit-Spalte: ein Kontrollkästchen für Ref, Graph, Nachricht (immer sichtbar), Autor, Datum, Änder. und SHA](../images/commit-column-menu.png)
+  ![Das Rechtsklickmenü der Kopfzeile der Commit-Spalte: ein Kontrollkästchen für Ref, Graph, Nachricht (immer sichtbar), Autor, Datum, Änder. und SHA](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/commit-column-menu.png)
 
 Die Mausgesten stehen auch unter [Maus und Gesten](mouse-and-gestures.md#die-commit-spalte-liste-alle).
 
@@ -449,9 +449,9 @@ auf einen Teiler oder `Alt+0`.
   zu filtern. `Ctrl+D` oder ein Klick auf den Link unten öffnet die Dokumentationsseite
   des Tabs, auf dem Sie sich befinden.
 
-  ![Der Tab Hosting der Hilfe: eine kurze Anleitung, wie man jede Aktion erreicht](../images/help-hosting.png)
+  ![Der Tab Hosting der Hilfe: eine kurze Anleitung, wie man jede Aktion erreicht](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/help-hosting.png)
 
-  ![Die Hilfe-Überlagerung: der Abschnitt Global mit Ctrl+P, Ctrl+N, Ctrl+G, ? und den Bewegungstasten, dann der Abschnitt Mausgrundlagen](../images/help.png)
+  ![Die Hilfe-Überlagerung: der Abschnitt Global mit Ctrl+P, Ctrl+N, Ctrl+G, ? und den Bewegungstasten, dann der Abschnitt Mausgrundlagen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/help.png)
 - **Suchleiste** (`f`): oben rechts im Log. Sie zeigt `n von N` Treffer.
 - **Kontextmenüs**: Rechtsklick oder `.` auf der ausgewählten Zeile. Eine Zeile mit
   `›` öffnet ein Untermenü neben dem Menü, das offen bleibt.
@@ -463,17 +463,17 @@ auf einen Teiler oder `Alt+0`.
   [Mit dem Log arbeiten](log-and-history.md#interaktiver-rebase) und
   [Staging und Committen](staging-and-committing.md#der-commit-composer-änderungen-auf-commits-verteilen).
 
-  ![Der Commit-Composer prüft vier vorgeschlagene Commits, jeder mit seinen Dateien, und die Schaltflächen Zurücksetzen, Abbrechen und 4 Commits erstellen](../images/composer.png)
+  ![Der Commit-Composer prüft vier vorgeschlagene Commits, jeder mit seinen Dateien, und die Schaltflächen Zurücksetzen, Abbrechen und 4 Commits erstellen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/composer.png)
 
 - **Einstellungen** (`Ctrl+,` oder das Zahnrad): links eine Liste von Seiten und
   rechts die Optionen der Seite. Siehe [Einstellungen](settings.md).
 
-  ![Die Einstellungen: links die Seitenliste mit einem Suchfeld darüber, rechts die Seite Allgemein](../images/settings.png)
+  ![Die Einstellungen: links die Seitenliste mit einem Suchfeld darüber, rechts die Seite Allgemein](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings.png)
 
 - **Popups** für lange Antworten, etwa das KI-Popup **Änderungen erklären**
   (`↑` `↓` scrollen, `c` kopieren, `Esc` schließen).
 
-  ![Das Popup Änderungen erklären mit einer KI-Erklärung und einer Liste von Dingen zum Gegenprüfen](../images/ai-explain.png)
+  ![Das Popup Änderungen erklären mit einer KI-Erklärung und einer Liste von Dingen zum Gegenprüfen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/ai-explain.png)
 
 Alle Listen in Popups funktionieren gleich. Siehe
 [Tastenkürzel](keybindings.md) und [Maus und Gesten](mouse-and-gestures.md).

@@ -13,7 +13,7 @@ Niets is vastgelegd: elk item is een label en een opdracht.
   voeren. Het standaarditem is gemarkeerd met `•`; de laatste rij, **Configureren...**,
   opent de pagina Openen in van de [Instellingen](settings.md#openen-in).
 
-  ![De lijst Openen in: Terminal, twee editors, een Git-tool en het bestandsbeheer, het standaarditem gemarkeerd met een bolletje en Configureren aan het eind](../images/open-in-menu.png)
+  ![De lijst Openen in: Terminal, twee editors, een Git-tool en het bestandsbeheer, het standaarditem gemarkeerd met een bolletje en Configureren aan het eind](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/open-in-menu.png)
 
 - **Toetsenbord**: `Alt+O` opent dezelfde lijst (`Up`/`Down`, `Enter`, `Esc`; bij meer
   dan zeven items typ je om te zoeken). `Ctrl+Alt+O` voert het standaarditem meteen
@@ -111,7 +111,7 @@ terminal, en het programma staat op `PATH`), dan de geïnstalleerde, dan de rest
 combobox om te zoeken, bijvoorbeeld `lazygit` of `Git-tool:`. **Testen op huidig
 tabblad** probeert een item uit voordat je erop vertrouwt.
 
-![De lijst + Toevoegen van de pagina Openen in: eerst de gedetecteerde items, dan Verkenner, Multiplexer en de andere categorieën, elke voorinstelling met haar categorie als voorvoegsel](../images/settings-open-in-presets.png)
+![De lijst + Toevoegen van de pagina Openen in: eerst de gedetecteerde items, dan Verkenner, Multiplexer en de andere categorieën, elke voorinstelling met haar categorie als voorvoegsel](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-open-in-presets.png)
 
 Voorinstellingen van het type "een tool in een paneel uitvoeren" (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) worden alleen aangeboden als de
@@ -175,7 +175,7 @@ Een binair bestand (een PDF, een Word-document, een spreadsheet, een archief...)
 
 `o` start de standaardtoepassing en `Shift+O` opent de lijst. Beide staan in het opdrachtenpalet (*Bestand: Openen in standaardtoepassing*, *Bestand: Openen met...*), en **Openen met...** staat in het contextmenu van een bestand in het paneel Status en in de bestandslijst van een commit. Het zoeken gebeurt op de achtergrond, één keer per extensie: de weergave zegt intussen "apps zoeken...". Een type waarvoor het systeem geen toepassing kent, en gewone tekst, houden de gewone melding en hebben geen knop.
 
-![Een PDF in de Bestandsweergave met zijn lijst Openen in: eerst de standaardtoepassing, met een punt, daarna de andere toepassingen die het systeem voor het type kent](../images/open-with.png)
+![Een PDF in de Bestandsweergave met zijn lijst Openen in: eerst de standaardtoepassing, met een punt, daarna de andere toepassingen die het systeem voor het type kent](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/open-with.png)
 
 Het bestand uit de werkmap wordt ongewijzigd aan de toepassing doorgegeven. De versie van een commit (of van de index) wordt geschreven naar een **alleen-lezen tijdelijke kopie**, met een melding op de statusbalk, zodat een toepassing de repository niet kan wijzigen. Geen van beide wijzigt de repository: geen journaalregel, Ongedaan maken blijft ongemoeid.
 

@@ -15,7 +15,7 @@ Einstellungsbildschirm.
 
 **Desktop.** [GitPoulpi Desktop](desktop.md) öffnet denselben Bildschirm und schreibt seine Oberflächeneinstellungen in [`desktop.toml`](desktop-toml.md) statt in `tui.toml`, sodass jede Oberfläche ihr eigenes Design, ihre Sprache, ihr Layout und ihre Tastenbelegung behält. Eine mit *(nur Terminal-UI)* gekennzeichnete Zeile wird dort nicht angezeigt; eine mit *(nur Desktop)* gekennzeichnete Zeile gibt es nur dort.
 
-![Der Einstellungsbildschirm: links ein Suchfeld und die Seitenliste, rechts die Seite Allgemein](../images/settings.png)
+![Der Einstellungsbildschirm: links ein Suchfeld und die Seitenliste, rechts die Seite Allgemein](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings.png)
 
 ## Den Einstellungsbildschirm benutzen
 
@@ -143,7 +143,7 @@ jeder Seite. Klicken Sie hinein oder drücken Sie `/` oder `Ctrl+F` und tippen S
 Eine Trefferliste klappt auf. Jeder Treffer zeigt die Option und ihre Seite. `Up` /
 `Down` wählen, `Enter` springt zur Option, `Esc` schließt die Liste.
 
-![Suche nach „diff“ in den Einstellungen: die passenden Optionen der Seiten KI und Diff & Editor](../images/settings-search.png)
+![Suche nach „diff“ in den Einstellungen: die passenden Optionen der Seiten KI und Diff & Editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-search.png)
 
 ## Einstellungen über die Befehlspalette
 
@@ -154,7 +154,7 @@ Die meisten Einstellungen lassen sich ändern, ohne diesen Bildschirm zu öffnen
 - Eine Zahl oder ein Text öffnet eine Eingabe mit dem aktuellen Wert. Ein Wert, den die Seite ablehnen würde (keine Zahl, außerhalb des Bereichs), wird genauso abgelehnt, und die Eingabe bleibt offen.
 - Eine Einstellung, die ihre Seite braucht (eine Liste, eine Auswahl mit zur Laufzeit ermittelten Optionen), öffnet die Einstellungen dort.
 
-![Die Befehlspalette gefiltert nach Settings: mit einer Zeile je Einstellung und ihrem aktuellen Wert rechts](../images/palette-settings.png)
+![Die Befehlspalette gefiltert nach Settings: mit einer Zeile je Einstellung und ihrem aktuellen Wert rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/palette-settings.png)
 
 Ein Wert wird in seiner Datei (`tui.toml` oder `config.toml`) gespeichert und genau wie auf der Seite angewendet. Die englischen Wörter des Schlüssels (`remember tabs`) finden die Zeile in jeder Sprache.
 
@@ -168,7 +168,7 @@ Die Seitenliste hat zwei Gruppen:
 
 ### Allgemein
 
-![Die Dropdownliste Sprache der Seite Allgemein: Auto und die siebzehn Sprachen, mit einem Suchfeld](../images/settings-language.png)
+![Die Dropdownliste Sprache der Seite Allgemein: Auto und die siebzehn Sprachen, mit einem Suchfeld](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-language.png)
 
 | Option | Was sie tut |
 |---|---|
@@ -240,7 +240,7 @@ Logofarbe (Über GitPoulpi > Farbe); unter Linux hat jede Farbe ihren eigenen Sy
 
 **Gruppierung in Taskleiste und Dock.** GitPoulpi läuft in einem Terminalfenster, daher zeigt die Taskleiste es normalerweise unter dem Symbol des Terminals, ohne „läuft“-Punkt unter dem angehefteten GitPoulpi-Symbol. Windows: Die Verknüpfungen tragen die AppUserModelID `GitPoulpi.GitPoulpi`, und ein von ihnen gestartetes GitPoulpi gibt seinem Terminalfenster dieselbe ID und sein Symbol (es findet das Fenster über das Terminalprogramm, in dem es läuft, sonst indem es ihm kurz einen eindeutigen Titel gibt, und behält `GitPoulpi` als Fenstertitel; die Schritte stehen im Aktivitätsprotokoll als `window grouping: ...`), sodass das Fenster unter dem angehefteten GitPoulpi-Symbol erscheint. Halten Sie **Shift** beim Klick auf das angeheftete Symbol, um ein neues Fenster zu öffnen, statt das geöffnete anzuzeigen. Ein Terminalfenster mit mehreren Tabs wird als Ganzes behandelt: Alle seine Tabs werden unter dem GitPoulpi-Symbol gruppiert, solange GitPoulpi darin läuft. Früher angelegte Verknüpfungen und Taskleisten-Anheftungen werden von derselben Synchronisierung neu geschrieben; zeigt eine Anheftung noch das Terminal-Symbol, lösen Sie sie und heften Sie sie erneut an. Der Name der Symboldatei trägt einen Hash des Bildes (`gitpoulpi-<hash>.ico` im GitPoulpi-Ordner der lokalen App-Daten), sodass eine neue Logofarbe auch die angeheftete Schaltfläche erreicht; ältere Dateien werden gelöscht, sobald keine Verknüpfung sie mehr verwendet. Linux: kitty, foot, Alacritty, WezTerm und Ghostty werden mit der Fensterklasse `gitpoulpi` gestartet, und der `.desktop`-Eintrag nennt sie (`StartupWMClass`), sodass ein Dock das Fenster unter dem Symbol des Starters gruppiert; andere Terminals behalten ihr eigenes Symbol. macOS: Nichts zu tun, das Dock gruppiert nach App.
 
-![Einstellungen > Starter: das Terminal für Verknüpfungen, Starter-Build, Befehls- und Tab-Alias, Alias-Status und die PATH-Prüfung](../images/settings-launcher.png)
+![Einstellungen > Starter: das Terminal für Verknüpfungen, Starter-Build, Befehls- und Tab-Alias, Alias-Status und die PATH-Prüfung](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-launcher.png)
 
 #### Befehlsalias und PATH je nach System
 
@@ -289,7 +289,7 @@ Die Palette hat **Starter: Menü „In GitPoulpi öffnen“ installieren** und *
 Wie GitPoulpi ein Repository mit seinen Remotes abgleicht und was es währenddessen
 mit Ihren lokalen Änderungen tut.
 
-![Die Seite Synchronisierung: das Intervall für Auto-Fetch als Zahl und Einheit (Minuten) in einer Zeile, darunter die weiteren Optionen](../images/settings-quantity.png)
+![Die Seite Synchronisierung: das Intervall für Auto-Fetch als Zahl und Einheit (Minuten) in einer Zeile, darunter die weiteren Optionen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-quantity.png)
 
 | Option | Was sie tut |
 |---|---|
@@ -322,7 +322,7 @@ Ebenfalls auf dieser Seite, unter **Verlauf umschreiben**, die Zeitlimits extern
 
 ### Profile
 
-![Die Seite Profile](../images/settings-profiles.png)
+![Die Seite Profile](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-profiles.png)
 
 Commit-Identitätsprofile: der Name und die E-Mail für Commits, die aus GitPoulpi
 heraus entstehen. Der Tab **Allgemein** enthält die Dropdownliste **Aktives Profil**; der
@@ -342,7 +342,7 @@ KI-Profile der Seite KI.
 
 ### SSH & Zugangsdaten
 
-![Die Seite SSH & Zugangsdaten](../images/settings-ssh.png)
+![Die Seite SSH & Zugangsdaten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ssh.png)
 
 SSH nutzt das `ssh` Ihres Systems, sodass Ihr ssh-agent und Ihre ssh-Konfiguration
 weiter funktionieren. GitPoulpi liest nie Schlüsselmaterial.
@@ -376,7 +376,7 @@ Ein Schlüssel kann auch zu einem Hosting-Konto gehören; siehe
 
 ### Integrationen
 
-![Die Seite Integrationen: links die Anbieter und die Schaltfläche Verbinden für GitHub](../images/settings-integrations.png)
+![Die Seite Integrationen: links die Anbieter und die Schaltfläche Verbinden für GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-integrations.png)
 
 Verbindet Ihre Konten. Die Gruppe **Hosting** hat GitHub, GitHub Enterprise, GitLab,
 selbst gehostetes GitLab, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo und Gerrit. Die Gruppe **Issue-Tracker** hat Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine und Local Markdown. Jeder Anbieter hat **Verbinden**, ein Token-Feld, die Berechtigungen, die das
@@ -395,7 +395,7 @@ um sie zu erreichen.
 
 ### KI
 
-![Die Seite KI: KI aktivieren, globale Anweisungen und die Blöcke pro Aktion](../images/settings-ai.png)
+![Die Seite KI: KI aktivieren, globale Anweisungen und die Blöcke pro Aktion](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ai.png)
 
 Im Tab **Allgemein**: der Schalter, der die KI einschaltet, das Standardprofil, die
 Anweisungen, die jede Aktion erhält, und ein Profil und Anweisungen für jede Aktion.
@@ -441,9 +441,9 @@ den Server enthalten; siehe [MCP und Agenten](mcp-and-agents.md).
 
 ### Darstellung
 
-![Die Seite Darstellung, nach unten gescrollt: Avatarquellen und Ersatz, Eingabefarbe, Farbtiefe, Textcursor und der Anfang der Graph-Farben (die Datumsformate folgen weiter unten)](../images/settings-ui.png)
+![Die Seite Darstellung, nach unten gescrollt: Avatarquellen und Ersatz, Eingabefarbe, Farbtiefe, Textcursor und der Anfang der Graph-Farben (die Datumsformate folgen weiter unten)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-ui.png)
 
-![Die Dropdownliste Design geöffnet auf Darstellung mit hervorgehobenem Hell: Der ganze Einstellungsbildschirm ist bereits in diesem Design gemalt](../images/settings-appearance-theme.png)
+![Die Dropdownliste Design geöffnet auf Darstellung mit hervorgehobenem Hell: Der ganze Einstellungsbildschirm ist bereits in diesem Design gemalt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-appearance-theme.png)
 
 | Option | Was sie tut |
 |---|---|
@@ -469,13 +469,13 @@ den Server enthalten; siehe [MCP und Agenten](mcp-and-agents.md).
 | **Gebietsschema für Datum/Uhrzeit** | **System** (Standard): Monats- und Wochentagsnamen in der Sprache der Oberfläche. **english**: immer englische Namen. |
 | **Datumsformat**, **Datums-/Zeitformat**, **Ausführliches Datumsformat** | Die Datumsmuster der Datumsspalte von Dateiverlauf und Blame, der Spalte Datum des Logs und der Commit-Details. Jedes zeigt eine Live-Vorschau. Die Platzhalter stehen in der [Konfigurationsreferenz](tui-toml.md#ui-in-tuitoml). |
 
-![Die Dropdownliste Farbschema des Graphen: Design folgen, dann jede Spurpalette mit einigen ihrer Farben](../images/settings-log-graph-lanes.png)
+![Die Dropdownliste Farbschema des Graphen: Design folgen, dann jede Spurpalette mit einigen ihrer Farben](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-log-graph-lanes.png)
 
 Das Design und die Graphfarben (das Design, das Farbschema des Graphen, die Einfärbung und der Hintergrund der Spuren, die Stärke der Zeilentönung) gehören zu jeder Installation: Teilen mehrere Installationen einen Konfigurationsordner, ändert eine Änderung in der einen nie die anderen. Nur die primäre Installation schreibt außerdem die gemeinsamen `ui.*`-Schlüssel, in `tui.toml`; die anderen behalten ihre eigenen in ihrem eigenen Eintrag der `config.toml`.
 
 ### Tastatur & Maus
 
-![Die Seite Tastatur & Maus: jede Aktion nach Kontext mit ihren Tasten, ein Suchfeld und Filter](../images/settings-keyboard.png)
+![Die Seite Tastatur & Maus: jede Aktion nach Kontext mit ihren Tasten, ein Suchfeld und Filter](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-keyboard.png)
 
 **Einstellungen > Tastatur & Maus** hat zwei Tabs (Klick oder `Alt+Left` / `Alt+Right`).
 **Allgemein** enthält das Tastaturprotokoll und die Mauseinstellungen; **Tastenbelegung**
@@ -495,7 +495,7 @@ lösen. Dieselben Einstellungen stehen in der Tabelle `[keybindings]` der
 `tui.toml`; siehe die [Konfigurationsreferenz](tui-toml.md#keybindings) und
 [Tastenkürzel](keybindings.md).
 
-![Die Seite Tastatur & Maus nach c auf Quit: die Taste q ist bei Quit und bei Stage or Unstage the Selected Row rot, den beiden kollidierenden Aktionen](../images/settings-keyboard-conflicts.png)
+![Die Seite Tastatur & Maus nach c auf Quit: die Taste q ist bei Quit und bei Stage or Unstage the Selected Row rot, den beiden kollidierenden Aktionen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-keyboard-conflicts.png)
 
 Drei Optionen stehen auf dem Tab **Allgemein**. Es sind alles Terminal-Einstellungen, daher hat das Desktop-Fenster keine davon und öffnet diese Seite auf ihrem Tab **Tastenbelegung**, der in die Tabelle [`[keybindings]`](desktop-toml.md#keybindings) der `desktop.toml` speichert.
 
@@ -553,7 +553,7 @@ Graph-Farben stehen auf der Seite **Darstellung**.
 
 ### Diff & Editor
 
-![Die Seite Diff & Editor](../images/settings-editor.png)
+![Die Seite Diff & Editor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-editor.png)
 
 | Option | Was sie tut |
 |---|---|
@@ -574,7 +574,7 @@ Graph-Farben stehen auf der Seite **Darstellung**.
 
 ### Öffnen in
 
-![Die Seite Öffnen in, Tab Einträge: die Liste der Einträge, der bearbeitete Eintrag mit Bezeichnung und Befehl und die Schaltfläche + Hinzufügen](../images/settings-open-in.png)
+![Die Seite Öffnen in, Tab Einträge: die Liste der Einträge, der bearbeitete Eintrag mit Bezeichnung und Befehl und die Schaltfläche + Hinzufügen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-open-in.png)
 
 Bearbeitet die Liste der Schaltfläche **Öffnen in** in der Titelleiste. Der Tab
 **Allgemein** enthält die Schaltflächen **Beenden & cd** für Ordner, den **Standardeintrag**
@@ -649,11 +649,11 @@ Der globale Teil der proaktiven Konflikterkennung (`gitpoulpi ui show settings c
 | **Standard-Basis-Branches** | Unter dem Schalter. Die Liste von Basis-Branch-Mustern, die Repositories verwenden, wenn sie keine eigenen haben: **Integriert (`**`)**, also jeder Branch, oder eine Ihrer benannten Listen ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-basis-branch-listen)). Sie gilt für die geöffneten Repositories, wenn die Einstellungen geschlossen werden. **Auf integrierten Standard zurücksetzen** kehrt zu `**` zurück. |
 | **Basis-Branch-Listen** | Ebenfalls auf dieser Seite: Ihre benannten Listen von Basis-Branch-Mustern (`[conflict_prevention.lists.<name>]`), je ein Block mit seinem **Namen** (beim Umbenennen bleibt sie der Standard, falls sie es war; ein Repository, das dem alten Namen folgte, verwendet die Standardliste, bis Sie sie erneut wählen), seinen **Mustern** (eines pro Zeile, `Enter` oder ein Klick öffnet den Editor, `Ctrl+S` übernimmt sie), **Zum Standard machen** und **Liste löschen** (fragt zuerst und sagt, dass Repositories, die ihr folgen, stattdessen die Standardliste verwenden). Geben Sie unter **Neue Liste** einen Namen ein und drücken Sie `Enter`, um eine anzulegen; sie beginnt mit `**`. Das Bearbeiten einer Liste ändert jedes Repository, das ihr folgt. |
 
-![Einstellungen > Konfliktvermeidung: der globale Schalter und die Standard-Basis-Branches](../images/settings-conflict-prevention.png)
+![Einstellungen > Konfliktvermeidung: der globale Schalter und die Standard-Basis-Branches](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-conflict-prevention.png)
 
 ### Repository-spezifisch: Git & Codierung
 
-![Die Seite Git & Codierung für dieses Repository](../images/settings-git.png)
+![Die Seite Git & Codierung für dieses Repository](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-git.png)
 
 | Option | Was sie tut |
 |---|---|
@@ -869,7 +869,7 @@ Eine Nachricht, mit der das Commit-Formular beginnt (`gitpoulpi ui show settings
 
 ### Repository-spezifisch: KI
 
-![Die KI-Seite des Repositorys: Repository-Anweisungen, mit Zu global hinzufügen oder Global ersetzen, und ein Profil und Anweisungen für jede Aktion](../images/settings-repo-ai.png)
+![Die KI-Seite des Repositorys: Repository-Anweisungen, mit Zu global hinzufügen oder Global ersetzen, und ein Profil und Anweisungen für jede Aktion](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/settings-repo-ai.png)
 
 Das KI-Profil dieses Repositorys und die Anweisungen für jede Aktion sowie die
 *Repository-Anweisungen*, die für jede Aktion in diesem Repository gelten. Leere

@@ -19,7 +19,7 @@ interfejsu w [`desktop.toml`](desktop-toml.md) zamiast w `tui.toml`, więc każd
 motyw, język, układ i skróty klawiszowe. Wiersza oznaczonego *(tylko interfejs terminalowy)* tam nie ma;
 wiersz oznaczony *(tylko okno desktopowe)* istnieje tylko tam.
 
-![Ekran Ustawień: pole wyszukiwania i lista stron po lewej, strona Ogólne po prawej](../images/settings.png)
+![Ekran Ustawień: pole wyszukiwania i lista stron po lewej, strona Ogólne po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings.png)
 
 ## Obsługa ekranu Ustawień
 
@@ -141,7 +141,7 @@ stronie. Kliknij je albo naciśnij `/` lub `Ctrl+F` i zacznij pisać. Rozwija si
 lista trafień. Każde trafienie pokazuje opcję i jej stronę. `Up` / `Down`
 wybierają, `Enter` przechodzi do opcji, `Esc` zamyka listę.
 
-![Wyszukiwanie „diff” w Ustawieniach: pasujące opcje ze stron AI oraz Diff i edytor](../images/settings-search.png)
+![Wyszukiwanie „diff” w Ustawieniach: pasujące opcje ze stron AI oraz Diff i edytor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-search.png)
 
 ## Ustawienia z palety poleceń
 
@@ -152,7 +152,7 @@ Większość ustawień można zmienić bez otwierania tego ekranu: wpisz `Ustawi
 - Liczba lub tekst otwiera pole z bieżącą wartością. Wartość, którą odrzuciłaby strona (nie liczba, poza zakresem), jest odrzucana tak samo, a pole pozostaje otwarte.
 - Ustawienie wymagające własnej strony (lista, combo z opcjami ustalanymi w trakcie działania) otwiera Ustawienia w tym miejscu.
 
-![Paleta poleceń przefiltrowana na Settings: z jednym wierszem na ustawienie i jego bieżącą wartością po prawej](../images/palette-settings.png)
+![Paleta poleceń przefiltrowana na Settings: z jednym wierszem na ustawienie i jego bieżącą wartością po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/palette-settings.png)
 
 Wartość jest zapisywana do swojego pliku (`tui.toml` lub `config.toml`) i stosowana dokładnie tak jak na stronie. Angielskie słowa klucza ustawienia (`remember tabs`) znajdują wiersz w każdym języku.
 
@@ -166,7 +166,7 @@ Lista stron ma dwie grupy:
 
 ### Ogólne
 
-![Lista rozwijana Język na stronie Ogólne: Auto i siedemnaście języków, z polem wyszukiwania](../images/settings-language.png)
+![Lista rozwijana Język na stronie Ogólne: Auto i siedemnaście języków, z polem wyszukiwania](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-language.png)
 
 | Opcja | Działanie |
 |---|---|
@@ -238,7 +238,7 @@ O programie, klawisz `c`); w Linuksie każdy kolor ma własną nazwę ikony, wi�
 
 **Grupowanie na pasku zadań i w docku.** GitPoulpi działa w oknie terminala, więc pasek zadań zwykle pokazuje je pod ikoną terminala, bez kropki „uruchomione” pod przypiętą ikoną GitPoulpi. Windows: skróty niosą AppUserModelID `GitPoulpi.GitPoulpi`, a GitPoulpi uruchomiony z jednego z nich nadaje oknu swojego terminala ten sam identyfikator i swoją ikonę (znajduje okno przez program terminala, w którym działa, a w razie potrzeby nadając mu na chwilę unikalny tytuł, i zostawia `GitPoulpi` jako tytuł okna; kroki są w Dzienniku aktywności jako `window grouping: ...`), dzięki czemu okno trafia pod przypiętą ikonę GitPoulpi. Przytrzymaj **Shift**, klikając przypiętą ikonę, by otworzyć nowe okno zamiast pokazywać otwarte. Okno terminala z wieloma kartami przenosi się jako całość: wszystkie jego karty grupują się pod ikoną GitPoulpi, dopóki działa w nim GitPoulpi. Wcześniej utworzone skróty i przypięcia na pasku zadań są przepisywane tą samą synchronizacją; jeśli przypięcie nadal pokazuje ikonę terminala, odepnij je i przypnij ponownie. Nazwa pliku ikony zawiera skrót obrazu (`gitpoulpi-<hash>.ico` w folderze GitPoulpi lokalnych danych aplikacji), więc nowy kolor logo dociera też do przypiętego przycisku; starsze pliki są usuwane, gdy żaden skrót ich już nie używa. Linux: kitty, foot, Alacritty, WezTerm i Ghostty są uruchamiane z klasą okna `gitpoulpi`, a wpis `.desktop` ją podaje (`StartupWMClass`), więc dock grupuje okno pod ikoną programu startowego; pozostałe terminale zachowują własną ikonę. macOS: nic do zrobienia, Dock grupuje według aplikacji.
 
-![Ustawienia > Uruchamianie z systemu: terminal dla skrótów, build uruchamiany przez skrót, aliasy polecenia i nowej karty, stan aliasów oraz kontrola PATH](../images/settings-launcher.png)
+![Ustawienia > Uruchamianie z systemu: terminal dla skrótów, build uruchamiany przez skrót, aliasy polecenia i nowej karty, stan aliasów oraz kontrola PATH](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-launcher.png)
 
 #### Alias polecenia i PATH w poszczególnych systemach
 
@@ -286,7 +286,7 @@ Paleta ma **Uruchamianie: Zainstaluj menu Otwórz w GitPoulpi** i **Uruchamianie
 Jak GitPoulpi utrzymuje repozytorium w zgodzie ze zdalnymi repozytoriami i co w tym czasie
 robi z lokalnymi zmianami.
 
-![Strona Synchronizacja: interwał automatycznego pobierania jako liczba i jednostka (minuty) w jednym wierszu, a pod nim pozostałe opcje](../images/settings-quantity.png)
+![Strona Synchronizacja: interwał automatycznego pobierania jako liczba i jednostka (minuty) w jednym wierszu, a pod nim pozostałe opcje](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-quantity.png)
 
 | Opcja | Działanie |
 |---|---|
@@ -318,7 +318,7 @@ Na tej stronie, w grupie **Przepisywanie historii**, limity czasu skryptów zewn
 
 ### Profile
 
-![Strona Profile](../images/settings-profiles.png)
+![Strona Profile](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-profiles.png)
 
 Profile tożsamości commitów: imię i nazwisko oraz e-mail używane w commitach
 tworzonych z GitPoulpi. Karta **Ogólne** zawiera listę rozwijaną **Aktywny profil**;
@@ -338,7 +338,7 @@ strony AI.
 
 ### SSH i poświadczenia
 
-![Strona SSH i poświadczenia](../images/settings-ssh.png)
+![Strona SSH i poświadczenia](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ssh.png)
 
 SSH korzysta z systemowego `ssh`, więc ssh-agent i konfiguracja ssh nadal
 działają. GitPoulpi nigdy nie czyta materiału klucza.
@@ -373,7 +373,7 @@ Klucz może też należeć do konta hostingu; zob.
 
 ### Integracje
 
-![Strona Integracje: dostawcy po lewej i przycisk Połącz dla GitHub](../images/settings-integrations.png)
+![Strona Integracje: dostawcy po lewej i przycisk Połącz dla GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-integrations.png)
 
 Łączy konta. Grupa **Hosting** zawiera GitHub, GitHub Enterprise, GitLab,
 GitLab Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo i Gerrit. Grupa **Trackery zgłoszeń** zawiera Jira Cloud, Jira Data Center, Trello, Linear, YouTrack, Redmine i Local Markdown. Każdy dostawca ma **Połącz**, pole tokenu, zakresy potrzebne tokenowi
@@ -392,7 +392,7 @@ nich dojść.
 
 ### AI
 
-![Strona AI: Włącz AI, instrukcje globalne i bloki poszczególnych akcji](../images/settings-ai.png)
+![Strona AI: Włącz AI, instrukcje globalne i bloki poszczególnych akcji](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ai.png)
 
 Na karcie **Ogólne**: przełącznik włączający AI, profil domyślny, instrukcje,
 które dostaje każda akcja, oraz profil i instrukcje dla każdej akcji. Karta
@@ -445,9 +445,9 @@ punkt końcowy HTTP. Wiersze MCP są widoczne tylko w kompilacjach zawierającyc
 
 ### Wygląd
 
-![Strona Wygląd przewinięta w dół: źródła awatarów i awatar zapasowy, kolor pól tekstowych, głębia kolorów, kursor tekstowy i początek kolorów grafu (formaty dat są niżej)](../images/settings-ui.png)
+![Strona Wygląd przewinięta w dół: źródła awatarów i awatar zapasowy, kolor pól tekstowych, głębia kolorów, kursor tekstowy i początek kolorów grafu (formaty dat są niżej)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-ui.png)
 
-![Lista Motyw otwarta na stronie Wygląd z wyróżnionym motywem Jasny: cały ekran Ustawień już maluje się w tym motywie](../images/settings-appearance-theme.png)
+![Lista Motyw otwarta na stronie Wygląd z wyróżnionym motywem Jasny: cały ekran Ustawień już maluje się w tym motywie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-appearance-theme.png)
 
 | Opcja | Działanie |
 |---|---|
@@ -473,12 +473,12 @@ punkt końcowy HTTP. Wiersze MCP są widoczne tylko w kompilacjach zawierającyc
 | **Ustawienia regionalne daty/czasu** | **systemowy** (domyślnie): nazwy miesięcy i dni tygodnia w języku interfejsu. **english**: zawsze angielskie nazwy. |
 | **Format daty**, **Format daty/czasu**, **Format daty rozszerzony** | Wzorce dat dla kolumny daty w Historii pliku i Blame, dla kolumny Data w Logu oraz dla szczegółów commita. Każdy pokazuje podgląd na żywo. Znaczniki opisuje [Opis konfiguracji](tui-toml.md#ui-w-tuitoml). |
 
-![Lista Motyw kolorów grafu: Zgodnie z motywem, a potem każda paleta ścieżek z kilkoma jej kolorami](../images/settings-log-graph-lanes.png)
+![Lista Motyw kolorów grafu: Zgodnie z motywem, a potem każda paleta ścieżek z kilkoma jej kolorami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-log-graph-lanes.png)
 
 Motyw i kolory grafu (Motyw, motyw kolorów grafu, kolorowanie i tło ścieżek, siła podkreślenia wierszy) należą do każdej instalacji: gdy kilka instalacji współdzieli jeden `config.toml`, zmiana ich w jednej nigdy nie zmienia pozostałych. Tylko instalacja główna zapisuje też wspólne klucze `ui.*`, w `tui.toml`; pozostałe trzymają swoje we własnym wpisie `config.toml`.
 ### Klawiatura i mysz
 
-![Strona Klawiatura i mysz: każda akcja według kontekstu z jej klawiszami, pole wyszukiwania i filtry](../images/settings-keyboard.png)
+![Strona Klawiatura i mysz: każda akcja według kontekstu z jej klawiszami, pole wyszukiwania i filtry](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-keyboard.png)
 
 **Ustawienia > Klawiatura i mysz** ma dwie karty (kliknięcie albo `Alt+Left` / `Alt+Right`).
 **Ogólne** zawiera protokół klawiatury i ustawienia myszy; **Skróty klawiszowe**
@@ -498,7 +498,7 @@ Te same ustawienia znajdują się w tabeli `[keybindings]` pliku `tui.toml`;
 zob. [Opis konfiguracji](tui-toml.md#keybindings) i
 [Skróty klawiszowe](keybindings.md).
 
-![Strona Klawiatura i mysz po naciśnięciu c na Zakończ: klawisz q jest czerwony przy Zakończ i przy Stage lub unstage zaznaczony wiersz, dwóch kolidujących akcjach](../images/settings-keyboard-conflicts.png)
+![Strona Klawiatura i mysz po naciśnięciu c na Zakończ: klawisz q jest czerwony przy Zakończ i przy Stage lub unstage zaznaczony wiersz, dwóch kolidujących akcjach](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-keyboard-conflicts.png)
 
 Trzy opcje są na karcie **Ogólne**. Wszystkie są ustawieniami terminala, więc okno
 desktopowe nie ma żadnej z nich i otwiera tę stronę na karcie **Skróty klawiszowe**, która
@@ -556,7 +556,7 @@ stronie **Wygląd**.
 
 ### Diff i edytor
 
-![Strona Diff i edytor](../images/settings-editor.png)
+![Strona Diff i edytor](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-editor.png)
 
 | Opcja | Działanie |
 |---|---|
@@ -577,7 +577,7 @@ stronie **Wygląd**.
 
 ### Otwórz w
 
-![Strona Otwórz w, karta Wpisy: lista wpisów, edytowany wpis z etykietą i poleceniem oraz przycisk + Dodaj](../images/settings-open-in.png)
+![Strona Otwórz w, karta Wpisy: lista wpisów, edytowany wpis z etykietą i poleceniem oraz przycisk + Dodaj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-open-in.png)
 
 Edytuje listę przycisku **Otwórz w** na pasku tytułu. Karta **Ogólne** zawiera
 przyciski folderu **Zakończ i cd tutaj**, **Wpis domyślny** i **Przywróć wykryte
@@ -650,11 +650,11 @@ Globalna część proaktywnego wykrywania konfliktów (`gitpoulpi ui show settin
 | **Domyślne gałęzie bazowe** | Pod przełącznikiem. Lista wzorców gałęzi bazowych, której używają repozytoria bez własnej: **Wbudowana (`**`)**, czyli każda gałąź, albo jedna z twoich nazwanych list ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-listy-gałęzi-bazowych)). Działa w otwartych repozytoriach po zamknięciu Ustawień. **Przywróć wbudowaną wartość domyślną** wraca do `**`. |
 | **Listy gałęzi bazowych** | Także na tej stronie: twoje nazwane listy wzorców gałęzi bazowych (`[conflict_prevention.lists.<name>]`), po jednym bloku na listę, z jej **Nazwą** (zmiana nazwy zachowuje status domyślnej, jeśli go miała; repozytorium, które śledziło starą nazwę, używa listy domyślnej, dopóki ponownie jej nie wybierzesz), jej **Wzorcami** (jeden w wierszu, `Enter` lub kliknięcie otwiera edytor, `Ctrl+S` go zachowuje), **Ustaw jako domyślną** i **Usuń listę** (najpierw pyta i mówi, że repozytoria, które z niej korzystają, użyją zamiast niej listy domyślnej). Wpisz nazwę w **Nowa lista** i naciśnij `Enter`, aby dodać listę; zaczyna się od `**`. Edycja listy zmienia każde repozytorium, które z niej korzysta. |
 
-![Ustawienia > Zapobieganie konfliktom: globalny przełącznik i domyślne gałęzie bazowe](../images/settings-conflict-prevention.png)
+![Ustawienia > Zapobieganie konfliktom: globalny przełącznik i domyślne gałęzie bazowe](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-conflict-prevention.png)
 
 ### Ustawienia repozytorium: Git i kodowanie
 
-![Strona Git i kodowanie dla tego repozytorium](../images/settings-git.png)
+![Strona Git i kodowanie dla tego repozytorium](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-git.png)
 
 | Opcja | Działanie |
 |---|---|
@@ -861,7 +861,7 @@ Opis, od którego zaczyna się formularz commita (`gitpoulpi ui show settings co
 
 ### Ustawienia repozytorium: AI
 
-![Strona AI repozytorium: instrukcje repozytorium z opcjami Dodaj do globalnych lub Zastąp globalne oraz profil i instrukcje dla każdej akcji](../images/settings-repo-ai.png)
+![Strona AI repozytorium: instrukcje repozytorium z opcjami Dodaj do globalnych lub Zastąp globalne oraz profil i instrukcje dla każdej akcji](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-repo-ai.png)
 
 Profil AI tego repozytorium i instrukcje dla każdej akcji oraz *Instrukcje
 repozytorium*, które obowiązują dla każdej akcji w tym repozytorium. Puste pola

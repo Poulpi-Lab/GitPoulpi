@@ -11,7 +11,7 @@ teclado que chega a todas as funcionalidades, integração com plataformas de al
 que um agente de IA o possa conduzir exatamente como uma pessoa. O GitPoulpi
 inspira-se no GitKraken e foi reescrito de raiz em Rust: binários nativos, leves em disco e em memória, sem Electron, sem conta, sem telemetria. Corre no seu terminal favorito ([qual?](../../docs/user/pt-PT/terminals.md)), porque alguns de nós vivemos lá dentro. Para os restantes, há o [GitPoulpi Desktop](../../docs/user/pt-PT/desktop.md): o mesmo cliente, na sua própria janela nativa.
 
-![O GitPoulpi a mostrar o grafo de commits com branches, tags e um stash, a barra lateral Refs à esquerda, e as alterações em curso com o formulário de commit à direita](../../docs/user/images/hero.png)
+![O GitPoulpi a mostrar o grafo de commits com branches, tags e um stash, a barra lateral Refs à esquerda, e as alterações em curso com o formulário de commit à direita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/hero.png)
 
 - **Rato e teclado, por igual.** Clique, duplo clique, botão direito e arraste e
   largue refs sobre commits; ou prima `Ctrl+P` e escreva o que quer. Cada gesto
@@ -44,9 +44,9 @@ inspira-se no GitKraken e foi reescrito de raiz em Rust: binários nativos, leve
 
 | | |
 |---|---|
-| ![O grafo do Log com a paleta de faixas Material e o tom de linha ativado](../../docs/user/images/theme-material.png) **O grafo de commits**, aqui com a paleta de faixas Material e tom de linha. | ![O diff de um ficheiro modificado com os botões Stage hunk e Descartar hunk em cada hunk](../../docs/user/images/diff.png) **O diff**, com stage e descarte por hunk ou por linha. |
-| ![A paleta de comandos filtrada pela palavra stash](../../docs/user/images/palette.png) **A paleta de comandos** (`Ctrl+P`) chega a todos os comandos. | ![O compositor de commits a propor quatro commits para as alterações em curso, prontos para revisão](../../docs/user/images/composer.png) **O compositor de commits** revê os commits propostos pela IA antes de se fazer qualquer commit. |
-| ![O menu de contexto de um commit com ações de cherry-pick, revert, reset, rebase, branch e tag](../../docs/user/images/context-menu.png) **Clique com o botão direito** em qualquer coisa para ver as suas ações. | ![A página IA das Definições com perfis, instruções por ação e o interruptor de ativação](../../docs/user/images/settings-ai.png) **As Definições**, com pesquisa, incluindo a página opcional de IA. |
+| ![O grafo do Log com a paleta de faixas Material e o tom de linha ativado](../../docs/user/images/theme-material.png) **O grafo de commits**, aqui com a paleta de faixas Material e tom de linha. | ![O diff de um ficheiro modificado com os botões Stage hunk e Descartar hunk em cada hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/diff.png) **O diff**, com stage e descarte por hunk ou por linha. |
+| ![A paleta de comandos filtrada pela palavra stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/palette.png) **A paleta de comandos** (`Ctrl+P`) chega a todos os comandos. | ![O compositor de commits a propor quatro commits para as alterações em curso, prontos para revisão](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/composer.png) **O compositor de commits** revê os commits propostos pela IA antes de se fazer qualquer commit. |
+| ![O menu de contexto de um commit com ações de cherry-pick, revert, reset, rebase, branch e tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/context-menu.png) **Clique com o botão direito** em qualquer coisa para ver as suas ações. | ![A página IA das Definições com perfis, instruções por ação e o interruptor de ativação](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/settings-ai.png) **As Definições**, com pesquisa, incluindo a página opcional de IA. |
 
 Mais imagens, com explicações, estão na [documentação de utilizador](../../docs/user/pt-PT/README.md).
 

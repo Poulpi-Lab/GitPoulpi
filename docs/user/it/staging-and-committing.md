@@ -13,7 +13,7 @@ Il lavoro non committato è la **prima riga del Log** (cerchio tratteggiato, `//
 i contatori `✎ n` modificati e `+ n` aggiunti). Selezionala e il pannello destro mostra
 le modifiche in corso:
 
-![Le modifiche in corso: i file non in stage e in stage a destra, con il modulo di commit sotto](../images/hero.png)
+![Le modifiche in corso: i file non in stage e in stage a destra, con il modulo di commit sotto](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/hero.png)
 
 - **File non in stage**: file modificati, aggiunti (non tracciati) ed eliminati non ancora nel
   prossimo commit.
@@ -90,7 +90,7 @@ in [Impostazioni > Diff ed editor](settings.md#diff-ed-editor)), e altro.
 
 Clic destro su un file > **Ignora** per ignorarlo o ignorarne l'estensione, o su una riga di cartella > **Ignora tutti i file nella cartella**. GitPoulpi chiede prima in quale file va la regola: il `.gitignore` della radice del repository (predefinito), il `.gitignore` di ogni cartella fino a quella del file, o `.git/info/exclude` (solo questo clone, mai versionato). I file non ancora esistenti sono segnati come *nuovo* e creati alla conferma. La riga è scritta relativa al file scelto: `src/a/b.txt` diventa `/a/b.txt` in `src/.gitignore`. Spostati con le frecce, scrivi per filtrare l'elenco, `Enter` scrive, `Esc` annulla. `Ctrl+Z` annulla una scrittura in un `.gitignore`; `.git/info/exclude` è fuori dalla directory di lavoro e non è annullabile.
 
-![L'elenco che chiede in quale file va una regola di esclusione: il .gitignore del repository, il .gitignore della cartella del file o .git/info/exclude, ciascuno con la riga che scriverebbe](../images/ignore-picker.png)
+![L'elenco che chiede in quale file va una regola di esclusione: il .gitignore del repository, il .gitignore della cartella del file o .git/info/exclude, ciascuno con la riga che scriverebbe](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/ignore-picker.png)
 
 Clic destro su un file > **Tratta come binario** (o **Tratta come testo** se git lo tratta già come binario) scrive una regola `.gitattributes`: `binary` o `text diff`. Scegli il file stesso o tutti i file con la sua estensione, poi il `.gitattributes` in cui scrivere, con la stessa lista di sopra (e `.git/info/attributes` solo per questo clone). Una regola già scritta per lo stesso pattern viene sostituita, mai contraddetta. Il diff del file si aggiorna subito e la barra di stato dice cosa è stato scritto e dove (e avvisa se un'altra regola prevale ancora). Una riga di cartella ha **Tratta i file della cartella come** > **Binario** o **Testo**. Le stesse regole sono nella palette dei comandi (**Modifiche in corso: Tratta il file selezionato come binario...**) e da riga di comando (`gitpoulpi treat binary|text <percorsi>`). Anche la vista File segue la regola: un file trattato come testo mostra le sue righe anche se contiene un byte NUL.
 
@@ -102,7 +102,7 @@ Le liste di file del pannello destro (File non in stage, File in stage, i file m
 - **Una riga di cartella**: **Apri la cartella**, **Copia il percorso del file**, **Ignora tutti i file nella cartella**, **Tratta i file della cartella come**, **Converti**, **Crea un file in questa cartella**.
 - **La parte vuota di una lista**: **Crea file** e **Apri la cartella del repository**. La lista File non in stage aggiunge **Stage di tutto** e **Scarta tutte le modifiche...**, la lista File in stage **Unstage di tutto**.
 
-![Il menu contestuale di un file di un commit: aprire il diff, la cronologia e il blame del file, aprire in un editor o nel programma predefinito, copiare i percorsi, ignorare, convertire, ripristinare dal commit ed eliminare](../images/commit-file-menu.png)
+![Il menu contestuale di un file di un commit: aprire il diff, la cronologia e il blame del file, aprire in un editor o nel programma predefinito, copiare i percorsi, ignorare, convertire, ripristinare dal commit ed eliminare](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/commit-file-menu.png)
 
 ### Selezionare più file
 
@@ -110,7 +110,7 @@ I gesti sono quelli del Log. **Ctrl+clic** aggiunge una riga alla selezione o la
 
 Clicca con il tasto destro su una riga selezionata (o premi `.`) per il menu dell'intera selezione, intitolato **N file**: stage o unstage, scarta, ignora, tratta come binario o testo, converti, copia i percorsi, ripristina dal commit, elimina. Stage, unstage e ripristino sono un'azione ciascuno; scarta ed elimina chiedono prima e dicono quanti file. Un clic destro su una riga fuori dalla selezione ricomincia la selezione con quella riga.
 
-![Quattro file selezionati nell'elenco dei file non in stage, con il menu intitolato 4 file: aggiungere allo stage, scartare, ignorare, trattare come binario o testo, convertire, copiare i percorsi ed eliminare](../images/file-pane-multiselect.png)
+![Quattro file selezionati nell'elenco dei file non in stage, con il menu intitolato 4 file: aggiungere allo stage, scartare, ignorare, trattare come binario o testo, convertire, copiare i percorsi ed eliminare](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/file-pane-multiselect.png)
 
 ### Convertire codifica, interruzioni di riga e rientro
 
@@ -127,7 +127,7 @@ I file della directory di lavoro vengono riscritti in background con le stesse f
 Fai clic sul nome di un file (o premi `d` su di esso) e il suo diff sostituisce il Log al
 centro. `Esc` o `q` riporta il Log.
 
-![Un diff con due hunk, ciascuno con i pulsanti Scarta l'hunk e Stage dell'hunk](../images/diff.png)
+![Un diff con due hunk, ciascuno con i pulsanti Scarta l'hunk e Stage dell'hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/diff.png)
 
 La barra sopra cambia la vista:
 
@@ -159,7 +159,7 @@ La barra sopra cambia la vista:
   **Rilevamento automatico** per tornare a fare stage). Una lettura lenta scrive
   *lettura come ...* nel titolo dopo un momento.
 
-![Lo stesso diff nel layout split, prima e dopo affiancati](../images/diff-split.png)
+![Lo stesso diff nel layout split, prima e dopo affiancati](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/diff-split.png)
 
 Puoi selezionare il testo con il mouse (trascinando, o con doppio clic su una parola) e copiarlo
 con `y` o `Ctrl+C`; viene copiato solo il testo del file, mai i numeri di riga né i marcatori `+`
@@ -187,7 +187,7 @@ Il modulo di commit è in fondo al pannello destro, e il suo **Riepilogo** è an
 il campo nella riga delle modifiche in corso del Log: ciò che digiti in uno compare
 nell'altro.
 
-![Il modulo di commit compilato con un messaggio scritto dall'IA: riepilogo con contatore di caratteri, descrizione e il pulsante verde di commit](../images/ai-commit-message.png)
+![Il modulo di commit compilato con un messaggio scritto dall'IA: riepilogo con contatore di caratteri, descrizione e il pulsante verde di commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/ai-commit-message.png)
 
 - **Riepilogo** (il contatore mostra quanti dei 72 caratteri restano) e
   **Descrizione**. `Enter` nel riepilogo passa alla descrizione, `Enter`
@@ -243,7 +243,7 @@ più commit, ciascuno con i suoi file; ogni file modificato sta in esattamente u
 commit, e un piano non valido viene rimandato una volta al modello. La proposta si apre
 come una revisione in cui non è stato ancora committato nulla:
 
-![Il compositore di commit: quattro commit proposti, ciascuno espandibile ai suoi file, con i controlli su, giù, modifica e drop e i pulsanti Reimposta, Annulla e Crea 4 commit](../images/composer.png)
+![Il compositore di commit: quattro commit proposti, ciascuno espandibile ai suoi file, con i controlli su, giù, modifica e drop e i pulsanti Reimposta, Annulla e Crea 4 commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/composer.png)
 
 | Per | Fai |
 |---|---|
@@ -282,7 +282,7 @@ sopra il pannello centrale: colori della sintassi, numeri di riga, annulla e rip
 barra di stato (posizione, fine riga, rientro, linguaggio). Modifica sempre la
 copia nella directory di lavoro, anche quando l'hai aperto dal diff di un vecchio commit.
 
-![L'editor che mostra un file Rust con evidenziazione della sintassi e numeri di riga; la barra ha Salva, Annulla, Ripeti e Cerca](../images/editor.png)
+![L'editor che mostra un file Rust con evidenziazione della sintassi e numeri di riga; la barra ha Salva, Annulla, Ripeti e Cerca](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/editor.png)
 
 | Tasto | Azione |
 |---|---|
@@ -304,9 +304,9 @@ La barra di stato, a destra, mostra la **codifica**, le **interruzioni di riga**
 pulsanti: ognuno apre un menu a discesa (frecce o rotellina, scrivi per filtrare, `Enter`
 per scegliere, `Esc` per chiudere). La palette (`Ctrl+P`) apre gli stessi menu: *Editor: Cambia codifica*, *Editor: Riapri con codifica*, *Editor: Converti in codifica*, *Editor: Converti interruzioni di riga*, *Editor: Cambia rientro*.
 
-![Il menu della codifica dell'editor aperto sotto il pulsante UTF-8 della barra: riaprire il file con un'altra codifica oppure convertirlo](../images/editor-encoding-menu.png)
+![Il menu della codifica dell'editor aperto sotto il pulsante UTF-8 della barra: riaprire il file con un'altra codifica oppure convertirlo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/editor-encoding-menu.png)
 
-![Il menu dei fine riga dell'editor aperto sotto il pulsante LF: convertire il file in LF, CRLF o CR](../images/editor-eol-menu.png)
+![Il menu dei fine riga dell'editor aperto sotto il pulsante LF: convertire il file in LF, CRLF o CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/editor-eol-menu.png)
 
 - **Codifica.** Un file si apre nella codifica che dichiara (un BOM: UTF-8 o UTF-16),
   altrimenti in UTF-8, altrimenti in Windows-1252, e la barra dice quale. **Riapri con

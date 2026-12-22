@@ -12,7 +12,7 @@ El trabajo sin commit es la **primera fila del Log** (círculo discontinuo, `// 
 contadores `✎ n` de modificados y `+ n` de añadidos). Selecciónala y el panel derecho muestra
 los cambios de trabajo:
 
-![Los cambios de trabajo: archivos Unstaged y Staged a la derecha, con el formulario de commit debajo](../images/hero.png)
+![Los cambios de trabajo: archivos Unstaged y Staged a la derecha, con el formulario de commit debajo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/hero.png)
 
 - **Archivos unstaged**: archivos editados, añadidos (sin seguimiento) y eliminados que aún no
   están en el próximo commit.
@@ -82,7 +82,7 @@ archivos (se configuran en [Ajustes > Diff y editor](settings.md#diff-y-editor))
 
 Clic derecho en un archivo > **Ignorar** para ignorarlo o ignorar su extensión, o en una fila de carpeta > **Ignorar todos los archivos de la carpeta**. GitPoulpi pregunta primero en qué archivo va la regla: el `.gitignore` de la raíz del repositorio (por defecto), el `.gitignore` de cada carpeta hasta la del archivo, o `.git/info/exclude` (solo este clon, nunca confirmado). Los archivos que aún no existen se marcan como *nuevo* y se crean al confirmar. La línea se escribe relativa al archivo elegido: `src/a/b.txt` pasa a ser `/a/b.txt` en `src/.gitignore`. Muévete con las flechas, escribe para filtrar la lista, `Enter` escribe, `Esc` cancela. `Ctrl+Z` deshace una escritura en un `.gitignore`; `.git/info/exclude` está fuera del árbol de trabajo y no se puede deshacer.
 
-![La lista que pregunta en qué archivo va una regla de ignorado: el .gitignore del repositorio, el .gitignore de la carpeta del archivo o .git/info/exclude, cada uno con la línea que escribiría](../images/ignore-picker.png)
+![La lista que pregunta en qué archivo va una regla de ignorado: el .gitignore del repositorio, el .gitignore de la carpeta del archivo o .git/info/exclude, cada uno con la línea que escribiría](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/ignore-picker.png)
 
 Clic derecho en un archivo > **Tratar como binario** (o **Tratar como texto** si git ya lo trata como binario) escribe una regla de `.gitattributes`: `binary` o `text diff`. Elige el archivo o todos los archivos con su extensión, y luego el `.gitattributes` donde escribir, con la misma lista de arriba (y `.git/info/attributes` solo para este clon). Una regla ya escrita para el mismo patrón se reemplaza, nunca se contradice. El diff del archivo se actualiza al instante y la barra de estado dice qué se escribió y dónde (y avisa si otra regla sigue prevaleciendo). Una fila de carpeta tiene **Tratar los archivos de la carpeta como** > **Binario** o **Texto**. Lo mismo está en la paleta de comandos (**Cambios de trabajo: Tratar el archivo seleccionado como binario...**) y en la línea de comandos (`gitpoulpi treat binary|text <rutas>`). La vista de archivo también sigue la regla: un archivo tratado como texto muestra sus líneas aunque contenga un byte NUL, y un archivo que git trata como binario en el diff muestra el aviso de binario.
 
@@ -94,7 +94,7 @@ Las listas de archivos del panel derecho (Unstaged, Staged, los archivos modific
 - **Una fila de carpeta**: **Abrir carpeta**, **Copiar ruta del archivo**, **Ignorar todos los archivos de la carpeta**, **Tratar los archivos de la carpeta como**, **Convertir**, **Crear un archivo en esta carpeta**.
 - **La parte vacía de una lista**: **Crear archivo** y **Abrir la carpeta del repositorio**. La lista Unstaged añade **Stage todo** y **Descartar todos los cambios...**, la lista Staged **Unstage todo**.
 
-![El menú contextual de un archivo de un commit: abrir el diff, historial y blame del archivo, abrir en un editor o en el programa predeterminado, copiar rutas, ignorar, convertir, restaurar desde el commit y eliminar](../images/commit-file-menu.png)
+![El menú contextual de un archivo de un commit: abrir el diff, historial y blame del archivo, abrir en un editor o en el programa predeterminado, copiar rutas, ignorar, convertir, restaurar desde el commit y eliminar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/commit-file-menu.png)
 
 ### Seleccionar varios archivos
 
@@ -102,7 +102,7 @@ Los gestos son los del Log. **Ctrl+clic** añade una fila a la selección o la q
 
 Haz clic derecho en una fila seleccionada (o pulsa `.`) para el menú de toda la selección, titulado **N archivos**: stage o unstage, descartar, ignorar, tratar como binario o texto, convertir, copiar las rutas, restaurar desde el commit, eliminar. Stage, unstage y restaurar son una sola acción cada uno; descartar y eliminar preguntan antes e indican cuántos archivos. Un clic derecho en una fila fuera de la selección empieza la selección de nuevo con esa fila.
 
-![Cuatro archivos seleccionados en la lista de cambios sin preparar, con el menú titulado 4 archivos: preparar, descartar, ignorar, tratar como binario o texto, convertir, copiar las rutas y eliminar](../images/file-pane-multiselect.png)
+![Cuatro archivos seleccionados en la lista de cambios sin preparar, con el menú titulado 4 archivos: preparar, descartar, ignorar, tratar como binario o texto, convertir, copiar las rutas y eliminar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/file-pane-multiselect.png)
 
 ### Convertir la codificación, los finales de línea y la sangría
 
@@ -119,7 +119,7 @@ Los archivos del árbol de trabajo se reescriben en segundo plano con las mismas
 Haz clic en el nombre de un archivo (o pulsa `d` sobre él) y su diff sustituye al Log en el
 centro. `Esc` o `q` devuelve el Log.
 
-![Un diff con dos hunks, cada uno con los botones Descartar hunk y Stage hunk](../images/diff.png)
+![Un diff con dos hunks, cada uno con los botones Descartar hunk y Stage hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/diff.png)
 
 La barra de encima cambia la vista:
 
@@ -149,7 +149,7 @@ La barra de encima cambia la vista:
   (stage) y descartar están desactivados (elige **Detección automática** para volver a hacer stage). Una lectura lenta dice *leyendo como ...* en el
   título pasado un momento.
 
-![El mismo diff en la disposición doble, el antes y el después en paralelo](../images/diff-split.png)
+![El mismo diff en la disposición doble, el antes y el después en paralelo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/diff-split.png)
 
 Puedes seleccionar texto con el ratón (arrastrando, o con doble clic en una palabra) y copiarlo
 con `y` o `Ctrl+C`; solo se copia el texto del archivo, nunca los números de línea ni los
@@ -176,7 +176,7 @@ El diff de un commit es de solo lectura. Una imagen modificada se muestra como i
 El formulario de commit está al pie del panel derecho, y su **Resumen** es también el campo de
 la fila de cambios de trabajo del Log: lo que escribas en uno aparece en el otro.
 
-![El formulario de commit rellenado con un mensaje escrito por la IA: resumen con contador de caracteres, descripción y el botón verde de commit](../images/ai-commit-message.png)
+![El formulario de commit rellenado con un mensaje escrito por la IA: resumen con contador de caracteres, descripción y el botón verde de commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/ai-commit-message.png)
 
 - **Resumen** (el contador indica cuántos de 72 caracteres quedan) y **Descripción**. `Enter`
   en el resumen pasa a la descripción; `Enter` en ella añade una línea.
@@ -224,7 +224,7 @@ varios commits, cada uno con sus archivos; cada archivo modificado está en exac
 commit, y un plan no válido se devuelve al modelo una vez. La propuesta se abre como una
 revisión en la que aún no se ha hecho commit de nada:
 
-![El compositor de commits: cuatro commits propuestos, cada uno desplegable hasta sus archivos, con controles de subir, bajar, editar y descartar y los botones Restablecer, Cancelar y Crear 4 commits](../images/composer.png)
+![El compositor de commits: cuatro commits propuestos, cada uno desplegable hasta sus archivos, con controles de subir, bajar, editar y descartar y los botones Restablecer, Cancelar y Crear 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/composer.png)
 
 | Para | Haz |
 |---|---|
@@ -263,7 +263,7 @@ sobre el panel central: colores de sintaxis, números de línea, deshacer y reha
 una barra de estado (posición, final de línea, sangría, lenguaje). Siempre edita la copia de
 trabajo, incluso cuando lo abriste desde el diff de un commit antiguo.
 
-![El editor mostrando un archivo Rust con resaltado de sintaxis y números de línea; la barra de herramientas tiene Guardar, Deshacer, Rehacer y Buscar](../images/editor.png)
+![El editor mostrando un archivo Rust con resaltado de sintaxis y números de línea; la barra de herramientas tiene Guardar, Deshacer, Rehacer y Buscar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/editor.png)
 
 | Tecla | Acción |
 |---|---|
@@ -285,9 +285,9 @@ La barra de estado, a la derecha, muestra la **codificación**, los **finales de
 botones: cada una abre un menú desplegable (flechas o rueda, escribe para filtrar, `Enter`
 para elegir, `Esc` para cerrar). La paleta (`Ctrl+P`) abre los mismos menús: *Editor: Cambiar codificación*, *Editor: Reabrir con codificación*, *Editor: Convertir a codificación*, *Editor: Convertir saltos de línea*, *Editor: Cambiar sangría*.
 
-![El menú de codificación del editor abierto bajo el chip UTF-8 de la barra: reabrir el archivo con otra codificación o convertirlo](../images/editor-encoding-menu.png)
+![El menú de codificación del editor abierto bajo el chip UTF-8 de la barra: reabrir el archivo con otra codificación o convertirlo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/editor-encoding-menu.png)
 
-![El menú de fin de línea del editor abierto bajo el chip LF: convertir el archivo a LF, CRLF o CR](../images/editor-eol-menu.png)
+![El menú de fin de línea del editor abierto bajo el chip LF: convertir el archivo a LF, CRLF o CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/editor-eol-menu.png)
 
 - **Codificación.** Un archivo se abre en la codificación que anuncia (un BOM: UTF-8 o
   UTF-16), si no en UTF-8, si no en Windows-1252, y la barra dice cuál es. **Reabrir con

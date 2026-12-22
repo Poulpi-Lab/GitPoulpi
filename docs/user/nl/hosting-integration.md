@@ -64,13 +64,13 @@ de host toont het maar één keer.
 3. Druk op **Verbinden**. Om een tweede account van hetzelfde product toe te voegen, gebruik je
    **+ Profiel toevoegen**.
 
-   ![De pagina Integraties: de producten links en een knop Verbinden voor GitHub](../images/settings-integrations.png)
+   ![De pagina Integraties: de producten links en een knop Verbinden voor GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-integrations.png)
 
 4. Vul het formulier in en plak het token. Het token wordt tijdens het typen in leesbare tekst getoond,
    dus zorg dat niemand meekijkt. Het formulier toont de scopes
    die het nodig heeft.
 
-   ![Het verbindingsformulier: een veld Persoonlijk toegangstoken, de scopes repo, read:user en admin:public_key, een link om een token op github.com te genereren, en de knoppen Verbinden en Annuleren](../images/settings-connect.png)
+   ![Het verbindingsformulier: een veld Persoonlijk toegangstoken, de scopes repo, read:user en admin:public_key, een link om een token op github.com te genereren, en de knoppen Verbinden en Annuleren](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/settings-connect.png)
 
 5. Druk op **Verbinden**. GitPoulpi controleert het token op de achtergrond bij de host.
    De pagina toont dan een kaart met je naam en login,
@@ -271,11 +271,11 @@ Vanuit de CLI: `gitpoulpi hosting link pulls --id <profiel>` (of `issues`),
 
 Een verbonden profiel (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) is ook een bron in het dialoogvenster **Klonen** (de knop **Klonen** op het tabblad Start, of daar `c`). Elk profiel staat onder **Klonen met URL** als een eigen bron (`GitHub · name`, `GitLab · name`); GitHub en GitLab worden nooit door elkaar gehaald. Kies er een en de repositories worden geladen, gegroepeerd per eigenaar: eerst je eigen account, daarna een sectie per organisatie of groep (`quarry/tools` voor een GitLab-subgroep), elk onder een kop met het aantal. Een slotje markeert een privé-repository.
 
-![Het dialoogvenster Klonen met een verbonden GitHub-account: een sectie per eigenaar, een slotje bij een privé-repository](../images/clone-hosted.png)
+![Het dialoogvenster Klonen met een verbonden GitHub-account: een sectie per eigenaar, een slotje bij een privé-repository](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/clone-hosted.png)
 
 Het zoekveld filtert over alle secties heen (naam, volledig pad en beschrijving); een sectie zonder treffer verdwijnt. `Enter` op een rij vult de kloon met de HTTPS-URL van die repository en een mapnaam.
 
-![Het dialoogvenster Klonen, waarbij de zoekopdracht de lijst tot een organisatie beperkt](../images/clone-hosted-search.png)
+![Het dialoogvenster Klonen, waarbij de zoekopdracht de lijst tot een organisatie beperkt](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/clone-hosted-search.png)
 
 De lijst van een profiel dat je eerder hebt geopend, verschijnt meteen uit een opgeslagen kopie terwijl de host opnieuw wordt gevraagd (*vernieuwen...* naast het label); zodra het antwoord binnen is, verschijnen nieuwe repositories en verdwijnen verdwenen, en blijven de gemarkeerde en gekozen repository waar ze zijn. Mislukt het vernieuwen, dan blijft de opgeslagen lijst staan met een opmerking, en de reden staat in het activiteitenlogboek.
 

@@ -10,7 +10,7 @@ GitPoulpi - це клієнт Git для термінала з графом comm
 Сторінки розташовано в порядку читання: почніть згори й переходьте до
 довідкових сторінок, коли вони потрібні.
 
-![Головне вікно GitPoulpi](../images/hero.png)
+![Головне вікно GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/hero.png)
 
 ## З чого почати
 

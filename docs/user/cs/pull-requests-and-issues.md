@@ -35,7 +35,7 @@ rozbalovacími seznamy: vyhledávací pole, rozbalovací seznam stavu (*Otevřen
 `ABC-12  title`, přičemž typ a stav jsou ztlumeny, je-li postranní panel dost
 široký.
 
-![Sekce ISSUES v postranním panelu s otevřenou nabídkou po kliknutí pravým tlačítkem na issue #7, první je Otevřít konverzaci](../images/issues-sidebar.png)
+![Sekce ISSUES v postranním panelu s otevřenou nabídkou po kliknutí pravým tlačítkem na issue #7, první je Otevřít konverzaci](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/issues-sidebar.png)
 
 ### Akce na řádku
 

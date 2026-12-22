@@ -402,11 +402,11 @@ offline (uma API com forma de GitLab sobre um repositório bare real, com o bot)
 
 ## Na aplicação
 
-![A barra lateral com um fluxo de trabalho Git Flow: main e develop marcadas como branches base, as branches feature numa pasta Feature, as restantes em Outras](../images/workflow-sidebar.png)
+![A barra lateral com um fluxo de trabalho Git Flow: main e develop marcadas como branches base, as branches feature numa pasta Feature, as restantes em Outras](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/workflow-sidebar.png)
 
-![Iniciar Feature: o tipo, o slug, o ponto de partida e o nome de branch que vai criar](../images/workflow-start.png)
+![Iniciar Feature: o tipo, o slug, o ponto de partida e o nome de branch que vai criar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/workflow-start.png)
 
-![Definições > Repositório > Fluxo de trabalho, separador Geral: o modelo, a deteção a partir das branches, os hooks e o fluxo de issues, com o separador Regras ao lado](../images/workflow-settings.png)
+![Definições > Repositório > Fluxo de trabalho, separador Geral: o modelo, a deteção a partir das branches, os hooks e o fluxo de issues, com o separador Regras ao lado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/workflow-settings.png)
 
 Tudo o que se segue aparece apenas num repositório que tenha um fluxo de trabalho (um
 `.gitpoulpi/workflow.toml` ou uma substituição sua). Sem um, nada muda:

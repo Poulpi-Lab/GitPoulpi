@@ -7,7 +7,7 @@ repozytorium (`docs/issues/`, zatwierdzany razem z kodem) albo gdziekolwiek na d
 skarbca [Obsidian](https://obsidian.md). GitPoulpi czyta i zapisuje notatki. Obsidian, dowolny edytor lub powłoka mogą je edytować
 w tym samym czasie, a listy za tym podążają.
 
-![Zgłoszenia lokalne Markdown na pasku bocznym, z menu wiersza jednej notatki: otwórz notatkę, zamknij ją, edytuj jej etykiety lub kamień milowy](../images/local-issues.png)
+![Zgłoszenia lokalne Markdown na pasku bocznym, z menu wiersza jednej notatki: otwórz notatkę, zamknij ją, edytuj jej etykiety lub kamień milowy](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/local-issues.png)
 
 ## Konfiguracja
 
@@ -128,7 +128,7 @@ Statusy używane przez notatki, ale niewymienione w `statuses`, idą za wymienio
 
 ## Tablica Kanban
 
-![Tablica folderu notatek: jedna kolumna na status, karty z przypisanymi, etykietami i kamieniem milowym](../images/issue-board.png)
+![Tablica folderu notatek: jedna kolumna na status, karty z przypisanymi, etykietami i kamieniem milowym](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/issue-board.png)
 
 Jeśli pracujesz sam albo w zespole, który trzyma zgłoszenia obok kodu, folder jest też tablicą Kanban.
 **Nagłówek ZGŁOSZENIA > Tablica** albo wiersz palety **Zgłoszenia: Otwórz tablicę** otwiera ją nad oknem; `Esc` ją zamyka.

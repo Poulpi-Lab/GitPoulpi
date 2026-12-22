@@ -11,9 +11,9 @@ verknüpftes Repository; andere Anbieter bieten keine Reviews an. Die Grenzen ei
 GitLab kennt keine Beurteilung *Änderungen anfordern* und nimmt eine Zeile pro Kommentar. Diese Seite nennt
 alle zusammen eine *Anfrage*.
 
-![Die Review-Ansicht, Seite Übersicht: die Kopfzeile der Anfrage mit ihren Metadaten-Schaltflächen, die Beschreibung, ein offener und ein gelöster Code-Thread, die Kommentare und das Kommentarfeld](../images/review-overview.png)
+![Die Review-Ansicht, Seite Übersicht: die Kopfzeile der Anfrage mit ihren Metadaten-Schaltflächen, die Beschreibung, ein offener und ein gelöster Code-Thread, die Kommentare und das Kommentarfeld](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/review-overview.png)
 
-![Die Seite Dateien: die geänderten Dateien mit ihren Kästchen für „angesehen“, der Diff mit einem Kommentar-Thread unter seiner Zeile und ein aufgelöster Thread außerhalb der gezeigten Zeilen](../images/review-files.png)
+![Die Seite Dateien: die geänderten Dateien mit ihren Kästchen für „angesehen“, der Diff mit einem Kommentar-Thread unter seiner Zeile und ein aufgelöster Thread außerhalb der gezeigten Zeilen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/review-files.png)
 
 ## Ein Review öffnen
 
@@ -259,7 +259,7 @@ Requests gelistet (`#7`, Chip `GR`) und in derselben Ansicht geprüft, mit den U
 
 ## ✦ KI-Review-Entwurf
 
-![Zwei ✦-Vorschläge unter ihren Zeilen auf der Seite Dateien, jeder mit Übernehmen, Bearbeiten und Ablehnen, neben einem bestehenden Thread](../images/review-ai.png)
+![Zwei ✦-Vorschläge unter ihren Zeilen auf der Seite Dateien, jeder mit Übernehmen, Bearbeiten und Ablehnen, neben einem bestehenden Thread](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/review-ai.png)
 
 Bei eingeschalteter KI (*Einstellungen > KI*, siehe [KI](ai.md)) hat die Kopfzeile eine Schaltfläche **`✦ Review entwerfen...`** (auch **`s`**
 und die Palettenzeile *Review: ✦ Review entwerfen...*). Sie öffnet die [Review-Optionen](#review-optionen), und

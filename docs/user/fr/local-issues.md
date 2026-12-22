@@ -7,7 +7,7 @@ dépôt (`docs/issues/`, commité avec le code) ou n'importe où sur le disque, 
 coffre [Obsidian](https://obsidian.md). GitPoulpi lit et écrit les notes. Obsidian, n'importe quel éditeur ou un shell peut les modifier
 en même temps, et les listes suivent.
 
-![Les tickets Markdown locaux dans la barre latérale, avec le menu de ligne d'une note : ouvrir la note, la fermer, modifier ses étiquettes ou son jalon](../images/local-issues.png)
+![Les tickets Markdown locaux dans la barre latérale, avec le menu de ligne d'une note : ouvrir la note, la fermer, modifier ses étiquettes ou son jalon](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/local-issues.png)
 
 ## Mise en place
 
@@ -115,7 +115,7 @@ Les statuts utilisés par des notes mais absents de `statuses` suivent ceux de l
 
 ## Le tableau Kanban
 
-![Le tableau d'un dossier de notes : une colonne par statut, les cartes avec leurs assignés, étiquettes et jalon](../images/issue-board.png)
+![Le tableau d'un dossier de notes : une colonne par statut, les cartes avec leurs assignés, étiquettes et jalon](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/issue-board.png)
 
 Si vous travaillez seul, ou dans une équipe qui garde ses tickets à côté du code, le dossier est aussi un tableau Kanban.
 **En-tête TICKETS > Tableau**, ou la ligne de palette **Tickets : Ouvrir le tableau**, l'ouvre par-dessus la fenêtre ; `Esc` le ferme.

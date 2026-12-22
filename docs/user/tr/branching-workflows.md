@@ -381,11 +381,11 @@ aynı şeyi çevrimdışı sunar (gerçek bir bare depo üzerinde GitLab biçiml
 
 ## Uygulamada
 
-![Bir Git Flow iş akışıyla kenar çubuğu: main ve develop temel dal olarak işaretli, feature dalları bir Feature klasöründe, geri kalanı Diğer altında](../images/workflow-sidebar.png)
+![Bir Git Flow iş akışıyla kenar çubuğu: main ve develop temel dal olarak işaretli, feature dalları bir Feature klasöründe, geri kalanı Diğer altında](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workflow-sidebar.png)
 
-![Feature Başlat: tür, slug, başlangıç noktası ve oluşturacağı dal adı](../images/workflow-start.png)
+![Feature Başlat: tür, slug, başlangıç noktası ve oluşturacağı dal adı](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workflow-start.png)
 
-![Ayarlar > Depoya Özel Ayarlar > İş akışı, Genel sekmesi: şablon, dallardan algılama, hook'lar ve issue akışı, yanında Kurallar sekmesi](../images/workflow-settings.png)
+![Ayarlar > Depoya Özel Ayarlar > İş akışı, Genel sekmesi: şablon, dallardan algılama, hook'lar ve issue akışı, yanında Kurallar sekmesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/workflow-settings.png)
 
 Aşağıdakilerin tümü yalnızca bir iş akışı olan bir depoda görünür (bir
 `.gitpoulpi/workflow.toml` veya sizin bir geçersiz kılmanız). Yoksa hiçbir şey değişmez:

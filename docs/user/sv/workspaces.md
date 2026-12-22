@@ -24,7 +24,7 @@ Så snart du har en arbetsyta dyker ett chip upp i flikraden direkt efter `⌂`:
 färgad punkt och den aktiva arbetsytans namn, eller ”Ingen arbetsyta” (dämpat). I
 en smal rad krymper det till punkten, och i en mycket smal försvinner det.
 
-![Arbetsytelistan över flikraden: Ingen arbetsyta, Orbit (markerad), Side projects, Archive och Hantera arbetsytor, med chipet Orbit och dess profil ”Work - från arbetsytan Orbit” i verktygsfältet](../images/workspace-switch.png)
+![Arbetsytelistan över flikraden: Ingen arbetsyta, Orbit (markerad), Side projects, Archive och Hantera arbetsytor, med chipet Orbit och dess profil ”Work - från arbetsytan Orbit” i verktygsfältet](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workspace-switch.png)
 
 - **Klicka på det**, tryck `Alt+W` eller kör `Arbetsyta: Byt...` i paletten för
   att öppna en lista: dina arbetsytor, ”Ingen arbetsyta” och ”Hantera
@@ -52,7 +52,7 @@ med sin färgpunkt, sitt namn, hur många repositories den listar (och hur mång
 som saknas), sin standardprofil, och ”aktiv” när fönstret är i den. `Right`,
 `Space` eller ett klick fäller ut den till dess repositories.
 
-![Fliken Arbetsytor: Orbit utfälld till sina två repositories, Side projects, och Archive markerad ”1 saknas”](../images/workspaces.png)
+![Fliken Arbetsytor: Orbit utfälld till sina två repositories, Side projects, och Archive markerad ”1 saknas”](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workspaces.png)
 
 | Per arbetsyta | Tangent | |
 |---|---|---|
@@ -73,7 +73,7 @@ varje åtgärd finns i paletten under `Arbetsyta:`.
 
 ## Formuläret Ny / Redigera
 
-![Formuläret Redigera arbetsyta: namn, färg, beskrivning, standardprofil och kryssrutelistan med repositories](../images/workspace-edit.png)
+![Formuläret Redigera arbetsyta: namn, färg, beskrivning, standardprofil och kryssrutelistan med repositories](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/workspace-edit.png)
 
 - **Namn**: obligatoriskt, unikt.
 - **Färg**: en lista med temafärger; punkten i chipet och raderna.

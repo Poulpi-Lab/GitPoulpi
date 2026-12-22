@@ -13,7 +13,7 @@ entrada es una etiqueta y un comando.
   entrada predeterminada está marcada con `•`; la última fila, **Configurar…**, abre
   [Ajustes](settings.md#abrir-en) en la página Abrir en.
 
-  ![La lista Abrir en: Terminal, dos editores, una herramienta Git y el gestor de archivos, con la predeterminada marcada con un punto y Configurar al final](../images/open-in-menu.png)
+  ![La lista Abrir en: Terminal, dos editores, una herramienta Git y el gestor de archivos, con la predeterminada marcada con un punto y Configurar al final](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/open-in-menu.png)
 
 - **Teclado**: `Alt+O` abre la misma lista (`Up`/`Down`, `Enter`, `Esc`; con más de siete
   entradas, escribe para buscar). `Ctrl+Alt+O` ejecuta de inmediato la entrada
@@ -111,7 +111,7 @@ multiplexor o terminal y el programa está en el `PATH`), después los instalado
 el resto. Escribe en el cuadro combinado para buscar, por ejemplo `lazygit` o `Git tool:`.
 **Probar en la pestaña actual** prueba una entrada antes de que te fíes de ella.
 
-![La lista + Añadir de la página Abrir en: primero las entradas detectadas, luego Explorador, Multiplexor y las demás categorías, cada ajuste con su categoría como prefijo](../images/settings-open-in-presets.png)
+![La lista + Añadir de la página Abrir en: primero las entradas detectadas, luego Explorador, Multiplexor y las demás categorías, cada ajuste con su categoría como prefijo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/settings-open-in-presets.png)
 
 Los ajustes de «ejecutar una herramienta en un panel» (`lazygit in Herdr tab`,
 `yazi in tmux window`, `Claude Code in Herdr split`...) solo se ofrecen cuando están
@@ -177,7 +177,7 @@ Un archivo binario (un PDF, un documento de Word, una hoja de cálculo, un archi
 
 `o` ejecuta la aplicación predeterminada y `Shift+O` abre la lista. Ambas están en la paleta de comandos (*Archivo: Abrir en la aplicación predeterminada*, *Archivo: Abrir con...*), y **Abrir con...** está en el menú contextual de un archivo del panel de estado y de la lista de archivos de un commit. La búsqueda se hace en segundo plano, una vez por extensión: la vista muestra «buscando aplicaciones...» mientras tanto. Un tipo para el que el sistema no conoce ninguna aplicación, y el texto plano, conservan el aviso simple y no tienen botón.
 
-![Un PDF en la vista de archivo con su lista Abrir en: primero la aplicación predeterminada, marcada con un punto, luego las demás aplicaciones que el sistema registra para el tipo](../images/open-with.png)
+![Un PDF en la vista de archivo con su lista Abrir en: primero la aplicación predeterminada, marcada con un punto, luego las demás aplicaciones que el sistema registra para el tipo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/open-with.png)
 
 El archivo del árbol de trabajo se entrega a la aplicación tal cual. La versión de un commit (o del índice) se escribe en una **copia temporal de solo lectura**, con un aviso en la barra de estado, para que una aplicación no pueda cambiar el repositorio. Ninguna de las dos cambia el repositorio: sin entrada en el diario, Deshacer no se ve afectado.
 

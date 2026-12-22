@@ -12,7 +12,7 @@ sunucusu olarak sunulmasını sağlar; böylece bir YZ ajanı onu tıpkı sizin 
 yönetebilir. GitPoulpi, GitKraken'dan esinlenmiştir ve baştan sona Rust ile
 yeniden yazılmıştır: yerel ikili dosyalar, diskte ve bellekte hafif, Electron yok, hesap yok, telemetri yok. En sevdiğiniz terminalde çalışır ([hangisi?](../../docs/user/tr/terminals.md)), çünkü bazılarımız orada yaşıyor. Diğerleri için [GitPoulpi Desktop](../../docs/user/tr/desktop.md) var: aynı istemci, kendi yerel penceresinde.
 
-![GitPoulpi: dal, tag ve bir stash içeren commit grafiği, solda Refs kenar çubuğu, sağda commit formuyla birlikte çalışma değişiklikleri](../../docs/user/images/hero.png)
+![GitPoulpi: dal, tag ve bir stash içeren commit grafiği, solda Refs kenar çubuğu, sağda commit formuyla birlikte çalışma değişiklikleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/hero.png)
 
 - **Fare ve klavye, eşit ölçüde.** Tıklayın, çift tıklayın, sağ tıklayın ve
   ref'leri commit'lerin üzerine sürükleyip bırakın; ya da `Ctrl+P` tuşuna basıp
@@ -45,9 +45,9 @@ yeniden yazılmıştır: yerel ikili dosyalar, diskte ve bellekte hafif, Electro
 
 | | |
 |---|---|
-| ![Material şerit paletli ve satır tonlu Log grafiği](../../docs/user/images/theme-material.png) **Commit grafiği**, burada Material şerit paleti ve satır tonuyla. | ![Her hunk üzerinde Stage Hunk ve Discard Hunk düğmeleri bulunan, değiştirilmiş bir dosyanın diff'i](../../docs/user/images/diff.png) **Diff**, hunk veya satır bazında stage ve atma ile. |
-| ![stash sözcüğüyle filtrelenmiş komut paleti](../../docs/user/images/palette.png) **Komut paleti** (`Ctrl+P`) her komuta ulaşır. | ![Çalışma değişiklikleri için dört commit öneren, incelemeye hazır commit composer](../../docs/user/images/composer.png) **Commit composer**, hiçbir şey commit'lenmeden önce YZ'nin önerdiği commit'leri incelemenizi sağlar. |
-| ![Cherry-pick, revert, reset, rebase, dal ve tag eylemleri olan bir commit'in sağ tık menüsü](../../docs/user/images/context-menu.png) Eylemleri için her şeye **sağ tıklayın**. | ![Profilleri, eylem başına yönergeleri ve etkinleştirme anahtarı olan Ayarlar'ın YZ sayfası](../../docs/user/images/settings-ai.png) **Ayarlar**, arama ile, isteğe bağlı YZ sayfası dahil. |
+| ![Material şerit paletli ve satır tonlu Log grafiği](../../docs/user/images/theme-material.png) **Commit grafiği**, burada Material şerit paleti ve satır tonuyla. | ![Her hunk üzerinde Stage Hunk ve Discard Hunk düğmeleri bulunan, değiştirilmiş bir dosyanın diff'i](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/diff.png) **Diff**, hunk veya satır bazında stage ve atma ile. |
+| ![stash sözcüğüyle filtrelenmiş komut paleti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/palette.png) **Komut paleti** (`Ctrl+P`) her komuta ulaşır. | ![Çalışma değişiklikleri için dört commit öneren, incelemeye hazır commit composer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/composer.png) **Commit composer**, hiçbir şey commit'lenmeden önce YZ'nin önerdiği commit'leri incelemenizi sağlar. |
+| ![Cherry-pick, revert, reset, rebase, dal ve tag eylemleri olan bir commit'in sağ tık menüsü](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/context-menu.png) Eylemleri için her şeye **sağ tıklayın**. | ![Profilleri, eylem başına yönergeleri ve etkinleştirme anahtarı olan Ayarlar'ın YZ sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ai.png) **Ayarlar**, arama ile, isteğe bağlı YZ sayfası dahil. |
 
 Açıklamalı daha fazla görsel [kullanıcı belgelerinde](../../docs/user/tr/README.md) yer alır.
 

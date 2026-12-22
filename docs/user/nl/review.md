@@ -10,9 +10,9 @@ goedkeuring en verzoeken om wijzigingen. Je hebt een profiel nodig voor een van 
 geen reviews. De grenzen van een host worden gerespecteerd: GitLab kent geen oordeel *Wijzigingen aanvragen* en neemt
 één regel per opmerking. Deze pagina noemt ze allemaal een *verzoek*.
 
-![De reviewweergave, pagina Overzicht: de kop van het verzoek met zijn metadataknoppen, de beschrijving, een onopgeloste en een opgeloste codediscussie, de opmerkingen en het opmerkingenvak](../images/review-overview.png)
+![De reviewweergave, pagina Overzicht: de kop van het verzoek met zijn metadataknoppen, de beschrijving, een onopgeloste en een opgeloste codediscussie, de opmerkingen en het opmerkingenvak](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/review-overview.png)
 
-![De pagina Bestanden: de gewijzigde bestanden met hun vakjes voor bekeken, het verschil met een opmerkingendiscussie onder zijn regel, en een opgeloste discussie buiten de getoonde regels](../images/review-files.png)
+![De pagina Bestanden: de gewijzigde bestanden met hun vakjes voor bekeken, het verschil met een opmerkingendiscussie onder zijn regel, en een opgeloste discussie buiten de getoonde regels](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/review-files.png)
 
 ## Een review openen
 
@@ -251,7 +251,7 @@ requests in de lijst (`#7`, chip `GR`) en worden in dezelfde weergave gereviewd,
 
 ## ✦ AI-conceptreview
 
-![Twee ✦ suggesties onder hun regels op de pagina Bestanden, elk met Accepteren, Bewerken en Negeren, naast een bestaande discussie](../images/review-ai.png)
+![Twee ✦ suggesties onder hun regels op de pagina Bestanden, elk met Accepteren, Bewerken en Negeren, naast een bestaande discussie](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/review-ai.png)
 
 Met AI aan (*Instellingen > AI*, zie [AI](ai.md)) heeft de kop een knop **`✦ Review opstellen...`** (ook **`s`**,
 en de paletrij *Review: ✦ Review opstellen...*). Die opent de [reviewopties](#reviewopties) en

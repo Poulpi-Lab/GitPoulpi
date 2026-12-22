@@ -54,7 +54,7 @@ Commits, *Werkbank öffnen...*) und hinter dem Tastenkürzel.
 
 `Ctrl+N` zeigt ein Badge auf jedem Bedienelement der Werkbank (Bereich, Regeln, Felder, Tabs, Schaltflächen); ein Druck auf ein Badge tut, was ein Klick auf dieses Bedienelement tut, und `Esc` nimmt die Badges weg (siehe [Badges](keybindings.md#badges)).
 
-![Die Werkbank zum Umschreiben der Historie: die Bereichsleiste, eine Liste mit zwei Regeln Autor ersetzen samt den Feldern der gewählten Regel und die Zusammenfassung der Vorschau, wie viele Commits sich ändern](../images/history-rewrite.png)
+![Die Werkbank zum Umschreiben der Historie: die Bereichsleiste, eine Liste mit zwei Regeln Autor ersetzen samt den Feldern der gewählten Regel und die Zusammenfassung der Vorschau, wie viele Commits sich ändern](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/history-rewrite.png)
 
 - **Bereichsleiste:** welche Refs sich bewegen (aktueller Branch, alle lokalen Branches,
   gewählte Branches und Tags, die ausgewählten Commits), das Kästchen *Tags* und, nach

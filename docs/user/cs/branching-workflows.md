@@ -400,11 +400,11 @@ offline (API ve stylu GitLabu nad skutečným bare repozitářem, s botem).
 
 ## V aplikaci
 
-![Postranní panel s workflow Git Flow: main a develop označené jako základní větve, větve feature ve složce Feature, ostatní pod Ostatní](../images/workflow-sidebar.png)
+![Postranní panel s workflow Git Flow: main a develop označené jako základní větve, větve feature ve složce Feature, ostatní pod Ostatní](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workflow-sidebar.png)
 
-![Zahájit Feature: typ, slug, výchozí bod a název větve, který se vytvoří](../images/workflow-start.png)
+![Zahájit Feature: typ, slug, výchozí bod a název větve, který se vytvoří](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workflow-start.png)
 
-![Nastavení > Repozitář > Workflow, karta Obecné: šablona, zjišťování z větví, hooky a tok issues, vedle karta Pravidla](../images/workflow-settings.png)
+![Nastavení > Repozitář > Workflow, karta Obecné: šablona, zjišťování z větví, hooky a tok issues, vedle karta Pravidla](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/workflow-settings.png)
 
 Všechno níže se objeví jen u repozitáře, který má workflow (soubor
 `.gitpoulpi/workflow.toml` nebo vaše přepsání). Bez něj se nic nemění:

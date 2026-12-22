@@ -15,7 +15,7 @@ eingeschalteten kontoweiten Listen (siehe „Über den Umfang hinaus“ unten). 
 verknüpftes Repository wird nie abgefragt: Es zeigt stattdessen eine Zeile
 „Verknüpfen...“ (siehe „Repositories mit etwas zu sagen“ unten).
 
-![Das Radar über zwei Repositories: ein angehefteter Request, dann Wartet auf mein Review, Meine Pull Requests, Mir zugewiesen, Issues und laufende Arbeit](../images/radar.png)
+![Das Radar über zwei Repositories: ein angehefteter Request, dann Wartet auf mein Review, Meine Pull Requests, Mir zugewiesen, Issues und laufende Arbeit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/radar.png)
 
 **Review...** in einer Zeile eines Pull oder Merge Requests (oder `e`) öffnet das Repository mit dem Review der Anfrage in GitPoulpi
 ([Einen Pull Request prüfen](review.md)). Bei einer Anfrage eines Repositorys, das Sie geklont, aber nie mit dem Host verknüpft haben, wird der Klon zuerst mit dem Projekt der Anfrage verknüpft (sofern er nicht schon eine eigene Pull-Request-Verknüpfung hat), sodass das Review in seinem Tab beginnt.

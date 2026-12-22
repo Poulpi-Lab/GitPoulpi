@@ -23,7 +23,7 @@ GitPoulpi は、現在のフォルダーを含むリポジトリを開きます�
 
 **デスクトップ版。** ターミナルではなく専用のウィンドウで GitPoulpi を使うには、[GitPoulpi Desktop](desktop.md) を参照してください。このページの残りはそのまま当てはまります。
 
-![メインウィンドウ：左に Refs サイドバー、中央にログのグラフ、右に作業中の変更と commit フォーム](../images/hero.png)
+![メインウィンドウ：左に Refs サイドバー、中央にログのグラフ、右に作業中の変更と commit フォーム](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/hero.png)
 
 ## 2. 残りのすべてを学ぶための 3 つのキー
 
@@ -36,7 +36,7 @@ GitPoulpi は、現在のフォルダーを含むリポジトリを開きます�
 すべての操作はキーボードでもマウスでもできます。パレットからはすべてのコマンドに届きます。
 [キーバインド](keybindings.md)と[マウスとジェスチャー](mouse-and-gestures.md)を参照してください。
 
-![stage という語で絞り込んだコマンドパレット。ステージのコマンドがショートカット付きで並んでいる](../images/palette.png)
+![stage という語で絞り込んだコマンドパレット。ステージのコマンドがショートカット付きで並んでいる](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/palette.png)
 
 ## 3. 履歴を見る
 
@@ -48,7 +48,7 @@ GitPoulpi は、現在のフォルダーを含むリポジトリを開きます�
 - `j` / `k` または矢印キーで選択を移動します。`f` で commit を検索します。
 - commit を右クリックすると、そのメニューが表示されます。
 
-![merge commit を選択したログ：右側にそのメッセージ、作者、追加する 2 つのファイル](../images/log-graph.png)
+![merge commit を選択したログ：右側にそのメッセージ、作者、追加する 2 つのファイル](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/log-graph.png)
 
 ## 4. 変更してステージする
 
@@ -61,7 +61,7 @@ GitPoulpi は、現在のフォルダーを含むリポジトリを開きます�
 
 [ステージと commit](staging-and-committing.md)を参照してください。
 
-![変更したファイルの diff。各ハンクの上にハンクをステージとハンクを破棄のボタンがある](../images/diff.png)
+![変更したファイルの diff。各ハンクの上にハンクをステージとハンクを破棄のボタンがある](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/diff.png)
 
 ## 5. commit する
 
@@ -88,19 +88,19 @@ GitPoulpi は、お使いの `git` がすでに使っている認証（認証情
 お気に入り、最近のリポジトリが一覧され、**参照**、**クローン**、**初期化**のボタンがあります。
 各リポジトリはそれぞれのタブで開きます。`Ctrl+W` で現在のタブを閉じます。
 
-![開いている、最近のリポジトリを一覧し、参照、クローン、初期化のボタンがあるホームタブ](../images/home.png)
+![開いている、最近のリポジトリを一覧し、参照、クローン、初期化のボタンがあるホームタブ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/home.png)
 
 **クローン**は URL とフォルダーを尋ねるか、接続したアカウント（GitHub、GitLab、Gitea、Forgejo、Azure DevOps、Bitbucket、Gerrit）からリポジトリを選ばせます（[接続したアカウントからクローンする](hosting-integration.md#接続したアカウントからクローンする)を参照）。**初期化**はフォルダーを新しいリポジトリにします。
 この 3 つのダイアログ（と、そこから開くフォルダーピッカー）では、`Ctrl+N` で各フィールドとボタンにバッジが表示されます。その文字を押すと、フィールドにカーソルが移るか、ボタンが押されます。
 
-| ![クローンのダイアログ：クローン先、URL、フォルダー名、キャンセルとクローンのボタン](../images/clone.png) | ![リポジトリを初期化のダイアログ：フォルダー、名前、初期ブランチ](../images/init.png) |
+| ![クローンのダイアログ：クローン先、URL、フォルダー名、キャンセルとクローンのボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/clone.png) | ![リポジトリを初期化のダイアログ：フォルダー、名前、初期ブランチ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/init.png) |
 |---|---|
 
 ### スパースチェックアウト
 
 大きなリポジトリを丸ごとディスクに置く必要はありません。クローンのダイアログで **スパースチェックアウト（一部のディレクトリのみ）** にチェックを入れ、必要なディレクトリをスペースまたはカンマ区切りで入力します（`src docs/guide`）。チェックアウトされるのはそれらのディレクトリとリポジトリのルート直下のファイルだけです。履歴全体はそれでもダウンロードされるので、ログ、blame、ブランチはいつもどおり使えます。チェックを入れている間は、ディレクトリを 1 つ以上入力する必要があります。
 
-![2 つのディレクトリを入力したスパースチェックアウトのダイアログと、キャンセル、オフにする、適用のボタン](../images/sparse-checkout.png)
+![2 つのディレクトリを入力したスパースチェックアウトのダイアログと、キャンセル、オフにする、適用のボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/sparse-checkout.png)
 
 どのリポジトリでも後から切り替えられます。コマンドパレット（`Ctrl+P`）を開いて **リポジトリ: スパースチェックアウト...** を実行するか、リポジトリのタブのメニューにある **スパースチェックアウト...** を使います。ダイアログには、現在チェックアウトされているディレクトリが 1 つの欄に一覧されます。そこで名前を追加または削除して **適用**（`Enter`）を押すか、**オフにする（フルチェックアウト）** で、すべてのファイルを元に戻します。作業ツリーがスパースの間、ステータスバーに小さな `スパース` のバッジが表示されます。同じ操作は *設定 > スパースチェックアウト* のページにもあります（1 行に 1 パスの一覧と、**スパースチェックアウトを開始**、**スパースチェックアウトを終了**、**スパースチェックアウトを更新**のボタン）。
 

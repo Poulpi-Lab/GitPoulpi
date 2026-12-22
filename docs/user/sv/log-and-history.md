@@ -9,7 +9,7 @@ och allt du kan göra med commits och refs. Områdena har sina namn i
 [Kortkommandon](keybindings.md) och musgesterna i
 [Mus och gester](mouse-and-gestures.md).
 
-![Log med en merge-commit markerad: dess detaljer och filer till höger](../images/log-graph.png)
+![Log med en merge-commit markerad: dess detaljer och filer till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/log-graph.png)
 
 ## Läsa grafen
 
@@ -82,7 +82,7 @@ commit av personen. Fliken **Identiteter** i omskrivningsvyn listar historikens
 namn och e-postadresser och skriver `.mailmap`-rader åt dig, se
 `history-rewrite.md`; från en terminal: `gitpoulpi mailmap list|check|add`.
 
-![Log med kolumnen Ändringar visad: varje commit listar sitt antal filer och tillagda och borttagna rader](../images/log-changes-column.png)
+![Log med kolumnen Ändringar visad: varje commit listar sitt antal filer och tillagda och borttagna rader](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/log-changes-column.png)
 
 ## Hitta saker
 
@@ -183,7 +183,7 @@ avbryter), och den markerade raden förklarar sig själv under listan:
    fetch inte kan ta tillbaka den. **Ångra återställer den på båda ställena**
    (samma tag-objekt), i ett steg.
 
-![Dialogrutan Ta bort tag med tre rader, Ta bort lokalt, Ta bort på origin och Ta bort lokalt och på origin, över avsnittet Tags i refs-panelen där varje tagg har en markering för om den bara är lokal eller också finns på origin](../images/tag-delete.png)
+![Dialogrutan Ta bort tag med tre rader, Ta bort lokalt, Ta bort på origin och Ta bort lokalt och på origin, över avsnittet Tags i refs-panelen där varje tagg har en markering för om den bara är lokal eller också finns på origin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/tag-delete.png)
 
 Med flera remotes får var och en sina egna rader. En tag som bara finns här behåller
 den vanliga bekräftelsen; en tag som bara finns på en remote går direkt till den
@@ -267,7 +267,7 @@ väljer per merge.
 
 Högerklicka på en commit (eller tryck `.` på den) för dess meny:
 
-![Commit-menyn: cherry-pick, revert, reset, ändra meddelande, förklara med AI, interaktiv rebase, skapa gren, tag, checkout, worktree, patchar och kopieringsåtgärder](../images/context-menu.png)
+![Commit-menyn: cherry-pick, revert, reset, ändra meddelande, förklara med AI, interaktiv rebase, skapa gren, tag, checkout, worktree, patchar och kopieringsåtgärder](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/context-menu.png)
 
 | Post | Gör |
 |---|---|
@@ -381,7 +381,7 @@ utcheckade grenen, eller dra en gren på en annan och välj *Interaktiv rebase*.
 Log ersätts av en granskningsskärm: en rad per commit, nyaste överst, var och en
 med ett dragfäste och en åtgärdsrullgardin.
 
-![Skärmen för interaktiv rebase: fyra commits, den andra inställd på Squash och den tredje på Drop, med knapparna Återställ, Avbryt rebase och Starta rebase](../images/rebase.png)
+![Skärmen för interaktiv rebase: fyra commits, den andra inställd på Squash och den tredje på Drop, med knapparna Återställ, Avbryt rebase och Starta rebase](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/rebase.png)
 
 | Åtgärd | Tangent | Effekt |
 |---|---|---|
@@ -410,7 +410,7 @@ ordning.
 
 ## Kopiera commits som en Mermaid gitGraph
 
-![Popupen Kopiera som Mermaid gitGraph över tre markerade commits: val av omfång, detaljnivå och riktning, kodblocksalternativet och förhandsvisningen live](../images/log-mermaid.png)
+![Popupen Kopiera som Mermaid gitGraph över tre markerade commits: val av omfång, detaljnivå och riktning, kodblocksalternativet och förhandsvisningen live](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/log-mermaid.png)
 
 Markera commits i Log (`Ctrl+klick`, `Shift+klick`, `Space`; eller lämna bara markören på en)
 och öppna **Kopiera som Mermaid gitGraph...**: `Shift+Y` i Log, commitmenyns undermeny
@@ -462,7 +462,7 @@ Markera två eller fler rader i Log: `Ctrl+klick` växlar en rad, `Shift+klick` 
 - klicka på ett kort för att flytta Log-markören till den raden och få den att blinka i grafen; markeringen rörs inte, så `Space` tar sedan bort den raden ur den;
 - under den listar den vanliga listan över ändrade filer (sökvägs- eller trädvy, filter, sortering) de filer som skiljer sig mellan dem. Klicka på en fil, eller tryck `Enter`, för att öppna dess diff i mitten, i samma unified- eller split-layouter, med Blame, Filhistorik och filvyn på den nyare änden.
 
-![Tre markerade Log-rader: rutan Jämför listar dem som kort med avatarer och etiketter Från / Till, ovanför de ändrade filerna](../images/compare-cards.png)
+![Tre markerade Log-rader: rutan Jämför listar dem som kort med avatarer och etiketter Från / Till, ovanför de ändrade filerna](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/compare-cards.png)
 
 Vad som jämförs beror på markeringen:
 
@@ -503,7 +503,7 @@ Blame visar hela filen med radnummer och syntaxfärger, och en annoteringskolumn
 - **Remsor.** Intill annoteringen: författarens färgstapel och en **åldersvärmeremsa**: varm för nya rader, kall för gamla, relativt filens äldsta och nyaste rad (förklaringen står i rubriken). Rader som inte är committade är prickade och säger ”Inte committad ännu”.
 - **Kort.** Låt pekaren vila en stund på en annotering, eller tryck `i`, för hunkens detaljkort: fullständigt commit-ID, författare och e-post, datum, sammanfattning och dess åtgärder. Den valda hunken är tonad.
 
-  ![Blame med minimappen på och kortet öppet på den valda hunken](../images/blame-card.png)
+  ![Blame med minimappen på och kortet öppet på den valda hunken](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/blame-card.png)
 - **Åtgärder** (kortets rader, högerklicksmeny på en hunk, tangenter och `Blame: ...` i paletten): visa commiten i Log (`Enter`), kopiera dess ID (`Shift+Y`), visa commitens diff för filen (`d`), Blame på commitens förälder (`b`, följer namnbyten), öppna filens Filhistorik (`Shift+H`).
 - **Röra sig.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` och hjulet som överallt; `n` / `p` nästa / föregående hunk, `Shift+N` / `Shift+P` nästa / föregående hunk i samma commit, `g` gå till radnummer.
 - **Höga hunks.** Under sammanfattningen visar en hunk på tre rader eller fler commitens korta ID och fullständiga datum (dämpade), så att kolumnen inte står tom.
@@ -519,9 +519,9 @@ Blame visar hela filen med radnummer och syntaxfärger, och en annoteringskolumn
 - **Diff / Fil / Blame.** Fältets egna knappar **Filvy**, **Diff-vy** och **Blame** väljer vad högra sidan visar för den valda commiten: dess **Diff-vy**, **Filvy** (filen som den var vid den commiten) eller dess **Blame**, allt inom delningen med listan kvar till vänster, och delen `Fil` i kolumnens väljare förblir tänd. Det valda läget behålls när du byter rad och högra sidan följer markeringen. Tangenterna `Alt+1` / `Alt+2` / `Alt+3` (i listan även `d` / `o` / `b`), från båda halvorna, och paletten (`Filhistorik: ...`) gör detsamma; `Esc` går tillbaka till Diff.
 - **Kolumnen.** Listan är *commit-kolumnen* när den visar sin lista **Fil**: att dölja, visa, storlekar och väljaren `Fil │ Alla` beskrivs på ett ställe, i [Commit-kolumnen](interface-tour.md#commit-kolumnen). Ett klick på `Alla` lämnar Filhistorik och låter vyn stå kvar på den valda commiten.
 
-  ![Filhistorik med en commit i mitten vald: dess diff till höger](../images/file-history.png)
+  ![Filhistorik med en commit i mitten vald: dess diff till höger](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/file-history.png)
 
-  ![Filhistorik med högra sidan i Blame-läge, filens blame vid den valda commiten](../images/file-history-blame.png)
+  ![Filhistorik med högra sidan i Blame-läge, filens blame vid den valda commiten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/file-history-blame.png)
 - **Jämföra två commits.** `Shift+Up` / `Shift+Down` eller `Shift+klick` markerar ett intervall; högra sidan visar filens diff mellan de två ändarna, var och en med sin egen sökväg. `Esc` släpper intervallet.
 - **Fokus.** `Tab` (eller ett klick) ger tangentbordet till diffen och tillbaka; diffen behåller sina egna tangenter.
 - **Åtgärder** (högerklicksmeny, tangenter och `Filhistorik: ...` i paletten): visa i Log (`Enter`, dubbelklick; Log läser så långt tillbaka som behövs), kopiera ID (`y`) eller sammanfattning (`Shift+Y`), visa diffen (`d`), filen vid den commiten (`o`) eller dess blame (`b`) till höger, jämföra med arbetskatalogen (`c`, igen för att lämna), återställa filen till den versionen (`Shift+R`, med bekräftelse).

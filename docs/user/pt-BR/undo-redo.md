@@ -27,7 +27,7 @@ voltar.
 **Refazer**, a paleta tem `Editar: desfazer` e `Editar: refazer`, e a dica de cada
 botão diz o que ele desfaria (“Desfazer Commit “fix typo” (a81b9e4)”).
 
-![A barra de ferramentas após Stage tudo: Desfazer está aceso e sua dica nomeia a operação que ele desfaria](../images/undo-toolbar.png)
+![A barra de ferramentas após Stage tudo: Desfazer está aceso e sua dica nomeia a operação que ele desfaria](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/undo-toolbar.png)
 
 Refazer nunca executa a operação de novo. Ele restaura o estado que foi
 registrado, então um commit refeito é exatamente o mesmo commit, com o mesmo id e o
@@ -84,7 +84,7 @@ Uma linha feita por um passo de uma [sequência](sequences.md) leva um selo, `�
 e a linha de detalhe dela diz qual passo foi ("Feito pela sequência “Backup”,
 passo 3/4.").
 
-![O Histórico de desfazer depois de excluir uma branch e fazer dois commits: a linha da branch excluída está selecionada e pode ser restaurada sozinha](../images/undo-history.png)
+![O Histórico de desfazer depois de excluir uma branch e fazer dois commits: a linha da branch excluída está selecionada e pode ser restaurada sozinha](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/undo-history.png)
 
 ## O Reflog
 
@@ -101,7 +101,7 @@ linha mostra **... Carregar mais** enquanto houver uma. **Carregar mais** (`m`, 
 na linha de status. Repositórios que usam o formato reftable do git são lidos como
 qualquer outro.
 
-![O Reflog de main: todas as posições que ela já teve, da mais recente para a mais antiga, com a selecionada descrita à direita](../images/reflog.png)
+![O Reflog de main: todas as posições que ela já teve, da mais recente para a mais antiga, com a selecionada descrita à direita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/reflog.png)
 
 **Mostrar no Log** (`m`), **Criar branch aqui** (`b`), **Criar tag aqui** (`t`),
 **Aplicar à árvore de trabalho** (`a`), **Salvar como stash** (`s`) (as três últimas
@@ -120,7 +120,7 @@ commits de uma branch excluída), os que só um pin de desfazer mantém, e os so
 A lista aparece na hora e a varredura mais lenta por commits soltos vai se
 preenchendo enquanto um indicador de progresso gira; ela nunca trava a interface.
 
-![Trabalho perdido: os dois commits de uma branch excluída (encontrados pelo reflog) e commits soltos](../images/lost-work.png)
+![Trabalho perdido: os dois commits de uma branch excluída (encontrados pelo reflog) e commits soltos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/lost-work.png)
 
 **Criar branch aqui** (`b`) recupera um commit com o nome que você escolher,
 **Criar tag aqui** (`t`) o fixa com uma tag (nome padrão `restored-<id curto>`),

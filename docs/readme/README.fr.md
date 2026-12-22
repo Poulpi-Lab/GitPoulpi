@@ -12,7 +12,7 @@ opérations en CLI scriptable et en serveur MCP, pour qu’un agent IA le pilote
 exactement comme vous. GitPoulpi s’inspire de GitKraken et a été entièrement
 réécrit en Rust : des binaires natifs, légers sur le disque et en mémoire, sans Electron, sans compte, sans télémétrie. Il tourne dans votre terminal préféré ([lequel ?](../../docs/user/fr/terminals.md)), parce que certains d’entre nous y vivent. Pour les autres, il y a [GitPoulpi Desktop](../../docs/user/fr/desktop.md) : le même client, dans une vraie fenêtre.
 
-![GitPoulpi affichant le graphe de commits avec branches, tags et un stash, le panneau Refs à gauche, et les modifications locales avec le formulaire de commit à droite](../../docs/user/images/hero.png)
+![GitPoulpi affichant le graphe de commits avec branches, tags et un stash, le panneau Refs à gauche, et les modifications locales avec le formulaire de commit à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/hero.png)
 
 - **Souris et clavier, à égalité.** Cliquez, double-cliquez, faites un clic
   droit et glissez-déposez des refs sur des commits ; ou appuyez sur `Ctrl+P` et
@@ -47,9 +47,9 @@ réécrit en Rust : des binaires natifs, légers sur le disque et en mémoire, 
 
 | | |
 |---|---|
-| ![Le graphe du Log avec la palette de voies Material et la teinte de ligne activée](../../docs/user/images/theme-material.png) **Le graphe de commits**, ici avec la palette de voies Material et la teinte de ligne. | ![Le diff d’un fichier modifié avec les boutons Stage du hunk et Abandonner le hunk sur chaque hunk](../../docs/user/images/diff.png) **Le diff**, avec stage et abandon par hunk ou par ligne. |
-| ![La palette de commandes filtrée sur le mot stash](../../docs/user/images/palette.png) **La palette de commandes** (`Ctrl+P`) atteint chaque commande. | ![Le compositeur de commits proposant quatre commits pour les modifications locales, prêts à être relus](../../docs/user/images/composer.png) **Le compositeur de commits** fait relire les commits proposés par l’IA avant que quoi que ce soit soit commité. |
-| ![Le menu clic droit d’un commit avec les actions cherry-pick, revert, reset, rebase, branche et tag](../../docs/user/images/context-menu.png) **Clic droit** sur n’importe quoi pour ses actions. | ![La page IA des Préférences avec les profils, les instructions par action et l’interrupteur d’activation](../../docs/user/images/settings-ai.png) **Les Préférences**, avec recherche, y compris la page IA facultative. |
+| ![Le graphe du Log avec la palette de voies Material et la teinte de ligne activée](../../docs/user/images/theme-material.png) **Le graphe de commits**, ici avec la palette de voies Material et la teinte de ligne. | ![Le diff d’un fichier modifié avec les boutons Stage du hunk et Abandonner le hunk sur chaque hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/diff.png) **Le diff**, avec stage et abandon par hunk ou par ligne. |
+| ![La palette de commandes filtrée sur le mot stash](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/palette.png) **La palette de commandes** (`Ctrl+P`) atteint chaque commande. | ![Le compositeur de commits proposant quatre commits pour les modifications locales, prêts à être relus](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/composer.png) **Le compositeur de commits** fait relire les commits proposés par l’IA avant que quoi que ce soit soit commité. |
+| ![Le menu clic droit d’un commit avec les actions cherry-pick, revert, reset, rebase, branche et tag](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/context-menu.png) **Clic droit** sur n’importe quoi pour ses actions. | ![La page IA des Préférences avec les profils, les instructions par action et l’interrupteur d’activation](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/settings-ai.png) **Les Préférences**, avec recherche, y compris la page IA facultative. |
 
 D’autres images, avec des explications, se trouvent dans la [documentation utilisateur](../../docs/user/fr/README.md).
 

@@ -27,7 +27,7 @@ görüyorsanız [Sorun giderme](troubleshooting.md) sayfasına bakın.
 bkz. [GitPoulpi Desktop](desktop.md). Bu sayfanın geri kalanı ona olduğu gibi
 uygulanır.
 
-![Ana pencere: solda Refs kenar çubuğu, ortada Log grafiği ve sağda commit formuyla çalışma değişiklikleri](../images/hero.png)
+![Ana pencere: solda Refs kenar çubuğu, ortada Log grafiği ve sağda commit formuyla çalışma değişiklikleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/hero.png)
 
 ## 2. Geri kalan her şeyi öğrenmek için üç tuş
 
@@ -41,7 +41,7 @@ Her şeyi klavyeyle de fareyle de yapabilirsiniz. Palet her komuta ulaşır.
 Bkz. [Klavye kısayolları](keybindings.md) ve
 [Fare ve hareketler](mouse-and-gestures.md).
 
-![stage sözcüğüyle süzülmüş, stage komutlarını kısayollarıyla listeleyen komut paleti](../images/palette.png)
+![stage sözcüğüyle süzülmüş, stage komutlarını kısayollarıyla listeleyen komut paleti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/palette.png)
 
 ## 3. Geçmişe göz atın
 
@@ -54,7 +54,7 @@ gösterir.
 - `j` / `k` veya ok tuşları seçimi hareket ettirir. `f` commit'lerde arar.
 - Menüsü için bir commit'e sağ tıklayın.
 
-![Bir merge commit'i seçili Log: mesajı, yazarı ve eklediği iki dosya sağda](../images/log-graph.png)
+![Bir merge commit'i seçili Log: mesajı, yazarı ve eklediği iki dosya sağda](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/log-graph.png)
 
 ## 4. Bir değişiklik yapın ve stage'leyin
 
@@ -70,7 +70,7 @@ listelerini gösterir.
 
 Bkz. [Stage'leme ve commit'leme](staging-and-committing.md).
 
-![Değiştirilmiş bir dosyanın diff'i; her hunk'ın üstünde Hunk'ı Stage'le ve Hunk'ı At düğmeleri](../images/diff.png)
+![Değiştirilmiş bir dosyanın diff'i; her hunk'ın üstünde Hunk'ı Stage'le ve Hunk'ı At düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/diff.png)
 
 ## 5. Commit yapın
 
@@ -102,7 +102,7 @@ basın. **Ana** sekme (Depo Yönetimi), açık, favori ve son depolarınızı **
 **Klonla** ve **Init** düğmeleriyle listeler. Her depo kendi sekmesinde açılır.
 `Ctrl+W` geçerli sekmeyi kapatır.
 
-![Açık ve son depoları Gözat, Klonla ve Init düğmeleriyle listeleyen Ana sekme](../images/home.png)
+![Açık ve son depoları Gözat, Klonla ve Init düğmeleriyle listeleyen Ana sekme](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/home.png)
 
 **Klonla** bir URL ve bir klasör sorar ya da bağlı bir hesaptan (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit)
 bir depo seçmenizi sağlar (bkz.
@@ -110,7 +110,7 @@ bir depo seçmenizi sağlar (bkz.
 **Init** bir klasörü yeni bir depoya dönüştürür.
 Üçünde de (ve açtıkları klasör seçicide) `Ctrl+N` her alanın ve düğmenin üzerinde bir rozet gösterir: karakterine basın, imleç alana gelir ya da düğmeye basılır.
 
-| ![Depo klonla iletişim kutusu: nereye klonlanacağı, URL, klasör adı ve İptal ile Klonla düğmeleri](../images/clone.png) | ![Depo başlat iletişim kutusu: klasör, ad ve ilk dal](../images/init.png) |
+| ![Depo klonla iletişim kutusu: nereye klonlanacağı, URL, klasör adı ve İptal ile Klonla düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/clone.png) | ![Depo başlat iletişim kutusu: klasör, ad ve ilk dal](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/init.png) |
 |---|---|
 
 ### Kısmi checkout
@@ -122,7 +122,7 @@ klasörler ve deponun kökündeki dosyalar checkout edilir; tüm geçmiş yine d
 indirilir, dolayısıyla Log, blame ve dallar her zamanki gibi çalışır. Kutu
 işaretliyken en az bir klasör gerekir.
 
-![İki klasör yazılmış Kısmi checkout iletişim kutusu ve İptal, Kapat ve Uygula düğmeleri](../images/sparse-checkout.png)
+![İki klasör yazılmış Kısmi checkout iletişim kutusu ve İptal, Kapat ve Uygula düğmeleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/sparse-checkout.png)
 
 Herhangi bir depoyu daha sonra da değiştirebilirsiniz: komut paletini (`Ctrl+P`)
 açıp **Depo: Kısmi Checkout...** komutunu çalıştırın ya da deponun sekme

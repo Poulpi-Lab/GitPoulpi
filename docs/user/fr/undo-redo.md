@@ -29,7 +29,7 @@ pouvez remonter.
 la palette a `Édition : Annuler` et `Édition : Rétablir`, et l'infobulle de chaque
 bouton dit ce qu'il reprendrait (« Annuler Commit "fix typo" (a81b9e4) »).
 
-![La barre d'outils après Stage de tout : Annuler est allumé et son infobulle nomme l'opération qu'il reprendrait](../images/undo-toolbar.png)
+![La barre d'outils après Stage de tout : Annuler est allumé et son infobulle nomme l'opération qu'il reprendrait](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/undo-toolbar.png)
 
 Rétablir ne relance jamais l'opération. Il restaure l'état qui a été enregistré,
 si bien qu'un commit rétabli est exactement le même commit, avec le même id et
@@ -88,7 +88,7 @@ Une ligne faite par une étape d'une [séquence](sequences.md) porte un badge, `
 et sa ligne de détail dit de quelle étape il s'agit (« Faite par la séquence « Backup »,
 étape 3/4. »).
 
-![L'Historique d'annulation après la suppression d'une branche et deux commits : la ligne de la branche supprimée est sélectionnée et peut être restaurée seule](../images/undo-history.png)
+![L'Historique d'annulation après la suppression d'une branche et deux commits : la ligne de la branche supprimée est sélectionnée et peut être restaurée seule](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/undo-history.png)
 
 ## Le Reflog
 
@@ -106,7 +106,7 @@ reste. **Charger la suite** (`c`, ou `Reflog : Charger la suite` dans la palett
 la charge tout de suite et affiche « positions chargées : N » dans la ligne d'état. Les dépôts
 au format reftable de git sont lus comme les autres.
 
-![Le Reflog de main : chaque position qu'elle a eue, la plus récente en haut, avec la sélectionnée décrite à droite](../images/reflog.png)
+![Le Reflog de main : chaque position qu'elle a eue, la plus récente en haut, avec la sélectionnée décrite à droite](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/reflog.png)
 
 **Afficher dans le Log** (`l`), **Créer une branche ici** (`b`), **Créer un tag ici** (`t`),
 **Appliquer à l'arbre de travail** (`a`), **Enregistrer en stash** (`e`) (les trois
@@ -127,7 +127,7 @@ seule une ancre d'annulation retient, et les orphelins. La liste apparaît
 aussitôt et l'analyse plus lente des commits orphelins la complète pendant
 qu'un indicateur tourne ; elle ne bloque jamais l'interface.
 
-![Travail perdu : les deux commits d'une branche supprimée (retrouvés par le reflog) et des commits orphelins](../images/lost-work.png)
+![Travail perdu : les deux commits d'une branche supprimée (retrouvés par le reflog) et des commits orphelins](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/lost-work.png)
 
 **Créer une branche
 ici** (`b`) récupère un commit sous un nom de votre choix, **Créer un tag ici**

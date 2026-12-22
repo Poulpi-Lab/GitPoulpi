@@ -15,7 +15,7 @@ Quando un repository ha un `.gitmodules`, la barra laterale Refs ottiene una sez
 | `○` | non clonato | dichiarato in `.gitmodules` e registrato, ma la sua cartella è vuota: aggiornalo per clonarlo |
 | `✗` | in conflitto | il repository ha conflitti di merge sul sottomodulo |
 
-![La sezione SOTTOMODULI con tre righe: vendor/almanac non clonato (○), vendor/ephemeris aggiornato (✓) e vendor/starfield modificato (↑, a un commit diverso da quello registrato), che compare anche come file modificato nel pannello Stato](../images/submodules.png)
+![La sezione SOTTOMODULI con tre righe: vendor/almanac non clonato (○), vendor/ephemeris aggiornato (✓) e vendor/starfield modificato (↑, a un commit diverso da quello registrato), che compare anche come file modificato nel pannello Stato](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/submodules.png)
 
 | Cosa fare | Mouse | Tastiera |
 |---|---|---|
@@ -26,7 +26,7 @@ Quando un repository ha un `.gitmodules`, la barra laterale Refs ottiene una sez
 | Aggiornare tutti i sottomoduli | | `Ctrl+P`: `Git: Aggiorna tutti i sottomoduli` |
 | Saltare alla sezione | clic sull'intestazione | `Ctrl+P`: `Navigazione: Vai a Refs > Sottomoduli` |
 
-![Il menu del clic destro della riga modificata vendor/starfield: Aggiorna (clona se serve), Inizializza e Apri in una nuova scheda](../images/submodule-menu.png)
+![Il menu del clic destro della riga modificata vendor/starfield: Aggiorna (clona se serve), Inizializza e Apri in una nuova scheda](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/submodule-menu.png)
 
 Un aggiornamento può fare il fetch dal remoto del sottomodulo, quindi segue **Impostazioni > SSH e credenziali > Credenziali HTTPS** come ogni altro trasferimento. Un sottomodulo non clonato non ha nulla da aprire come scheda; la barra di stato lo dice e rimanda ad Aggiorna.
 

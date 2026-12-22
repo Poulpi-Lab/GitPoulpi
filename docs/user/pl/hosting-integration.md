@@ -60,13 +60,13 @@ pokazuje go tylko raz.
 3. Naciśnij **Połącz**. Aby dodać drugie konto tego samego produktu, użyj
    **+ Dodaj profil**.
 
-   ![Strona Integracje: produkty po lewej i przycisk Połącz dla GitHub](../images/settings-integrations.png)
+   ![Strona Integracje: produkty po lewej i przycisk Połącz dla GitHub](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-integrations.png)
 
 4. Wypełnij formularz i wklej token. Token jest pokazywany jawnym tekstem
    podczas wpisywania, więc upewnij się, że nikt nie patrzy. Formularz wylicza
    zakresy, których potrzebuje.
 
-   ![Formularz połączenia: pole Osobisty token dostępu, zakresy repo, read:user i admin:public_key, odnośnik do wygenerowania tokenu na github.com oraz przyciski Połącz i Anuluj](../images/settings-connect.png)
+   ![Formularz połączenia: pole Osobisty token dostępu, zakresy repo, read:user i admin:public_key, odnośnik do wygenerowania tokenu na github.com oraz przyciski Połącz i Anuluj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/settings-connect.png)
 
 5. Naciśnij **Połącz**. GitPoulpi sprawdza token z hostem w tle. Strona pokazuje
    potem kartę z twoim imieniem i loginem, *Połączono* na zielono oraz sekcję
@@ -267,11 +267,11 @@ Z CLI: `gitpoulpi hosting link pulls --id <profile>` (lub `issues`),
 
 Połączony profil (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit) jest też źródłem w oknie **Klonuj** (przycisk **Klonuj** na karcie Home albo tam `c`). Każdy profil jest wymieniony pod **Klonuj z URL** jako osobne źródło (`GitHub · name`, `GitLab · name`); GitHub i GitLab nigdy się nie mieszają. Wybierz jedno, a załadują się jego repozytoria, pogrupowane według właściciela: najpierw twoje konto, potem jedna sekcja na organizację lub grupę (`quarry/tools` dla podgrupy GitLaba), każda pod nagłówkiem z liczbą. Kłódka oznacza repozytorium prywatne.
 
-![Okno Klonuj na połączonym koncie GitHub: jedna sekcja na właściciela i kłódka przy repozytorium prywatnym](../images/clone-hosted.png)
+![Okno Klonuj na połączonym koncie GitHub: jedna sekcja na właściciela i kłódka przy repozytorium prywatnym](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/clone-hosted.png)
 
 Pole wyszukiwania filtruje we wszystkich sekcjach (nazwa, pełna ścieżka i opis); sekcja bez dopasowań znika. `Enter` na wierszu wypełnia klon adresem HTTPS tego repozytorium i nazwą folderu.
 
-![Okno Klonuj z wyszukiwaniem zawężającym listę do jednej organizacji](../images/clone-hosted-search.png)
+![Okno Klonuj z wyszukiwaniem zawężającym listę do jednej organizacji](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/clone-hosted-search.png)
 
 Lista profilu, który już otwierano, pokazuje się od razu z zapisanej kopii, podczas gdy host jest pytany ponownie (*odświeżanie...* obok etykiety); gdy odpowiedź dotrze, nowe repozytoria się pojawiają, a nieistniejące znikają, przy czym podświetlone i wybrane repozytorium zostają na miejscu. Jeśli odświeżenie się nie powiedzie, zapisana lista zostaje z adnotacją, a przyczyna jest w Dzienniku aktywności.
 

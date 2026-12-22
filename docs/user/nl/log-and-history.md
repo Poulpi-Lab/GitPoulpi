@@ -9,7 +9,7 @@ commits en refs kunt doen. De gebieden worden benoemd in de
 [Sneltoetsen](keybindings.md) en de muisgebaren in
 [Muis en gebaren](mouse-and-gestures.md).
 
-![De Log met een merge-commit geselecteerd: de details en bestanden ervan rechts](../images/log-graph.png)
+![De Log met een merge-commit geselecteerd: de details en bestanden ervan rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/log-graph.png)
 
 ## De grafiek lezen
 
@@ -66,7 +66,7 @@ Op het toetsenbord kiest `Shift+C` (of in het palet `Weergave: Logkolom: Kolom k
 
 *De greep van de laatste kolom.* Ook de laatste kolom heeft een greep, op zijn eigen laatste cel (niet de rand van het paneel, die nog steeds de panelen aanpast): slepen verplaatst hem over de afstand die de aanwijzer aflegde, waarbij **Bericht** het verschil opvangt. **SHA** is standaard 8 cellen breed (de 7 cijfers en die grepencel).
 
-![De Log met de kolom Wijzigingen getoond: elke commit toont zijn aantal bestanden en toegevoegde en verwijderde regels](../images/log-changes-column.png)
+![De Log met de kolom Wijzigingen getoond: elke commit toont zijn aantal bestanden en toegevoegde en verwijderde regels](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/log-changes-column.png)
 
 ### Auteurs en `.mailmap`
 
@@ -177,7 +177,7 @@ rij legt zichzelf eronder uit:
 3. **Lokaal en op `<remote>` verwijderen**: allebei, na dezelfde bevestiging, zodat een fetch hem niet
    kan terugbrengen. **Ongedaan maken zet hem op beide plekken terug** (hetzelfde tagobject), in één stap.
 
-![Het dialoogvenster Tag verwijderen met drie rijen, Lokaal verwijderen, Verwijderen op origin en Lokaal en op origin verwijderen, boven het onderdeel Tags van het refs-paneel, waar elke tag een markering heeft voor alleen lokaal of ook op origin](../images/tag-delete.png)
+![Het dialoogvenster Tag verwijderen met drie rijen, Lokaal verwijderen, Verwijderen op origin en Lokaal en op origin verwijderen, boven het onderdeel Tags van het refs-paneel, waar elke tag een markering heeft voor alleen lokaal of ook op origin](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/tag-delete.png)
 
 Met meerdere remotes krijgt elke een eigen rijen. Een tag die alleen hier staat, houdt de gewone
 bevestiging; een tag die alleen op één remote staat, gaat direct naar de bevestiging van die remote.
@@ -258,7 +258,7 @@ met de reden als de branches uiteen zijn gelopen. Dezelfde rijen en labels staan
 
 Klik met rechts op een commit (of druk er `.` op) voor zijn menu:
 
-![Het commit-menu: cherry-pick, revert, reset, bericht bewerken, uitleggen met AI, interactief rebasen, branch maken, tag, uitchecken, worktree, patches en kopieeracties](../images/context-menu.png)
+![Het commit-menu: cherry-pick, revert, reset, bericht bewerken, uitleggen met AI, interactief rebasen, branch maken, tag, uitchecken, worktree, patches en kopieeracties](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/context-menu.png)
 
 | Item | Doet |
 |---|---|
@@ -368,7 +368,7 @@ uitgecheckte branch, of sleep een branch op een andere en kies *Interactief reba
 wordt vervangen door een beoordelingsscherm: één rij per commit, de nieuwste bovenaan, elk met
 een sleepgreep en een actie-keuzelijst.
 
-![Het scherm voor interactief rebasen: vier commits, de tweede op Squash en de derde op Drop gezet, met de knoppen Reset, Rebase annuleren en Rebase starten](../images/rebase.png)
+![Het scherm voor interactief rebasen: vier commits, de tweede op Squash en de derde op Drop gezet, met de knoppen Reset, Rebase annuleren en Rebase starten](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/rebase.png)
 
 | Actie | Toets | Effect |
 |---|---|---|
@@ -396,7 +396,7 @@ herordening, en **Cherry-pick starten** speelt ze in volgorde af.
 
 ## Commits kopiëren als Mermaid gitGraph
 
-![De popup Kopiëren als Mermaid gitGraph boven drie geselecteerde commits: keuzes voor bereik, detail en richting, de omheiningsoptie en het live voorbeeld](../images/log-mermaid.png)
+![De popup Kopiëren als Mermaid gitGraph boven drie geselecteerde commits: keuzes voor bereik, detail en richting, de omheiningsoptie en het live voorbeeld](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/log-mermaid.png)
 
 Selecteer commits in de Log (`Ctrl+klik`, `Shift+klik`, `Space`; of laat de cursor gewoon op een staan) en open
 **Kopiëren als Mermaid gitGraph...**: `Shift+Y` in de Log, het submenu **Kopiëren** van het commit-menu, of
@@ -448,7 +448,7 @@ Selecteer twee of meer rijen van het Log: `Ctrl+klik` schakelt een rij om, `Shif
 - klik op een kaart om de Log-cursor naar die rij te verplaatsen en hem in de grafiek te laten oplichten; de selectie blijft ongemoeid, dus `Space` haalt die rij daarna uit de selectie;
 - daaronder toont de gebruikelijke lijst met gewijzigde bestanden (pad- of boomweergave, filter, sortering) de bestanden die tussen beide verschillen. Klik op een bestand, of druk op `Enter`, om de diff in het midden te openen, in dezelfde unified- of split-indelingen, met Blame, Bestandsgeschiedenis en de bestandsweergave op het nieuwere uiteinde.
 
-![Drie geselecteerde Log-rijen: het paneel Vergelijken toont ze als kaarten met avatars en labels Van / Tot, boven de gewijzigde bestanden](../images/compare-cards.png)
+![Drie geselecteerde Log-rijen: het paneel Vergelijken toont ze als kaarten met avatars en labels Van / Tot, boven de gewijzigde bestanden](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/compare-cards.png)
 
 Wat wordt vergeleken hangt van de selectie af:
 
@@ -488,7 +488,7 @@ Blame toont het hele bestand met regelnummers en syntaxiskleuren, en rechts van 
 - **Stroken.** Naast de annotatie: de kleurbalk van de auteur en een **leeftijdsstrook**: warm voor recente regels, koud voor oude, ten opzichte van de oudste en nieuwste regel van het bestand zelf (de legenda staat in de titel). Nog niet gecommitte regels zijn gestippeld en zeggen "Nog niet gecommit".
 - **Kaart.** Laat de aanwijzer even op een annotatie rusten, of druk op `i`, voor de detailkaart van de hunk: volledige commit-ID, auteur en e-mail, datum, samenvatting en de acties. De geselecteerde hunk is getint.
 
-  ![Blame met de minimap aan en de kaart open op de geselecteerde hunk](../images/blame-card.png)
+  ![Blame met de minimap aan en de kaart open op de geselecteerde hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/blame-card.png)
 - **Acties** (kaartrijen, rechtsklikmenu op een hunk, toetsen en `Blame: ...` in het palet): de commit tonen in de Log (`Enter`), zijn ID kopiëren (`Shift+Y`), de diff van de commit voor dit bestand tonen (`d`), Blame op de ouder van de commit (`b`, volgt hernoemingen), de Bestandsgeschiedenis van het bestand openen (`Shift+H`).
 - **Bewegen.** `j` / `k`, PageUp/PageDown, Home, `Shift+G` en het wiel zoals overal; `n` / `p` volgende / vorige hunk, `Shift+N` / `Shift+P` volgende / vorige hunk van dezelfde commit, `g` naar een regelnummer.
 - **Hoge hunks.** Onder de samenvatting toont een hunk van drie of meer regels de korte commit-ID en de volledige datum (gedempt), zodat de kolom niet leeg blijft.
@@ -504,9 +504,9 @@ Open haar via het segment `Bestand` van de keuze `Bestand │ Alles` in de diffb
 - **Diff / Inhoud / Blame.** De eigen knoppen **Inhoud**, **Diff** en **Blame** van de weergavebalk kiezen wat de rechterkant toont voor de geselecteerde commit: zijn **Diff-weergave**, de **Bestandsweergave** (het bestand zoals het bij die commit was) of zijn **Blame**, alles binnen de splitsing met de lijst links, en het segment `Bestand` van de kolomkeuze blijft gemarkeerd. De gekozen modus blijft behouden als je van rij wisselt en de rechterkant volgt de selectie. Toetsen `Alt+1` / `Alt+2` / `Alt+3` (in de lijst ook `d` / `o` / `b`), vanuit beide helften, en de `Bestandsgeschiedenis: ...`-rijen van het palet doen hetzelfde; `Esc` gaat terug naar de Diff.
 - **De kolom.** De lijst is de *commit-kolom* met haar lijst **Bestand**: verbergen, tonen, afmetingen en de keuze `Bestand │ Alles` staan op één plek beschreven, bij [De commit-kolom](interface-tour.md#de-commit-kolom). Een klik op `Alles` verlaat de Bestandsgeschiedenis en houdt de weergave op de geselecteerde commit.
 
-  ![Bestandsgeschiedenis met een middelste commit geselecteerd: zijn diff rechts](../images/file-history.png)
+  ![Bestandsgeschiedenis met een middelste commit geselecteerd: zijn diff rechts](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/file-history.png)
 
-  ![Bestandsgeschiedenis met de rechterkant in Blame-modus, de blame van het bestand bij de geselecteerde commit](../images/file-history-blame.png)
+  ![Bestandsgeschiedenis met de rechterkant in Blame-modus, de blame van het bestand bij de geselecteerde commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/file-history-blame.png)
 - **Twee commits vergelijken.** `Shift+Up` / `Shift+Down` of `Shift+klik` selecteren een bereik; rechts staat de diff van het bestand tussen de twee uiteinden, elk met zijn eigen pad. `Esc` laat het bereik los.
 - **Focus.** `Tab` (of een klik) geeft het toetsenbord aan de diff en terug; de diff houdt zijn eigen toetsen.
 - **Acties** (rechtsklikmenu, toetsen en `Bestandsgeschiedenis: ...` in het palet): tonen in de Log (`Enter`, dubbelklik; de Log laadt zo ver terug als nodig), de ID (`y`) of samenvatting (`Shift+Y`) kopiëren, de diff tonen (`d`), het bestand bij die commit (`o`) of zijn blame (`b`) rechts tonen, vergelijken met de werkmap (`c`, nogmaals om terug te gaan), het bestand herstellen naar die versie (`Shift+R`, met bevestiging, in het journaal vastgelegd zodat Ongedaan maken de oude bytes terugbrengt).

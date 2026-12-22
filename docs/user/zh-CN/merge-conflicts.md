@@ -13,17 +13,17 @@
 
 不会自动打开任何东西：停下的操作只会显示横幅和 `!` 行。
 
-![停在冲突 merge 上的仓库的 Log：带有“解决冲突”和“中止”的 merge 进行中横幅，以及两个以红色 ! 标记的有冲突文件](../images/conflict-banner.png)
+![停在冲突 merge 上的仓库的 Log：带有“解决冲突”和“中止”的 merge 进行中横幅，以及两个以红色 ! 标记的有冲突文件](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-banner.png)
 
 编辑器占满整个窗口宽度：打开期间 引用侧栏和右侧窗格会被隐藏，关闭后再回来（期间可用 `F9` 显示或隐藏它们）。只要编辑器至少有 `merge.side_by_side_min_width` 列宽（默认 100，设置 > Diff 与编辑器；`0` 表示始终如此），A 和 B 就并排显示；更窄时，一次只显示一侧，用标签页切换。长行可以横向滚动，A 和 B 一起滚动（`Shift+←` / `Shift+→`、Shift+滚轮或横向滚轮），它们绝不会被折行。
 
-![merge 编辑器：A（当前）和 B（传入）并排位于输出之上，冲突 1 取自 A，冲突 2 取自 B，冲突 3 仍待选择](../images/merge-editor.png)
+![merge 编辑器：A（当前）和 B（传入）并排位于输出之上，冲突 1 取自 A，冲突 2 取自 B，冲突 3 仍待选择](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor.png)
 
 ## 选择
 
 每个冲突在 A 和 B 中都是一个带框的块，标题上有一个复选框，每一行前面有一个 `+` / `✓`。右键点击某个块，可查看该冲突的选项：
 
-![merge 编辑器中冲突 2 的右键菜单：仅采用 A、仅采用 B、先 A 后 B、先 B 后 A、都不采用、取消选择、在输出中编辑和建议解决方案](../images/merge-editor-chunk-menu.png)
+![merge 编辑器中冲突 2 的右键菜单：仅采用 A、仅采用 B、先 A 后 B、先 B 后 A、都不采用、取消选择、在输出中编辑和建议解决方案](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor-chunk-menu.png)
 
 | 想要…… | 按键 | 鼠标 |
 |---|---|---|
@@ -57,15 +57,15 @@
 
 两者都采用（**先 A 后 B**）会把 A 的行和随后 B 的行写到输出中该冲突的标记下，每行都标明所属的一侧；两个块上的 `1st` / `2nd` 标记说明顺序，`s` 会交换顺序：
 
-![两侧都采用的冲突 2：它的 A 行和 B 行都已勾选，输出把它们依次显示，分别标为 A 和 B，而冲突 1 和 3 仍在等待选择](../images/merge-editor-take-both.png)
+![两侧都采用的冲突 2：它的 A 行和 B 行都已勾选，输出把它们依次显示，分别标为 A 和 B，而冲突 1 和 3 仍在等待选择](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor-take-both.png)
 
 **整个文件** 在 A 和 B 中显示整个文件，并为每一处差异着色，而不只是冲突：
 
-![整个文件模式：A 和 B 中的整个文件，更改处已着色](../images/merge-editor-full-file.png)
+![整个文件模式：A 和 B 中的整个文件，更改处已着色](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor-full-file.png)
 
 输出是一个真正的编辑器：点击其中即可输入、选择、剪切和粘贴，并用 `Ctrl+F` 查找。对你手动编辑过的冲突进行选择，会替换你的编辑（`Ctrl+Z` 可带回）。如果保存时有冲突尚未选择，或有一行看起来仍像冲突标记，会先询问。
 
-![每个冲突都已处理的 merge 编辑器：冲突 1 采用 A，冲突 2 两侧都采用，冲突 3 在输出中手工输入（带铅笔标记并计为已编辑），工具栏中的“保存并标记为已解决”按钮高亮显示](../images/merge-editor-output-edited.png)
+![每个冲突都已处理的 merge 编辑器：冲突 1 采用 A，冲突 2 两侧都采用，冲突 3 在输出中手工输入（带铅笔标记并计为已编辑），工具栏中的“保存并标记为已解决”按钮高亮显示](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor-output-edited.png)
 
 ### ✦ 建议解决方案（AI）
 
@@ -73,21 +73,21 @@
 
 **保存并标记为已解决** 之后，文件会被 stage，有冲突文件的列表会重新出现；请自己打开下一个文件。`Ctrl+Z`（或撤销按钮）会撤回上一次“标记为已解决”。
 
-![“保存并标记为已解决”之后：横幅显示“merge 进行中，1 个冲突文件”，orbit.rs 移到了 Staged Files，logo.bin 是 Unstaged Files 下唯一剩下的文件，标有红色 !](../images/conflict-file-resolved.png)
+![“保存并标记为已解决”之后：横幅显示“merge 进行中，1 个冲突文件”，orbit.rs 移到了 Staged Files，logo.bin 是 Unstaged Files 下唯一剩下的文件，标有红色 !](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-file-resolved.png)
 
 merge 停止期间（因冲突停下，或执行 `git merge --no-commit` 之后），commit 消息框中会填入 git 的 merge 消息，例如 `Merge branch 'feature'`，可直接编辑。只有在消息框为空时才会填入：你输入的消息会保留。中止 merge 时，如果你没有改动过这条消息，它会被清除。
 
 当没有文件剩下时，横幅会提供 **commit merge**（cherry-pick、revert 或 rebase 则为 **继续**）和 **中止 merge**，后者会先询问：它会把 HEAD、索引和工作区恢复到原来的状态。
 
-![所有文件都已解决后的横幅：“merge 进行中，所有冲突已解决”，带有 commit merge 和中止 merge 按钮，已解决的文件位于 Staged Files 下](../images/conflict-commit-merge.png)
+![所有文件都已解决后的横幅：“merge 进行中，所有冲突已解决”，带有 commit merge 和中止 merge 按钮，已解决的文件位于 Staged Files 下](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-commit-merge.png)
 
 rebase 也同样逐步停下。它的横幅会写出分支及其所基于的目标，并带有**解决冲突…**、**继续**、**跳过**和**中止**：
 
-![在两个冲突上停下的 rebase 横幅：“Rebasing feature/cleanup onto ...”，带有解决冲突…、继续、跳过和中止，状态窗格中有两个冲突文件](../images/conflict-banner-rebase.png)
+![在两个冲突上停下的 rebase 横幅：“Rebasing feature/cleanup onto ...”，带有解决冲突…、继续、跳过和中止，状态窗格中有两个冲突文件](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-banner-rebase.png)
 
 最后一个文件解决后，同一个横幅就可以**继续**了：
 
-![两个文件都解决后的 rebase 横幅：只剩继续、跳过和中止，两个文件都位于 Staged Files 下](../images/conflict-banner-continue.png)
+![两个文件都解决后的 rebase 横幅：只剩继续、跳过和中止，两个文件都位于 Staged Files 下](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-banner-continue.png)
 
 如果 merge 的结果与 HEAD 相同（你在所有地方都采用了我方），那么没有任何东西被 stage，也没有已更改的文件，但仍然可以完成它：**commit merge** 会打开带有 merge 消息的 commit 提示，而且该 commit 有两个父 commit。同样，在 merge 停下期间，撰写器的 commit 按钮即使没有 stage 任何内容也是启用的。
 
@@ -104,11 +104,11 @@ rebase 也同样逐步停下。它的横幅会写出分支及其所基于的目�
 | 重命名遗留（路径只存在于一侧） | **保留文件**（`k`）、**删除文件**（`Shift+D`） |
 | 符号链接、子模块、文件模式 | **保留 A**、**采用 B**、**采用基础版本** |
 
-![一侧更改、另一侧删除的文件的卡片：A 框显示文件的大小和模式，B 框写着“此处没有文件（已删除）”，基础版本框显示原件，按钮是保留文件和接受删除](../images/merge-editor-deleted-card.png)
+![一侧更改、另一侧删除的文件的卡片：A 框显示文件的大小和模式，B 框写着“此处没有文件（已删除）”，基础版本框显示原件，按钮是保留文件和接受删除](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor-deleted-card.png)
 
 当文件是图片（PNG、JPEG、GIF、WebP、BMP、ICO）时，这些框中还会显示 A、B 和 Base 的图片，按窗口宽度适配且只读；参见[图片](image-view.md#在-merge-编辑器中)。
 
-![二进制冲突的卡片：A、B 和基础版本各持有什么，以及保留 A、采用 B、采用基础版本和在 merge 工具中打开按钮](../images/merge-editor-card.png)
+![二进制冲突的卡片：A、B 和基础版本各持有什么，以及保留 A、采用 B、采用基础版本和在 merge 工具中打开按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/merge-editor-card.png)
 
 `Esc` 关闭卡片而不做选择。外部 merge 工具是设置 > Diff 与编辑器中的 `general.external_merge_tool`（`{base}`、`{local}` = A、`{remote}` = B、`{merged}`；为空表示 `git mergetool`）；当工具成功退出时，文件会被 stage。
 

@@ -17,7 +17,7 @@ Her anahtarı, varsayılan değerini ve ortam değişkenini kendi dosyasının s
 tuş atamalarını korur. *(yalnızca terminal arayüzü)* olarak işaretli bir satır orada gösterilmez;
 *(yalnızca masaüstü penceresi)* olarak işaretli bir satır yalnızca orada vardır.
 
-![Ayarlar ekranı: solda bir arama kutusu ve sayfa listesi, sağda Genel sayfası](../images/settings.png)
+![Ayarlar ekranı: solda bir arama kutusu ve sayfa listesi, sağda Genel sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings.png)
 
 ## Ayarlar ekranını kullanma
 
@@ -134,7 +134,7 @@ Sayfa listesinin üstündeki kutu, her sayfadaki her seçeneğin adında ve aç�
 açılır. Her eşleşme seçeneği ve sayfasını gösterir. `Up` / `Down` seçer, `Enter` seçeneğe
 gider, `Esc` listeyi kapatır.
 
-![Ayarlar'da "diff" araması: YZ ile Diff ve düzenleyici sayfalarından eşleşen seçenekler](../images/settings-search.png)
+![Ayarlar'da "diff" araması: YZ ile Diff ve düzenleyici sayfalarından eşleşen seçenekler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-search.png)
 
 ## Komut paletinden ayarlar
 
@@ -145,7 +145,7 @@ Ayarların çoğunu bu ekranı açmadan değiştirebilirsiniz: komut paletine (`
 - Bir sayı veya metin, geçerli değerle dolu bir giriş alanı açar. Sayfanın reddedeceği bir değer (sayı değil, aralık dışı) aynı şekilde reddedilir ve alan açık kalır.
 - Kendi sayfasına ihtiyaç duyan bir ayar (bir liste, seçenekleri çalışırken bulunan bir birleşik kutu) Ayarlar'ı o satırda açar.
 
-![Ayarlar: ile filtrelenmiş komut paleti: her ayar için bir satır ve sağda geçerli değeri](../images/palette-settings.png)
+![Ayarlar: ile filtrelenmiş komut paleti: her ayar için bir satır ve sağda geçerli değeri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/palette-settings.png)
 
 Bir değer kendi dosyasına (`tui.toml` ya da `config.toml`) kaydedilir ve sayfanın yaptığı gibi uygulanır. Ayar anahtarının İngilizce sözcükleri (`remember tabs`) satırı her dilde bulur.
 
@@ -159,7 +159,7 @@ Sayfa listesinde iki grup vardır:
 
 ### Genel
 
-![Genel sayfasındaki Dil açılır listesi: Otomatik ve on yedi dil, bir arama alanıyla](../images/settings-language.png)
+![Genel sayfasındaki Dil açılır listesi: Otomatik ve on yedi dil, bir arama alanıyla](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-language.png)
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -236,7 +236,7 @@ olmayan bir kısayol için) ve **Kaldır** vardır.
 
 **Görev çubuğu ve dock gruplaması.** GitPoulpi bir terminal penceresinde çalışır; bu yüzden görev çubuğu onu normalde terminalin simgesi altında, sabitlenmiş GitPoulpi simgesinin altında “çalışıyor” noktası olmadan gösterir. Windows: kısayollar `GitPoulpi.GitPoulpi` AppUserModelID'sini taşır ve onlardan başlatılan GitPoulpi, terminal penceresine aynı kimliği ve kendi simgesini verir (pencereyi onu çalıştıran terminal programı üzerinden, olmazsa ona bir an benzersiz bir başlık vererek bulur ve pencere başlığı olarak `GitPoulpi`'yi korur; adımlar Etkinlik Günlüğü'nde `window grouping: ...` olarak yer alır); böylece pencere sabitlenmiş GitPoulpi simgesinin altında yer alır. Açık olanı göstermek yerine yeni bir pencere açmak için sabitlenmiş simgeye tıklarken **Shift** tuşunu basılı tutun. Birden çok sekmeli bir terminal penceresi bir bütün olarak taşınır: GitPoulpi içinde çalıştığı sürece tüm sekmeleri GitPoulpi simgesi altında gruplanır. Daha önce yapılmış kısayollar ve görev çubuğu sabitlemeleri aynı eşitlemeyle yeniden yazılır; bir sabitleme hâlâ terminalin simgesini gösteriyorsa sabitlemeyi kaldırıp yeniden sabitleyin. Simge dosyasının adı resmin bir özetini taşır (yerel uygulama verilerindeki GitPoulpi klasöründe `gitpoulpi-<hash>.ico`); böylece yeni bir logo rengi sabitlenmiş düğmeye de ulaşır; eski dosyalar artık hiçbir kısayol kullanmadığında silinir. Linux: kitty, foot, Alacritty, WezTerm ve Ghostty `gitpoulpi` pencere sınıfıyla başlatılır ve `.desktop` girdisi bunu belirtir (`StartupWMClass`); böylece dock pencereyi başlatıcının simgesi altında gruplar; diğer terminaller kendi simgelerini korur. macOS: yapılacak bir şey yok, Dock uygulamaya göre gruplar.
 
-![Ayarlar > Başlatıcı: kısayollar için terminal, başlatıcı girdileri, komut ve yeni sekme takma adları, takma ad durumu ve PATH denetimi](../images/settings-launcher.png)
+![Ayarlar > Başlatıcı: kısayollar için terminal, başlatıcı girdileri, komut ve yeni sekme takma adları, takma ad durumu ve PATH denetimi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-launcher.png)
 
 #### Komut takma adı ve PATH, sisteme göre
 
@@ -285,7 +285,7 @@ Palette **Başlatıcı: GitPoulpi'de Aç Menüsünü Kur** ve **Başlatıcı: Gi
 GitPoulpi'nin bir depoyu uzak depolarıyla nasıl uyumlu tuttuğu ve bu sırada yerel
 değişikliklerinizle ne yaptığı.
 
-![Eşitleme sayfası: otomatik fetch aralığı tek satırda bir sayı ve bir birim (dakika) olarak, altında diğer seçenekler](../images/settings-quantity.png)
+![Eşitleme sayfası: otomatik fetch aralığı tek satırda bir sayı ve bir birim (dakika) olarak, altında diğer seçenekler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-quantity.png)
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -317,7 +317,7 @@ Bu sayfada ayrıca **Geçmişi yeniden yazma** altında harici betiklerin süre 
 
 ### Profiller
 
-![Profiller sayfası](../images/settings-profiles.png)
+![Profiller sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-profiles.png)
 
 Commit kimliği profilleri: GitPoulpi'den yapılan commit'lerde kullanılan ad ve e-posta.
 **Genel** sekmesi **Etkin profil** açılır listesini içerir; **Profiller** sekmesi seçili profilin
@@ -336,7 +336,7 @@ profilleri değildir.
 
 ### SSH ve kimlik bilgileri
 
-![SSH ve kimlik bilgileri sayfası](../images/settings-ssh.png)
+![SSH ve kimlik bilgileri sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ssh.png)
 
 SSH sisteminizin `ssh` programını kullanır, bu yüzden ssh-agent'ınız ve ssh
 yapılandırmanız çalışmaya devam eder. GitPoulpi anahtar içeriğini asla okumaz.
@@ -368,7 +368,7 @@ Bir anahtar bir barındırma hesabına da ait olabilir; bkz.
 
 ### Entegrasyonlar
 
-![Entegrasyonlar sayfası: solda sağlayıcılar ve GitHub için Bağlan düğmesi](../images/settings-integrations.png)
+![Entegrasyonlar sayfası: solda sağlayıcılar ve GitHub için Bağlan düğmesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-integrations.png)
 
 Hesaplarınızı bağlar. **Barındırma** grubunda GitHub, GitHub Enterprise, GitLab, GitLab
 Self-Managed, Azure DevOps, Azure DevOps Server, Bitbucket, Bitbucket Data Center, Gitea, Forgejo ve Gerrit vardır.
@@ -389,7 +389,7 @@ tuşuna basın.
 
 ### YZ
 
-![YZ sayfası: YZ'yi etkinleştir, genel talimatlar ve eylem başına bloklar](../images/settings-ai.png)
+![YZ sayfası: YZ'yi etkinleştir, genel talimatlar ve eylem başına bloklar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ai.png)
 
 **Genel** sekmesinde: YZ'yi açan anahtar, varsayılan profil, her eylemin aldığı talimatlar ve
 her eylem için bir profil ve talimatlar. **Profiller (bağlantılar)** sekmesi, bir profilin ortam
@@ -434,9 +434,9 @@ görünür; bkz. [MCP ve ajanlar](mcp-and-agents.md).
 
 ### Görünüm
 
-![Aşağı kaydırılmış Görünüm sayfası: avatar kaynakları ve yedeği, girdi rengi, renk derinliği, metin imleci ve grafik renklerinin başı (tarih biçimleri aşağıda devam eder)](../images/settings-ui.png)
+![Aşağı kaydırılmış Görünüm sayfası: avatar kaynakları ve yedeği, girdi rengi, renk derinliği, metin imleci ve grafik renklerinin başı (tarih biçimleri aşağıda devam eder)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-ui.png)
 
-![Görünüm sayfasında Açık vurgulanmış Tema açılır listesi: Ayarlar ekranının tamamı o temayla yeniden boyanmış](../images/settings-appearance-theme.png)
+![Görünüm sayfasında Açık vurgulanmış Tema açılır listesi: Ayarlar ekranının tamamı o temayla yeniden boyanmış](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-appearance-theme.png)
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -462,13 +462,13 @@ görünür; bkz. [MCP ve ajanlar](mcp-and-agents.md).
 | **Tarih/Saat Yerel Ayarı** | **sistem** (varsayılan): ay ve gün adları arayüz dilinde. **english**: her zaman İngilizce adlar. |
 | **Tarih Biçimi**, **Tarih/Saat Biçimi**, **Ayrıntılı Tarih Biçimi** | Dosya Geçmişi ile Blame tarih sütununun, Log'un Tarih sütununun ve commit ayrıntılarının tarih kalıpları. Her biri canlı bir önizleme gösterir. Kalıpta kullanılabilen parçalar için bkz. [Yapılandırma başvurusu](tui-toml.md#tuitoml-içinde-ui). |
 
-![Grafik renk teması açılır listesi: Temayı izle, ardından her şerit paleti ve renklerinden birkaçı](../images/settings-log-graph-lanes.png)
+![Grafik renk teması açılır listesi: Temayı izle, ardından her şerit paleti ve renklerinden birkaçı](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-log-graph-lanes.png)
 
 Tema ve grafik renkleri (Tema, grafik renk teması, şerit renklendirmesi ve arka planı, satır tonu gücü) her kuruluma aittir: tek bir ayar klasörünü paylaşan birkaç kurulumda birinde değiştirmek diğerlerini asla değiştirmez. Yalnızca birincil kurulum ayrıca paylaşılan `ui.*` anahtarlarını `tui.toml` dosyasına yazar; diğerleri kendilerininkini `config.toml` dosyasındaki kendi girdilerinde tutar.
 
 ### Klavye ve fare
 
-![Klavye ve fare sayfası: bağlama göre her eylem ve tuşları, bir arama kutusu ve filtreler](../images/settings-keyboard.png)
+![Klavye ve fare sayfası: bağlama göre her eylem ve tuşları, bir arama kutusu ve filtreler](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-keyboard.png)
 
 **Ayarlar > Klavye ve fare** iki sekmeden oluşur (tıklayın ya da `Alt+Left` / `Alt+Right`).
 **Genel** klavye protokolünü ve fare ayarlarını içerir; **Tuş atamaları** her kısayolu
@@ -488,7 +488,7 @@ Aynı ayarlar `tui.toml` dosyasının `[keybindings]` tablosunda bulunur; bkz.
 [yapılandırma başvurusu](tui-toml.md#keybindings) ve
 [Klavye kısayolları](keybindings.md).
 
-![Quit üzerinde c'ye basıldıktan sonra Klavye ve fare sayfası: q tuşu, çakışan iki eylemde, Quit ve Stage or Unstage the Selected Row'da kırmızı](../images/settings-keyboard-conflicts.png)
+![Quit üzerinde c'ye basıldıktan sonra Klavye ve fare sayfası: q tuşu, çakışan iki eylemde, Quit ve Stage or Unstage the Selected Row'da kırmızı](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-keyboard-conflicts.png)
 
 Üç seçenek **Genel** sekmesindedir. Hepsi terminal ayarı olduğundan masaüstü penceresinde
 hiçbiri yoktur; pencere bu sayfayı, `desktop.toml` dosyasının
@@ -546,7 +546,7 @@ Commit grafiğinin nasıl çizildiği ve Log'un kaç commit yüklediği. Grafik 
 
 ### Diff ve düzenleyici
 
-![Diff ve düzenleyici sayfası](../images/settings-editor.png)
+![Diff ve düzenleyici sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-editor.png)
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -567,7 +567,7 @@ Commit grafiğinin nasıl çizildiği ve Log'un kaç commit yüklediği. Grafik 
 
 ### Şurada aç
 
-![Şurada aç sayfası, Girdiler sekmesi: girişlerin listesi, etiketi ve komutuyla düzenlenen giriş ve + Ekle düğmesi](../images/settings-open-in.png)
+![Şurada aç sayfası, Girdiler sekmesi: girişlerin listesi, etiketi ve komutuyla düzenlenen giriş ve + Ekle düğmesi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-open-in.png)
 
 Başlık çubuğundaki **Şurada aç** düğmesinin listesini düzenler. **Genel** sekmesi **Çık ve cd yap**
 klasör düğmelerini, **Varsayılan girişi** ve **Algılanan varsayılanları geri yükle** düğmesini içerir.
@@ -638,11 +638,11 @@ Proaktif çakışma algılamanın genel kısmı (`gitpoulpi ui show settings con
 | **Varsayılan temel dallar** | Anahtarın altında. Kendi listesi olmayan depoların kullandığı temel dal desenleri listesi: her dal demek olan **Yerleşik (`**`)** ya da adlandırılmış listelerinizden biri ([`conflict_prevention.default_list`](config-toml.md#conflict_prevention-temel-dal-listeleri)). Ayarlar kapanınca açık depolara uygulanır. **Yerleşik varsayılana sıfırla** `**` değerine döner. |
 | **Temel dal listeleri** | Yine bu sayfada: adlandırılmış temel dal desenleri listeleriniz (`[conflict_prevention.lists.<ad>]`); her biri bir blok ve içinde **Ad** (yeniden adlandırmak, varsayılansa varsayılan olarak kalmasını sağlar; eski adı izleyen bir depo, listeyi yeniden seçene kadar varsayılan listeyi kullanır), **Desenler** (satır başına bir tane, `Enter` veya tıklama düzenleyiciyi açar, `Ctrl+S` korur), **Varsayılan yap** ve **Listeyi sil** (önce sorar ve onu izleyen depoların bunun yerine varsayılan listeyi kullanacağını söyler). Eklemek için **Yeni liste** alanına bir ad yazıp `Enter`'a basın; `**` ile başlar. Bir listeyi düzenlemek, onu izleyen her depoyu değiştirir. |
 
-![Ayarlar > Çakışma önleme: genel anahtar ve varsayılan temel dallar](../images/settings-conflict-prevention.png)
+![Ayarlar > Çakışma önleme: genel anahtar ve varsayılan temel dallar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-conflict-prevention.png)
 
 ### Depoya Özel: Git ve Kodlama
 
-![Bu depo için Git ve Kodlama sayfası](../images/settings-git.png)
+![Bu depo için Git ve Kodlama sayfası](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-git.png)
 
 | Seçenek | Ne yapar |
 |---|---|
@@ -849,7 +849,7 @@ Commit formunun başladığı bir mesaj (`gitpoulpi ui show settings commit-temp
 
 ### Depoya Özel: YZ
 
-![Deponun YZ sayfası: Genele ekle ya da Geneli değiştir seçenekli depo talimatları ve her eylem için bir profil ve talimatlar](../images/settings-repo-ai.png)
+![Deponun YZ sayfası: Genele ekle ya da Geneli değiştir seçenekli depo talimatları ve her eylem için bir profil ve talimatlar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-repo-ai.png)
 
 Bu deponun YZ profili ve her eylem için talimatları ile bu depodaki her eylem için geçerli
 olan *Depo Talimatları*. Boş alanlar genel YZ ayarlarını kullanır. Bkz.

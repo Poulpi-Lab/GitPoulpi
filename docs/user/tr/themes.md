@@ -213,7 +213,7 @@ içermeyen bir tema dosyası, `base` değerinin şerit renklerini alır (hiçbir
 varsayılan hazır ayar), dosyanın diğer tüm renkleriyle aynı kalıtım. Yerleşik bir şerit paletiyle
 aynı adlı bir özel tema (örneğin `gruvbox`) o paleti listede değiştirir. Yapılandırılmış ad artık
 yoksa (dosya silindi veya yeniden adlandırıldı), grafik etkin temanın şerit renklerini kullanır
-ve Ayarlar, siz başka birini seçene kadar adı *bulunamadı* olarak işaretli gösterir. ![Görünüm sayfasındaki Grafik renk teması açılır listesi: Temayı izle, ardından her şerit paleti ve renklerinden birkaçı](../images/settings-log-graph-lanes.png)
+ve Ayarlar, siz başka birini seçene kadar adı *bulunamadı* olarak işaretli gösterir. ![Görünüm sayfasındaki Grafik renk teması açılır listesi: Temayı izle, ardından her şerit paleti ve renklerinden birkaçı](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-log-graph-lanes.png)
 
 `tui.toml` içinde:
 
@@ -367,7 +367,7 @@ renk teması ve dil seçicileri de aynı biçimde önizler: vurgu hareket ettik�
 
 ![Paletten açılan Temayı Değiştir listesi, Renkli ön filtresi seçili](../images/theme-picker.png)
 
-![Tema açılır listesi, Açık vurgulanmış olarak açık: Ayarlar ekranı şimdiden Açık temayla boyanmış](../images/settings-appearance-theme.png)
+![Tema açılır listesi, Açık vurgulanmış olarak açık: Ayarlar ekranı şimdiden Açık temayla boyanmış](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/settings-appearance-theme.png)
 
 Açılır listenin altında, geçerli temayı gösteren bir renk çipi şeridi (arka plan, metin,
 soluk, vurgu, seçim, tehlike, diff eklenen, diff silinen, ardından ilk altı şerit rengi)

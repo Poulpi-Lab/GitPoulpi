@@ -33,7 +33,7 @@
 
 `Ctrl+G Shift+H`（或命令面板中的**重写：历史工作台**）会在 Log 之上打开重写工作台。它没有工具栏按钮：高级操作放在命令面板里（每个 `重写：…` 行都会打开工作台，并已添加好对应的规则）、commit 菜单的**重写历史**子菜单里（*从此 commit 到 HEAD…*；同时选中多个 commit 时还有*选中的 commit…*；以及*打开工作台…*），还有就是这个组合键。
 
-![改写历史工作台：范围栏、两条“替换作者”规则的列表及所选规则的字段，以及说明有多少个提交会改变的预览摘要](../images/history-rewrite.png)
+![改写历史工作台：范围栏、两条“替换作者”规则的列表及所选规则的字段，以及说明有多少个提交会改变的预览摘要](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/history-rewrite.png)
 
 `Ctrl+N` 会在工作台的每个控件（范围、规则、字段、标签页、按钮）上显示徽标；按下徽标的效果与点击该控件相同，`Esc` 会收起徽标（参见[徽标](keybindings.md#徽标)）。
 

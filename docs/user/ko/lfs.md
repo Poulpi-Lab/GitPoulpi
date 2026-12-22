@@ -90,7 +90,7 @@ gitpoulpi lfs checkout [<path>...]   # offline: write real content over the poin
 
 도구 모음에는 **Pop** 뒤에 **`LFS ▾`** 버튼이 있습니다(`git.lfs_enabled`가 꺼져 있거나, LFS가 초기화되지도 않았고 `.gitattributes`가 쓰지도 않는 저장소에서는 숨겨집니다. [설정 > LFS](settings.md#저장소별-lfs) 참고). 클릭하면 드롭다운이 열립니다. **모든 LFS 파일 Fetch**(`lfs fetch --all`), **모든 LFS 파일 체크아웃**(`lfs checkout`), **모든 LFS 파일 Pull**(`lfs pull`), **모든 LFS 파일 Push**(`lfs push --all`, 모든 ref의 객체), **로컬 LFS 저장 공간 정리**(`lfs prune`)가 있습니다. 각 행은 팔레트 명령이기도 합니다(`LFS: 모든 객체 Fetch`, `LFS: 모든 파일 체크아웃`, `LFS: 객체 Pull`, `LFS: 모든 객체 Push`, `LFS: 로컬 객체 정리`). `LFS: 메뉴 열기`는 드롭다운을 엽니다. 각각 `Ctrl+G` 코드가 있습니다. 메뉴는 `l`, 각 행은 `Shift+F`, `Shift+K`, `Shift+L`, `Shift+J`, `Shift+V`입니다. *설정 > 키보드 및 마우스*에서 바꿀 수 있습니다. `git-lfs`가 없으면 모든 행이 설치 대화상자로 이어집니다.
 
-![도구 모음의 LFS 드롭다운: 모든 LFS 파일의 fetch, 체크아웃, pull, push와 로컬 저장소 정리](../images/lfs-menu.png)
+![도구 모음의 LFS 드롭다운: 모든 LFS 파일의 fetch, 체크아웃, pull, push와 로컬 저장소 정리](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/lfs-menu.png)
 
 **Pull과 push는 LFS를 스스로 처리합니다.** LFS를 사용하는 저장소에서 `git-lfs`가 설치되어 있으면, 일반 `pull`은 먼저 저장소의 LFS 필터가 설치되어 있는지 확인하고, 일반 `push`는 `pre-push` 훅을 확인합니다. 둘 중 하나라도 없으면 GitPoulpi가 전송 전에 `git lfs install --local`(이 저장소에만 적용)을 실행하고, 상태 표시줄에 "LFS 필터를 설치했습니다"라고 표시합니다. 훅이 없으면 push가 LFS 객체를 하나도 업로드하지 않습니다. `git.lfs_autofix_filters = false`로 끌 수 있습니다(*설정 > Git 및 인코딩 > pull·push 전에 LFS 필터 설치*). 일반 `push`는 여전히 push하는 브랜치의 객체만 업로드하며 모든 ref의 객체를 올리지는 않습니다. 정리(prune)는 암묵적으로 실행되지 않습니다.
 

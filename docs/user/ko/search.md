@@ -15,7 +15,7 @@
   검색합니다),
 - **pull 또는 merge request**와 **이슈**(제목, `#번호`, 작성자, 브랜치).
 
-![열린 저장소 두 개 위의 검색 팝업: "main"과 일치하는 브랜치, stash, commit과 오른쪽의 각 저장소](../images/workspace-search.png)
+![열린 저장소 두 개 위의 검색 팝업: "main"과 일치하는 브랜치, stash, commit과 오른쪽의 각 저장소](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/workspace-search.png)
 
 결과는 종류별로 묶이고 각 묶음 안에서는 가장 잘 맞는 것이 먼저 옵니다. 모든 행에는
 종류의 아이콘, 강조 표시된 일치 문자, 흐린 세부 정보(브랜치의 upstream, 요청의 작성자와

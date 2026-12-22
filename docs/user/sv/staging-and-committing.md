@@ -13,7 +13,7 @@ Ocommittat arbete är **första raden i Log** (streckad cirkel, `// WIP`, med
 räknarna `✎ n` ändrade och `+ n` tillagda). Markera den så visar högerpanelen
 de lokala ändringarna:
 
-![Lokala ändringar: Unstaged- och Staged-filer till höger, med commit-formuläret under](../images/hero.png)
+![Lokala ändringar: Unstaged- och Staged-filer till höger, med commit-formuläret under](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/hero.png)
 
 - **Unstaged-filer**: redigerade, tillagda (ospårade) och borttagna filer som
   ännu inte är med i nästa commit.
@@ -84,7 +84,7 @@ diff-verktyg eller din filhanterare (ställs in i
 
 Högerklicka på en fil > **Ignorera** för att ignorera den eller dess filändelse, eller på en mapprad > **Ignorera alla filer i mappen**. GitPoulpi frågar först vilken fil regeln ska skrivas i: repositoryts `.gitignore` (standard), `.gitignore` i varje mapp ner till filens egen, eller `.git/info/exclude` (endast den här klonen, aldrig committad). Filer som inte finns än markeras som *ny* och skapas när du bekräftar. Raden skrivs relativt den valda filen: `src/a/b.txt` blir `/a/b.txt` i `src/.gitignore`. Flytta med piltangenterna, skriv för att filtrera listan, `Enter` skriver, `Esc` avbryter. `Ctrl+Z` ångrar en skrivning till en `.gitignore`; `.git/info/exclude` ligger utanför arbetskatalogen och kan inte ångras.
 
-![Listan som frågar i vilken fil en ignoreringsregel hamnar: repositoryts .gitignore, .gitignore i filens mapp eller .git/info/exclude, var och en med raden som skulle skrivas](../images/ignore-picker.png)
+![Listan som frågar i vilken fil en ignoreringsregel hamnar: repositoryts .gitignore, .gitignore i filens mapp eller .git/info/exclude, var och en med raden som skulle skrivas](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/ignore-picker.png)
 
 Högerklicka på en fil > **Behandla som binär** (eller **Behandla som text** när git redan behandlar den som binär) skriver en `.gitattributes`-regel: `binary` eller `text diff`. Välj själva filen eller alla filer med dess filändelse, och sedan vilken `.gitattributes` som ska skrivas, med samma lista som ovan (och `.git/info/attributes` endast för den här klonen). En regel som redan skrivits för samma mönster ersätts och motsägs aldrig. Filens diff uppdateras direkt och statusraden säger vad som skrevs var (och varnar om en annan regel fortfarande har företräde). En mapprad har **Behandla filer i mappen som** > **Binär** eller **Text**. Samma finns i kommandopaletten (**Lokala ändringar: Behandla vald fil som binär...**) och på kommandoraden (`gitpoulpi treat binary|text <sökvägar>`). Filvyn följer också regeln: en fil du behandlar som text visar sina rader även om den innehåller en NUL-byte, och en fil som git diffar som binär visar binärmeddelandet.
 
@@ -96,7 +96,7 @@ Fillistorna i högerpanelen (Unstaged, Staged, en commits ändrade filer och **V
 - **En mapprad**: **Öppna mapp**, **Kopiera filsökväg**, **Ignorera alla filer i mappen**, **Behandla filer i mappen som**, **Konvertera**, **Skapa en fil i den här mappen**.
 - **Den tomma delen av en lista**: **Skapa fil** och **Öppna repositoryts mapp**. Listan Unstaged lägger till **Stage alla ändringar** och **Förkasta alla ändringar...**, listan Staged **Unstage alla ändringar**.
 
-![Högerklicksmenyn för en fil i en commit: öppna diffen, filhistoriken och blame, öppna i en redigerare eller standardprogrammet, kopiera sökvägar, ignorera, konvertera, återställ från committen och ta bort](../images/commit-file-menu.png)
+![Högerklicksmenyn för en fil i en commit: öppna diffen, filhistoriken och blame, öppna i en redigerare eller standardprogrammet, kopiera sökvägar, ignorera, konvertera, återställ från committen och ta bort](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/commit-file-menu.png)
 
 ### Markera flera filer
 
@@ -104,7 +104,7 @@ Gesterna är desamma som i Log. **Ctrl+klick** lägger till en rad i markeringen
 
 Högerklicka på en markerad rad (eller tryck `.`) för menyn för hela markeringen, med rubriken **N filer**: stage eller unstage, förkasta, ignorera, behandla som binär eller text, konvertera, kopiera sökvägar, återställ från commiten, ta bort. Stage, unstage och återställning är en åtgärd vardera; förkasta och ta bort frågar först och anger hur många filer. Ett högerklick på en rad utanför markeringen börjar om markeringen med den raden.
 
-![Fyra filer markerade i listan Unstaged-filer, med menyn med rubriken 4 filer: stage, förkasta, ignorera, behandla som binär eller text, konvertera, kopiera sökvägarna och ta bort](../images/file-pane-multiselect.png)
+![Fyra filer markerade i listan Unstaged-filer, med menyn med rubriken 4 filer: stage, förkasta, ignorera, behandla som binär eller text, konvertera, kopiera sökvägarna och ta bort](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/file-pane-multiselect.png)
 
 ### Konvertera teckenkodning, radslut och indrag
 
@@ -121,7 +121,7 @@ Filerna i arbetskatalogen skrivs om i bakgrunden med samma funktioner som redige
 Klicka på ett filnamn (eller tryck `d` på det) så ersätter dess diff Log i
 mitten. `Esc` eller `q` tar tillbaka Log.
 
-![En diff med två hunks, var och en med knapparna Förkasta hunk och Stage hunk](../images/diff.png)
+![En diff med två hunks, var och en med knapparna Förkasta hunk och Stage hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/diff.png)
 
 Raden ovanför den byter vy:
 
@@ -149,7 +149,7 @@ Raden ovanför den byter vy:
   förkasta är avstängda (välj **Autoavkänning** för att kunna stagea igen). En långsam läsning säger *läser som ...* i
   rubriken efter en stund.
 
-![Samma diff i split-layouten, före och efter sida vid sida](../images/diff-split.png)
+![Samma diff i split-layouten, före och efter sida vid sida](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/diff-split.png)
 
 Du kan markera text med musen (dra, eller dubbelklicka på ett ord) och kopiera
 den med `y` eller `Ctrl+C`; bara filtexten kopieras, aldrig radnummer eller
@@ -176,7 +176,7 @@ En commits diff är skrivskyddad. En ändrad bild visas som bild; se
 Commit-formuläret ligger nederst i högerpanelen, och dess **Sammanfattning** är också
 fältet på raden med lokala ändringar i Log: det du skriver i det ena syns i det andra.
 
-![Commit-formuläret ifyllt med ett AI-skrivet meddelande: sammanfattning med teckenräknare, beskrivning och den gröna commit-knappen](../images/ai-commit-message.png)
+![Commit-formuläret ifyllt med ett AI-skrivet meddelande: sammanfattning med teckenräknare, beskrivning och den gröna commit-knappen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/ai-commit-message.png)
 
 - **Sammanfattning** (räknaren visar hur många av 72 tecken som är kvar) och
   **Beskrivning**. `Enter` i sammanfattningen flyttar till beskrivningen, `Enter` där
@@ -233,7 +233,7 @@ Modellen föreslår flera commits, var och en med sina filer; varje ändrad fil
 finns i exakt en commit, och en ogiltig plan skickas tillbaka till modellen en
 gång. Förslaget öppnas som en granskning där inget har committats ännu:
 
-![Commit-composern: fyra föreslagna commits, var och en utfällbar till sina filer, med reglage för upp, ned, redigera och drop samt knapparna Återställ, Avbryt och Skapa 4 commits](../images/composer.png)
+![Commit-composern: fyra föreslagna commits, var och en utfällbar till sina filer, med reglage för upp, ned, redigera och drop samt knapparna Återställ, Avbryt och Skapa 4 commits](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/composer.png)
 
 | För att | Gör så här |
 |---|---|
@@ -273,7 +273,7 @@ de lokala ändringarna.
 (position, radslut, indrag, språk). Den redigerar alltid arbetskatalogen, även när
 du öppnade den från en gammal commits diff.
 
-![Redigeraren som visar en Rust-fil med syntaxmarkering och radnummer; verktygsfältet har Spara, Ångra, Gör om och Sök](../images/editor.png)
+![Redigeraren som visar en Rust-fil med syntaxmarkering och radnummer; verktygsfältet har Spara, Ångra, Gör om och Sök](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/editor.png)
 
 | Tangent | Åtgärd |
 |---|---|
@@ -294,9 +294,9 @@ Statusraden till höger visar filens **teckenkodning**, **radslut** och **indrag
 position och syntaxen. De tre första är knappar: var och en öppnar en rullgardinsmeny (piltangenter eller
 hjul, skriv för att filtrera, `Enter` väljer, `Esc` stänger). Paletten (`Ctrl+P`) har samma menyer: *Redigerare: Ändra teckenkodning*, *Redigerare: Öppna igen med teckenkodning*, *Redigerare: Konvertera till teckenkodning*, *Redigerare: Konvertera radbrytningar*, *Redigerare: Ändra indrag*.
 
-![Redigerarens teckenkodningsmeny öppen under UTF-8-knappen i raden: öppna filen igen med en annan kodning eller konvertera den](../images/editor-encoding-menu.png)
+![Redigerarens teckenkodningsmeny öppen under UTF-8-knappen i raden: öppna filen igen med en annan kodning eller konvertera den](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/editor-encoding-menu.png)
 
-![Redigerarens radslutsmeny öppen under LF-knappen: konvertera filen till LF, CRLF eller CR](../images/editor-eol-menu.png)
+![Redigerarens radslutsmeny öppen under LF-knappen: konvertera filen till LF, CRLF eller CR](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/sv/editor-eol-menu.png)
 
 - **Teckenkodning.** En fil öppnas i den teckenkodning den anger (en BOM: UTF-8 eller UTF-16), annars som
   UTF-8, annars som Windows-1252, och fältet säger vilken det är. **Öppna igen med teckenkodning** läser

@@ -11,7 +11,7 @@ que hacen todo lo que hace la interfaz. Estas páginas están en orden de
 lectura: empieza por arriba y salta a las páginas de referencia cuando las
 necesites.
 
-![La ventana principal de GitPoulpi](../images/hero.png)
+![La ventana principal de GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/es/hero.png)
 
 ## Empieza aquí
 

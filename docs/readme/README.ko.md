@@ -10,7 +10,7 @@
 서버로 제공하므로 AI 에이전트가 여러분과 똑같이 GitPoulpi를 조작할 수 있습니다.
 GitPoulpi는 GitKraken에서 영감을 받아 Rust로 처음부터 다시 작성되었습니다: 네이티브 바이너리, 디스크와 메모리에 가벼움, Electron 없음, 계정 불필요, 원격 측정 없음. 좋아하는 터미널([어느 것?](../../docs/user/ko/terminals.md))에서 실행됩니다. 우리 중에는 그 안에서 사는 사람도 있으니까요. 그렇지 않은 분들을 위해 같은 클라이언트를 자체 네이티브 창에서 쓸 수 있는 [GitPoulpi Desktop](../../docs/user/ko/desktop.md)도 있습니다.
 
-![왼쪽의 Refs 사이드바, 가운데의 branch, tag, stash가 있는 commit 그래프, 오른쪽의 작업 중인 변경 사항과 commit 폼을 보여 주는 GitPoulpi](../../docs/user/images/hero.png)
+![왼쪽의 Refs 사이드바, 가운데의 branch, tag, stash가 있는 commit 그래프, 오른쪽의 작업 중인 변경 사항과 commit 폼을 보여 주는 GitPoulpi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/hero.png)
 
 - **마우스와 키보드, 똑같이.** 클릭, 더블 클릭, 오른쪽 클릭을 하고 ref를
   commit 위로 드래그 앤 드롭할 수 있습니다. 또는 `Ctrl+P`를 눌러 원하는 것을
@@ -41,9 +41,9 @@ GitPoulpi는 GitKraken에서 영감을 받아 Rust로 처음부터 다시 작성
 
 | | |
 |---|---|
-| ![Material 레인 팔레트와 행 색조가 켜진 Log 그래프](../../docs/user/images/theme-material.png) **commit 그래프**, 여기서는 행 색조를 켠 Material 레인 팔레트입니다. | ![각 hunk에 Stage Hunk와 Discard Hunk 버튼이 있는 수정된 파일의 diff](../../docs/user/images/diff.png) **diff**, hunk별 또는 줄별로 스테이징과 버리기를 할 수 있습니다. |
-| ![stash라는 단어로 필터링한 명령 팔레트](../../docs/user/images/palette.png) **명령 팔레트**(`Ctrl+P`)는 모든 명령에 닿습니다. | ![작업 중인 변경 사항에 대해 commit 네 개를 제안하고 검토를 기다리는 commit composer](../../docs/user/images/composer.png) **commit composer**는 commit하기 전에 AI가 제안한 commit을 검토합니다. |
-| ![cherry-pick, revert, reset, rebase, branch, tag 동작이 있는 commit의 오른쪽 클릭 메뉴](../../docs/user/images/context-menu.png) 무엇이든 **오른쪽 클릭**하면 해당 동작이 나옵니다. | ![프로필, 동작별 지침, 활성화 스위치가 있는 설정의 AI 페이지](../../docs/user/images/settings-ai.png) **설정**, 검색과 선택 사항인 AI 페이지를 포함합니다. |
+| ![Material 레인 팔레트와 행 색조가 켜진 Log 그래프](../../docs/user/images/theme-material.png) **commit 그래프**, 여기서는 행 색조를 켠 Material 레인 팔레트입니다. | ![각 hunk에 Stage Hunk와 Discard Hunk 버튼이 있는 수정된 파일의 diff](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/diff.png) **diff**, hunk별 또는 줄별로 스테이징과 버리기를 할 수 있습니다. |
+| ![stash라는 단어로 필터링한 명령 팔레트](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/palette.png) **명령 팔레트**(`Ctrl+P`)는 모든 명령에 닿습니다. | ![작업 중인 변경 사항에 대해 commit 네 개를 제안하고 검토를 기다리는 commit composer](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/composer.png) **commit composer**는 commit하기 전에 AI가 제안한 commit을 검토합니다. |
+| ![cherry-pick, revert, reset, rebase, branch, tag 동작이 있는 commit의 오른쪽 클릭 메뉴](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/context-menu.png) 무엇이든 **오른쪽 클릭**하면 해당 동작이 나옵니다. | ![프로필, 동작별 지침, 활성화 스위치가 있는 설정의 AI 페이지](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/settings-ai.png) **설정**, 검색과 선택 사항인 AI 페이지를 포함합니다. |
 
 더 많은 그림과 설명은 [사용자 문서](../../docs/user/ko/README.md)에 있습니다.
 

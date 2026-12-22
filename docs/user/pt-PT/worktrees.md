@@ -6,7 +6,7 @@ Um worktree é uma segunda cópia em checkout do repositório: outra pasta, nout
 branch, com o mesmo histórico. A secção WORKTREES do painel Refs lista-os; o
 principal aparece marcado com `(principal)`.
 
-![O painel Refs de um repositório com dois worktrees ligados: a secção WORKTREES lista main (principal), hotfix/axis-labels e feature/legend, com a secção SUBMÓDULOS por baixo](../images/worktrees.png)
+![O painel Refs de um repositório com dois worktrees ligados: a secção WORKTREES lista main (principal), hotfix/axis-labels e feature/legend, com a secção SUBMÓDULOS por baixo](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/worktrees.png)
 
 ## Mostrar a secção
 
@@ -37,7 +37,7 @@ A paleta tem os mesmos três (**Refs: criar worktree a partir da branch atual**,
 escolhendo uma branch**). As entradas mais antigas continuam a funcionar:
 **Criar worktree a partir de...** no menu de uma branch, tag ou commit.
 
-![O diálogo Criar worktree: os campos Nome, Pasta, Ref e Branch do worktree, a linha "nova branch a partir de main", a caixa Abrir o novo worktree como separador e os botões Cancelar e Criar](../images/worktree-create.png)
+![O diálogo Criar worktree: os campos Nome, Pasta, Ref e Branch do worktree, a linha "nova branch a partir de main", a caixa Abrir o novo worktree como separador e os botões Cancelar e Criar](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/worktree-create.png)
 
 O diálogo propõe tudo e deixa-o alterar. O **Nome** e a nova branch começam
 ambos como `worktree-<id>`, em que `<id>` são 8 dígitos hexadecimais aleatórios
@@ -86,11 +86,11 @@ Clique com o botão direito num worktree (ou selecione-o e prima a tecla de menu
   worktree com HEAD desanexado.
 - **Remover worktree...**: nunca o principal.
 
-![O menu de clique direito de uma linha de worktree: Abrir em novo separador, Abrir em, Merge de hotfix/axis-labels em... e Remover worktree...](../images/worktree-menu.png)
+![O menu de clique direito de uma linha de worktree: Abrir em novo separador, Abrir em, Merge de hotfix/axis-labels em... e Remover worktree...](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/worktree-menu.png)
 
 **Abrir em novo separador** (ou um clique duplo, ou `Enter`) abre a pasta do worktree como um separador próprio, com o seu Log, estado e branch:
 
-![O worktree hotfix/axis-labels aberto como separador próprio ao lado do principal, com o seu commit e o ficheiro alterado](../images/worktree-tab.png)
+![O worktree hotfix/axis-labels aberto como separador próprio ao lado do principal, com o seu commit e o ficheiro alterado](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-PT/worktree-tab.png)
 
 A paleta tem as mesmas ações sobre a linha selecionada (**Refs: abrir worktree
 em...**, **Refs: merge da branch do worktree em...**, **Refs: remover

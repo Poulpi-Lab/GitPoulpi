@@ -48,7 +48,7 @@ AI s GitPoulpi lze používat dvěma způsoby:
 
    **Předvolby** (vždy můžete zadat jinou hodnotu):
 
-   ![Rozbalovací seznam Typ agenta u profilu lokálního agenta s položkami Claude Code, OpenAI Codex CLI, Gemini CLI, opencode a dalšími CLI agentů](../images/settings-ai-presets.png)
+   ![Rozbalovací seznam Typ agenta u profilu lokálního agenta s položkami Claude Code, OpenAI Codex CLI, Gemini CLI, opencode a dalšími CLI agentů](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ai-presets.png)
 
    - **Lokální agent > Typ agenta** je rozbalovací seznam běžných CLI agentů,
      nejpoužívanější první: Claude Code, OpenAI Codex CLI, Gemini CLI,
@@ -95,7 +95,7 @@ AI s GitPoulpi lze používat dvěma způsoby:
 4. Při více profilech zvolte dole **Výchozí profil**; každá akce může stále
    pojmenovat svůj vlastní.
 
-![Dolní část bloku Profily na stránce AI pro lokálního agenta: Režim spuštění, Argumenty, Model, Pracovní složka, Časový limit, dva řádky Env, Přidat proměnnou prostředí a Otestovat připojení](../images/settings-ai-agent.png)
+![Dolní část bloku Profily na stránce AI pro lokálního agenta: Režim spuštění, Argumenty, Model, Pracovní složka, Časový limit, dva řádky Env, Přidat proměnnou prostředí a Otestovat připojení](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ai-agent.png)
 
 **Klíče API** se zadávají klávesou `Enter` na řádku **Klíč API** a ukládají se do
 systémového credential helperu (Git Credential Manager, libsecret / `pass`,
@@ -225,7 +225,7 @@ umístí kurzor, tažení nebo `Shift`+šipky vybírají, `Ctrl+A` vybere vše,
 `Home` / `End`, `PageUp` / `PageDown` a kolečko myši procházejí dlouhý text.
 Samotná stránka ukazuje u každé instrukce jen náhled.
 
-![Stránka AI: globální instrukce, poté bloky Generování zprávy commitu a Vysvětlení změn s rozbalovacím seznamem profilu a vlastními instrukcemi](../images/settings-ai.png)
+![Stránka AI: globální instrukce, poté bloky Generování zprávy commitu a Vysvětlení změn s rozbalovacím seznamem profilu a vlastními instrukcemi](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-ai.png)
 
 **Pro repozitář**: *Nastavení > Nastavení repozitáře > AI* (při otevřeném
 repozitáři) obsahuje instrukce repozitáře a pro každou akci profil a instrukce,
@@ -233,7 +233,7 @@ které přebíjejí globální. Prázdné pole používá globální nastavení 
 zobrazuje zašedle); **Obnovit globální** přepsání odstraní. Ukládá se do
 `.gitpoulpi/repo-state.toml` repozitáře a respektuje to i CLI.
 
-![Stránka AI repozitáře: Instrukce repozitáře s rozbalovacím seznamem Spojit s globálními, poté profil a instrukce pro každou akci](../images/settings-repo-ai.png)
+![Stránka AI repozitáře: Instrukce repozitáře s rozbalovacím seznamem Spojit s globálními, poté profil a instrukce pro každou akci](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/settings-repo-ai.png)
 
 ### Jak se úrovně spojují
 
@@ -322,9 +322,9 @@ takže ho zvyšte, pokud na to váš model má kapacitu. Ovládací
 prvky jsou skryté, dokud je AI vypnutá, a návrh nikdy nic neuloží, nepřidá do
 indexu ani nevyřeší: zkontrolujte Výstup, upravte ho a uložte jako obvykle.
 
-![Formulář commitu po stisku tlačítka s jiskrou: souhrn a popis napsané modelem, připravené k úpravě](../images/ai-commit-message.png)
+![Formulář commitu po stisku tlačítka s jiskrou: souhrn a popis napsané modelem, připravené k úpravě](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/ai-commit-message.png)
 
-![Vyskakovací okno Vysvětlení pracovních změn: vysvětlení a seznam věcí k dvojí kontrole](../images/ai-explain.png)
+![Vyskakovací okno Vysvětlení pracovních změn: vysvětlení a seznam věcí k dvojí kontrole](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/ai-explain.png)
 
 ### Composer commitů
 
@@ -334,7 +334,7 @@ konflikty, nic se nezeptá: dialog je vypíše a otevře pohled na řešení kon
 protože composer potřebuje strom bez konfliktů. Plán zkontrolujete,
 než se cokoli commituje:
 
-![Kontrola v composeru: čtyři navržené commity s jejich soubory a tlačítka Obnovit, Zrušit a Vytvořit 4 commity](../images/composer.png)
+![Kontrola v composeru: čtyři navržené commity s jejich soubory a tlačítka Obnovit, Zrušit a Vytvořit 4 commity](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/cs/composer.png)
 
 | Klávesa | Myš | Co dělá |
 |---|---|---|

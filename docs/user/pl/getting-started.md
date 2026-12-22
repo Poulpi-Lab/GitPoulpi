@@ -27,7 +27,7 @@ Ikony wymagają Nerd Fonta albo czcionki z emoji. Jeśli widać prostokąty, zob
 terminalu, zobacz [GitPoulpi Desktop](desktop.md). Reszta tej strony dotyczy jej
 bez zmian.
 
-![Główne okno: panel boczny Refs po lewej, graf Log pośrodku oraz zmiany robocze z formularzem commita po prawej](../images/hero.png)
+![Główne okno: panel boczny Refs po lewej, graf Log pośrodku oraz zmiany robocze z formularzem commita po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/hero.png)
 
 ## 2. Trzy klawisze, dzięki którym poznasz resztę
 
@@ -41,7 +41,7 @@ Wszystko można robić z klawiatury albo myszą. Paleta sięga każdego poleceni
 Zob. [Skróty klawiszowe](keybindings.md) i
 [Mysz i gesty](mouse-and-gestures.md).
 
-![Paleta poleceń przefiltrowana słowem stage, z poleceniami stage i ich skrótami](../images/palette.png)
+![Paleta poleceń przefiltrowana słowem stage, z poleceniami stage i ich skrótami](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/palette.png)
 
 ## 3. Przeglądanie historii
 
@@ -53,7 +53,7 @@ gałęzie i tagi jako kolorowe plakietki, graf, opis, autora, datę i krótki ha
 - `j` / `k` lub strzałki przesuwają zaznaczenie. `f` przeszukuje commity.
 - Kliknij commit prawym przyciskiem, aby zobaczyć jego menu.
 
-![Log z zaznaczonym commitem merge: jego opis, autor i dwa pliki, które dodaje, po prawej](../images/log-graph.png)
+![Log z zaznaczonym commitem merge: jego opis, autor i dwa pliki, które dodaje, po prawej](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/log-graph.png)
 
 ## 4. Zmiana i stage
 
@@ -68,7 +68,7 @@ pokazuje **Pliki unstaged** i **Pliki staged**.
 
 Zob. [Stage i commity](staging-and-committing.md).
 
-![Diff zmodyfikowanego pliku, z przyciskami Stage hunk i Odrzuć hunk nad każdym hunkiem](../images/diff.png)
+![Diff zmodyfikowanego pliku, z przyciskami Stage hunk i Odrzuć hunk nad każdym hunkiem](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/diff.png)
 
 ## 5. Commit
 
@@ -99,19 +99,19 @@ Kliknij ikonę domu na lewym końcu rzędu kart albo naciśnij `Ctrl+O`. Karta
 **Przeglądaj**, **Klonuj** i **Init**. Każde repozytorium otwiera się we własnej
 karcie. `Ctrl+W` zamyka bieżącą kartę.
 
-![Karta Home z listą otwartych i ostatnich repozytoriów oraz przyciskami Przeglądaj, Klonuj i Init](../images/home.png)
+![Karta Home z listą otwartych i ostatnich repozytoriów oraz przyciskami Przeglądaj, Klonuj i Init](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/home.png)
 
 **Klonuj** pyta o URL i folder albo pozwala wybrać repozytorium z połączonego konta (GitHub, GitLab, Gitea, Forgejo, Azure DevOps, Bitbucket, Gerrit; zob. [Klonowanie z połączonego konta](hosting-integration.md#klonowanie-z-połączonego-konta)). **Init** zamienia folder w nowe repozytorium.
 W tych trzech oknach (i w oknie wyboru folderu, które otwierają) `Ctrl+N` pokazuje plakietkę na każdym polu i przycisku: naciśnij znak, by ustawić kursor w polu albo nacisnąć przycisk.
 
-| ![Okno Klonuj: miejsce docelowe, URL, nazwa folderu oraz przyciski Anuluj i Klonuj](../images/clone.png) | ![Okno inicjowania repozytorium: folder, nazwa i gałąź początkowa](../images/init.png) |
+| ![Okno Klonuj: miejsce docelowe, URL, nazwa folderu oraz przyciski Anuluj i Klonuj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/clone.png) | ![Okno inicjowania repozytorium: folder, nazwa i gałąź początkowa](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/init.png) |
 |---|---|
 
 ### Częściowy checkout
 
 Duże repozytorium nie musi trafić na dysk w całości. W oknie Klonuj zaznacz **Częściowy checkout (tylko niektóre katalogi)** i wpisz potrzebne katalogi, oddzielone spacjami lub przecinkami (`src docs/guide`). Checkout obejmuje tylko te katalogi i pliki w katalogu głównym repozytorium; cała historia i tak jest pobierana, więc Log, blame i gałęzie działają jak zwykle. Dopóki pole jest zaznaczone, wymagany jest co najmniej jeden katalog.
 
-![Okno Częściowy checkout z dwoma wpisanymi katalogami i przyciskami Anuluj, Wyłącz i Zastosuj](../images/sparse-checkout.png)
+![Okno Częściowy checkout z dwoma wpisanymi katalogami i przyciskami Anuluj, Wyłącz i Zastosuj](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/sparse-checkout.png)
 
 Dowolne repozytorium można przełączyć później: otwórz paletę poleceń (`Ctrl+P`) i uruchom **Repozytorium: Częściowy checkout...** albo użyj **Częściowy checkout...** w menu karty repozytorium. W jednym polu okno wymienia katalogi, które są teraz w checkoucie: dodaj lub usuń nazwy i naciśnij **Zastosuj** (`Enter`), albo **Wyłącz (pełny checkout)**, by przywrócić każdy plik. Dopóki drzewo robocze jest częściowe, pasek stanu pokazuje małą plakietkę `częściowy`. Te same elementy są stroną *Ustawienia > Częściowy checkout* (lista ścieżek, po jednej w wierszu, z przyciskami **Rozpocznij**, **Zakończ** i **Odśwież**).
 

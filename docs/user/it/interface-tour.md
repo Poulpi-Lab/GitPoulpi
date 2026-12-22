@@ -249,6 +249,11 @@ Vedi [Risolvere i conflitti di merge](merge-conflicts.md) e
 Un albero di tutto ciò che dà un nome a un commit. Ogni sezione ha un conteggio nel
 titolo, un chevron per comprimerla e una propria posizione di scorrimento.
 Trascina il bordo tra due sezioni per ridimensionarle.
+Le sezioni aperte si dividono tutta l'altezza del pannello: una sezione chiusa
+si riduce alla sua riga di intestazione e le altre ne prendono lo spazio.
+`Ctrl+N` e poi `+` o `-` ridimensiona la sezione attiva da tastiera. Ogni riga
+di branch inizia con una piccola icona di branch e ogni riga di tag con
+un'icona di tag, nel colore della riga.
 
 - La casella **Filtro** in alto (`/`): filtra per nome ogni sezione.
 - **LOCALI**: i tuoi branch, in cartelle divise su `/` (`feature/`, `fix/`). Un

@@ -238,6 +238,11 @@ Bkz. [Merge çakışmalarını çözmek](merge-conflicts.md) ve
 Bir commit'e ad veren her şeyin ağacı. Her bölümün başlığında bir sayı, katlamak
 için bir ok ve kendi kaydırma konumu vardır. İki bölümün arasındaki kenarlığı
 sürükleyerek boyutlarını değiştirin.
+Açık bölümler panelin tüm yüksekliğini paylaşır: daraltılmış bir bölüm başlık
+satırına iner ve diğerleri onun yerini alır. `Ctrl+N` ardından `+` veya `-`
+etkin bölümü klavyeyle yeniden boyutlandırır. Her dal satırı küçük bir dal
+simgesiyle, her tag satırı da bir tag simgesiyle başlar; simge satırın renginde
+olur.
 
 - En üstteki **Filtre** kutusu (`/`): her bölümü ada göre filtreler.
 - **YEREL**: dallarınız, `/` ile bölünen klasörler içinde (`feature/`, `fix/`).

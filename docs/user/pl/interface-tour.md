@@ -218,6 +218,11 @@ Zob. [Rozwiązywanie konfliktów merge](merge-conflicts.md) i
 Drzewo wszystkiego, co nazywa commit. Każda sekcja ma liczbę w tytule,
 chevron do zwijania i własną pozycję przewijania. Przeciągnij granicę między
 dwiema sekcjami, aby zmienić ich rozmiar.
+Otwarte sekcje dzielą między siebie całą wysokość panelu: zwinięta sekcja
+kurczy się do swojego wiersza nagłówka, a pozostałe zajmują jej miejsce.
+`Ctrl+N`, a potem `+` lub `-` zmienia rozmiar aktywnej sekcji z klawiatury.
+Każdy wiersz gałęzi zaczyna się małą ikoną gałęzi, a każdy wiersz tagu ikoną
+tagu, w kolorze wiersza.
 
 - Pole **Filtr** na górze (`/`): filtruje każdą sekcję po nazwie.
 - **LOKALNE**: gałęzie lokalne, w folderach dzielonych po `/` (`feature/`,

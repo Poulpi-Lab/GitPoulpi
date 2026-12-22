@@ -197,6 +197,11 @@ Zie [Merge-conflicten oplossen](merge-conflicts.md) en
 Een boom van alles wat een commit een naam geeft. Elke sectie heeft een aantal in haar titel,
 een chevron om haar in te klappen en een eigen scrollpositie. Sleep de rand tussen twee
 secties om ze van grootte te veranderen.
+De open secties delen de hele hoogte van het paneel: een ingeklapte sectie
+krimpt tot haar kopregel en de andere nemen haar ruimte in. `Ctrl+N` en dan `+`
+of `-` past de grootte van de actieve sectie aan met het toetsenbord. Elke
+branchrij begint met een klein branch-pictogram en elke tagrij met een
+tag-pictogram, in de kleur van de rij.
 
 - Het vak **Filter** bovenaan (`/`): filtert elke sectie op naam.
 - **LOKAAL**: je branches, in mappen gesplitst op `/` (`feature/`, `fix/`). Een vinkje toont

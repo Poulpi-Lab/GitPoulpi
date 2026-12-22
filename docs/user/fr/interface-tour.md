@@ -226,6 +226,11 @@ Voir [Résoudre les conflits de merge](merge-conflicts.md) et
 Un arbre de tout ce qui nomme un commit. Chaque section a un compteur dans son
 titre, un chevron pour la replier et sa propre position de défilement. Glissez
 la bordure entre deux sections pour les redimensionner.
+Les sections ouvertes se partagent toute la hauteur du panneau : une section
+repliée se réduit à sa ligne d'en-tête et les autres prennent sa place.
+`Ctrl+N` puis `+` ou `-` redimensionne la section active au clavier. Chaque
+ligne de branche commence par une petite icône de branche, et chaque ligne de
+tag par une icône de tag, dans la couleur de la ligne.
 
 - Zone **Filtre** en haut (`/`) : filtre chaque section par nom.
 - **LOCALES** : vos branches, dans des dossiers découpés sur `/` (`feature/`,

@@ -249,6 +249,11 @@ Consulta [Resolver conflictos de merge](merge-conflicts.md) y
 Un árbol de todo lo que nombra un commit. Cada sección tiene un recuento en su
 título, un chevron para plegarla y su propia posición de desplazamiento. Arrastra
 el borde entre dos secciones para cambiar su tamaño.
+Las secciones abiertas se reparten toda la altura del panel: una sección
+plegada se reduce a su línea de encabezado y las demás ocupan su espacio.
+`Ctrl+N` y luego `+` o `-` cambia el tamaño de la sección activa con el
+teclado. Cada fila de rama empieza con un pequeño icono de rama y cada fila de
+tag con un icono de tag, del color de la fila.
 
 - Cuadro de **Filtro** arriba (`/`): filtra por nombre todas las secciones.
 - **LOCALES**: tus ramas, en carpetas divididas por `/` (`feature/`, `fix/`). Una

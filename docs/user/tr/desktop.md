@@ -45,16 +45,6 @@ alışkanlıklarını da ekler:
   kutuları arasında, rebase planının ve Ayarlar listelerinin satırlarını, pano
   kartlarını sütunlar arasında. Sürüklediğiniz şey, işaretçiyi kendisinin soluk
   bir kopyası olarak izler: aynı ref hapı, satır, sekme ya da sütun başlığı.
-- **Tüm yüksekliği dolduran bir Refs kenar çubuğu**: açık bölümler panelin
-  tüm yüksekliğini paylaşır, daraltılmış bir bölüm başlık satırına iner ve
-  diğerleri onun yerini alır. İki bölüm arasındaki çizgiyi sürüklemek birini
-  büyütür, sonrakini küçültür; bir bölümde yalnızca başlığı ve bir satır
-  kaldığında sonrakiler de yer açar. `Ctrl+N` ardından `+` veya `-` aynısını
-  klavyeyle yapar. Boyutlar korunur ve daraltılmış bir bölüm yeniden
-  başlatmadan sonra da daraltılmış kalır (depo başına, terminal arayüzündeki
-  gibi).
-  Her dal satırı küçük bir dal simgesiyle, her tag satırı da bir tag simgesiyle
-  başlar; simge satırın renginde olur.
 - **Taşınabilir ve boyutlandırılabilir iletişim kutuları**: bir iletişim
   kutusunu başlık çubuğundan sürükleyin, büyük olanları dört kenarından ve dört
   köşesinden herhangi biriyle boyutlandırın; başlık çubuğuna çift tıklamak

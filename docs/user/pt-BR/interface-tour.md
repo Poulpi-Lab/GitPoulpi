@@ -238,6 +238,11 @@ Veja [Resolver conflitos de merge](merge-conflicts.md) e
 Uma árvore de tudo que dá nome a um commit. Cada seção tem uma contagem no
 título, um chevron para recolhê-la e sua própria posição de rolagem. Arraste a borda
 entre duas seções para redimensioná-las.
+As seções abertas dividem toda a altura do painel: uma seção recolhida se reduz
+à sua linha de cabeçalho e as outras ocupam o espaço dela. `Ctrl+N` e depois
+`+` ou `-` redimensiona a seção ativa pelo teclado. Cada linha de branch começa
+com um pequeno ícone de branch e cada linha de tag com um ícone de tag, na cor
+da linha.
 
 - Caixa **Filtro** no topo (`/`): filtra todas as seções por nome.
 - **LOCAL**: suas branches, em pastas divididas por `/` (`feature/`, `fix/`). Uma

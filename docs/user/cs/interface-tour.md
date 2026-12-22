@@ -220,6 +220,10 @@ Viz [Řešení konfliktů merge](merge-conflicts.md) a
 Strom všeho, co pojmenovává commit. Každá sekce má v názvu počet, šipku pro
 sbalení a vlastní pozici posuvu. Tažením ohraničení mezi dvěma sekcemi změníte
 jejich velikost.
+Otevřené sekce si dělí celou výšku panelu: sbalená sekce se zmenší na řádek
+záhlaví a ostatní zaberou její místo. `Ctrl+N` a pak `+` nebo `-` mění velikost
+aktivní sekce z klávesnice. Každý řádek větve začíná malou ikonou větve a každý
+řádek tagu ikonou tagu, v barvě řádku.
 
 - Pole **Filtr** nahoře (`/`): filtruje všechny sekce podle názvu.
 - **LOKÁLNÍ**: vaše větve ve složkách podle `/` (`feature/`, `fix/`). Zatržítko

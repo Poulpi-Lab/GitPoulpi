@@ -47,16 +47,6 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   bacheca tra le colonne. Ciò che trascini segue il puntatore come una copia
   sbiadita di sé: la stessa pillola di ref, riga, scheda o intestazione di
   colonna.
-- **Una barra laterale Refs che occupa tutta l'altezza**: le sezioni aperte si
-  dividono tutta l'altezza del pannello, una sezione chiusa si riduce alla sua
-  riga di intestazione e le altre ne prendono lo spazio. Trascinare la linea
-  tra due sezioni ingrandisce l'una e riduce la successiva, e le seguenti
-  cedono a loro volta quando una sezione è ridotta all'intestazione e a una
-  riga; `Ctrl+N` e poi `+` o `-` fa lo stesso da tastiera. Le dimensioni
-  restano, e una sezione chiusa resta chiusa dopo un riavvio (per repository,
-  come nell'interfaccia del terminale).
-  Ogni riga di branch inizia con una piccola icona di branch e ogni riga di tag
-  con un'icona di tag, nel colore della riga.
 - **Finestre di dialogo spostabili e ridimensionabili**: trascina una finestra
   dalla barra del titolo, ridimensiona quelle più grandi da uno qualsiasi dei
   quattro bordi e dei quattro angoli, e fai doppio clic sulla barra del titolo

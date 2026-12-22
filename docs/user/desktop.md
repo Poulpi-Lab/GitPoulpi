@@ -298,7 +298,7 @@ Settings leave them out (`offered_to()` in
 | Launcher | Terminal for shortcuts, Reopen in that terminal on double-click |
 | Agents & MCP | Open a window for agents, Launch command (custom) |
 | Appearance | Text cursor, Color depth |
-| Log & graph | Graph renderer, Image protocol |
+| Log & graph | Graph renderer, Image protocol, Column resizing |
 | Diff & editor | Blame annotation width, Merge editor: side by side from (columns) |
 | Open in | Follow the active tab's folder |
 | Images | Without an image protocol |

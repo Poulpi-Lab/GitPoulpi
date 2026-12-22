@@ -50,6 +50,7 @@ se vašeho připojeného účtu GitHub/GitLab)
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph` (v kroužku commitu v grafu; u commitů typu merge také s `ui.log_node_style = "avatar"`), `author` (ve sloupci Autor), `both` (obojí: kolečko commitu i sloupec Autor), `off`. Výchozí hodnota desktopu je `graph`, terminálového UI `off`. Staré `ui.show_avatars` (`true`) se čte jako `author`, dokud `ui.avatars` chybí. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generovaný lokálně) nebo `initials`. |
+| `ui.author_tooltip_avatar` | `false` | Popisek autora řádku Logu ukazuje avatar autora vedle jména a adresy. Vypnuto: jen jméno a adresa. Nastavení > Vzhled > **Zobrazit avatar v popisku autora**. |
 
 **Zobrazení diffu a editoru**
 
@@ -147,7 +148,6 @@ výchozí.
 | `ui.log_node_size` | `"normal"` | Velikost kroužků grafu a avatarů v nich: `small`, `normal` nebo `large`. Kroužek nikdy nepřeroste svůj řádek: velký dostane plnou velikost při volnějším řádkování. Nastavení > Log a graf > **Velikost kroužků grafu**. |
 | `ui.log_node_style` | `"dot"` | Jak graf kreslí commit typu merge: `ringed` (malá tečka obklopená kroužkem), `dot` (tečka vyplněná barvou své linie, o něco větší než malé kroužky) nebo `avatar` (obrázek autora jako u ostatních commitů, jen když je `ui.avatars` `graph` nebo `both`; jinak `dot`). Ostatní commity se tím neřídí: zda ukazují obrázek, určuje jen `ui.avatars`. Dřívější hodnoty se stále načtou: `dots` a `large_dots` jako `dot`, `avatars` jako `avatar`. Nastavení > Log a graf > **Vzhled commitů typu merge**. |
 | `ui.log_commit_style` | `"ring"` | Jak graf kreslí commit bez avataru, tedy všechny commity kromě commitů typu merge, dokud `ui.avatars` není `graph` ani `both`: `ring` (malý dutý kroužek), `dot` (malá tečka vyplněná barvou své linie, stejně široká jako kroužek) nebo `ringed` (malá tečka obklopená kroužkem). S `ui.avatars = "graph"` nebo `"both"` ukazují commity místo toho obrázek autora; commity typu merge se řídí `ui.log_node_style`. Nastavení > Log a graf > **Vzhled commitů**. |
-| `ui.author_tooltip_avatar` | `false` | Popisek autora řádku Logu ukazuje avatar autora vedle jména a adresy. Vypnuto: jen jméno a adresa. Nastavení > Vzhled > **Zobrazit avatar v popisku autora**. |
 
 ### Okno a panely
 

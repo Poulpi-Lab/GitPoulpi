@@ -335,7 +335,7 @@ dans `crates/gitpoulpi-app/src/surface.rs` et les clés propres à `tui.toml` de
 | Lanceur | Terminal des raccourcis, Rouvrir dans ce terminal au double-clic |
 | Agents et MCP | Ouvrir une fenêtre pour les agents, Commande de lancement (custom) |
 | Apparence | Curseur de texte, Profondeur de couleur |
-| Journal et graphe | Rendu du graphe, Protocole d'image |
+| Journal et graphe | Rendu du graphe, Protocole d'image, Redimensionnement des colonnes |
 | Diff et éditeur | Largeur des annotations du blame, Éditeur de merge : côte à côte dès (colonnes) |
 | Ouvrir dans | Suivre le dossier de l'onglet actif |
 | Images | Sans protocole d'image |

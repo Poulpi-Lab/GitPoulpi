@@ -50,6 +50,7 @@ Gravatar en raadpleegt je gekoppelde GitHub-/GitLab-account)
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph` (in de commit-cirkel van de grafiek; ook bij merge-commits met `ui.log_node_style = "avatar"`), `author` (in de kolom Auteur), `both` (beide: de commit-cirkel en de kolom Auteur), `off`. De standaard van de desktop is `graph`; die van de terminal-UI is `off`. De oude `ui.show_avatars` (`true`) geldt als `author` zolang `ui.avatars` ontbreekt. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (lokaal gegenereerd) of `initials`. |
+| `ui.author_tooltip_avatar` | `false` | De tooltip van de auteur van een Log-rij toont de avatar van de auteur naast naam en adres. Uit: alleen naam en adres. Instellingen > Weergave > **Avatar tonen in de tooltip van de auteur**. |
 
 **Weergave van diff en editor**
 
@@ -150,7 +151,6 @@ is, is de standaardwaarde.
 | `ui.log_node_size` | `"normal"` | De grootte van de cirkels van de grafiek en van de avatars erin: `small`, `normal` of `large`. Een cirkel groeit nooit buiten zijn rij: een grote krijgt zijn volle grootte bij een ruimere afstand. Instellingen > Log & grafiek > **Grootte van de grafiekcirkels**. |
 | `ui.log_node_style` | `"dot"` | Hoe de grafiek een merge-commit tekent: `ringed` (een kleine stip met een ring eromheen), `dot` (een stip gevuld met de kleur van zijn lijn, iets groter dan de kleine cirkels) of `avatar` (de afbeelding van de auteur, zoals bij de andere commits, alleen zolang `ui.avatars` `graph` of `both` is; anders `dot`). De andere commits volgen deze instelling niet: alleen `ui.avatars` bepaalt of ze een afbeelding tonen. De eerdere waarden worden nog gelezen: `dots` en `large_dots` als `dot`, `avatars` als `avatar`. Instellingen > Log & grafiek > **Weergave van merge-commits**. |
 | `ui.log_commit_style` | `"ring"` | Hoe de grafiek een commit zonder avatar tekent, dus alle commits behalve merge-commits zolang `ui.avatars` niet `graph` of `both` is: `ring` (een kleine holle ring), `dot` (een kleine stip gevuld met de kleur van zijn lijn, even breed als de ring) of `ringed` (een kleine stip met een ring eromheen). Met `ui.avatars = "graph"` of `"both"` tonen de commits in plaats daarvan de afbeelding van hun auteur; merge-commits volgen `ui.log_node_style`. Instellingen > Log & grafiek > **Weergave van commits**. |
-| `ui.author_tooltip_avatar` | `false` | De tooltip van de auteur van een Log-rij toont de avatar van de auteur naast naam en adres. Uit: alleen naam en adres. Instellingen > Weergave > **Avatar tonen in de tooltip van de auteur**. |
 
 ### Venster en panelen
 

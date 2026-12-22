@@ -51,6 +51,7 @@ Gravatar und fragt Ihr verbundenes GitHub/GitLab-Konto)
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph` (im Commit-Kreis des Graphen; bei Merge-Commits auch mit `ui.log_node_style = "avatar"`), `author` (in der Spalte Autor), `both` (beides: Commit-Kreis und Spalte Autor), `off`. Der Standard des Desktops ist `graph`, der der Terminal-UI `off`. Das alte `ui.show_avatars` (`true`) gilt als `author`, solange `ui.avatars` fehlt. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (lokal erzeugt) oder `initials`. |
+| `ui.author_tooltip_avatar` | `false` | Der Tooltip des Autors einer Log-Zeile zeigt den Avatar des Autors neben Name und Adresse. Aus: nur Name und Adresse. Einstellungen > Darstellung > **Avatar im Autoren-Tooltip anzeigen**. |
 
 **Anzeige von Diff und Editor**
 
@@ -152,7 +153,6 @@ nicht lesen lässt, ist der Standard.
 | `ui.log_node_size` | `"normal"` | Die Größe der Kreise des Graphen und der Avatare darin: `small`, `normal` oder `large`. Ein Kreis wächst nie über seine Zeile hinaus: Ein großer bekommt seine volle Größe bei einem großzügigeren Abstand. Einstellungen > Verlauf & Graph > **Größe der Graph-Kreise**. |
 | `ui.log_node_style` | `"dot"` | Wie der Graph einen Merge-Commit zeichnet: `ringed` (ein kleiner Punkt mit einem Ring darum), `dot` (ein Punkt in der Farbe seiner Linie, etwas größer als die kleinen Kreise) oder `avatar` (das Bild des Autors wie bei den anderen Commits, nur solange `ui.avatars` `graph` oder `both` ist; sonst `dot`). Die anderen Commits folgen dem nicht: Ob sie ein Bild zeigen, entscheidet allein `ui.avatars`. Die früheren Werte werden weiter gelesen: `dots` und `large_dots` als `dot`, `avatars` als `avatar`. Einstellungen > Verlauf & Graph > **Darstellung der Merge-Commits**. |
 | `ui.log_commit_style` | `"ring"` | Wie der Graph einen Commit ohne Avatar zeichnet, also alle Commits außer den Merge-Commits, solange `ui.avatars` weder `graph` noch `both` ist: `ring` (ein kleiner hohler Ring), `dot` (ein kleiner Punkt in der Farbe seiner Linie, so breit wie der Ring) oder `ringed` (ein kleiner Punkt mit einem Ring darum). Mit `ui.avatars = "graph"` oder `"both"` zeigen die Commits stattdessen das Bild ihres Autors; die Merge-Commits richten sich nach `ui.log_node_style`. Einstellungen > Verlauf & Graph > **Darstellung der Commits**. |
-| `ui.author_tooltip_avatar` | `false` | Der Tooltip des Autors einer Log-Zeile zeigt den Avatar des Autors neben Name und Adresse. Aus: nur Name und Adresse. Einstellungen > Darstellung > **Avatar im Autoren-Tooltip anzeigen**. |
 
 ### Fenster und Bereiche
 

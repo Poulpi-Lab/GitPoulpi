@@ -50,6 +50,7 @@
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph`(그래프의 commit 원 안. `ui.log_node_style = "avatar"`이면 병합 커밋에도 표시), `author`(작성자 열), `both`(둘 다: commit 원과 작성자 열), `off`. 데스크톱의 기본값은 `graph`이고 터미널 UI의 기본값은 `off`입니다. 예전 `ui.show_avatars`(`true`)는 `ui.avatars`가 없는 동안 `author`로 읽힙니다. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon`(로컬에서 생성) 또는 `initials`. |
+| `ui.author_tooltip_avatar` | `false` | Log 행 작성자의 툴팁이 이름과 이메일 옆에 작성자의 아바타를 보여 줍니다. 꺼져 있으면 이름과 이메일만 보입니다. 설정 > 모양 > **작성자 툴팁에 아바타 표시**. |
 
 **diff 및 편집기 표시**
 
@@ -145,7 +146,6 @@ diff 안에서 바꾼 diff 토글은 여기에 바로 저장됩니다.
 | `ui.log_node_size` | `"normal"` | 그래프 원과 그 안의 아바타 크기: `small`, `normal`, `large`. 원은 행보다 커지지 않습니다. 큰 원은 더 넉넉한 간격에서 제 크기가 됩니다. 설정 > 로그 및 그래프 > **그래프 원 크기**. |
 | `ui.log_node_style` | `"dot"` | 그래프가 병합 커밋을 그리는 방식: `ringed`(작은 점을 고리가 둘러쌈), `dot`(레인 색으로 채운 점, 작은 원보다 조금 큼), `avatar`(다른 커밋처럼 작성자 이미지. `ui.avatars`가 `graph` 또는 `both`일 때만이며, 그 밖에는 `dot`). 다른 커밋은 이 설정을 따르지 않으며, 이미지 표시 여부는 `ui.avatars`만으로 정해집니다. 이전 값도 읽힙니다: `dots`와 `large_dots`는 `dot`, `avatars`는 `avatar`. 설정 > 로그 및 그래프 > **병합 커밋 모양**. |
 | `ui.log_commit_style` | `"ring"` | 그래프에서 아바타가 없는 커밋을 그리는 방식. `ui.avatars`가 `graph`도 `both`도 아닐 때는 병합 커밋을 뺀 모든 커밋에 적용됩니다: `ring`(속이 빈 작은 고리), `dot`(레인 색으로 채운 작은 점으로 고리와 너비가 같음), `ringed`(작은 점을 고리가 둘러쌈). `ui.avatars = "graph"` 또는 `"both"`이면 커밋에 작성자 이미지가 대신 표시됩니다. 병합 커밋은 `ui.log_node_style`을 따릅니다. 설정 > 로그 및 그래프 > **커밋 모양**. |
-| `ui.author_tooltip_avatar` | `false` | Log 행 작성자의 툴팁이 이름과 이메일 옆에 작성자의 아바타를 보여 줍니다. 꺼져 있으면 이름과 이메일만 보입니다. 설정 > 모양 > **작성자 툴팁에 아바타 표시**. |
 
 ### 창과 패널
 

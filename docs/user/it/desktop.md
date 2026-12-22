@@ -334,7 +334,7 @@ ciascuna di esse con *(solo interfaccia del terminale)*.
 | Launcher | Terminale dei collegamenti, Riapri in quel terminale con doppio clic |
 | Agenti e MCP | Apri una finestra per gli agenti, Comando di avvio (custom) |
 | Aspetto | Cursore di testo, Profondità colore |
-| Log e grafo | Rendering del grafo, Protocollo immagini |
+| Log e grafo | Rendering del grafo, Protocollo immagini, Ridimensionamento delle colonne |
 | Diff ed editor | Larghezza delle annotazioni del blame, Editor di merge: affiancato da (colonne) |
 | Apri in | Segui la cartella della scheda attiva |
 | Immagini | Senza protocollo immagini |

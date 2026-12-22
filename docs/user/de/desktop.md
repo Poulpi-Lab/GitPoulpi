@@ -335,7 +335,7 @@ ihnen mit *(nur Terminal-UI)*.
 | Starter | Terminal für Verknüpfungen, Per Doppelklick in diesem Terminal neu öffnen |
 | Agenten & MCP | Fenster für Agenten öffnen, Startbefehl (custom) |
 | Darstellung | Textcursor, Farbtiefe |
-| Verlauf & Graph | Graph-Darstellung, Bildprotokoll |
+| Verlauf & Graph | Graph-Darstellung, Bildprotokoll, Spaltengröße ändern |
 | Diff & Editor | Breite der Blame-Annotationen, Merge-Editor: nebeneinander ab (Spalten) |
 | Öffnen in | Dem Ordner des aktiven Tabs folgen |
 | Bilder | Ohne Bildprotokoll |

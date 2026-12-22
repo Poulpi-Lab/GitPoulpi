@@ -325,7 +325,7 @@ sleutels van `KEY_HOME` die alleen in `tui.toml` staan).
 | Starter | Terminal voor snelkoppelingen, Bij dubbelklik opnieuw openen in die terminal |
 | Agents & MCP | Een venster voor agents openen, Startopdracht (custom) |
 | Weergave | Tekstcursor, Kleurdiepte |
-| Log & grafiek | Grafiekweergave, Afbeeldingsprotocol |
+| Log & grafiek | Grafiekweergave, Afbeeldingsprotocol, Kolombreedte aanpassen |
 | Diff & editor | Breedte van blame-annotaties, Merge-editor: naast elkaar vanaf (kolommen) |
 | Openen in | De map van het actieve tabblad volgen |
 | Afbeeldingen | Zonder afbeeldingsprotocol |

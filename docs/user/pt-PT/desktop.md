@@ -329,7 +329,7 @@ uma delas como *(só na UI de terminal)*.
 | Lançador | Terminal dos atalhos, Reabrir nesse terminal com clique duplo |
 | Agentes e MCP | Abrir uma janela para agentes, Comando de abertura (custom) |
 | Aspeto | Cursor de texto, Profundidade de cor |
-| Log e grafo | Renderizador do grafo, Protocolo de imagem |
+| Log e grafo | Renderizador do grafo, Protocolo de imagem, Redimensionamento das colunas |
 | Diff e editor | Largura das anotações do blame, Editor de merge: lado a lado a partir de (colunas) |
 | Abrir em | Seguir a pasta do separador ativo |
 | Imagens | Sem protocolo de imagem |

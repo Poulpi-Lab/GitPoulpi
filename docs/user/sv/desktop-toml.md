@@ -50,6 +50,7 @@ Gravatar och frågar ditt anslutna GitHub/GitLab-konto)
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph` (i grafens commit-cirkel; även på merge-commits med `ui.log_node_style = "avatar"`), `author` (i kolumnen Författare), `both` (båda: commit-cirkeln och kolumnen Författare), `off`. Skrivbordets standard är `graph`; terminalgränssnittets är `off`. Det gamla `ui.show_avatars` (`true`) läses som `author` så länge `ui.avatars` saknas. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (skapas lokalt) eller `initials`. |
+| `ui.author_tooltip_avatar` | `false` | Tooltipen för en Log-rads författare visar författarens avatar bredvid namn och adress. Av: bara namn och adress. Inställningar > Utseende > **Visa avataren i författarens tooltip**. |
 
 **Visning av diff och redigerare**
 
@@ -148,7 +149,6 @@ läsa är standardvärdet.
 | `ui.log_node_size` | `"normal"` | Storleken på grafens cirklar och avatarerna i dem: `small`, `normal` eller `large`. En cirkel växer aldrig ur sin rad: en stor får sin fulla storlek med ett luftigare avstånd. Inställningar > Log & graf > **Storlek på grafens cirklar**. |
 | `ui.log_node_style` | `"dot"` | Hur grafen ritar en merge-commit: `ringed` (en liten prick med en ring runt), `dot` (en prick fylld med linjens färg, lite större än de små cirklarna) eller `avatar` (författarens bild, som på de andra commits, bara så länge `ui.avatars` är `graph` eller `both`; annars `dot`). De andra commits följer inte inställningen: endast `ui.avatars` avgör om de visar en bild. De tidigare värdena läses fortfarande: `dots` och `large_dots` som `dot`, `avatars` som `avatar`. Inställningar > Log & graf > **Utseende för merge-commits**. |
 | `ui.log_commit_style` | `"ring"` | Hur grafen ritar en commit utan avatar, alltså alla commits utom merge-commits så länge `ui.avatars` varken är `graph` eller `both`: `ring` (en liten ihålig ring), `dot` (en liten prick fylld med linjens färg, lika bred som ringen) eller `ringed` (en liten prick med en ring runt). Med `ui.avatars = "graph"` eller `"both"` visar commits i stället författarens bild; merge-commits följer `ui.log_node_style`. Inställningar > Log & graf > **Utseende för commits**. |
-| `ui.author_tooltip_avatar` | `false` | Tooltipen för en Log-rads författare visar författarens avatar bredvid namn och adress. Av: bara namn och adress. Inställningar > Utseende > **Visa avataren i författarens tooltip**. |
 
 ### Fönster och paneler
 

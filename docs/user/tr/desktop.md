@@ -320,7 +320,7 @@ arayüzü)* olarak işaretler.
 | Başlatıcı | Kısayollar için terminal, Çift tıklamada bu terminalde yeniden aç |
 | Ajanlar ve MCP | Ajanlar için pencere aç, Başlatma komutu (custom) |
 | Görünüm | Metin imleci, Renk derinliği |
-| Log ve grafik | Grafik çizici, Görüntü protokolü |
+| Log ve grafik | Grafik çizici, Görüntü protokolü, Sütun yeniden boyutlandırma |
 | Diff ve düzenleyici | Blame açıklama genişliği, Merge düzenleyici: yan yana (sütun) |
 | Şurada aç | Etkin sekmenin klasörünü izle |
 | Görseller | Görsel protokolü yokken |

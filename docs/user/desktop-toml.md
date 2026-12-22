@@ -50,6 +50,7 @@ and asks your connected GitHub/GitLab account)
 |---|---|---|
 | `ui.avatars` | `"graph"` | `graph` (in the commit circle of the graph; on merge commits too with `ui.log_node_style = "avatar"`), `author` (in the Author column), `both` (the commit circle and the Author column), `off`. The desktop default is `graph`; the terminal UI's is `off`. The old `ui.show_avatars` (`true`) reads as `author` while `ui.avatars` is absent. |
 | `ui.avatar_fallback` | `"identicon"` | `identicon` (generated locally) or `initials`. |
+| `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Appearance > **Show the avatar in the author tooltip**. |
 
 **Diff and editor display**
 
@@ -150,7 +151,6 @@ default.
 | `ui.log_node_size` | `"normal"` | The size of the graph's circles and of the avatars in them: `small`, `normal` or `large`. A circle never outgrows its row: a large one gets its whole size with a roomier spacing. Settings > Log & graph > **Graph circle size**. |
 | `ui.log_node_style` | `"dot"` | How the graph draws a merge commit: `ringed` (a small dot with a ring around it), `dot` (a dot filled with the lane's color, a little larger than the small circles) or `avatar` (the author's picture, as on the other commits, only while `ui.avatars` is `graph` or `both`; otherwise `dot`). The other commits do not follow it: `ui.avatars` alone decides whether they show a picture. The earlier values still read: `dots` and `large_dots` as `dot`, `avatars` as `avatar`. Settings > Log & graph > **Merge commit look**. |
 | `ui.log_commit_style` | `"ring"` | How the graph draws a commit without an avatar, that is every commit but the merges while `ui.avatars` is neither `graph` nor `both`: `ring` (a small hollow ring), `dot` (a small dot filled with the lane's color, as wide as the ring) or `ringed` (a small dot with a ring around it). With `ui.avatars = "graph"` or `"both"` the commits show their author's picture instead; the merges follow `ui.log_node_style`. Settings > Log & graph > **Commit look**. |
-| `ui.author_tooltip_avatar` | `false` | The tooltip of a Log row's author shows the author's avatar beside the name and address. Off, the name and address only. Settings > Appearance > **Show the avatar in the author tooltip**. |
 
 ### Window and panes
 

@@ -8,7 +8,7 @@ GitPoulpi Desktop は、専用のネイティブウィンドウで動く GitPoul
 
 ## ターミナル UI に加わるもの
 
-![リポジトリを開いたデスクトップのウィンドウ：Refs サイドバー、commit グラフ、commit フォーム付きの作業中の変更](../images/desktop-main.png)
+![リポジトリを開いたデスクトップのウィンドウ：Refs サイドバー、commit グラフ、commit フォーム付きの作業中の変更](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/desktop-main.png)
 
 ウィンドウはターミナル UI のレイアウト（タブ、ツールバー、Refs サイドバー、ログ、右ペイン、ステータスバー）とすべてのコマンドをそのまま保ち、デスクトップアプリケーションの慣習を加えます。
 
@@ -23,11 +23,11 @@ GitPoulpi Desktop は、専用のネイティブウィンドウで動く GitPoul
 - **独自のフォント**：インターフェース用と等幅のフォントがプログラムに組み込まれているため、アイコンのために Nerd Font や絵文字フォントは必要ありません。ウィンドウの 5 つの部分（インターフェース、ログ、サイドバー、詳細、コード）は、それぞれ独自のファミリー、サイズ、太さを持てます。
 - **ウィンドウが描く画像**：commit グラフ、作成者のアバター、画像ビューにターミナルのグラフィックスプロトコルは要りません。
 
-![F10 で表示したメニューバーと開いた Git メニュー：各項目とそのショートカット、今は実行できない項目は淡色表示](../images/desktop-menu-bar.png)
+![F10 で表示したメニューバーと開いた Git メニュー：各項目とそのショートカット、今は実行できない項目は淡色表示](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/desktop-menu-bar.png)
 
 キーボード中心の設計はそのままです。`?` ですべてのキーを一覧でき、`Ctrl+P` ですべてのコマンドを探せ、`Ctrl+,` で設定を開けます。
 
-![「stage」で絞り込んだコマンドパレット](../images/desktop-palette.png)
+![「stage」で絞り込んだコマンドパレット](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/desktop-palette.png)
 
 ## 入手方法
 
@@ -109,7 +109,7 @@ Windows ではウィンドウが前面に出ます。Linux ではデスクトッ
 - **マージ コミットの表示**（設定 > ログとグラフ）：グラフでマージのコミットをどう描くかです。リング付きの点（小さな点をリングで囲む）、塗りつぶした点（既定。レーンの色で塗りつぶした点で、小さな円より少し大きい）、アバター（ほかのコミットと同じく作者の画像。「**作成者のアバター**」が graph または グラフと作成者 のときだけで、それ以外は塗りつぶした点）。ほかのコミットはこの設定に従いません。作者の画像を表示するかどうかは「**作成者のアバター**」だけで決まります。キー：[`ui.log_node_style`](desktop-toml.md#ログの見た目)。
 - **コミットの表示**（設定 > ログとグラフ）：グラフでアバターのないコミットをどう描くかです。「**作成者のアバター**」が graph でも グラフと作成者 でもないあいだは、マージ以外のすべてのコミットが対象です。リング（既定。中が空いた小さなリング）、塗りつぶした点（レーンの色で塗りつぶした小さな点で、リングと同じ幅）、リング付きの点（小さな点をリングで囲む）。「**作成者のアバター**」が graph または グラフと作成者 のときは、コミットに作者の画像が表示されます。マージのコミットは「**マージ コミットの表示**」に従います。キー：[`ui.log_commit_style`](desktop-toml.md#ログの見た目).
 
-![デスクトップのウィンドウの「設定 > 外観」と、「メニューバー」「ズーム（%）」の行](../images/desktop-settings.png)
+![デスクトップのウィンドウの「設定 > 外観」と、「メニューバー」「ズーム（%）」の行](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/desktop-settings.png)
 
 ウィンドウは、ドラッグで決めた内容も `desktop.toml` の `[ui]` に記憶します。[ウィンドウのサイズと位置、最大化しているかどうか、Refs サイドバーと右ペインを表示しているかどうかとその幅](desktop-toml.md#ウィンドウとペイン)、そして[ログの列幅と、diff の横の commit 列](desktop-toml.md#ログの列と-commit-列)です。ログの列幅は[リポジトリごと](desktop-toml.md#repospath)に保存することもできます。ファイル内の範囲外の値は範囲内に戻されます。各キーと既定値、範囲は [`desktop.toml` リファレンス](desktop-toml.md)を参照してください。
 
@@ -142,7 +142,7 @@ Windows ではウィンドウが前面に出ます。Linux ではデスクトッ
 
 代わりに操作を提案する拒否（[拒否の代わりに提案される操作](log-and-history.md#拒否の代わりに提案される操作) を参照）は、ターミナル UI と同じく **Push** ボタンの位置にメニューを開きます。*ここにブランチを作成...* と *別の名前を選ぶ...* は、名前を小さなダイアログで尋ねます。
 
-![Unstaged のファイルの diff と、「ハンクをステージ」「ハンクを破棄」のボタン](../images/desktop-diff.png)
+![Unstaged のファイルの diff と、「ハンクをステージ」「ハンクを破棄」のボタン](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ja/desktop-diff.png)
 
 ## 異なる操作
 

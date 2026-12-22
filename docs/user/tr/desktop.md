@@ -17,7 +17,7 @@ diğer sayfalarda buraya bağlantı veren kısa bir **Masaüstü** notu bulunur.
 
 ## Terminal arayüzüne ne ekler
 
-![Bir depo açıkken masaüstü penceresi: Refs kenar çubuğu, commit grafiği ve commit formuyla birlikte çalışma değişiklikleri](../images/desktop-main.png)
+![Bir depo açıkken masaüstü penceresi: Refs kenar çubuğu, commit grafiği ve commit formuyla birlikte çalışma değişiklikleri](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/desktop-main.png)
 
 Pencere terminal arayüzünün düzenini (sekmeler, araç çubuğu, Refs kenar çubuğu,
 Log, sağ panel, durum çubuğu) ve her komutu korur, bir masaüstü uygulamasının
@@ -74,12 +74,12 @@ alışkanlıklarını da ekler:
 - **Pencerenin çizdiği görseller**: commit grafiği, yazar avatarları ve görsel
   görünümü hiçbir terminal grafik protokolüne ihtiyaç duymaz.
 
-![F10 ile gösterilen menü çubuğu, Git menüsü açık: her öğe kısayoluyla birlikte, şu anda çalıştırılamayan öğeler soluk](../images/desktop-menu-bar.png)
+![F10 ile gösterilen menü çubuğu, Git menüsü açık: her öğe kısayoluyla birlikte, şu anda çalıştırılamayan öğeler soluk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/desktop-menu-bar.png)
 
 Aynı klavye öncelikli tasarım korunur: `?` her tuşu listeler, `Ctrl+P` her
 komutu bulur, `Ctrl+,` Ayarlar'ı açar.
 
-!["stage" ile süzülmüş komut paleti](../images/desktop-palette.png)
+!["stage" ile süzülmüş komut paleti](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/desktop-palette.png)
 
 ## Nasıl edinilir
 
@@ -295,7 +295,7 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   **Merge Commit görünümü** ayarına uyar. Anahtar:
   [`ui.log_commit_style`](desktop-toml.md#log-görünümü).
 
-![Masaüstü penceresinde Ayarlar > Görünüm, Menü çubuğu ve Yakınlaştırma (%) satırlarıyla](../images/desktop-settings.png)
+![Masaüstü penceresinde Ayarlar > Görünüm, Menü çubuğu ve Yakınlaştırma (%) satırlarıyla](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/desktop-settings.png)
 
 Pencere, sürükleyerek ayarladıklarınızı da `desktop.toml` dosyasının `[ui]`
 tablosunda hatırlar: [pencere boyutu ve konumu, ekranı kaplayıp kaplamadığı,
@@ -357,7 +357,7 @@ eylemler](log-and-history.md#ret-yerine-önerilen-eylemler) bölümüne bakın),
 menüsünü terminal arayüzünde olduğu gibi **Push** düğmesinde açar. *Burada bir
 dal oluştur...* ve *Başka bir ad seç...* adı küçük bir iletişim kutusunda sorar.
 
-![Stage edilmemiş bir dosyanın diff'i, Hunk'ı Stage'le ve Hunk'ı At düğmeleriyle](../images/desktop-diff.png)
+![Stage edilmemiş bir dosyanın diff'i, Hunk'ı Stage'le ve Hunk'ı At düğmeleriyle](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/tr/desktop-diff.png)
 
 ## Farklı olan hareketler
 

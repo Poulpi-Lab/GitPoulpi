@@ -18,7 +18,7 @@ wirklich unterscheidet, tragen die anderen Seiten einen kurzen Hinweis
 
 ## Was es der Terminal-UI hinzufügt
 
-![Das Desktop-Fenster mit einem Repository: die Refs-Seitenleiste, der Commit-Graph und die Arbeitsänderungen mit dem Commit-Formular](../images/desktop-main.png)
+![Das Desktop-Fenster mit einem Repository: die Refs-Seitenleiste, der Commit-Graph und die Arbeitsänderungen mit dem Commit-Formular](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/desktop-main.png)
 
 Das Fenster behält das Layout der Terminal-UI (Tabs, Symbolleiste,
 Refs-Seitenleiste, Log, rechter Bereich, Statuszeile) und jeden Befehl und
@@ -81,12 +81,12 @@ ergänzt die Konventionen einer Desktop-Anwendung:
 - **Vom Fenster gezeichnete Bilder**: Der Commit-Graph, die Autoren-Avatare
   und die Bildansicht brauchen kein Terminal-Grafikprotokoll.
 
-![Die mit F10 eingeblendete Menüleiste mit geöffnetem Git-Menü: jeder Eintrag mit seinem Tastenkürzel, die Einträge, die gerade nicht ausführbar sind, abgeblendet](../images/desktop-menu-bar.png)
+![Die mit F10 eingeblendete Menüleiste mit geöffnetem Git-Menü: jeder Eintrag mit seinem Tastenkürzel, die Einträge, die gerade nicht ausführbar sind, abgeblendet](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/desktop-menu-bar.png)
 
 Das tastaturorientierte Design bleibt: `?` listet jede Taste auf, `Ctrl+P`
 findet jeden Befehl, `Ctrl+,` öffnet die Einstellungen.
 
-![Die Befehlspalette, gefiltert auf „stage“](../images/desktop-palette.png)
+![Die Befehlspalette, gefiltert auf „stage“](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/desktop-palette.png)
 
 ## GitPoulpi Desktop beziehen
 
@@ -309,7 +309,7 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   Merge-Commits richten sich nach **Darstellung der Merge-Commits**. Schlüssel:
   [`ui.log_commit_style`](desktop-toml.md#log-darstellung).
 
-![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](../images/desktop-settings.png)
+![Einstellungen > Darstellung im Desktop-Fenster, mit den Zeilen Menüleiste und Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/desktop-settings.png)
 
 Das Fenster merkt sich außerdem in `[ui]` der `desktop.toml`, was Sie durch
 Ziehen einstellen: die
@@ -375,7 +375,7 @@ Ablehnungen](log-and-history.md#vorgeschlagene-aktionen-statt-ablehnungen)),
 einen Branch erstellen...* und *Anderen Namen wählen...* fragen den Namen in
 einem kleinen Dialog ab.
 
-![Der Diff einer nicht gestagten Datei, mit den Schaltflächen Hunk stagen und Hunk verwerfen](../images/desktop-diff.png)
+![Der Diff einer nicht gestagten Datei, mit den Schaltflächen Hunk stagen und Hunk verwerfen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/de/desktop-diff.png)
 
 ## Abweichende Gesten
 

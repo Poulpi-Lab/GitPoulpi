@@ -15,7 +15,7 @@ GitPoulpi Desktop은 자체 네이티브 창에서 실행되는 GitPoulpi입니�
 
 ## 터미널 UI에 더해지는 것
 
-![저장소를 연 데스크톱 창: Refs 사이드바, commit 그래프, commit 양식이 있는 작업 중인 변경](../images/desktop-main.png)
+![저장소를 연 데스크톱 창: Refs 사이드바, commit 그래프, commit 양식이 있는 작업 중인 변경](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/desktop-main.png)
 
 창은 터미널 UI의 레이아웃(탭, 도구 모음, Refs 사이드바, Log, 오른쪽 창, 상태
 표시줄)과 모든 명령을 그대로 유지하면서 데스크톱 애플리케이션의 관례를 더합니다.
@@ -60,12 +60,12 @@ GitPoulpi Desktop은 자체 네이티브 창에서 실행되는 GitPoulpi입니�
 - **창이 직접 그리는 그림**: commit 그래프, 작성자 아바타, 이미지 보기에 터미널
   그래픽 프로토콜이 필요 없습니다.
 
-![F10으로 표시한 메뉴 표시줄과 열린 Git 메뉴: 각 항목과 그 단축키, 지금 실행할 수 없는 항목은 흐리게 표시](../images/desktop-menu-bar.png)
+![F10으로 표시한 메뉴 표시줄과 열린 Git 메뉴: 각 항목과 그 단축키, 지금 실행할 수 없는 항목은 흐리게 표시](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/desktop-menu-bar.png)
 
 키보드 중심 설계는 그대로입니다. `?`는 모든 키를 보여 주고, `Ctrl+P`는 모든 명령을
 찾고, `Ctrl+,`는 설정을 엽니다.
 
-!["stage"로 필터링한 명령 팔레트](../images/desktop-palette.png)
+!["stage"로 필터링한 명령 팔레트](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/desktop-palette.png)
 
 ## 구하는 방법
 
@@ -245,7 +245,7 @@ Windows에서는 창이 앞으로 나옵니다. Linux에서는 데스크톱 환�
   이미지. **작성자 아바타**가 graph 또는 그래프와 작성자일 때만 적용되며, 그 밖에는 채운 점). 다른 커밋은 이 설정을 따르지 않습니다. 작성자 이미지 표시 여부는 **작성자 아바타**만으로 정해집니다. 키: [`ui.log_node_style`](desktop-toml.md#log-모양).
 - **커밋 모양** (설정 > 로그 및 그래프): 그래프에서 아바타가 없는 커밋을 그리는 방식입니다. **작성자 아바타**가 graph도 그래프와 작성자도 아닐 때는 병합 커밋을 뺀 모든 커밋에 적용됩니다. 고리(기본값, 속이 빈 작은 고리), 채운 점(레인 색으로 채운 작은 점으로 고리와 너비가 같음), 고리가 있는 점(작은 점을 고리가 둘러쌈). **작성자 아바타**가 graph 또는 그래프와 작성자이면 커밋에 작성자 이미지가 대신 표시됩니다. 병합 커밋은 **병합 커밋 모양**을 따릅니다. 키: [`ui.log_commit_style`](desktop-toml.md#log-모양).
 
-![데스크톱 창의 설정 > 모양과 메뉴 표시줄, 확대/축소 (%) 행](../images/desktop-settings.png)
+![데스크톱 창의 설정 > 모양과 메뉴 표시줄, 확대/축소 (%) 행](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/desktop-settings.png)
 
 창은 드래그로 정한 내용도 `desktop.toml`의 `[ui]`에 기억합니다.
 [창 크기와 위치, 최대화 여부, Refs 사이드바와 오른쪽 창의 표시 여부와 너비](desktop-toml.md#창과-패널),
@@ -300,7 +300,7 @@ Radar, AI 도움까지는 양쪽에 모두 있습니다.
 마찬가지로 **Push** 버튼 위치에 메뉴를 엽니다. *여기에 브랜치 만들기...*와 *다른 이름 선택...*은 작은 대화 상자에서 이름을
 묻습니다.
 
-![스테이징 안 된 파일의 diff와 Hunk 스테이징, Hunk 버리기 버튼](../images/desktop-diff.png)
+![스테이징 안 된 파일의 diff와 Hunk 스테이징, Hunk 버리기 버튼](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/ko/desktop-diff.png)
 
 ## 다른 동작
 

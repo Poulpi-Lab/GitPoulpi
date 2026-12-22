@@ -17,7 +17,7 @@ trazem uma nota curta **Desktop** com um link para cá.
 
 ## O que ela acrescenta à interface de terminal
 
-![A janela desktop em um repositório: a barra lateral Refs, o grafo de commits e as alterações de trabalho com o formulário de commit](../images/desktop-main.png)
+![A janela desktop em um repositório: a barra lateral Refs, o grafo de commits e as alterações de trabalho com o formulário de commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/desktop-main.png)
 
 A janela mantém o layout da interface de terminal (abas, barra de ferramentas,
 barra lateral Refs, Log, painel da direita, linha de status) e todos os
@@ -78,12 +78,12 @@ comandos, e acrescenta as convenções de um aplicativo desktop:
   autores e a visualização de imagens não precisam de nenhum protocolo gráfico
   de terminal.
 
-![A barra de menus mostrada com F10, com o menu Git aberto: cada item com seu atalho, os itens que não podem ser executados agora esmaecidos](../images/desktop-menu-bar.png)
+![A barra de menus mostrada com F10, com o menu Git aberto: cada item com seu atalho, os itens que não podem ser executados agora esmaecidos](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/desktop-menu-bar.png)
 
 O mesmo design centrado no teclado continua: `?` lista todas as teclas,
 `Ctrl+P` encontra qualquer comando, `Ctrl+,` abre as Configurações.
 
-![A paleta de comandos filtrada por "stage"](../images/desktop-palette.png)
+![A paleta de comandos filtrada por "stage"](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/desktop-palette.png)
 
 ## Como obter
 
@@ -295,7 +295,7 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   seguem **Aparência dos commits de merge**. Chave:
   [`ui.log_commit_style`](desktop-toml.md#aparência-do-log).
 
-![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](../images/desktop-settings.png)
+![Configurações > Aparência na janela desktop, com as linhas Barra de menus e Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/desktop-settings.png)
 
 A janela também lembra, em `[ui]` do `desktop.toml`, o que você define
 arrastando: o [tamanho e a posição da janela, se ela está maximizada e se a
@@ -358,7 +358,7 @@ recusas](log-and-history.md#ações-propostas-em-vez-de-recusas)) abre seu menu 
 botão **Push**, como na interface de terminal. *Criar um branch aqui...* e
 *Escolher outro nome...* pedem o nome em uma pequena caixa de diálogo.
 
-![O diff de um arquivo fora do stage, com os botões Stage hunk e Descartar hunk](../images/desktop-diff.png)
+![O diff de um arquivo fora do stage, com os botões Stage hunk e Descartar hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/desktop-diff.png)
 
 ## Gestos que diferem
 

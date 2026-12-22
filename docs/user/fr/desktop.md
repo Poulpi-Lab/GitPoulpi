@@ -18,7 +18,7 @@ renvoie ici.
 
 ## Ce qu'elle ajoute à l'interface terminal
 
-![La fenêtre de bureau sur un dépôt : le volet Refs, le graphe des commits et les modifications en cours avec le formulaire de commit](../images/desktop-main.png)
+![La fenêtre de bureau sur un dépôt : le volet Refs, le graphe des commits et les modifications en cours avec le formulaire de commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/desktop-main.png)
 
 La fenêtre garde la disposition de l'interface terminal (onglets, barre
 d'outils, volet Refs, Log, volet de droite, ligne d'état) et toutes ses
@@ -81,12 +81,12 @@ commandes, et y ajoute les conventions d'une application de bureau :
   des auteurs et la vue d'image n'ont besoin d'aucun protocole graphique de
   terminal.
 
-![La barre de menus affichée par F10, menu Git ouvert : chaque élément avec son raccourci, ceux qui ne peuvent pas s'exécuter maintenant grisés](../images/desktop-menu-bar.png)
+![La barre de menus affichée par F10, menu Git ouvert : chaque élément avec son raccourci, ceux qui ne peuvent pas s'exécuter maintenant grisés](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/desktop-menu-bar.png)
 
 La même conception centrée sur le clavier demeure : `?` liste toutes les
 touches, `Ctrl+P` trouve toutes les commandes, `Ctrl+,` ouvre les Paramètres.
 
-![La palette de commandes filtrée sur « stage »](../images/desktop-palette.png)
+![La palette de commandes filtrée sur « stage »](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/desktop-palette.png)
 
 ## Comment l'obtenir
 
@@ -309,7 +309,7 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   place ; les commits de merge suivent **Aspect des commits de merge**. Clé :
   [`ui.log_commit_style`](desktop-toml.md#aspect-du-log).
 
-![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](../images/desktop-settings.png)
+![Paramètres > Apparence dans la fenêtre de bureau, avec les lignes Barre de menus et Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/desktop-settings.png)
 
 La fenêtre retient aussi, dans `[ui]` de `desktop.toml`, ce que vous réglez en
 faisant glisser : la
@@ -374,7 +374,7 @@ son menu au bouton **Push**, comme dans l'interface terminal. *Créer une branch
 ici...* et *Choisir un autre nom...* demandent le nom dans une petite boîte de
 dialogue.
 
-![Le diff d'un fichier non indexé, avec les boutons Stage du hunk et Abandonner le hunk](../images/desktop-diff.png)
+![Le diff d'un fichier non indexé, avec les boutons Stage du hunk et Abandonner le hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/fr/desktop-diff.png)
 
 ## Gestes qui diffèrent
 

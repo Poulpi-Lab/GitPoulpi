@@ -17,7 +17,7 @@ altre pagine riportano una breve nota **Desktop** che rimanda qui.
 
 ## Cosa aggiunge all'interfaccia del terminale
 
-![La finestra desktop su un repository: la barra laterale Refs, il grafo dei commit e le modifiche di lavoro con il modulo di commit](../images/desktop-main.png)
+![La finestra desktop su un repository: la barra laterale Refs, il grafo dei commit e le modifiche di lavoro con il modulo di commit](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/desktop-main.png)
 
 La finestra mantiene il layout dell'interfaccia del terminale (schede, barra
 degli strumenti, barra laterale Refs, Log, pannello destro, barra di stato) e
@@ -80,12 +80,12 @@ ogni comando, e aggiunge le convenzioni di un'applicazione desktop:
   autori e la vista immagine non hanno bisogno di alcun protocollo grafico del
   terminale.
 
-![La barra dei menu mostrata con F10, con il menu Git aperto: ogni voce con la sua scorciatoia, le voci che ora non si possono eseguire in grigio](../images/desktop-menu-bar.png)
+![La barra dei menu mostrata con F10, con il menu Git aperto: ogni voce con la sua scorciatoia, le voci che ora non si possono eseguire in grigio](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/desktop-menu-bar.png)
 
 Resta lo stesso approccio incentrato sulla tastiera: `?` elenca ogni tasto,
 `Ctrl+P` trova ogni comando, `Ctrl+,` apre le Impostazioni.
 
-![La palette dei comandi filtrata su «stage»](../images/desktop-palette.png)
+![La palette dei comandi filtrata su «stage»](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/desktop-palette.png)
 
 ## Come ottenerla
 
@@ -308,7 +308,7 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   dell'autore; i commit di merge seguono **Aspetto dei commit di merge**.
   Chiave: [`ui.log_commit_style`](desktop-toml.md#aspetto-del-log).
 
-![Impostazioni > Aspetto nella finestra desktop, con le righe Barra dei menu e Zoom (%)](../images/desktop-settings.png)
+![Impostazioni > Aspetto nella finestra desktop, con le righe Barra dei menu e Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/desktop-settings.png)
 
 La finestra ricorda anche, in `[ui]` di `desktop.toml`, ciò che imposti
 trascinando: la
@@ -374,7 +374,7 @@ sul pulsante **Push**, come nell'interfaccia del terminale. *Crea un branch
 qui...* e *Scegli un altro nome...* chiedono il nome in una piccola finestra di
 dialogo.
 
-![Il diff di un file non in stage, con i pulsanti Stage dell'hunk e Scarta l'hunk](../images/desktop-diff.png)
+![Il diff di un file non in stage, con i pulsanti Stage dell'hunk e Scarta l'hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/it/desktop-diff.png)
 
 ## Gesti diversi
 

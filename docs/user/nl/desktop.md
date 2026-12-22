@@ -17,7 +17,7 @@ verwijst.
 
 ## Wat het toevoegt aan de terminal-UI
 
-![Het desktopvenster op een repository: de Refs-zijbalk, de commitgrafiek en de werkwijzigingen met het commitformulier](../images/desktop-main.png)
+![Het desktopvenster op een repository: de Refs-zijbalk, de commitgrafiek en de werkwijzigingen met het commitformulier](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/desktop-main.png)
 
 Het venster houdt de indeling van de terminal-UI (tabbladen, werkbalk,
 Refs-zijbalk, Log, rechterpaneel, statusbalk) en elke opdracht, en voegt de
@@ -77,12 +77,12 @@ conventies van een desktoptoepassing toe:
   van auteurs en de afbeeldingsweergave hebben geen grafisch terminalprotocol
   nodig.
 
-![De menubalk getoond met F10, met het Git-menu open: elk item met zijn sneltoets, de items die nu niet kunnen worden uitgevoerd gedimd](../images/desktop-menu-bar.png)
+![De menubalk getoond met F10, met het Git-menu open: elk item met zijn sneltoets, de items die nu niet kunnen worden uitgevoerd gedimd](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/desktop-menu-bar.png)
 
 Het toetsenbordgerichte ontwerp blijft: `?` toont elke toets, `Ctrl+P` vindt
 elke opdracht, `Ctrl+,` opent de Instellingen.
 
-![Het opdrachtenpalet gefilterd op "stage"](../images/desktop-palette.png)
+![Het opdrachtenpalet gefilterd op "stage"](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/desktop-palette.png)
 
 ## GitPoulpi Desktop verkrijgen
 
@@ -299,7 +299,7 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   auteur; merge-commits volgen **Weergave van merge-commits**. Sleutel:
   [`ui.log_commit_style`](desktop-toml.md#uiterlijk-van-de-log).
 
-![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](../images/desktop-settings.png)
+![Instellingen > Weergave in het desktopvenster, met de rijen Menubalk en Zoom (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/desktop-settings.png)
 
 Het venster onthoudt ook, in `[ui]` van `desktop.toml`, wat je door slepen
 instelt: de
@@ -365,7 +365,7 @@ opent haar menu bij de knop **Push**, net als in de terminal-UI. *Hier een
 branch maken...* en *Andere naam kiezen...* vragen de naam in een klein
 dialoogvenster.
 
-![De diff van een niet-gestaged bestand, met de knoppen Hunk stagen en Hunk verwerpen](../images/desktop-diff.png)
+![De diff van een niet-gestaged bestand, met de knoppen Hunk stagen en Hunk verwerpen](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/nl/desktop-diff.png)
 
 ## Gebaren die verschillen
 

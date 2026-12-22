@@ -16,7 +16,7 @@ strony mają krótką notkę **Desktop** z odnośnikiem tutaj.
 
 ## Co dodaje do interfejsu terminalowego
 
-![Okno desktopowe z repozytorium: panel boczny Refs, graf commitów i zmiany robocze z formularzem commita](../images/desktop-main.png)
+![Okno desktopowe z repozytorium: panel boczny Refs, graf commitów i zmiany robocze z formularzem commita](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/desktop-main.png)
 
 Okno zachowuje układ interfejsu terminalowego (karty, pasek narzędzi, panel boczny Refs,
 Log, prawy panel, pasek stanu) i każde polecenie, a dodaje konwencje aplikacji
@@ -73,12 +73,12 @@ desktopowej:
 - **Obrazy rysowane przez okno**: graf commitów, awatary autorów i podgląd
   obrazów nie potrzebują żadnego protokołu grafiki terminala.
 
-![Pasek menu pokazany klawiszem F10 z otwartym menu Git: każda pozycja ze skrótem, pozycje, których nie można teraz uruchomić, wyszarzone](../images/desktop-menu-bar.png)
+![Pasek menu pokazany klawiszem F10 z otwartym menu Git: każda pozycja ze skrótem, pozycje, których nie można teraz uruchomić, wyszarzone](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/desktop-menu-bar.png)
 
 Zostaje to samo podejście „najpierw klawiatura”: `?` pokazuje każdy klawisz,
 `Ctrl+P` znajduje każde polecenie, `Ctrl+,` otwiera Ustawienia.
 
-![Paleta poleceń przefiltrowana na „stage”](../images/desktop-palette.png)
+![Paleta poleceń przefiltrowana na „stage”](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/desktop-palette.png)
 
 ## Jak je zdobyć
 
@@ -290,7 +290,7 @@ w `crates/gitpoulpi-config/src/split.rs`.
   ustawienia **Wygląd commitów merge**. Klucz:
   [`ui.log_commit_style`](desktop-toml.md#wygląd-logu).
 
-![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](../images/desktop-settings.png)
+![Ustawienia > Wygląd w oknie desktopowym, z wierszami Pasek menu i Powiększenie (%)](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/desktop-settings.png)
 
 Okno zapamiętuje też, w `[ui]` pliku `desktop.toml`, to, co ustawiasz
 przeciąganiem: [rozmiar i położenie okna, czy jest zmaksymalizowane oraz czy
@@ -351,7 +351,7 @@ odmowy](log-and-history.md#proponowane-akcje-zamiast-odmowy)), otwiera swoje
 menu przy przycisku **Push**, tak jak w interfejsie terminalowym. *Utwórz tu
 gałąź...* i *Wybierz inną nazwę...* pytają o nazwę w małym oknie dialogowym.
 
-![Diff pliku spoza indeksu z przyciskami Stage hunk i Odrzuć hunk](../images/desktop-diff.png)
+![Diff pliku spoza indeksu z przyciskami Stage hunk i Odrzuć hunk](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pl/desktop-diff.png)
 
 ## Gesty, które się różnią
 

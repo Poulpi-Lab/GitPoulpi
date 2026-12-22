@@ -8,7 +8,7 @@ GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi。它不是一�
 
 ## 它在终端界面之上增加了什么
 
-![打开仓库的桌面窗口：引用侧栏、commit 图，以及带 commit 表单的工作区改动](../images/desktop-main.png)
+![打开仓库的桌面窗口：引用侧栏、commit 图，以及带 commit 表单的工作区改动](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/desktop-main.png)
 
 窗口保留了终端界面的布局（标签页、工具栏、引用侧栏、Log、右侧窗格、状态栏）和每一条命令，并增加了桌面应用的惯例：
 
@@ -23,11 +23,11 @@ GitPoulpi Desktop 是运行在自己原生窗口中的 GitPoulpi。它不是一�
 - **自带字体**：界面字体和等宽字体内置在程序中，因此图标不需要 Nerd Font 或 emoji 字体。窗口的五个部分（界面、Log、侧栏、详情、代码）可以各自使用自己的字体族、字号和字重。
 - **由窗口绘制的图片**：commit 图、作者头像和图像视图都不需要任何终端图形协议。
 
-![按 F10 显示的菜单栏，打开了“Git”菜单：每一项都带有快捷键，当前无法运行的项显示为灰色](../images/desktop-menu-bar.png)
+![按 F10 显示的菜单栏，打开了“Git”菜单：每一项都带有快捷键，当前无法运行的项显示为灰色](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/desktop-menu-bar.png)
 
 同样的键盘优先设计保持不变：`?` 列出所有按键，`Ctrl+P` 查找任意命令，`Ctrl+,` 打开设置。
 
-![按“stage”筛选的命令面板](../images/desktop-palette.png)
+![按“stage”筛选的命令面板](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/desktop-palette.png)
 
 ## 获取方式
 
@@ -109,7 +109,7 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 - **合并提交的样式**（设置 > 日志与图）：图中合并提交的画法：带环圆点（外面有一圈环的小圆点）、实心圆点（默认，用所在线路颜色填充的圆点，比小圆圈略大）或头像（与其他提交一样显示作者图片，仅当**作者头像**设为 graph 或 图和作者 时生效；否则为实心圆点）。其他提交不受此设置影响：是否显示作者图片只由**作者头像**决定。键：[`ui.log_node_style`](desktop-toml.md#log-外观)。
 - **提交的样式**（设置 > 日志与图）：图中没有头像的提交的画法，即**作者头像**既未设为 graph 也未设为 图和作者 时，除合并提交以外的所有提交：圆环（默认，空心的小圆环）、实心圆点（用所在线路颜色填充的小圆点，与圆环一样宽）或带环圆点（外面有一圈环的小圆点）。**作者头像**设为 graph 或 图和作者 时，提交改为显示作者图片；合并提交遵循**合并提交的样式**。键：[`ui.log_commit_style`](desktop-toml.md#log-外观).
 
-![桌面窗口中的“设置 > 外观”，带有“菜单栏”和“缩放（%）”两行](../images/desktop-settings.png)
+![桌面窗口中的“设置 > 外观”，带有“菜单栏”和“缩放（%）”两行](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/desktop-settings.png)
 
 窗口还会在 `desktop.toml` 的 `[ui]` 中记住你通过拖动设置的内容：[窗口的大小和位置、是否最大化，以及引用侧栏和右侧窗格是否显示、宽度多少](desktop-toml.md#窗口与窗格)，[Log 的列宽以及 diff 旁的 commit 列](desktop-toml.md#log-列与-commit-列)。Log 的列宽也可以[按仓库](desktop-toml.md#repospath)分别保存。文件中超出范围的值会被拉回到范围内。每个键、其默认值和范围：[`desktop.toml` 参考](desktop-toml.md)。
 
@@ -142,7 +142,7 @@ gitpoulpi-desktop [REPO] [-s|--session NAME] [--repo PATH] [-a|--add [PATH]] [--
 
 改为建议操作的拒绝（见 [用建议的操作代替拒绝](log-and-history.md#用建议的操作代替拒绝)）会像终端界面一样，在 **Push** 按钮处打开菜单。*在此创建分支...* 和 *选择其他名称...* 会在一个小对话框中询问名称。
 
-![一个未 stage 文件的 diff，带有“stage Hunk”和“丢弃 Hunk”按钮](../images/desktop-diff.png)
+![一个未 stage 文件的 diff，带有“stage Hunk”和“丢弃 Hunk”按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/desktop-diff.png)
 
 ## 不同的手势
 

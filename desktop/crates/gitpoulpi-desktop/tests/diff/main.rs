@@ -45,6 +45,7 @@ mod merge_window;
 mod repo_files_window;
 mod staging_window;
 mod text_select_file_window;
+mod view_bar_fit_window;
 mod view_switch_frames_window;
 mod wip_bulk_more_window;
 mod wip_menus_window;

@@ -441,8 +441,10 @@ fn a_combined_pill_dropped_on_a_remote_pill_offers_the_push_and_request_rows() {
     let mut term = launch(fx.repo.root(), "pr-drop-combined-source", fx.config.path());
     drag_pill(&mut term, ("fourth", "main"), ("second", "release"));
     let menu = term
-        .wait_for("the menu of the combined source", STEP, |s| {
+        .wait_for("the whole menu of the combined source", STEP, |s| {
+            // Its last row too: the menu is painted from the top.
             s.contains("Push main and start a pull request to origin/release...")
+                && s.contains("pull request to origin/release from")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     assert!(

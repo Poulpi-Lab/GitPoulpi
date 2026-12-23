@@ -76,13 +76,9 @@ fn open_card(
     let (col, row) = term
         .wait_for_text("[ ] Requests waiting for my review", STEP)
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    for _ in 0..12 {
-        term.scroll(false, col + 2, row).unwrap();
-    }
-    term.wait_for("the row in view", STEP, |s| {
+    common::wheel_until(&mut term, "the row", (col + 2, row), false, STEP, |s| {
         s.contains("Use this account for git over HTTPS")
-    })
-    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    });
     (term, config, repo)
 }
 

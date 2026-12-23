@@ -232,13 +232,18 @@ fn stopping_the_wait_keeps_the_issue_and_the_next_fetch_offers_the_branch() {
     // Enter on the focused Pick up button takes it over.
     rig.term.send_keys("Enter").unwrap();
     wait_head(&rig, "feature/1-dark-mode");
-    assert_eq!(
+    // The parent is recorded after the switch: HEAD moves a moment earlier.
+    let until = Instant::now() + xtask::pty::scaled(STEP);
+    let parent = || {
         rig.repo
             .try_git(&["config", "branch.feature/1-dark-mode.gitpoulpi-parent"])
             .map(|s| s.trim().to_string())
-            .as_deref(),
-        Some("main")
-    );
+    };
+    while parent().is_none() {
+        assert!(Instant::now() < until, "the parent was never recorded");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert_eq!(parent().as_deref(), Some("main"));
 }
 
 /// The form's close cross (top right of its frame) closes it like Esc does:

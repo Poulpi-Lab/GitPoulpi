@@ -66,7 +66,7 @@ fn repo_stored(repo: &FixtureRepo) -> String {
 /// Opens the Settings search, types `query` and takes the `nth` result.
 fn jump(term: &mut Terminal, query: &str, nth: usize) {
     term.send_keys("/").unwrap();
-    term.wait_for("the search", STEP, |s| s.contains("Search"))
+    term.wait_for("the search open", STEP, |s| s.contains("type a word of"))
         .unwrap_or_else(|e| panic!("{e}"));
     term.send_text(query).unwrap();
     term.wait_for("the query echoed", STEP, |s| s.contains(query))

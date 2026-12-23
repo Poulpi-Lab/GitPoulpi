@@ -6,7 +6,7 @@
 
 use std::io::Cursor;
 
-use minisign::{KeyPair, PublicKey, SecretKey};
+use minisign::{KeyAlgorithm, KeyPair, PublicKey, SecretKey};
 
 /// A generated key pair.
 pub struct TestSigner {
@@ -22,8 +22,9 @@ impl Default for TestSigner {
 
 impl TestSigner {
     pub fn new() -> Self {
-        let KeyPair { pk, sk } =
-            KeyPair::generate_unencrypted_keypair().expect("a key pair generates");
+        // The algorithm of the release key, not the crate's default (SLH-DSA).
+        let KeyPair { pk, sk } = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519)
+            .expect("a key pair generates");
         Self { pk, sk }
     }
 

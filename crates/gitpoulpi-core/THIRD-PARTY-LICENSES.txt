@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: 319ec6baba89be78e1fa930211c37b43f3445ae8be0b07c9e330299e1748d1f8
+Cargo.lock sha256: c96573794dbb2defbb8212ad392ab848250efc74674d2b72fc0b25d97345b779
 
 
 
@@ -1622,7 +1622,7 @@ option-ext 0.2.0 - Mozilla Public License 2.0
 3. RUST CRATES
 ############################################################################################
 
-518 crates, one per line: name version (license).
+515 crates, one per line: name version (license).
 
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
 aead 0.6.1 (MIT OR Apache-2.0)
@@ -1671,8 +1671,7 @@ bytes 1.12.2 (MIT)
 castaway 0.2.4 (MIT)
 cfg-if 1.0.4 (MIT OR Apache-2.0)
 chacha20 0.10.2 (MIT OR Apache-2.0)
-chrono 0.4.45 (MIT OR Apache-2.0)
-cipher 0.4.4 (MIT OR Apache-2.0)
+chrono 0.4.46 (MIT OR Apache-2.0)
 cipher 0.5.2 (MIT OR Apache-2.0)
 clap 4.6.10 (MIT OR Apache-2.0)
 clap_builder 4.6.10 (MIT OR Apache-2.0)
@@ -1776,7 +1775,6 @@ hashbrown 0.15.5 (MIT OR Apache-2.0)
 hashbrown 0.17.1 (MIT OR Apache-2.0)
 heck 0.5.0 (MIT OR Apache-2.0)
 hex 0.4.3 (MIT OR Apache-2.0)
-hmac 0.12.1 (MIT OR Apache-2.0)
 hmac 0.13.0 (MIT OR Apache-2.0)
 http 1.6.0 (MIT OR Apache-2.0)
 http-body 1.1.0 (MIT)
@@ -1786,7 +1784,7 @@ httpdate 1.0.3 (MIT OR Apache-2.0)
 hybrid-array 0.4.15 (MIT OR Apache-2.0)
 hyper 1.11.1 (MIT)
 hyper-rustls 0.27.10 (Apache-2.0 OR ISC OR MIT)
-hyper-util 0.1.21 (MIT)
+hyper-util 0.1.22 (MIT)
 iana-time-zone 0.1.65 (MIT OR Apache-2.0)
 iana-time-zone-haiku 0.1.2 (MIT OR Apache-2.0)
 icu_collections 2.3.0 (Unicode-3.0)
@@ -1803,7 +1801,6 @@ image-webp 0.2.5 (MIT OR Apache-2.0)
 imara-diff 0.2.0 (Apache-2.0)
 indexmap 2.14.2 (Apache-2.0 OR MIT)
 indoc 2.0.7 (MIT OR Apache-2.0)
-inout 0.1.4 (MIT OR Apache-2.0)
 inout 0.2.6 (MIT OR Apache-2.0)
 instability 0.3.13 (MIT)
 ipnet 2.12.2 (MIT OR Apache-2.0)
@@ -1839,8 +1836,8 @@ memmem 0.1.1 (MIT/Apache-2.0)
 memoffset 0.9.1 (MIT)
 mime 0.3.17 (MIT OR Apache-2.0)
 minimal-lexical 0.2.1 (MIT/Apache-2.0)
-minisign 0.10.0 (MIT)
-minisign-verify 0.3.0 (MIT)
+minisign 0.11.0 (MIT)
+minisign-verify 0.3.2 (MIT)
 miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0)
 miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
 mio 1.2.3 (MIT)
@@ -1882,7 +1879,7 @@ palette_math 0.7.7 (MIT OR Apache-2.0)
 parking_lot 0.12.5 (MIT OR Apache-2.0)
 parking_lot_core 0.9.12 (MIT OR Apache-2.0)
 pastey 0.2.3 (MIT OR Apache-2.0)
-pbkdf2 0.12.2 (MIT OR Apache-2.0)
+pbkdf2 0.13.0 (MIT OR Apache-2.0)
 pem 4.0.0 (MIT)
 pem-rfc7468 1.0.0 (Apache-2.0 OR MIT)
 percent-encoding 2.3.2 (MIT OR Apache-2.0)
@@ -1943,27 +1940,27 @@ regex-syntax 0.8.12 (MIT OR Apache-2.0)
 reqwest 0.12.28 (MIT OR Apache-2.0)
 rfc6979 0.6.0 (Apache-2.0 OR MIT)
 ring 0.17.14 (Apache-2.0 AND ISC)
-rmcp 3.12.1 (Apache-2.0)
-rmcp-macros 3.13.0 (Apache-2.0)
-rpassword 7.5.4 (Apache-2.0)
+rmcp 3.16.0 (Apache-2.0)
+rmcp-macros 3.16.0 (Apache-2.0)
+rpassword 7.5.5 (Apache-2.0)
 rsa 0.10.0 (MIT OR Apache-2.0)
 rtoolbox 0.0.6 (Apache-2.0)
 rustc-hash 2.1.3 (Apache-2.0 OR MIT)
 rusticata-macros 4.1.0 (MIT/Apache-2.0)
 rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)
-rustls 0.23.48 (Apache-2.0 OR ISC OR MIT)
+rustls 0.23.49 (Apache-2.0 OR ISC OR MIT)
 rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT)
 rustls-pki-types 1.16.0 (MIT OR Apache-2.0)
 rustls-webpki 0.103.16 (ISC)
 rustversion 1.0.23 (MIT OR Apache-2.0)
 ryu 1.0.23 (Apache-2.0 OR BSL-1.0)
-salsa20 0.10.2 (MIT OR Apache-2.0)
+salsa20 0.11.0 (MIT OR Apache-2.0)
 same-file 1.0.6 (Unlicense/MIT)
 schannel 0.1.29 (MIT)
 schemars 1.2.2 (MIT)
 schemars_derive 1.2.2 (MIT)
 scopeguard 1.2.0 (MIT OR Apache-2.0)
-scrypt 0.11.0 (MIT OR Apache-2.0)
+scrypt 0.12.0 (MIT OR Apache-2.0)
 sec1 0.8.1 (Apache-2.0 OR MIT)
 security-framework 3.7.0 (MIT OR Apache-2.0)
 security-framework-sys 2.17.0 (MIT OR Apache-2.0)
@@ -2016,7 +2013,7 @@ synstructure 0.13.2 (MIT)
 synstructure 0.14.0 (MIT)
 syntect 5.3.0 (MIT)
 sys-locale 0.3.2 (MIT OR Apache-2.0)
-tar 0.4.46 (MIT OR Apache-2.0)
+tar 0.4.47 (MIT OR Apache-2.0)
 tempfile 3.27.0 (MIT OR Apache-2.0)
 termina 0.3.3 (MIT OR MPL-2.0)
 terminfo 0.9.0 (WTFPL)
@@ -2031,7 +2028,7 @@ time-core 0.1.9 (MIT OR Apache-2.0)
 time-macros 0.2.32 (MIT OR Apache-2.0)
 tinystr 0.8.4 (Unicode-3.0)
 tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT)
-tokio 1.54.1 (MIT)
+tokio 1.54.2 (MIT)
 tokio-macros 2.7.2 (MIT)
 tokio-rustls 0.26.6 (MIT OR Apache-2.0)
 tokio-stream 0.1.19 (MIT)
@@ -2044,8 +2041,8 @@ tower 0.5.3 (MIT)
 tower-http 0.6.11 (MIT)
 tower-layer 0.3.3 (MIT)
 tower-service 0.3.3 (MIT)
-tracing 0.1.44 (MIT)
-tracing-attributes 0.1.31 (MIT)
+tracing 0.1.45 (MIT)
+tracing-attributes 0.1.32 (MIT)
 tracing-core 0.1.36 (MIT)
 tree_magic_mini 3.2.2 (MIT)
 try-lock 0.2.5 (MIT)
@@ -2057,7 +2054,7 @@ unicase 2.10.0 (MIT OR Apache-2.0)
 unicode-general-category 1.1.0 (Apache-2.0)
 unicode-ident 1.0.24 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0)
-unicode-segmentation 1.13.3 (MIT OR Apache-2.0)
+unicode-segmentation 1.14.0 (MIT OR Apache-2.0)
 unicode-truncate 2.0.1 (MIT OR Apache-2.0)
 unicode-width 0.2.3 (MIT OR Apache-2.0)
 universal-hash 0.6.1 (MIT OR Apache-2.0)
@@ -2413,17 +2410,17 @@ DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
 Used by: aead 0.6.1, aes 0.9.4, aes-gcm 0.11.1, base16ct 1.0.0, base64ct 1.8.3, block-buffer
-0.10.4, block-buffer 0.12.1, chacha20 0.10.2, cipher 0.4.4, cipher 0.5.2, const-oid 0.10.3,
-cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.7.11, crypto-common
-0.1.7, crypto-common 0.2.2, ctr 0.10.1, der 0.8.3, digest 0.10.7, digest 0.11.3,
-elliptic-curve 0.14.3, ghash 0.6.0, hmac 0.12.1, hmac 0.13.0, hybrid-array 0.4.15, inout
-0.1.4, inout 0.2.6, keccak 0.2.2, module-lattice 0.2.6, p256 0.14.0, pbkdf2 0.12.2,
-pem-rfc7468 1.0.0, pkcs8 0.11.0, poly1305 0.9.1, polyval 0.7.3, primefield 0.14.0,
-primeorder 0.14.0, salsa20 0.10.2, scrypt 0.11.0, sec1 0.8.1, sha1 0.11.0, sha2 0.10.9, sha2
-0.11.1, shake 0.1.0, signature 3.0.0, spki 0.8.1, sponge-cursor 0.1.0, ssh-cipher 0.4.0,
-ssh-derive 0.4.1, ssh-encoding 0.4.1, ssh-key 0.7.0, universal-hash 0.6.1, wnaf 0.14.1,
-r-efi 5.3.0 (its package has no license file: the same license's standard text), r-efi 7.2.0
-(its package has no license file: the same license's standard text)
+0.10.4, block-buffer 0.12.1, chacha20 0.10.2, cipher 0.5.2, const-oid 0.10.3, cpubits 0.1.1,
+cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.7.11, crypto-common 0.1.7,
+crypto-common 0.2.2, ctr 0.10.1, der 0.8.3, digest 0.10.7, digest 0.11.3, elliptic-curve
+0.14.3, ghash 0.6.0, hmac 0.13.0, hybrid-array 0.4.15, inout 0.2.6, keccak 0.2.2,
+module-lattice 0.2.6, p256 0.14.0, pbkdf2 0.13.0, pem-rfc7468 1.0.0, pkcs8 0.11.0, poly1305
+0.9.1, polyval 0.7.3, primefield 0.14.0, primeorder 0.14.0, salsa20 0.11.0, scrypt 0.12.0,
+sec1 0.8.1, sha1 0.11.0, sha2 0.10.9, sha2 0.11.1, shake 0.1.0, signature 3.0.0, spki 0.8.1,
+sponge-cursor 0.1.0, ssh-cipher 0.4.0, ssh-derive 0.4.1, ssh-encoding 0.4.1, ssh-key 0.7.0,
+universal-hash 0.6.1, wnaf 0.14.1, r-efi 5.3.0 (its package has no license file: the same
+license's standard text), r-efi 7.2.0 (its package has no license file: the same license's
+standard text)
 --------------------------------------------------------------------------------------------
 Apache License
                         Version 2.0, January 2004
@@ -3454,7 +3451,7 @@ Apache License
 ============================================================================================
 Used by: arboard 3.7.0, fdeflate 0.3.7, image-webp 0.2.5, miniz_oxide 0.8.9, miniz_oxide
 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, portable-atomic 1.15.0, portable-atomic-util
-0.2.8, rpassword 7.5.4, rtoolbox 0.0.6, simdutf8 0.1.5, sync_wrapper 1.0.2, time 0.3.55,
+0.2.8, rpassword 7.5.5, rtoolbox 0.0.6, simdutf8 0.1.5, sync_wrapper 1.0.2, time 0.3.55,
 time-core 0.1.9, time-macros 0.2.32
 --------------------------------------------------------------------------------------------
 Apache License
@@ -3677,12 +3674,12 @@ num-traits 0.2.19, oid-registry 0.8.1, once_cell 1.21.4, openssl-probe 0.2.1, pa
 palette_derive 0.7.7, palette_math 0.7.7, parking_lot 0.12.5, parking_lot_core 0.9.12,
 percent-encoding 2.3.2, pest 2.9.5, pest_derive 2.9.5, pest_generator 2.9.5, pest_meta
 2.9.5, petgraph 0.8.3, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12,
-rsa 0.10.0, rusticata-macros 4.1.0, rustix 1.1.6, rustls 0.23.48, rustls-native-certs 0.8.5,
+rsa 0.10.0, rusticata-macros 4.1.0, rustix 1.1.6, rustls 0.23.49, rustls-native-certs 0.8.5,
 scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, shared_library
 0.1.9, signal-hook 0.3.18, signal-hook-mio 0.2.5, signal-hook-registry 1.4.8, smallvec
-1.16.1, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, syn 1.0.109, tar 0.4.46,
+1.16.1, socket2 0.6.5, stable_deref_trait 1.2.1, stacker 0.1.25, syn 1.0.109, tar 0.4.47,
 tempfile 3.27.0, ucd-trie 0.1.7, unicase 2.10.0, unicode-normalization 0.1.26,
-unicode-segmentation 1.13.3, unicode-truncate 2.0.1, unicode-width 0.2.3, url 2.5.9, uuid
+unicode-segmentation 1.14.0, unicode-truncate 2.0.1, unicode-width 0.2.3, url 2.5.9, uuid
 1.26.1, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12,
 wasm-bindgen 0.2.128, wasm-bindgen-futures 0.4.78, wasm-bindgen-macro 0.2.128,
 wasm-bindgen-macro-support 0.2.128, wasm-bindgen-shared 0.2.128, web-sys 0.3.105, weezl
@@ -4844,7 +4841,7 @@ DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
 Used by: bit-vec 0.6.3, heck 0.5.0, unicode-normalization 0.1.26, unicode-segmentation
-1.13.3, unicode-width 0.2.3
+1.14.0, unicode-width 0.2.3
 --------------------------------------------------------------------------------------------
 Copyright (c) 2015 The Rust Project Developers
 
@@ -5358,7 +5355,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: chrono 0.4.45
+Used by: chrono 0.4.46
 --------------------------------------------------------------------------------------------
 Rust-chrono is dual-licensed under The MIT License [1] and
 Apache 2.0 License [2]. Copyright (c) 2014--2026, Kang Seonghoon and
@@ -5599,35 +5596,6 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
-
-============================================================================================
-Used by: cipher 0.4.4
---------------------------------------------------------------------------------------------
-Copyright (c) 2016-2020 RustCrypto Developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
 Used by: cipher 0.5.2
@@ -6312,7 +6280,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: crypto-bigint 0.7.11, sec1 0.8.1, spki 0.8.1, ssh-encoding 0.4.1, ssh-key 0.7.0
+Used by: crypto-bigint 0.7.11, scrypt 0.12.0, sec1 0.8.1, spki 0.8.1, ssh-encoding 0.4.1,
+ssh-key 0.7.0
 --------------------------------------------------------------------------------------------
 Copyright (c) 2021-2026 The RustCrypto Project Developers
 
@@ -7331,7 +7300,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: digest 0.10.7, hmac 0.12.1, hmac 0.13.0
+Used by: digest 0.10.7, hmac 0.13.0
 --------------------------------------------------------------------------------------------
 Copyright (c) 2017 Artyom Pavlov
 
@@ -9930,7 +9899,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ============================================================================================
-Used by: hyper-rustls 0.27.10, rustls 0.23.48, rustls-native-certs 0.8.5
+Used by: hyper-rustls 0.27.10, rustls 0.23.49, rustls-native-certs 0.8.5
 --------------------------------------------------------------------------------------------
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
@@ -9959,7 +9928,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: hyper-rustls 0.27.10, rustls 0.23.48, rustls-native-certs 0.8.5
+Used by: hyper-rustls 0.27.10, rustls 0.23.49, rustls-native-certs 0.8.5
 --------------------------------------------------------------------------------------------
 ISC License (ISC)
 Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
@@ -9978,7 +9947,7 @@ ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ============================================================================================
-Used by: hyper-util 0.1.21
+Used by: hyper-util 0.1.22
 --------------------------------------------------------------------------------------------
 Copyright (c) 2023-2025 Sean McArthur
 
@@ -10373,36 +10342,6 @@ DEALINGS IN THE SOFTWARE.
 Used by: indexmap 2.14.2
 --------------------------------------------------------------------------------------------
 Copyright (c) 2016--2017
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-============================================================================================
-Used by: inout 0.1.4
---------------------------------------------------------------------------------------------
-Copyright (c) 2022 The RustCrypto Project Developers
-Copyright (c) 2022 Artyom Pavlov
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -12548,9 +12487,9 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ============================================================================================
-Used by: minisign 0.10.0
+Used by: minisign 0.11.0
 --------------------------------------------------------------------------------------------
-Copyright (c) 2019-2025 Frank Denis
+Copyright (c) 2019-2026 Frank Denis
 Copyright (c) 2017 Daniel Rangel
 
 Permission is hereby granted, free of charge, to any
@@ -12612,9 +12551,9 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: minisign-verify 0.3.0
+Used by: minisign-verify 0.3.2
 --------------------------------------------------------------------------------------------
-Copyright (c) 2019-2025 Frank Denis
+Copyright (c) 2019-2026 Frank Denis
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -12642,7 +12581,11 @@ DEALINGS IN THE SOFTWARE.
 
 --
 
-Code in the src/crypto folder is derived from the rust-crypto project:
+The sha512.rs, sha256.rs and slh_dsa.rs files in the src/crypto folder
+are covered by the license above.
+
+The other files in the src/crypto folder (blake2b.rs, cryptoutil.rs,
+curve25519.rs and ed25519.rs) are derived from the rust-crypto project:
 https://github.com/DaGenix/rust-crypto
 
 Original ISC license follows:
@@ -13838,7 +13781,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: pbkdf2 0.12.2
+Used by: pbkdf2 0.13.0
 --------------------------------------------------------------------------------------------
 Copyright (c) 2017 Artyom Pavlov
 Copyright (c) 2018-2023 The RustCrypto Project Developers
@@ -16134,7 +16077,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ============================================================================================
-Used by: rmcp 3.12.1, rmcp-macros 3.13.0
+Used by: rmcp 3.16.0, rmcp-macros 3.16.0
 --------------------------------------------------------------------------------------------
 The MCP project is undergoing a licensing transition from the MIT License to the Apache
 License, Version 2.0 ("Apache-2.0"). All new code and specification contributions to the
@@ -16664,8 +16607,9 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
 ============================================================================================
-Used by: salsa20 0.10.2
+Used by: salsa20 0.11.0
 --------------------------------------------------------------------------------------------
+Copyright (c) 2019-2026 The RustCrypto Project Developers
 Copyright (c) 2019 Eric McCorkle
 
 Permission is hereby granted, free of charge, to any
@@ -16767,35 +16711,6 @@ SOFTWARE.
 Used by: scopeguard 1.2.0
 --------------------------------------------------------------------------------------------
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
-============================================================================================
-Used by: scrypt 0.11.0
---------------------------------------------------------------------------------------------
-Copyright (c) 2021-2023 The RustCrypto Project Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -17731,7 +17646,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: tar 0.4.46
+Used by: tar 0.4.47
 --------------------------------------------------------------------------------------------
 Copyright (c) The tar-rs Project Contributors
 
@@ -18272,7 +18187,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: tokio 1.54.1, tokio-stream 0.1.19, tokio-util 0.7.20
+Used by: tokio 1.54.2, tokio-stream 0.1.19, tokio-util 0.7.20
 --------------------------------------------------------------------------------------------
 MIT License
 
@@ -18615,7 +18530,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36
+Used by: tracing 0.1.45, tracing-attributes 0.1.32, tracing-core 0.1.36
 --------------------------------------------------------------------------------------------
 Copyright (c) 2019 Tokio Contributors
 
@@ -18928,7 +18843,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: unicode-normalization 0.1.26, unicode-segmentation 1.13.3, unicode-truncate 2.0.1,
+Used by: unicode-normalization 0.1.26, unicode-segmentation 1.14.0, unicode-truncate 2.0.1,
 unicode-width 0.2.3
 --------------------------------------------------------------------------------------------
 Licensed under the Apache License, Version 2.0

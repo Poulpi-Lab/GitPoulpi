@@ -11,11 +11,15 @@
 //! the updater compares the comment with what it downloaded. `.sha256` and
 //! `.minisig` files are not signed (the manifest and the signatures cover
 //! them).
+//!
+//! Trap: the key must be Ed25519. minisign 2 makes SLH-DSA keys by default,
+//! whose signatures the updaters shipped up to 1.8.1 (minisign-verify 0.3.0)
+//! cannot read, so [`secret_key`] refuses any other algorithm.
 
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
-use minisign::{SecretKey, SecretKeyBox};
+use minisign::{KeyAlgorithm, SecretKey, SecretKeyBox};
 
 const HELP: &str = "\
 Usage: cargo run -p xtask -- sign --dir <dist> [--version <v>] [--throwaway-key]
@@ -100,13 +104,19 @@ fn verify_dir(
 pub fn secret_key(box_text: &str, password: Option<String>) -> Result<SecretKey, String> {
     let key_box = SecretKeyBox::from_string(box_text.trim_start())
         .map_err(|e| format!("MINISIGN_SECRET_KEY is not a minisign key: {e}"))?;
-    match password.filter(|p| !p.is_empty()) {
+    let secret = match password.filter(|p| !p.is_empty()) {
         Some(pw) => key_box
             .into_secret_key(Some(pw))
-            .map_err(|e| format!("MINISIGN_PASSWORD does not open the key: {e}")),
+            .map_err(|e| format!("MINISIGN_PASSWORD does not open the key: {e}"))?,
         None => key_box
             .into_unencrypted_secret_key()
-            .map_err(|e| format!("MINISIGN_PASSWORD is not set and the key is encrypted: {e}")),
+            .map_err(|e| format!("MINISIGN_PASSWORD is not set and the key is encrypted: {e}"))?,
+    };
+    match secret.algorithm() {
+        KeyAlgorithm::Ed25519 => Ok(secret),
+        other => Err(format!(
+            "MINISIGN_SECRET_KEY is an {other} key: installed updaters only verify Ed25519"
+        )),
     }
 }
 
@@ -144,7 +154,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         None => version_of_manifest(&dir)?,
     };
     if throwaway {
-        let pair = minisign::KeyPair::generate_unencrypted_keypair()
+        let pair = minisign::KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519)
             .map_err(|e| format!("throwaway key: {e}"))?;
         let signed = sign_dir(&dir, &version, &pair.sk)?;
         verify_dir(&dir, &version, &pair.pk, &signed)?;
@@ -176,7 +186,7 @@ mod tests {
         for name in ["a.tar.gz", "install.sh", "a.tar.gz.sha256", "old.minisig"] {
             std::fs::write(dir.path().join(name), name.as_bytes()).unwrap();
         }
-        let pair = KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
         let signed = sign_dir(dir.path(), "1.2.3", &pair.sk).unwrap();
         assert_eq!(
             signed,
@@ -207,7 +217,7 @@ mod tests {
     fn verify_dir_accepts_good_signatures_and_rejects_tampering() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("a.bin"), b"payload").unwrap();
-        let pair = KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
         let signed = sign_dir(dir.path(), "1.0.0", &pair.sk).unwrap();
         verify_dir(dir.path(), "1.0.0", &pair.pk, &signed).unwrap();
         assert!(verify_dir(dir.path(), "2.0.0", &pair.pk, &signed).is_err());
@@ -217,8 +227,8 @@ mod tests {
 
     #[test]
     fn a_signature_does_not_verify_other_bytes_or_another_key() {
-        let pair = KeyPair::generate_unencrypted_keypair().unwrap();
-        let other = KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
+        let other = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
         let text = sign_bytes(&pair.sk, "x", "1.0.0", b"payload").unwrap();
         let sig = SignatureBox::from_string(&text).unwrap();
         assert!(
@@ -231,9 +241,25 @@ mod tests {
 
     #[test]
     fn the_key_comes_from_a_box_text() {
-        let pair = KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
         let text = pair.sk.to_box(None).unwrap().into_string();
         assert!(secret_key(&text, None).is_ok());
         assert!(secret_key("not a key", None).is_err());
+    }
+
+    /// What a client of any release reads: a prehashed Ed25519 signature
+    /// (`RU...`), never the crate's newer default.
+    #[test]
+    fn only_an_ed25519_key_signs_and_its_signatures_keep_their_format() {
+        let pair = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
+        let text = sign_bytes(&pair.sk, "x", "1.0.0", b"payload").unwrap();
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 4, "{text}");
+        assert!(lines[1].starts_with("RU"), "{text}");
+
+        let newer = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::SlhDsa).unwrap();
+        let text = newer.sk.to_box(None).unwrap().into_string();
+        let refused = secret_key(&text, None).expect_err("refused");
+        assert!(refused.contains("Ed25519"), "{refused}");
     }
 }

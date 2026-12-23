@@ -178,7 +178,7 @@ minisign -G -p packaging/minisign.pub -s gitpoulpi-release.key
 
 ### Rotation
 
-The client accepts a list of compiled-in keys (the current one and the next). To rotate: generate the new key, ship a release that lists both public keys and is still signed with the old one, switch the `release` environment secrets to the new key, and drop the old public key from the list in a later release. Keep a list of keys with their key ids and dates in the password vault.
+The client accepts a list of compiled-in keys (the current one and the next). To rotate: generate the new key (Ed25519: minisign 2 makes SLH-DSA keys by default, which clients up to 1.8.1 cannot verify and `xtask sign` refuses; the second line of an Ed25519 public key starts with `RW`), ship a release that lists both public keys and is still signed with the old one, switch the `release` environment secrets to the new key, and drop the old public key from the list in a later release. Keep a list of keys with their key ids and dates in the password vault.
 
 ### Attestations
 

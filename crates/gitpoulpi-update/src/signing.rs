@@ -98,6 +98,29 @@ mod tests {
         assert!(KEY_FILES[0].contains("B461FFCBF6F6A4F2"));
     }
 
+    /// A published asset (`security.json` of 1.8.1) and its signature, as
+    /// they are on the release: every client must keep accepting them.
+    #[test]
+    fn a_published_release_signature_still_verifies() {
+        let bytes = b"{\n  \"schema\": 1,\n  \"advisories\": []\n}\n";
+        let sig = [
+            "untrusted comment: signature from the GitPoulpi release key",
+            "RUTypPb2y/9htFwIyJPMOnERCrRgn9q26NokTTITctAsO0Ij1wXNba+cIHFB0lD4L1WUuUUz6FKWsSU8iKiUUHfGKlZ2s6TfYAo=",
+            "trusted comment: file:security.json version:1.8.1",
+            "j02tcMUeOucNOOaZE/copUJ6l/RMEmoJoPPCqg1Fskw/p5Nnf73X42Z3NK7utI2uR2Yr2hyyHbZ0llolGzXUBw==",
+        ]
+        .join("\n");
+        let keys: Vec<PublicKey> = KEY_FILES
+            .iter()
+            .filter_map(|t| gitpoulpi_hosting::updates::signing::parse_key(t))
+            .collect();
+        assert_eq!(verify(bytes, &sig, "security.json", "1.8.1", &keys), Ok(()));
+        assert_eq!(
+            verify(b"{}", &sig, "security.json", "1.8.1", &keys),
+            Err(UpdateError::BadSignature)
+        );
+    }
+
     #[test]
     fn the_happy_path_and_each_refusal_map_to_their_error() {
         let signer = TestSigner::new();

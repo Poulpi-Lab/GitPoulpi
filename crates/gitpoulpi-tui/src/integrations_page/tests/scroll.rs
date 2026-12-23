@@ -244,3 +244,64 @@ fn the_popup_opens_next_to_its_field_when_scrolled_and_takes_hover_and_wheel() {
     assert!(wheel(&mut page, &mut h, MouseEventKind::ScrollDown));
     assert_eq!(page.scroll.top, top);
 }
+
+/// A form taller than the window (a long translation, a small terminal) keeps
+/// its Connect and Cancel buttons on the window's last row, drawn and
+/// clickable, scrolled to the top or to the end. Red if the button row
+/// scrolls with the rest of the form.
+#[test]
+fn a_tall_form_keeps_its_buttons_in_sight() {
+    let _de = gitpoulpi_i18n::override_lang(gitpoulpi_i18n::Lang::De);
+    let mut h = H::new();
+    let mut page = IntegrationsPage::default();
+    page.select_kind(GITLAB_SM, &h.config);
+    page.add_profile(&h.config);
+    page.zone = Zone::Body;
+    let rows = 12;
+    for scroll in [false, true] {
+        if scroll {
+            for _ in 0..40 {
+                wheel(&mut page, &mut h, MouseEventKind::ScrollDown);
+            }
+        }
+        let buf = draw(&mut page, &h, 100, rows, None);
+        assert!(
+            page.scroll.bar.is_some(),
+            "the form overflows: {} rows in {:?}",
+            page.scroll.content,
+            page.scroll.window
+        );
+        // The scrolled part ends two rows above the window's last row.
+        let last_row = page.scroll.window.bottom() + 1;
+        for item in [Item::Connect, Item::CancelForm] {
+            let r = hit_of(&page, item).unwrap_or_else(|| panic!("{item:?} reachable"));
+            assert_eq!(r.y, last_row, "{item:?} on the last row");
+            let drawn: String = (r.x..r.right()).map(|x| buf[(x, r.y)].symbol()).collect();
+            let want = match item {
+                Item::Connect => msg::CONNECT.get(),
+                _ => gitpoulpi_i18n::msg::dialog::CANCEL.get(),
+            };
+            assert!(drawn.contains(want), "{item:?}: {drawn:?}");
+        }
+        // Nothing else is reachable on the button row or the blank one above it.
+        for (rect, hit, _) in &page.hits {
+            if let Hit::Item(item) = hit {
+                if !matches!(item, Item::Connect | Item::CancelForm | Item::Remove) {
+                    assert!(
+                        rect.bottom() <= page.scroll.window.bottom(),
+                        "{item:?} {rect:?}"
+                    );
+                }
+            }
+        }
+    }
+    assert!(page.scroll.top > 0, "the rest of the form scrolled");
+    let cancel = hit_of(&page, Item::CancelForm).unwrap();
+    page.on_mouse(
+        MouseEventKind::Down(MouseButton::Left),
+        cancel.x + 1,
+        cancel.y,
+        &mut h.env(),
+    );
+    assert!(!matches!(page.mode, Mode::Form(_)), "Cancel left the form");
+}

@@ -194,6 +194,8 @@ impl IntegrationsPage {
             );
         }
         y += used.max(1) + 1;
+        // The button row stays in sight however long the form gets (`Scroll::footer`).
+        self.scroll.footer = Some(y);
         let enabled = self.can_connect(cfg, presence);
         let w = self.button(
             frame,
@@ -444,6 +446,7 @@ impl IntegrationsPage {
             );
         }
         y += 1;
+        self.scroll.footer = Some(y);
         let enabled = self.missing_input().is_none();
         let w = self.button(
             frame,

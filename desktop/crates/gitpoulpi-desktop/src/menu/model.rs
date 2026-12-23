@@ -216,6 +216,10 @@ pub struct Item {
 /// A submenu: the commands of one category.
 #[derive(Debug, Clone)]
 pub struct Group {
+    /// The English category the items share (`Git`): what the groups are made and ordered by, the same
+    /// in every language. A translation may spell one category two ways, so the shown title never is.
+    /// Empty for the desktop's own groups (Zoom, Open Recent).
+    pub key: String,
     pub title: String,
     pub items: Vec<Item>,
 }
@@ -265,7 +269,7 @@ impl Menu {
     /// Repository, `File`'s Quit), and a group of one or two items.
     fn inline(&self, g: usize) -> bool {
         let group = &self.groups[g];
-        let own = group.title.to_lowercase() == self.title.to_lowercase();
+        let own = group.key == format!("{:?}", self.heading);
         self.is_flat()
             || (own && group.items.len() <= OWN_INLINE_MAX)
             || group.items.len() <= INLINE_MAX
@@ -363,10 +367,17 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
             hint,
             disabled,
         };
+        // Quit is placed by itself but listed with the File category's commands.
+        let key = if entry.command == PaletteCommand::Quit {
+            "File".to_string()
+        } else {
+            en_category
+        };
         let menu = &mut menus[Heading::ALL.iter().position(|h| *h == heading).unwrap_or(0)];
-        match menu.groups.iter_mut().find(|g| g.title == category) {
+        match menu.groups.iter_mut().find(|g| g.key == key) {
             Some(group) => group.items.push(item),
             None => menu.groups.push(Group {
+                key,
                 title: category,
                 items: vec![item],
             }),
@@ -382,13 +393,9 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
             .map(|(_, c)| *c)
             .unwrap_or(&[]);
         let rank = |group: &Group| -> usize {
-            let first = group.items.first().and_then(|i| match &i.action {
-                Action::Command(Command::Palette(c)) => crate::commands::catalog::entry_of(*c),
-                _ => None,
-            });
-            first
-                .map(|e| english_category(e.command, e.english()))
-                .and_then(|c| order.iter().position(|x| *x == c))
+            order
+                .iter()
+                .position(|x| *x == group.key)
                 .unwrap_or(usize::MAX)
         };
         menu.groups.sort_by_key(rank);
@@ -397,6 +404,7 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
     // View > Zoom: the desktop's own rows (Ctrl+Plus, Ctrl+Minus, Ctrl+0).
     if let Some(view) = menus.iter_mut().find(|m| m.heading == Heading::View) {
         view.groups.push(Group {
+            key: String::new(),
             title: msg::desktop::ZOOM_MENU.get().to_string(),
             items: crate::zoom::ZoomStep::ALL
                 .iter()
@@ -417,6 +425,7 @@ pub fn build(ctx: PaletteContext, km: &Keymap, recent: &[String]) -> Vec<Menu> {
         file.groups.insert(
             0,
             Group {
+                key: String::new(),
                 title: gitpoulpi_i18n::msg::home::SECTION_RECENT.get().to_string(),
                 items: recent
                     .iter()
@@ -448,7 +457,7 @@ fn display_parts(entry: &gitpoulpi_app::palette::PaletteEntry) -> (String, Strin
     match entry.category() {
         "" => {
             let (category, body) = split_category(&label);
-            (category.to_string(), body.to_string())
+            (category.to_string(), capitalized(body))
         }
         category => {
             // An AI command's label carries its sparkle in front of the name.
@@ -456,9 +465,27 @@ fn display_parts(entry: &gitpoulpi_app::palette::PaletteEntry) -> (String, Strin
             let body = entry.name()[category.len()..]
                 .trim_start_matches(':')
                 .trim_start();
-            (format!("{lead}{category}"), body.to_string())
+            (format!("{lead}{category}"), capitalized(body))
         }
     }
+}
+
+/// A menu row is a label of its own, so its first letter is a capital even where the palette label
+/// goes on in lower case after its category (`Git: atualizar todos os submódulos`). Unicode-aware;
+/// Turkish dotted i becomes İ.
+fn capitalized(body: &str) -> String {
+    let Some((at, c)) = body.char_indices().find(|(_, c)| c.is_alphabetic()) else {
+        return body.to_string();
+    };
+    if !c.is_lowercase() {
+        return body.to_string();
+    }
+    let upper: String = if c == 'i' && gitpoulpi_i18n::current() == gitpoulpi_i18n::Lang::Tr {
+        "\u{130}".to_string()
+    } else {
+        c.to_uppercase().collect()
+    };
+    format!("{}{upper}{}", &body[..at], &body[at + c.len_utf8()..])
 }
 
 /// The Alt + letter chord of a mnemonic.
@@ -664,6 +691,79 @@ mod tests {
             repo.rows().iter().any(|r| matches!(r, Row::Submenu(_))),
             "Repository has submenus"
         );
+    }
+
+    /// The menus' shape in the current language: per heading, each dropdown row (an item by its
+    /// action, a submenu by the actions it holds, a separator).
+    fn shape() -> Vec<(Heading, Vec<String>)> {
+        menus()
+            .iter()
+            .map(|menu| {
+                let rows = menu
+                    .rows()
+                    .into_iter()
+                    .map(|row| match row {
+                        Row::Item { .. } => format!("{:?}", menu.item_of(row).unwrap().action),
+                        Row::Submenu(g) => {
+                            let actions: Vec<String> = menu.groups[g]
+                                .items
+                                .iter()
+                                .map(|i| format!("{:?}", i.action))
+                                .collect();
+                            format!("submenu {actions:?}")
+                        }
+                        Row::Separator => "---".to_string(),
+                    })
+                    .collect();
+                (menu.heading, rows)
+            })
+            .collect()
+    }
+
+    /// Every language has the same menus: grouping goes by the English category, never by the
+    /// translated text (a catalog spelling one category two ways once split it into two groups).
+    #[test]
+    fn the_menus_have_the_same_shape_in_every_language() {
+        let english = gitpoulpi_i18n::with_lang(gitpoulpi_i18n::Lang::En, shape);
+        for lang in gitpoulpi_i18n::Lang::ALL {
+            if !lang.is_built() {
+                continue;
+            }
+            let theirs = gitpoulpi_i18n::with_lang(lang, shape);
+            assert_eq!(theirs.len(), english.len(), "{}", lang.code());
+            for ((heading, en_rows), (_, rows)) in english.iter().zip(&theirs) {
+                assert_eq!(rows, en_rows, "{}: {heading:?} menu", lang.code());
+            }
+        }
+    }
+
+    /// A menu row is a label, so it starts with a capital letter (where the script has them), even
+    /// when the palette label it comes from is lowercase after its category.
+    #[test]
+    fn menu_rows_start_with_a_capital_in_every_language() {
+        for lang in gitpoulpi_i18n::Lang::ALL {
+            if !lang.is_built() {
+                continue;
+            }
+            gitpoulpi_i18n::with_lang(lang, || {
+                for menu in menus() {
+                    for item in menu.items() {
+                        if !matches!(item.action, Action::Command(_)) {
+                            continue;
+                        }
+                        if let Some(c) = item.label.chars().find(|c| c.is_alphabetic()) {
+                            assert!(
+                                !c.is_lowercase(),
+                                "{}: {:?} in {}",
+                                lang.code(),
+                                item.label,
+                                menu.title
+                            );
+                        }
+                    }
+                }
+            });
+        }
     }
 
     #[test]

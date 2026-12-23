@@ -101,6 +101,7 @@ The headless window tests (`desktop/crates/gitpoulpi-desktop/tests/`) run on gpu
 1. **A closed dialog stays alive until its exit transition ends**, which on the fake clock is never: `form_dialog::current` still returns a form just cancelled or answered. `repo_ops_common::wait_form` also waits for a dialog that is not closing; without it a click landed on the old form before the next one (which waits for the daemon) opened (`` `form-submit` was not drawn ``).
 2. **One operation, several journal entries.** The interactive rebase of a drop journals a checkout, then the rebase; the window learns of each after git shows it. Before Undo, wait until the window's newest entry is the one to undo (`journal_state().undo`), or the daemon refuses it as no longer the latest.
 3. **A link's agent requests are the viewer's.** `DaemonLink::drain` does not carry them: the Home view drains the window's Home link, and when it did carry them it swallowed an agent's `ui state` now and then ("the window did not answer").
+4. **Settling on the test's clock does not wait for the daemon.** Fifteen seconds of the fake clock are a few real milliseconds, so under load the answer to what a view asked for came after them. A test that measures "nothing happens" compares the notifiers' `epoch()` too, and measures again when an answer came in (`idle_frames_window`).
 
 ### Unit tests and process-wide settings
 

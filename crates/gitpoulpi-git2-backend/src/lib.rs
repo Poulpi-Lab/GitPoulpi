@@ -210,17 +210,17 @@ impl GitBackend for Git2Backend {
         // about 12 ms where a libgit2 revwalk (oids only, no commit object
         // loaded by us, still parsed by libgit2 to follow parents) takes
         // about 210 ms. With the commit-graph file the daemon keeps, git
-        // counts 50,000 commits in about 20 ms. libgit2 1.9 refuses the file
-        // git writes (its generation-data chunk); the in-process count reads
+        // counts 50,000 commits in about 20 ms. libgit2 before 2.0
+        // refused the file git writes (its generation-data chunk); the in-process count reads
         // it through our own reader (`reads/graph_walk.rs`) when it is there.
         // One spawn, off the request path.
         // Path filters need history simplification, which git does too.
         self.fallback.count_commits(repo, opts)
     }
-    /// System git writes the file (libgit2 1.9 can write a commit-graph but
+    /// System git writes the file (libgit2 can write a commit-graph but
     /// not the changed-path filters `git log -- <path>` uses); the Log walk
-    /// reads it with `reads/commit_graph.rs` (libgit2 refuses git's
-    /// generation-data chunk).
+    /// reads it with `reads/commit_graph.rs` (libgit2 before 2.0 refused
+    /// git's generation-data chunk).
     fn maintain_commit_graph(&self, repo: &RepoRef) -> Result<CommitGraphOutcome> {
         self.fallback.maintain_commit_graph(repo)
     }

@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: 863dc2d413567df8ce824a00914ea58aa9cc0b3b4302b93194e89129a29e74a1
+Cargo.lock sha256: 319ec6baba89be78e1fa930211c37b43f3445ae8be0b07c9e330299e1748d1f8
 
 
 
@@ -149,11 +149,11 @@ Permission notice for the MIT-licensed palettes and themes above
 ############################################################################################
 
 libgit2 (statically linked, unmodified)
-  GitPoulpi's libgit2 backend links libgit2 1.8.1, compiled from the sources
+  GitPoulpi's libgit2 backend links libgit2 2.0.0, compiled from the sources
   that the libgit2-sys crate bundles, without any change. libgit2 is released
   under GPLv2 with a linking exception, which allows linking unmodified
   copies from any program. Source: https://github.com/libgit2/libgit2 (tag
-  v1.8.1) and https://crates.io/crates/libgit2-sys . Its COPYING file, which
+  v2.0.0) and https://crates.io/crates/libgit2-sys . Its COPYING file, which
   also carries the notices of the components bundled in it (PCRE, SHA1DC,
   llhttp, wildmatch, RFC 6234 SHA-256 and others), is reproduced below.
 
@@ -207,7 +207,7 @@ Lua (embedded script interpreter, statically linked, unmodified)
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
     USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-libgit2 1.9.7 (bundled in libgit2-sys 0.18.8+1.9.7): COPYING, verbatim
+libgit2 2.0.0 (bundled in libgit2-sys 0.19.0+2.0.0): COPYING, verbatim
 --------------------------------------------------------------------------------------------
 
 libgit2 is Copyright (C) the libgit2 contributors,
@@ -1283,138 +1283,19 @@ SOFTWARE.
 
 ----------------------------------------------------------------------
 
-The bundled wildmatch code is licensed under the BSD license:
-
-Copyright Rich Salz.
-All rights reserved.
-
-Redistribution and use in any form are permitted provided that the
-following restrictions are are met:
-
-1.  Source distributions must retain this entire copyright notice
-    and comment.
-2.  Binary distributions must include the acknowledgement ``This
-    product includes software developed by Rich Salz'' in the
-    documentation or other materials provided with the
-    distribution.  This must not be represented as an endorsement
-   or promotion without specific prior written permission.
-3.  The origin of this software must not be misrepresented, either
-    by explicit claim or by omission.  Credits must appear in the
-    source and documentation.
-4.  Altered versions must be plainly marked as such in the source
-    and documentation and must not be misrepresented as being the
-    original software.
-
-THIS SOFTWARE IS PROVIDED ``AS IS'' AND WITHOUT ANY EXPRESS OR IMPLIED
-WARRANTIES, INCLUDING, WITHOUT LIMITATION, THE IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE.
+The bundled wildmatch code was originally written by Rich $alz and is
+available in the public domain.
 
 ----------------------------------------------------------------------
 
 Portions of the OpenSSL headers are included under the OpenSSL license:
 
-Copyright (C) 1995-1998 Eric Young (eay@cryptsoft.com)
-All rights reserved.
+Copyright 1995-2021 The OpenSSL Project Authors. All Rights Reserved.
 
-This package is an SSL implementation written
-by Eric Young (eay@cryptsoft.com).
-The implementation was written so as to conform with Netscapes SSL.
-
-This library is free for commercial and non-commercial use as long as
-the following conditions are aheared to.  The following conditions
-apply to all code found in this distribution, be it the RC4, RSA,
-lhash, DES, etc., code; not just the SSL code.  The SSL documentation
-included with this distribution is covered by the same copyright terms
-except that the holder is Tim Hudson (tjh@cryptsoft.com).
-
-Copyright remains Eric Young's, and as such any Copyright notices in
-the code are not to be removed.
-If this package is used in a product, Eric Young should be given attribution
-as the author of the parts of the library used.
-This can be in the form of a textual message at program startup or
-in documentation (online or textual) provided with the package.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-1. Redistributions of source code must retain the copyright
-   notice, this list of conditions and the following disclaimer.
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
-3. All advertising materials mentioning features or use of this software
-   must display the following acknowledgement:
-   "This product includes cryptographic software written by
-    Eric Young (eay@cryptsoft.com)"
-   The word 'cryptographic' can be left out if the rouines from the library
-   being used are not cryptographic related :-).
-4. If you include any Windows specific code (or a derivative thereof) from
-   the apps directory (application code) you must include an acknowledgement:
-   "This product includes software written by Tim Hudson (tjh@cryptsoft.com)"
-
-THIS SOFTWARE IS PROVIDED BY ERIC YOUNG ``AS IS'' AND
-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
-FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
-OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
-HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
-OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
-SUCH DAMAGE.
-
-The licence and distribution terms for any publically available version or
-derivative of this code cannot be changed.  i.e. this code cannot simply be
-copied and put under another distribution licence
-[including the GNU Public Licence.]
-
-====================================================================
-Copyright (c) 1998-2007 The OpenSSL Project.  All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions
-are met:
-
-1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright
-   notice, this list of conditions and the following disclaimer in
-   the documentation and/or other materials provided with the
-   distribution.
-
-3. All advertising materials mentioning features or use of this
-   software must display the following acknowledgment:
-   "This product includes software developed by the OpenSSL Project
-   for use in the OpenSSL Toolkit. (http://www.openssl.org/)"
-
-4. The names "OpenSSL Toolkit" and "OpenSSL Project" must not be used to
-   endorse or promote products derived from this software without
-   prior written permission. For written permission, please contact
-   openssl-core@openssl.org.
-
-5. Products derived from this software may not be called "OpenSSL"
-   nor may "OpenSSL" appear in their names without prior written
-   permission of the OpenSSL Project.
-
-6. Redistributions of any form whatsoever must retain the following
-   acknowledgment:
-   "This product includes software developed by the OpenSSL Project
-   for use in the OpenSSL Toolkit (http://www.openssl.org/)"
-
-THIS SOFTWARE IS PROVIDED BY THE OpenSSL PROJECT ``AS IS'' AND ANY
-EXPRESSED OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
-PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE OpenSSL PROJECT OR
-ITS CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
-NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
-HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
-STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
-ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
-OF THE POSSIBILITY OF SUCH DAMAGE.
+Licensed under the Apache License 2.0 (the "License").  You may not use
+this file except in compliance with the License.  You can obtain a copy
+in the file LICENSE in the source distribution or at
+https://www.openssl.org/source/license.html
 
 ----------------------------------------------------------------------
 
@@ -1694,6 +1575,42 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+reftable library (bundled in libgit2): LICENSE, verbatim
+--------------------------------------------------------------------------------------------
+
+BSD License
+
+Copyright (c) 2020, Google LLC
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+* Redistributions of source code must retain the above copyright notice,
+this list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright
+notice, this list of conditions and the following disclaimer in the
+documentation and/or other materials provided with the distribution.
+
+* Neither the name of Google LLC nor the names of its contributors may
+be used to endorse or promote products derived from this software
+without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
 option-ext 0.2.0 - Mozilla Public License 2.0
   The crate option-ext 0.2.0 is used unmodified, under the Mozilla Public License 2.0
   (full text in section 4). Its source code is available at
@@ -1852,7 +1769,7 @@ getrandom 0.3.4 (MIT OR Apache-2.0)
 getrandom 0.4.4 (MIT OR Apache-2.0)
 ghash 0.6.0 (Apache-2.0 OR MIT)
 gif 0.14.2 (MIT OR Apache-2.0)
-git2 0.21.0 (MIT OR Apache-2.0)
+git2 0.22.0 (MIT OR Apache-2.0)
 group 0.14.0 (MIT/Apache-2.0)
 h2 0.4.19 (MIT)
 hashbrown 0.15.5 (MIT OR Apache-2.0)
@@ -1903,7 +1820,7 @@ keccak 0.2.2 (Apache-2.0 OR MIT)
 lab 0.11.0 (MIT)
 lazy_static 1.5.0 (MIT OR Apache-2.0)
 libc 0.2.191 (MIT OR Apache-2.0)
-libgit2-sys 0.18.8+1.9.7 (MIT OR Apache-2.0)
+libgit2-sys 0.19.0+2.0.0 (MIT OR Apache-2.0)
 libm 0.2.16 (MIT)
 libredox 0.1.24 (MIT)
 libz-sys 1.1.33 (MIT OR Apache-2.0)
@@ -3750,10 +3667,10 @@ by_address 1.2.1, cfg-if 1.0.4, core-foundation 0.10.1, core-foundation-sys 0.8.
 core_detect 1.0.0, critical-section 1.2.0, curve25519-dalek-derive 0.1.1, der-parser 10.0.0,
 displaydoc 0.2.7, downcast-rs 1.2.1, either 1.18.0, equivalent 1.0.2, errno 0.3.14, euclid
 0.22.14, fastrand 2.5.0, ff 0.14.0, filetime 0.2.29, fixedbitset 0.4.2, fixedbitset 0.5.7,
-flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, gethostname 1.1.0, gif 0.14.2, git2 0.21.0,
+flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, gethostname 1.1.0, gif 0.14.2, git2 0.22.0,
 group 0.14.0, hashbrown 0.15.5, hashbrown 0.17.1, heck 0.5.0, httparse 1.10.1, hyper-rustls
 0.27.10, idna 1.1.0, idna_adapter 1.2.2, imara-diff 0.2.0, indexmap 2.14.2, itertools
-0.14.0, jpeg-decoder 0.3.2, js-sys 0.3.105, lazy_static 1.5.0, libgit2-sys 0.18.8+1.9.7,
+0.14.0, jpeg-decoder 0.3.2, js-sys 0.3.105, lazy_static 1.5.0, libgit2-sys 0.19.0+2.0.0,
 libz-sys 1.1.33, linux-raw-sys 0.12.1, lock_api 0.4.14, log 0.4.34, memmem 0.1.1, mime
 0.3.17, minimal-lexical 0.2.1, num-bigint 0.4.8, num-derive 0.4.2, num-integer 0.1.47,
 num-traits 0.2.19, oid-registry 0.8.1, once_cell 1.21.4, openssl-probe 0.2.1, palette 0.7.7,
@@ -5409,8 +5326,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: cfg-if 1.0.4, filetime 0.2.29, git2 0.21.0, js-sys 0.3.105, libgit2-sys
-0.18.8+1.9.7, openssl-probe 0.2.1, socket2 0.6.5, stacker 0.1.25, wasm-bindgen 0.2.128,
+Used by: cfg-if 1.0.4, filetime 0.2.29, git2 0.22.0, js-sys 0.3.105, libgit2-sys
+0.19.0+2.0.0, openssl-probe 0.2.1, socket2 0.6.5, stacker 0.1.25, wasm-bindgen 0.2.128,
 wasm-bindgen-futures 0.4.78, wasm-bindgen-macro 0.2.128, wasm-bindgen-macro-support 0.2.128,
 wasm-bindgen-shared 0.2.128, web-sys 0.3.105
 --------------------------------------------------------------------------------------------

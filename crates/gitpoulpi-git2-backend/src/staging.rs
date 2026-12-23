@@ -111,9 +111,10 @@ fn add_dirty(git: &git2::Repository, index: &mut git2::Index, dir: Option<&str>)
         .recurse_untracked_dirs(true)
         .include_ignored(false)
         .renames_head_to_index(false)
-        .renames_index_to_workdir(false);
+        .renames_index_to_workdir(false)
+        .update_index(false);
     if let Some(dir) = dir {
-        opts.pathspec(dir);
+        opts.pathspec(dir).map_err(map_err)?;
     }
     let statuses = git.statuses(Some(&mut opts)).map_err(map_err)?;
     if statuses.len() > NATIVE_ADD_LIMIT {
@@ -247,7 +248,7 @@ pub fn discard(repo: &RepoRef, paths: &[String]) -> Result<()> {
         let mut cb = git2::build::CheckoutBuilder::new();
         cb.force().update_index(true);
         for p in &restore {
-            cb.path(p);
+            cb.path(p).map_err(map_err)?;
         }
         git.checkout_index(Some(&mut index), Some(&mut cb))
             .map_err(map_err)?;
@@ -286,7 +287,9 @@ fn unmerged_free_specs(git: &git2::Repository, spec: &str) -> Result<Vec<String>
         .include_ignored(false)
         .renames_head_to_index(false)
         .renames_index_to_workdir(false)
-        .pathspec(spec);
+        .update_index(false)
+        .pathspec(spec)
+        .map_err(map_err)?;
     let statuses = git.statuses(Some(&mut opts)).map_err(map_err)?;
     let staged = git2::Status::INDEX_NEW
         | git2::Status::INDEX_MODIFIED

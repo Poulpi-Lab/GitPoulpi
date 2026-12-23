@@ -1,9 +1,10 @@
 //! The fonts the window ships with. They are compiled into the binary and registered at startup, so
 //! the look never depends on what the machine has installed. Licences: `desktop/THIRD-PARTY-NOTICES.md`.
 //!
-//! The text system draws a variable font at its default weight only, so the UI family also ships static
-//! SemiBold, Bold and Bold Italic faces: without them every bold or semibold label (where the terminal
-//! UI is bold) came out regular.
+//! The text system draws a variable font at its default weight only, so every face is a static one of its
+//! weight. None carries a `STAT` table: Windows then finds a face under another family than ours, and drew
+//! the interface with the SemiBold face at every weight up to it. `scripts/adwaita-sans-static.py` makes
+//! the four faces whose upstream has one.
 
 use std::borrow::Cow;
 
@@ -298,35 +299,32 @@ mod tests {
     use gpui_kit::FontWeight;
 
     /// One bundled face as the text system sees it: family (typographic family first), weight class,
-    /// italic, and whether it is a variable font (drawn at its default weight only).
+    /// italic.
     struct Face {
         family: String,
         weight: u16,
         italic: bool,
-        variable: bool,
     }
 
     fn faces() -> Vec<Face> {
-        super::FILES
-            .iter()
-            .map(|bytes| {
-                let face = ttf_parser::Face::parse(bytes, 0).expect("a font file");
-                let name = |id| {
-                    face.names()
-                        .into_iter()
-                        .find(|n| n.name_id == id && n.is_unicode())
-                        .and_then(|n| n.to_string())
-                };
-                Face {
-                    family: name(ttf_parser::name_id::TYPOGRAPHIC_FAMILY)
-                        .or_else(|| name(ttf_parser::name_id::FAMILY))
-                        .unwrap_or_default(),
-                    weight: face.weight().to_number(),
-                    italic: face.is_italic(),
-                    variable: face.is_variable(),
-                }
-            })
-            .collect()
+        super::FILES.iter().map(|bytes| face_of(bytes)).collect()
+    }
+
+    fn face_of(bytes: &[u8]) -> Face {
+        let face = ttf_parser::Face::parse(bytes, 0).expect("a font file");
+        let name = |id| {
+            face.names()
+                .into_iter()
+                .find(|n| n.name_id == id && n.is_unicode())
+                .and_then(|n| n.to_string())
+        };
+        Face {
+            family: name(ttf_parser::name_id::TYPOGRAPHIC_FAMILY)
+                .or_else(|| name(ttf_parser::name_id::FAMILY))
+                .unwrap_or_default(),
+            weight: face.weight().to_number(),
+            italic: face.is_italic(),
+        }
     }
 
     /// The face the text system picks for a request: same rule as the toolkit's matcher (italic
@@ -343,7 +341,7 @@ mod tests {
     }
 
     /// Every weight the Settings offer, in both families (upright and italic for bold), lands on a
-    /// static face of that weight. With only the variable UI font, every weight landed on its regular default.
+    /// face of that weight.
     #[test]
     fn bold_and_semibold_text_gets_a_static_face_of_that_weight() {
         let faces = faces();
@@ -368,9 +366,72 @@ mod tests {
                 "{family} weight {} italic {italic}",
                 weight.0
             );
+        }
+    }
+
+    /// The bundled files: name without its extension, bytes.
+    fn files() -> Vec<(String, Vec<u8>)> {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/fonts");
+        let files: Vec<(String, Vec<u8>)> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "ttf"))
+            .map(|p| {
+                let name = p.file_stem().unwrap().to_string_lossy().into_owned();
+                (name, std::fs::read(p).unwrap())
+            })
+            .collect();
+        assert_eq!(files.len(), super::FILES.len(), "every file is bundled");
+        files
+    }
+
+    /// Windows files a face with a `STAT` table (or the variations' name 25) by its axes, not under the
+    /// family asked for: Light to SemiBold were all drawn SemiBold there.
+    #[test]
+    fn no_bundled_face_describes_itself_by_axes() {
+        for (name, bytes) in files() {
+            let face = ttf_parser::Face::parse(&bytes, 0).unwrap();
+            for tag in [b"STAT", b"fvar"] {
+                assert!(
+                    face.raw_face()
+                        .table(ttf_parser::Tag::from_bytes(tag))
+                        .is_none(),
+                    "{name} has a {} table: rebuild it with scripts/adwaita-sans-static.py",
+                    String::from_utf8_lossy(tag)
+                );
+            }
             assert!(
-                !face.variable || expect == 400,
-                "{family} weight {expect} comes from a static face, not a variable one"
+                face.names().into_iter().all(|n| n.name_id != 25),
+                "{name} has the variations' name"
+            );
+        }
+    }
+
+    /// Each file declares the weight and slant it is named after, in the family it belongs to.
+    #[test]
+    fn each_file_declares_the_weight_of_its_name() {
+        for (name, bytes) in files() {
+            let (family, style) = name.split_once('-').unwrap();
+            let family = match family {
+                "AdwaitaSans" => super::UI_FAMILY,
+                "JetBrainsMono" => super::MONO_FAMILY,
+                other => panic!("an unknown family: {other}"),
+            };
+            let (weight, italic) = match style {
+                "Light" => (300, false),
+                "Regular" => (400, false),
+                "Italic" => (400, true),
+                "Medium" => (500, false),
+                "SemiBold" => (600, false),
+                "Bold" => (700, false),
+                "BoldItalic" => (700, true),
+                other => panic!("an unknown style: {other}"),
+            };
+            let face = face_of(&bytes);
+            assert_eq!(
+                (face.family.as_str(), face.weight, face.italic),
+                (family, weight, italic),
+                "{name}"
             );
         }
     }

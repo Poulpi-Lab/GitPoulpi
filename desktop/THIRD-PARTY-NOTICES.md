@@ -8,12 +8,14 @@ Crate dependencies carry their own licences; `cargo metadata` run in this folder
 
 ## Adwaita Sans (UI font)
 
-Files: `AdwaitaSans-Regular.ttf`, `AdwaitaSans-Italic.ttf` (the upstream variable fonts),
-`AdwaitaSans-Light.ttf`, `AdwaitaSans-Medium.ttf`, `AdwaitaSans-SemiBold.ttf`, `AdwaitaSans-Bold.ttf`,
-`AdwaitaSans-BoldItalic.ttf` (static instances of those variable fonts, made with fontTools'
-`varLib.instancer` at `wght` 300 / 500 / 600 / 700 and `opsz` 14, name
-table set to the weight; the text system draws a variable font at its default weight only). The
-family has no Reserved Font Name, so the instances keep its name and stay under the same licence.
+Files: `AdwaitaSans-Light.ttf`, `AdwaitaSans-Regular.ttf`, `AdwaitaSans-Italic.ttf`,
+`AdwaitaSans-Medium.ttf`, `AdwaitaSans-SemiBold.ttf`, `AdwaitaSans-Bold.ttf`, `AdwaitaSans-BoldItalic.ttf`.
+Modified versions of the upstream variable fonts (`sans/AdwaitaSans-Regular.ttf` and
+`sans/AdwaitaSans-Italic.ttf` of https://gitlab.gnome.org/GNOME/adwaita-fonts, tag 51.0): static instances
+made with fontTools' `varLib.instancer` at `wght` 300 / 400 / 500 / 600 / 700 and `opsz` 14, name table set
+to the weight, without the `STAT` table and name 25 that describe the axes. `scripts/adwaita-sans-static.py`
+makes the Light, Regular, Italic and Medium ones. The family has no Reserved Font Name, so they keep its
+name and stay under the same licence.
 
 ```text
 Copyright (c) 2016, The Inter Project Authors (https://github.com/rsms/inter)

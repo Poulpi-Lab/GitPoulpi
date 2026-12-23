@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### GitPoulpi Desktop
+- **On Windows the interface is drawn in the weight chosen.** Light, Regular and Medium were all drawn SemiBold there, so the whole window looked bold and Settings > Appearance > Fonts changed nothing below SemiBold. Regular, the default, is now regular, as on Linux.
+
 ### Security
 - The `git2` dependency is updated to 0.22.0 (RUSTSEC-2026-0706), which brings libgit2 2.0.0. GitPoulpi never called the function the advisory is about.
 

@@ -11,7 +11,7 @@ by THIRD-PARTY-NOTICES-DESKTOP.md.
 It is generated: edit packaging/notices/*.txt, then run
 `cargo run -p xtask -- licenses`.
 
-Cargo.lock sha256: e5557ed164ea0a10336733bf5bdb5132013d57b1579036cde548ffd505540ad3
+Cargo.lock sha256: c1a2e60e947d14b7c8ada7f45c927affa258640cc3abc93b81b1d7beb9044a42
 
 
 
@@ -1985,7 +1985,7 @@ kurbo 0.11.3 (Apache-2.0 OR MIT)
 kurbo 0.13.1 (Apache-2.0 OR MIT)
 lazy_static 1.5.1 (MIT OR Apache-2.0)
 lebe 0.5.3 (BSD-3-Clause)
-libc 0.2.191 (MIT OR Apache-2.0)
+libc 0.2.192 (MIT OR Apache-2.0)
 libfuzzer-sys 0.4.13 ((MIT OR Apache-2.0) AND NCSA)
 libgit2-sys 0.19.0+2.0.0 (MIT OR Apache-2.0)
 libloading 0.8.9 (ISC)
@@ -2283,9 +2283,9 @@ spirv 0.4.0+sdk-1.4.341.0 (Apache-2.0)
 spki 0.8.1 (Apache-2.0 OR MIT)
 sponge-cursor 0.1.0 (MIT OR Apache-2.0)
 ssh-cipher 0.4.0 (Apache-2.0 OR MIT)
-ssh-derive 0.4.1 (Apache-2.0 OR MIT)
-ssh-encoding 0.4.1 (Apache-2.0 OR MIT)
-ssh-key 0.7.0 (Apache-2.0 OR MIT)
+ssh-derive 0.4.2 (Apache-2.0 OR MIT)
+ssh-encoding 0.4.2 (Apache-2.0 OR MIT)
+ssh-key 0.7.1 (Apache-2.0 OR MIT)
 stable_deref_trait 1.2.1 (MIT OR Apache-2.0)
 static_assertions 1.1.0 (MIT OR Apache-2.0)
 str_indices 0.4.4 (MIT OR Apache-2.0)
@@ -2544,7 +2544,7 @@ zeroize_derive 1.5.0 (Apache-2.0 OR MIT)
 zerotrie 0.2.5 (Unicode-3.0)
 zerovec 0.11.9 (Unicode-3.0)
 zerovec-derive 0.11.7 (Unicode-3.0)
-zip 9.9.0 (MIT)
+zip 9.10.0 (MIT)
 zlib-rs 0.6.9 (Zlib)
 zmij 1.0.23 (MIT)
 zopfli 0.8.4 (Apache-2.0)
@@ -3128,7 +3128,7 @@ cipher 0.4.4, cipher 0.5.2, const-oid 0.10.3, cpubits 0.1.1, cpufeatures 0.2.17,
 0.10.6, module-lattice 0.2.6, p256 0.14.0, pbkdf2 0.12.2, pem-rfc7468 1.0.0, pkcs8 0.11.0,
 poly1305 0.9.1, polyval 0.7.3, primefield 0.14.0, primeorder 0.14.0, sec1 0.8.1, sha1
 0.11.0, sha2 0.10.9, sha2 0.11.1, shake 0.1.0, signature 3.0.0, spki 0.8.1, sponge-cursor
-0.1.0, ssh-cipher 0.4.0, ssh-derive 0.4.1, ssh-encoding 0.4.1, ssh-key 0.7.0, universal-hash
+0.1.0, ssh-cipher 0.4.0, ssh-derive 0.4.2, ssh-encoding 0.4.2, ssh-key 0.7.1, universal-hash
 0.6.1, wnaf 0.14.1, accesskit 0.24.1 (its package has no license file: the same license's
 standard text), accesskit_atspi_common 0.19.1 (its package has no license file: the same
 license's standard text), accesskit_consumer 0.38.0 (its package has no license file: the
@@ -3680,7 +3680,7 @@ SOFTWARE.
 ============================================================================================
 Used by: allocator-api2 0.2.22, anyhow 1.0.105, async-trait 0.1.92, constant_time_eq 0.6.2,
 dyn-clone 1.0.20, enumn 0.1.14, erased-serde 0.4.11, inventory 0.3.25, itoa 1.0.19, libc
-0.2.191, litrs 1.1.0, mach2 0.6.0, paste 1.0.15, pastey 0.1.1, proc-macro2 1.0.107, quote
+0.2.192, litrs 1.1.0, mach2 0.6.0, paste 1.0.15, pastey 0.1.1, proc-macro2 1.0.107, quote
 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, ryu
 1.0.23, semver 1.0.28, serde 1.0.230, serde-saphyr 1.3.0, serde_bytes 0.11.19, serde_core
 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.30.0, serde_json 1.0.157, serde_repr
@@ -7757,7 +7757,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: crypto-bigint 0.7.11, sec1 0.8.1, spki 0.8.1, ssh-encoding 0.4.1, ssh-key 0.7.0
+Used by: crypto-bigint 0.7.11, sec1 0.8.1, spki 0.8.1, ssh-encoding 0.4.2, ssh-key 0.7.1
 --------------------------------------------------------------------------------------------
 Copyright (c) 2021-2026 The RustCrypto Project Developers
 
@@ -14576,7 +14576,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
 USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ============================================================================================
-Used by: libc 0.2.191
+Used by: libc 0.2.192
 --------------------------------------------------------------------------------------------
 Copyright (c) The Rust Project Developers
 
@@ -22259,7 +22259,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: spin 0.10.1, spin 0.9.9, zip 9.9.0
+Used by: spin 0.10.1, spin 0.9.9, zip 9.10.0
 --------------------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -22284,7 +22284,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: ssh-derive 0.4.1
+Used by: ssh-derive 0.4.2
 --------------------------------------------------------------------------------------------
 Copyright (c) 2024-2026 The RustCrypto Project Developers
 

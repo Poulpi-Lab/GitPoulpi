@@ -13,6 +13,10 @@ IPC surfaces are stable within a major version).
 ### Changed
 - **The libgit2 backend opens repositories that use the reftable format** (`extensions.refStorage = reftable`). It refused them before, so they needed the system git backend.
 - **Settings > Git backend gives the right reason for patch-id equivalence.** It said libgit2 has no patch-id; it has one, but not the one git compares, so system git keeps this job.
+- **A repository GitPoulpi creates always uses SHA-1 object ids**, also with `init.defaultObjectFormat = sha256` or `GIT_DEFAULT_HASH=sha256`, and when git's own default changes. With system git it followed git's default, and GitPoulpi could not read the result.
+
+### Fixed
+- **A repository that uses SHA-256 object ids says so.** GitPoulpi cannot read these yet. With system git such a repository looked empty and a commit reported an error after it was made; with libgit2 it was "not found". Every operation is now refused before it changes anything, with one message that says why and that your files are fine. In JSON output the error has `"kind": "unsupported_object_format"`. A repository with `extensions.compatObjectFormat` is refused the same way.
 
 ## [1.8.1] - 2026-12-20
 

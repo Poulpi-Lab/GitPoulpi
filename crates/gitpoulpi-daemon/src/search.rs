@@ -441,6 +441,9 @@ pub(crate) fn reply(
     request: &gitpoulpi_ipc::Request,
 ) -> crate::dispatch::CachedReply {
     use crate::dispatch::{err, ok, CachedReply};
+    if let Some(refused) = crate::dispatch::refuse_unreadable(request) {
+        return CachedReply::Dispatched(Box::new(refused));
+    }
     let dispatched = match (
         crate::dispatch::repo_ref(request),
         serde_json::from_value::<SearchRequest>(request.args.clone()),

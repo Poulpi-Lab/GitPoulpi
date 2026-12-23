@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use gitpoulpi_core::domain::{DiscoveredRepo, InitOptions, RepoRef};
-use gitpoulpi_core::{Error, Result};
+use gitpoulpi_core::{object_format, Error, Result};
 
 use crate::process::run;
 
@@ -48,7 +48,10 @@ pub fn discover(path: &Path) -> Result<DiscoveredRepo> {
             "--show-toplevel",
         ],
     )
-    .map_err(|_| Error::RepoNotFound(path.to_path_buf()))?;
+    .map_err(|_| match object_format::check_enclosing(&start) {
+        Err(refused) => refused,
+        Ok(()) => Error::RepoNotFound(path.to_path_buf()),
+    })?;
 
     let mut lines = raw.lines();
     let is_bare = lines.next().unwrap_or("false").trim() == "true";
@@ -77,6 +80,7 @@ pub fn discover(path: &Path) -> Result<DiscoveredRepo> {
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
         .map(|s| absolutize(&root, &crate::runner::host_path(&s)));
+    object_format::check_common_dir(common.as_deref().unwrap_or(&git_dir))?;
     let is_worktree = match common {
         Some(common) => !same_path(&common, &git_dir),
         None => false,
@@ -131,6 +135,8 @@ fn same_path(a: &Path, b: &Path) -> bool {
 /// the result, so the `RepoRef` the daemon keys on equals the one a later
 /// `discover` of the same directory produces.
 pub fn init(path: &Path, opts: &InitOptions) -> Result<RepoRef> {
+    // A repository here that cannot be read is refused as such, not made anew.
+    object_format::check(path)?;
     if already_a_repository_root(path) {
         return Err(Error::Backend(format!(
             "{} is already a git repository",
@@ -143,7 +149,9 @@ pub fn init(path: &Path, opts: &InitOptions) -> Result<RepoRef> {
     std::fs::create_dir_all(path)
         .map_err(|e| Error::Backend(format!("could not create {}: {e}", path.display())))?;
 
-    let mut args: Vec<String> = vec!["init".to_string()];
+    // Never git's own default (`init.defaultObjectFormat`, `GIT_DEFAULT_HASH`):
+    // GitPoulpi cannot read a SHA-256 repository.
+    let mut args = vec!["init".to_string(), "--object-format=sha1".to_string()];
     if opts.bare {
         args.push("--bare".to_string());
     }

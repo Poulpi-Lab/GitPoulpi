@@ -1,5 +1,5 @@
 use gitpoulpi_core::domain::RepoRef;
-use gitpoulpi_core::{Error, Result};
+use gitpoulpi_core::{object_format, Error, Result};
 
 /// Every repository this process opened through [`open`] (an always-on relaxed counter: opening reads the
 /// repository's and the user's config files, `HEAD` and the pack indexes, which a folder with on-access file
@@ -13,24 +13,29 @@ pub fn open_count() -> u64 {
 
 pub fn open(repo: &RepoRef) -> Result<git2::Repository> {
     OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let repo = git2::Repository::open(&repo.root).map_err(map_err)?;
-    refuse_sha256(&repo).map_err(map_err)?;
-    leave_commit_graph_if_history_is_cut(&repo)?;
-    Ok(repo)
+    let opened = match git2::Repository::open(&repo.root) {
+        Ok(opened) => opened,
+        // libgit2 refuses `compatObjectFormat` itself, as an unknown extension.
+        Err(e) => {
+            object_format::check(&repo.root)?;
+            return Err(map_err(e));
+        }
+    };
+    refuse_sha256(&opened)?;
+    leave_commit_graph_if_history_is_cut(&opened)?;
+    Ok(opened)
 }
 
 /// The domain's ids are SHA-1 (20 bytes), in both backends. libgit2 before 2.0 refused to open a SHA-256
 /// repository; since it opens one, this keeps the refusal whole instead of failing halfway through an
 /// operation.
-fn refuse_sha256(repo: &git2::Repository) -> std::result::Result<(), git2::Error> {
+fn refuse_sha256(repo: &git2::Repository) -> Result<()> {
     if repo.object_format() == git2::ObjectFormat::Sha1 {
         return Ok(());
     }
-    Err(git2::Error::new(
-        git2::ErrorCode::GenericError,
-        git2::ErrorClass::Repository,
-        "unsupported object format 'sha256'",
-    ))
+    Err(Error::UnsupportedObjectFormat {
+        format: object_format::SHA256.to_string(),
+    })
 }
 
 extern "C" {
@@ -140,8 +145,13 @@ pub fn discover(path: &std::path::Path) -> Result<gitpoulpi_core::domain::Discov
         return Err(Error::RepoNotFound(path.to_path_buf()));
     }
     let repo =
-        git2::Repository::discover(path).map_err(|_| Error::RepoNotFound(path.to_path_buf()))?;
-    refuse_sha256(&repo).map_err(|_| Error::RepoNotFound(path.to_path_buf()))?;
+        git2::Repository::discover(path).map_err(|_| {
+            match object_format::check_enclosing(path) {
+                Err(refused) => refused,
+                Ok(()) => Error::RepoNotFound(path.to_path_buf()),
+            }
+        })?;
+    refuse_sha256(&repo)?;
 
     let is_bare = repo.is_bare();
     let is_worktree = repo.is_worktree();
@@ -219,6 +229,8 @@ pub fn init(
     path: &std::path::Path,
     opts: &gitpoulpi_core::domain::InitOptions,
 ) -> Result<gitpoulpi_core::domain::RepoRef> {
+    // A repository here that cannot be read is refused as such, not made anew.
+    object_format::check(path)?;
     if already_a_repository_root(path) {
         return Err(Error::Backend(format!(
             "{} is already a git repository",
@@ -228,6 +240,8 @@ pub fn init(
 
     let mut init_opts = git2::RepositoryInitOptions::new();
     init_opts.bare(opts.bare).mkpath(true);
+    // Said, not assumed: GitPoulpi cannot read a SHA-256 repository.
+    init_opts.object_format(git2::ObjectFormat::Sha1);
     if let Some(branch) = &opts.initial_branch {
         init_opts.initial_head(branch).map_err(map_err)?;
     }
@@ -255,7 +269,7 @@ fn already_a_repository_root(path: &std::path::Path) -> bool {
 mod tests {
     use super::*;
 
-    /// Neither opened nor offered as a repository, as before libgit2 2.0.
+    /// Neither opened nor discovered, and both say why.
     #[test]
     fn a_sha256_repository_is_refused_whole() {
         let fixture = gitpoulpi_testkit::TestRepoBuilder::new().build();
@@ -263,8 +277,8 @@ mod tests {
         let mut opts = git2::RepositoryInitOptions::new();
         opts.object_format(git2::ObjectFormat::Sha256);
         git2::Repository::init_opts(&dir, &opts).unwrap();
-        assert!(matches!(discover(&dir), Err(Error::RepoNotFound(_))));
-        let refused = open(&RepoRef::from_root(&dir)).err().unwrap();
-        assert!(refused.to_string().contains("sha256"), "{refused}");
+        let sha256 = |e: Option<Error>| matches!(e, Some(Error::UnsupportedObjectFormat { format }) if format == "sha256");
+        assert!(sha256(discover(&dir).err()));
+        assert!(sha256(open(&RepoRef::from_root(&dir)).err()));
     }
 }

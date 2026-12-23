@@ -5655,6 +5655,8 @@ repo_auth_unavailable = "无法使用此仓库的登录方式：{reason}"
 repo_auth_command_changed = "自你将 {path} 确认为此仓库的凭据命令以来，它已更改。请重新确认该命令。"
 worktree_in_use = { git = "某个程序正在使用 worktree 文件夹 {path}（其中有打开的文件，或是它的当前文件夹）：未移除任何内容；请关闭该程序后再次移除该 worktree", local = "某个程序正在使用工作树文件夹 {path}（其中有打开的文件，或是它的当前文件夹）：未移除任何内容；请关闭该程序后再次移除该工作树" }
 worktree_folder_left = { git = "已移除 worktree {path}，但无法删除其文件夹（{reason}）；请关闭正在使用它的程序，然后再次移除该 worktree 以删除文件夹", local = "已移除工作树 {path}，但无法删除其文件夹（{reason}）；请关闭正在使用它的程序，然后再次移除该工作树以删除文件夹" }
+unsupported_object_format = "此仓库使用 {format} 对象 ID，GitPoulpi 目前还无法读取。你的文件完好无损：请在命令行中使用 git。"
+compat_object_format = "此仓库同时保存 SHA-1 和 SHA-256 对象 ID（compatObjectFormat），GitPoulpi 目前还无法读取。你的文件完好无损：请在命令行中使用 git。"
 token_command_failed = "此仓库的令牌命令失败。"
 token_command_failed_tail = "此仓库的令牌命令失败：{tail}"
 token_command_failed_code = "此仓库的令牌命令失败（退出码 {code}）。"

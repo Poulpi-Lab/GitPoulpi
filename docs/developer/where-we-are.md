@@ -1578,6 +1578,17 @@ touching date patterns).
   file "Modified"). `Git2Backend` routes those to system git when
   `lfs::is_active`; a new git2-native working-tree operation needs the same
   guard and an LFS contract check (ADR 0009, `git-backend-trait.md`).
+- **A repository whose object ids are not plain SHA-1 is refused whole**
+  (`Error::UnsupportedObjectFormat`; `gitpoulpi_core::object_format` reads
+  `extensions.objectFormat` and `compatObjectFormat` from the *common* git
+  directory, so a linked worktree answers for its repository). The system
+  backend's parsers skip a line whose id they do not know, so an unguarded read
+  shows an empty repository, not an error. The guards: `enter_repo` in
+  `SystemGitBackend` (a new method on a repository uses it, not `enter`),
+  `repo::open` in the git2 one, `refuse_unreadable` in the daemon's dispatch
+  before the journal and the caches. The history rewrite keeps its own
+  `RewriteRefusal`. `init` always asks for SHA-1; a clone follows its remote, so
+  cloning a SHA-256 repository works and opening the clone shows the refusal.
 - Hunk patches are rebuilt from `git diff` bytes (`cli-backend/src/patch.rs`),
   keeping CRLF and the no-newline marker; reverse direction turns an unselected
   addition into context and drops an unselected removal.

@@ -178,13 +178,29 @@ pub fn error_value(message: &str) -> serde_json::Value {
     }
 }
 
+/// The object format an `UnsupportedObjectFormat` message (or one that wraps
+/// it) refuses: a failure object then carries `"kind":
+/// "unsupported_object_format"` and this as `"format"`, beside the message.
+pub fn unsupported_object_format(message: &str) -> Option<&'static str> {
+    use gitpoulpi_core::object_format as formats;
+    [formats::SHA256, formats::COMPAT]
+        .into_iter()
+        .find(|format| message.contains(&formats::message(format)))
+}
+
 /// The whole `--json` failure object: `{"error": <error_value>}` plus, when the
 /// daemon sent the facts of a backend failure, `"detail"` (operation, the
 /// redacted command line, exit code, stderr tail, libgit2 class/code), and
 /// `"context"` (the operation, its main arguments, the repository, who asked
-/// and the request's id) when the daemon said which operation failed.
+/// and the request's id) when the daemon said which operation failed. A
+/// repository GitPoulpi cannot read adds `"kind"` and `"format"`
+/// ([`unsupported_object_format`]).
 pub fn error_object(message: &str) -> serde_json::Value {
     let mut object = serde_json::json!({ "error": error_value(message) });
+    if let Some(format) = unsupported_object_format(message) {
+        object["kind"] = "unsupported_object_format".into();
+        object["format"] = format.into();
+    }
     if let Some(detail) = crate::client::error_detail_for(message) {
         object["detail"] = serde_json::to_value(detail).unwrap_or_default();
     }

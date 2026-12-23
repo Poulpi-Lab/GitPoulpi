@@ -60,7 +60,10 @@ impl BigHistory {
         }
         let _ = std::fs::remove_dir_all(dir);
         std::fs::create_dir_all(dir)?;
-        git(dir, &["init", "-q", "-b", "main", "."])?;
+        git(
+            dir,
+            &["init", "-q", "-b", "main", "--object-format=sha1", "."],
+        )?;
         let stream = self.stream();
         let mut child = Command::new("git")
             .args(["fast-import", "--quiet", "--done"])

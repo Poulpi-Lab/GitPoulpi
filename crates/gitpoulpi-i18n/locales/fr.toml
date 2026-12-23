@@ -5668,6 +5668,8 @@ repo_auth_unavailable = "La connexion de ce dépôt est inutilisable : {reason}"
 repo_auth_command_changed = "{path} a changé depuis que vous l'avez confirmé comme commande d'identifiants de ce dépôt. Confirmez de nouveau la commande."
 worktree_in_use = { git = "un programme utilise le dossier du worktree {path} (un fichier ouvert dedans, ou c'est son dossier courant) : rien n'a été retiré ; fermez ce programme et retirez de nouveau le worktree", local = "un programme utilise le dossier de l'arbre de travail {path} (un fichier ouvert dedans, ou c'est son dossier courant) : rien n'a été retiré ; fermez ce programme et retirez de nouveau l'arbre de travail" }
 worktree_folder_left = { git = "worktree {path} retiré, mais son dossier n'a pas pu être supprimé ({reason}) ; fermez ce qui l'utilise, puis retirez de nouveau le worktree pour supprimer le dossier", local = "arbre de travail {path} retiré, mais son dossier n'a pas pu être supprimé ({reason}) ; fermez ce qui l'utilise, puis retirez de nouveau l'arbre de travail pour supprimer le dossier" }
+unsupported_object_format = "Ce dépôt utilise des identifiants d'objets {format}, que GitPoulpi ne sait pas encore lire. Vos fichiers sont intacts : utilisez git en ligne de commande."
+compat_object_format = "Ce dépôt conserve à la fois des identifiants d'objets SHA-1 et SHA-256 (compatObjectFormat), ce que GitPoulpi ne sait pas encore lire. Vos fichiers sont intacts : utilisez git en ligne de commande."
 token_command_failed = "La commande de jeton de ce dépôt a échoué."
 token_command_failed_tail = "La commande de jeton de ce dépôt a échoué : {tail}"
 token_command_failed_code = "La commande de jeton de ce dépôt a échoué (code de sortie {code})."

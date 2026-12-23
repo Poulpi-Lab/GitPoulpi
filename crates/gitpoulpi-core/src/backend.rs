@@ -54,7 +54,8 @@ pub trait GitBackend: Send + Sync {
     ///
     /// A path that does not exist, and one inside no repository, are both
     /// [`crate::Error::RepoNotFound`] (also the answer for a recent entry
-    /// whose directory has been deleted).
+    /// whose directory has been deleted). A repository whose object ids cannot
+    /// be read is [`crate::Error::UnsupportedObjectFormat`], never "not found".
     fn discover(&self, path: &Path) -> Result<DiscoveredRepo>;
 
     /// Creates a new repository at `path` and returns the `RepoRef` every

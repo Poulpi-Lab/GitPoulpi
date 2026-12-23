@@ -37,6 +37,12 @@ impl TestRepoBuilder {
         }
     }
 
+    /// A SHA-256 repository, which GitPoulpi refuses to open.
+    #[track_caller]
+    pub fn sha256() -> Self {
+        Self(FixtureRepoBuilder::new_sha256().expect("fixture repo creation failed"))
+    }
+
     steps! {
         /// `commit("initial")`, the start of most fixtures.
         with_initial();

@@ -4,7 +4,7 @@
 use crate::commit_ops_common::*;
 use crate::gesture_common::drawn;
 use gitpoulpi_desktop::panels::log::notice::Notice;
-use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder};
+use gitpoulpi_testkit::{isolate_process_env, FixtureRepoBuilder, TestRepoBuilder};
 use gpui_kit::TestAppContext;
 
 fn notice(
@@ -103,4 +103,26 @@ fn a_detached_head_and_a_shallow_clone_show_their_history(cx: &mut TestAppContex
     });
     assert_eq!(notice(cx, &ws), None);
     assert!(!drawn(cx, window, "log-load-error"));
+}
+
+/// A repository whose object ids cannot be read is said to be one, not shown as an empty history.
+#[gpui_kit::test]
+fn a_sha256_repository_says_it_cannot_be_read(cx: &mut TestAppContext) {
+    isolate_process_env();
+    let repo = TestRepoBuilder::sha256().with_initial().build();
+    let prefs = gitpoulpi_testkit::process_tempdir().unwrap();
+    let (window, ws) = open(cx, repo.root(), prefs.path());
+    wait_until(cx, "the refusal in the Log", |cx| {
+        matches!(notice(cx, &ws), Some(Notice::Error(_)))
+    });
+    let Some(Notice::Error(text)) = notice(cx, &ws) else {
+        unreachable!("just waited for it");
+    };
+    assert_eq!(
+        text,
+        "This repository uses SHA-256 object ids, which GitPoulpi cannot read yet. Your files are fine: \
+         use git on the command line."
+    );
+    assert!(drawn(cx, window, "log-load-error"));
+    assert!(!drawn(cx, window, "log-no-commits"));
 }

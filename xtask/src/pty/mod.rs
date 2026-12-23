@@ -944,6 +944,8 @@ pub fn isolated_user_env(dir: &std::path::Path) -> Vec<(&'static str, OsString)>
     let mut env = vec![
         ("GIT_CONFIG_GLOBAL", gitconfig.into_os_string()),
         ("GIT_CONFIG_NOSYSTEM", OsString::from("1")),
+        // A `git init` made in the terminal stays readable (SHA-1).
+        ("GIT_DEFAULT_HASH", OsString::from("sha1")),
     ];
     // Not on Windows: redirected there, the Git for Windows shell (sh.exe,
     // ssh-keygen) failed to start under the parallel runner ("add_item

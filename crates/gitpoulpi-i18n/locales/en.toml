@@ -14209,14 +14209,16 @@ stale_lease = "Force {$push} refused: {remote}/{branch} moved since the last {$f
 choice_fetch_push = "{$Fetch} {remote}, then {$push} again..."
 
 [cjk_font]
-# context: question over the Log, only while the interface is in Chinese, Japanese or Korean, when no installed font draws it; {language} is the language's own name (日本語), {name} the font's, {mb} its size in megabytes, {host} the web site it comes from. Buttons: Download, No thanks
-offer = "No font for {language} was found. Downloading {name} ({mb} MB) from {host} is recommended."
-# context: the same question where the long one does not fit
-offer_short = "Recommended font: {name} ({mb} MB, {host})"
-# context: the same question when the computer has a font for the language, {current}: the download is a choice, for a surer rendering
-offer_optional = "{language} is drawn with {current}. Optional, for a surer rendering: download {name} ({mb} MB) from {host}?"
-# context: the same where the long one does not fit
-offer_optional_short = "Optional font: {name} ({mb} MB, {host})"
+# context: question over the Log, only while the interface is in Chinese, Japanese or Korean, when no installed font draws it; starts with what the font is for. {language} is the language's own name (日本語), {mb} the size in megabytes. Keep it short (about 60 characters). Buttons: Download, Details..., No thanks
+offer = "Font needed to show {language} text (recommended, {mb} MB)"
+# context: tooltip of offer: the whole of it; {name} is the font's name, {host} the web site it comes from
+offer_tip = "No font for {language} was found. Downloading {name} ({mb} MB) from {host} is recommended."
+# context: the same question when the computer already has a font for the language: the download is a choice. Keep it short (about 60 characters)
+offer_optional = "Font for clear {language} text (optional, {mb} MB)"
+# context: tooltip of offer_optional; {current} is the font used now
+offer_optional_tip = "{language} is drawn with {current}. Optional, for a surer rendering: download {name} ({mb} MB) from {host}?"
+# context: button of the question: opens Settings on the font's row
+btn_details = "Details..."
 # context: label of a read-only row of the desktop settings; its value is a font's name, or none_found
 in_use = "Font in use for {language}"
 # context: value of in_use: no font of this computer draws the language
@@ -14231,6 +14233,8 @@ row = "Font for {language}"
 btn_download_size = "Download ({mb} MB)"
 # context: command palette; {language} is the language's own name
 cmd_download = "Fonts: Download the Font for {language}"
+# context: command palette: opens Settings on the font's row; {language} is the language's own name
+cmd_details = "Fonts: Details of the Font for {language}..."
 # context: command palette: hides the question that offers the download
 cmd_decline = "Fonts: Hide the Font Offer for {language}"
 # context: command palette: deletes the downloaded font

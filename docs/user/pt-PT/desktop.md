@@ -281,11 +281,12 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   `raw.githubusercontent.com` (projeto Noto CJK, SIL Open Font License). É
   opcional. Uma faixa sobre o Log propõe-no uma única vez, como recomendação
   quando nenhum tipo de letra adequado está instalado; nada é transferido sem
-  um clique, e **Não, obrigado** fica memorizado. Depois de transferido, vem
-  antes dos tipos de letra do sistema. Só o GitPoulpi o usa: não é instalado no
-  sistema. No Windows e no macOS desenha também as letras latinas da interface,
-  e o código mantém os tipos de letra do sistema. **Definições > Aspeto > Tipos
-  de letra** e as linhas `Tipos de letra:` da paleta de comandos permitem
+  um clique, e **Não, obrigado** fica memorizado. **Detalhes...** abre a
+  explicação completa nas Definições. Depois de transferido, vem antes dos
+  tipos de letra do sistema. Só o GitPoulpi o usa: não é instalado no sistema.
+  No Windows e no macOS desenha também as letras latinas da interface, e o
+  código mantém os tipos de letra do sistema. **Definições > Aspeto > Tipos de
+  letra** e as linhas `Tipos de letra:` da paleta de comandos permitem
   transferir o tipo de letra mais tarde ou removê-lo. O ficheiro é verificado
   antes de ser usado e fica com a sua licença em
   `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`

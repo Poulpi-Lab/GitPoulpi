@@ -285,14 +285,15 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   (progetto Noto CJK, SIL Open Font License). È facoltativo. Una striscia sopra
   il Log lo propone una sola volta, come consiglio quando nessun carattere
   adatto è installato; nulla viene scaricato senza il tuo clic, e **No,
-  grazie** viene ricordato. Una volta scaricato, viene prima dei caratteri del
-  sistema. Lo usa solo GitPoulpi: non viene installato nel sistema. Su Windows
-  e macOS disegna anche le lettere latine dell'interfaccia, e il codice
-  mantiene i caratteri del sistema. **Impostazioni > Aspetto > Caratteri** e le
-  righe `Caratteri:` della palette dei comandi permettono ancora di scaricare
-  il carattere più tardi o di rimuoverlo. Il file viene verificato prima
-  dell'uso e resta con la sua licenza in `~/.local/share/gitpoulpi/fonts`
-  (Linux), `%APPDATA%\GitPoulpi\data\fonts` (Windows) o `~/Library/Application
+  grazie** viene ricordato. **Dettagli...** apre la spiegazione completa nelle
+  Impostazioni. Una volta scaricato, viene prima dei caratteri del sistema. Lo
+  usa solo GitPoulpi: non viene installato nel sistema. Su Windows e macOS
+  disegna anche le lettere latine dell'interfaccia, e il codice mantiene i
+  caratteri del sistema. **Impostazioni > Aspetto > Caratteri** e le righe
+  `Caratteri:` della palette dei comandi permettono ancora di scaricare il
+  carattere più tardi o di rimuoverlo. Il file viene verificato prima dell'uso
+  e resta con la sua licenza in `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) o `~/Library/Application
   Support/GitPoulpi/fonts` (macOS). Su un computer senza rete, metti lì lo
   stesso file, dalla [versione Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),

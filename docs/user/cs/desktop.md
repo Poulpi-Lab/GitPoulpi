@@ -260,12 +260,13 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   Sans KR (5 MB) z `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font
   License). Je volitelné. Pruh nad Logem ho nabídne jednou, a pokud není
   nainstalováno žádné vhodné písmo, doporučí ho; bez vašeho kliknutí se nic
-  nestahuje a odpověď **Ne, děkuji** se pamatuje. Po stažení má přednost před
-  písmy systému. Používá ho jen GitPoulpi: do systému se neinstaluje. Ve
-  Windows a macOS kreslí i latinská písmena rozhraní a kód si ponechá písma
-  systému. **Nastavení > Vzhled > Písma** a řádky `Písma:` palety příkazů
-  umožňují písmo stáhnout později nebo ho odebrat. Soubor se před použitím
-  ověří a zůstává i s licencí v `~/.local/share/gitpoulpi/fonts` (Linux),
+  nestahuje a odpověď **Ne, děkuji** se pamatuje. **Podrobnosti...** otevře
+  úplné vysvětlení v Nastavení. Po stažení má přednost před písmy systému.
+  Používá ho jen GitPoulpi: do systému se neinstaluje. Ve Windows a macOS
+  kreslí i latinská písmena rozhraní a kód si ponechá písma systému.
+  **Nastavení > Vzhled > Písma** a řádky `Písma:` palety příkazů umožňují písmo
+  stáhnout později nebo ho odebrat. Soubor se před použitím ověří a zůstává i s
+  licencí v `~/.local/share/gitpoulpi/fonts` (Linux),
   `%APPDATA%\GitPoulpi\data\fonts` (Windows) nebo `~/Library/Application
   Support/GitPoulpi/fonts` (macOS). Na počítači bez sítě tam vložte stejný
   soubor z [vydání Noto CJK

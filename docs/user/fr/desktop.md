@@ -286,14 +286,15 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
   `raw.githubusercontent.com` (projet Noto CJK, licence SIL Open Font License).
   Elle est facultative. Un bandeau au-dessus du Log la propose une seule fois,
   en la recommandant quand aucune police adaptée n'est installée ; rien n'est
-  téléchargé sans votre clic, et **Non merci** est retenu. Une fois
-  téléchargée, elle passe avant les polices du système. Seul GitPoulpi
-  l'utilise : elle n'est pas installée sur le système. Sous Windows et macOS,
-  elle dessine aussi les lettres latines de l'interface, et le code garde les
-  polices du système. **Paramètres > Apparence > Polices** et les lignes
-  `Polices :` de la palette de commandes permettent toujours de télécharger la
-  police plus tard, ou de la supprimer. Le fichier est vérifié avant usage et
-  conservé avec sa licence dans `~/.local/share/gitpoulpi/fonts` (Linux),
+  téléchargé sans votre clic, et **Non merci** est retenu. **Détails...** ouvre
+  l'explication complète dans les Paramètres. Une fois téléchargée, elle passe
+  avant les polices du système. Seul GitPoulpi l'utilise : elle n'est pas
+  installée sur le système. Sous Windows et macOS, elle dessine aussi les
+  lettres latines de l'interface, et le code garde les polices du système.
+  **Paramètres > Apparence > Polices** et les lignes `Polices :` de la palette
+  de commandes permettent toujours de télécharger la police plus tard, ou de la
+  supprimer. Le fichier est vérifié avant usage et conservé avec sa licence
+  dans `~/.local/share/gitpoulpi/fonts` (Linux),
   `%APPDATA%\GitPoulpi\data\fonts` (Windows) ou `~/Library/Application
   Support/GitPoulpi/fonts` (macOS). Sur un ordinateur sans réseau, placez-y
   vous-même le même fichier, pris dans la [version Noto CJK

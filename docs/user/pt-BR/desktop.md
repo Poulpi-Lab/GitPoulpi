@@ -272,11 +272,12 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   Sans KR (5 MB), de `raw.githubusercontent.com` (projeto Noto CJK, SIL Open
   Font License). Ela é opcional. Uma faixa sobre o Log a oferece uma única vez,
   como recomendação quando nenhuma fonte adequada está instalada; nada é
-  baixado sem o seu clique, e **Não, obrigado** é lembrado. Depois de baixada,
-  ela vem antes das fontes do sistema. Só o GitPoulpi a usa: ela não é
-  instalada no sistema. No Windows e no macOS ela também desenha as letras
-  latinas da interface, e o código mantém as fontes do sistema. **Configurações
-  > Aparência > Fontes** e as linhas `Fontes:` da paleta de comandos ainda
+  baixado sem o seu clique, e **Não, obrigado** é lembrado. **Detalhes...**
+  abre a explicação completa nas Configurações. Depois de baixada, ela vem
+  antes das fontes do sistema. Só o GitPoulpi a usa: ela não é instalada no
+  sistema. No Windows e no macOS ela também desenha as letras latinas da
+  interface, e o código mantém as fontes do sistema. **Configurações >
+  Aparência > Fontes** e as linhas `Fontes:` da paleta de comandos ainda
   permitem baixar a fonte depois ou removê-la. O arquivo é verificado antes do
   uso e fica com sua licença em `~/.local/share/gitpoulpi/fonts` (Linux),
   `%APPDATA%\GitPoulpi\data\fonts` (Windows) ou `~/Library/Application

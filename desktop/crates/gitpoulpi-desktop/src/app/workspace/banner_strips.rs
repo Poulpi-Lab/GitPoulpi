@@ -18,6 +18,7 @@ use gitpoulpi_core::domain::conflict_prevention::{ConflictPrediction, Prediction
 use gitpoulpi_core::domain::{Oid, OperationKind, Ref, RefKind};
 use gitpoulpi_i18n::msg::conflict_prevention as t;
 use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     div, AnyElement, Context, InteractiveElement as _, IntoElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window,
@@ -50,7 +51,7 @@ pub(in crate::app) enum StripAct {
     Group(super::group_strip::GroupBtn),
     /// Review... or Later of the tags a remote deleted (`gone_tags.rs`): the palette commands' twins.
     Refs(crate::commands::refs_ops::RefOp),
-    /// Download or No thanks of the font offer (`cjk_font`): the palette rows' twins.
+    /// Download, Details... or No thanks of the font offer (`cjk_font`): the palette rows' twins.
     CjkFont(crate::cjk_font::ui::Act),
 }
 
@@ -68,6 +69,8 @@ pub(in crate::app) struct Strip {
     /// The words at every length they can be drawn at, longest first (the first that fits is drawn, the last
     /// one cut with an ellipsis when none does).
     pub texts: Vec<String>,
+    /// A tooltip of the words, when they leave something out.
+    pub tip: Option<String>,
     /// Empty: the buttons that leave the words too little room are dropped from the left (the last one
     /// stays). Else each button's priority (0 = kept longest): the strip never loses a button, what does not
     /// fit folds into a `...` at the end whose menu runs the same command (the terminal UI's
@@ -158,7 +161,7 @@ pub fn badge_text(p: &ConflictPrediction) -> String {
     t::badge(p.files.len() as u64, p.base_ref.as_deref().unwrap_or("?"))
 }
 
-/// The font for the interface's language, offered once: Download, No thanks.
+/// The font for the interface's language, offered once: Download, Details..., No thanks.
 fn cjk_font_strip() -> Option<Strip> {
     use crate::cjk_font::ui::{offer, Act};
     let words = offer()?;
@@ -172,9 +175,11 @@ fn cjk_font_strip() -> Option<Strip> {
     Some(Strip {
         id: "cjk-font-offer",
         fold: Vec::new(),
-        texts: words.texts,
+        texts: vec![words.text],
+        tip: Some(words.tip),
         buttons: vec![
             button("cjk-font-download", words.download, Act::Download),
+            button("cjk-font-details", words.details, Act::Details),
             button("cjk-font-decline", words.decline, Act::Decline),
         ],
     })
@@ -221,6 +226,7 @@ impl Workspace {
         let p = self.badge.shown(head)?;
         Some(Strip {
             id: "conflict-badge",
+            tip: None,
             fold: Vec::new(),
             texts: vec![badge_text(p)],
             buttons: vec![StripBtn {
@@ -247,6 +253,7 @@ impl Workspace {
         };
         Some(Strip {
             id: "repo-sequences",
+            tip: None,
             fold: Vec::new(),
             texts: vec![format!(
                 "\u{25b6} {}",
@@ -280,9 +287,9 @@ impl Workspace {
             StripAct::Badge => self.show_predicted_conflicts(cx),
             StripAct::Group(b) => self.group_strip_click(b, window, cx),
             StripAct::Refs(op) => self.run_ref_op(op, None, window, cx),
-            StripAct::CjkFont(act) => {
-                window.defer(cx, move |_, cx| crate::cjk_font::ui::run(act, cx))
-            }
+            StripAct::CjkFont(act) => window.defer(cx, move |window, cx| {
+                crate::cjk_font::ui::run(act, window, cx)
+            }),
             // Run after this update: the review opens a dialog and the answers rebuild the keymap.
             StripAct::RepoSequences(op) => window.defer(cx, move |window, cx| {
                 crate::commands::sequence_ops::run(op, window, cx);
@@ -462,7 +469,11 @@ impl Workspace {
             .child(probe)
             .child(
                 div()
+                    .id("strip-text")
                     .debug_selector(move || format!("{strip_id}-text-{chosen}"))
+                    .when_some(strip.tip, |d, tip| {
+                        d.tooltip(crate::util::path_label::owned_tip(tip))
+                    })
                     .flex_1()
                     .min_w_0()
                     .overflow_hidden()

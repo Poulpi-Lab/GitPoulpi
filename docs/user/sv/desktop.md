@@ -267,16 +267,17 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   `raw.githubusercontent.com` (projektet Noto CJK, SIL Open Font License). Det
   är valfritt. En remsa över Log erbjuder det en enda gång, som en
   rekommendation när inget lämpligt typsnitt är installerat; inget laddas ned
-  utan ditt klick, och **Nej tack** kommer ihåg. När det är nedladdat går det
-  före systemets typsnitt. Bara GitPoulpi använder det: det installeras inte i
-  systemet. På Windows och macOS ritar det även gränssnittets latinska
-  bokstäver, och kod behåller systemets typsnitt. Under **Inställningar >
-  Utseende > Typsnitt** och med raderna `Typsnitt:` i kommandopaletten kan du
-  ladda ned typsnittet senare eller ta bort det. Filen kontrolleras före
-  användning och sparas med sin licens i `~/.local/share/gitpoulpi/fonts`
-  (Linux), `%APPDATA%\GitPoulpi\data\fonts` (Windows) eller
-  `~/Library/Application Support/GitPoulpi/fonts` (macOS). På en dator utan
-  nätverk lägger du själv samma fil där, från [Noto CJK
+  utan ditt klick, och **Nej tack** kommer ihåg. **Detaljer...** öppnar hela
+  förklaringen i Inställningar. När det är nedladdat går det före systemets
+  typsnitt. Bara GitPoulpi använder det: det installeras inte i systemet. På
+  Windows och macOS ritar det även gränssnittets latinska bokstäver, och kod
+  behåller systemets typsnitt. Under **Inställningar > Utseende > Typsnitt**
+  och med raderna `Typsnitt:` i kommandopaletten kan du ladda ned typsnittet
+  senare eller ta bort det. Filen kontrolleras före användning och sparas med
+  sin licens i `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) eller `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). På en dator utan nätverk lägger du själv
+  samma fil där, från [Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
   under dess eget namn (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
   eller `NotoSansKR-Regular.otf`), och startar om fönstret.

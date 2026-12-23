@@ -11418,10 +11418,11 @@ stale_lease = "{$Push_noun} forzato rifiutato: {remote}/{branch} è cambiato dal
 choice_fetch_push = { git = "Fetch da {remote}, poi di nuovo il push...", local = "Recupera da {remote}, poi invia di nuovo..." }
 
 [cjk_font]
-offer = "Nessun carattere trovato per {language}. Si consiglia di scaricare {name} ({mb} MB) da {host}."
-offer_short = "Carattere consigliato: {name} ({mb} MB, {host})"
-offer_optional = "{language} viene mostrato con {current}. Facoltativo, per una resa più sicura: scaricare {name} ({mb} MB) da {host}?"
-offer_optional_short = "Carattere facoltativo: {name} ({mb} MB, {host})"
+offer = "Carattere necessario per mostrare il testo in {language} (consigliato, {mb} MB)"
+offer_tip = "Nessun carattere trovato per {language}. Si consiglia di scaricare {name} ({mb} MB) da {host}."
+offer_optional = "Carattere per un testo nitido in {language} (facoltativo, {mb} MB)"
+offer_optional_tip = "{language} viene mostrato con {current}. Facoltativo, per una resa più sicura: scaricare {name} ({mb} MB) da {host}?"
+btn_details = "Dettagli..."
 in_use = "Carattere in uso per {language}"
 none_found = "nessuno trovato"
 row_help = "Mostra tutto il testo e la punteggiatura in {language} con un solo carattere, nelle forme della regione giusta. È facoltativo: senza, GitPoulpi usa un carattere installato su questo computer. {name} ({mb} MB) arriva da {host} con licenza SIL OFL 1.1 e viene verificato prima dell'uso. Lo usa solo GitPoulpi: resta in {folder}, non viene installato nel sistema e puoi rimuoverlo qui in qualsiasi momento. Nulla viene scaricato finché non lo chiedi. Un carattere scelto sopra viene sempre prima. Si applica subito. Solo app desktop."
@@ -11429,6 +11430,7 @@ btn_decline = "No, grazie"
 row = "Carattere per {language}"
 btn_download_size = "Scarica ({mb} MB)"
 cmd_download = "Caratteri: Scarica il carattere per {language}"
+cmd_details = "Caratteri: Dettagli del carattere per {language}..."
 cmd_decline = "Caratteri: Nascondi l'offerta del carattere per {language}"
 cmd_remove = "Caratteri: Rimuovi il carattere scaricato per {language}"
 downloading = "Download di {name}... {percent}%"

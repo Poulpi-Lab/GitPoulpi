@@ -11419,10 +11419,11 @@ stale_lease = { git = "Force {$push} geweigerd: {remote}/{branch} is verschoven 
 choice_fetch_push = { git = "{$Fetch} van {remote}, daarna opnieuw pushen...", local = "Ophalen van {remote}, daarna opnieuw pushen..." }
 
 [cjk_font]
-offer = "Geen lettertype voor {language} gevonden. Aanbevolen: {name} ({mb} MB) downloaden van {host}."
-offer_short = "Aanbevolen lettertype: {name} ({mb} MB, {host})"
-offer_optional = "{language} wordt getoond met {current}. Optioneel, voor een betrouwbaardere weergave: {name} ({mb} MB) downloaden van {host}?"
-offer_optional_short = "Optioneel lettertype: {name} ({mb} MB, {host})"
+offer = "Lettertype dat nodig is om tekst in het {language} te tonen (aanbevolen, {mb} MB)"
+offer_tip = "Geen lettertype voor {language} gevonden. Aanbevolen: {name} ({mb} MB) downloaden van {host}."
+offer_optional = "Lettertype voor duidelijke tekst in het {language} (optioneel, {mb} MB)"
+offer_optional_tip = "{language} wordt getoond met {current}. Optioneel, voor een betrouwbaardere weergave: {name} ({mb} MB) downloaden van {host}?"
+btn_details = "Details..."
 in_use = "Gebruikt lettertype voor {language}"
 none_found = "geen gevonden"
 row_help = "Toont alle tekst en leestekens in het {language} met één lettertype, in de vormen van de juiste regio. Het is optioneel: zonder dit gebruikt GitPoulpi een lettertype dat op deze computer is geïnstalleerd. {name} ({mb} MB) komt van {host} onder de SIL OFL 1.1-licentie en wordt voor gebruik gecontroleerd. Alleen GitPoulpi gebruikt het: het staat in {folder}, wordt niet op het systeem geïnstalleerd en kan hier altijd worden verwijderd. Er wordt niets gedownload totdat je erom vraagt. Een lettertype dat hierboven is gekozen, gaat altijd voor. Wordt direct toegepast. Alleen in de desktop-app."
@@ -11430,6 +11431,7 @@ btn_decline = "Nee, bedankt"
 row = "Lettertype voor {language}"
 btn_download_size = "Downloaden ({mb} MB)"
 cmd_download = "Lettertypen: Lettertype voor {language} downloaden"
+cmd_details = "Lettertypen: Details van het lettertype voor {language}..."
 cmd_decline = "Lettertypen: Aanbod van lettertype voor {language} verbergen"
 cmd_remove = "Lettertypen: Gedownload lettertype voor {language} verwijderen"
 downloading = "{name} downloaden... {percent}%"

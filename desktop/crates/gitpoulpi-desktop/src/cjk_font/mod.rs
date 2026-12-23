@@ -181,6 +181,8 @@ struct State {
     present: BTreeMap<Script, Option<Vec<&'static str>>>,
     /// The Interface font set in Settings, when it draws the current script itself.
     user_font: Option<String>,
+    /// The Interface font is one set in Settings, whatever it draws.
+    ui_set: bool,
     /// The files in the folder, as this process knows them.
     files: BTreeSet<Script>,
     /// The scripts whose file was looked at.
@@ -274,8 +276,10 @@ pub fn sync(cx: &mut App) {
         });
     }
     let user_font = user_font(script, cx);
+    let ui_set = ui_family(cx).is_some();
     let dir = with(|s| {
         s.user_font = user_font;
+        s.ui_set = ui_set;
         (s.files.contains(&script) && s.looked.insert(script))
             .then(|| s.dir.clone())
             .flatten()
@@ -364,21 +368,29 @@ fn present(script: Script, cx: &App) -> Option<Vec<&'static str>> {
     )
 }
 
-/// The Interface font set in Settings, when it is installed and has the script's characters.
-fn user_font(script: Script, cx: &App) -> Option<String> {
+/// The Interface font set in Settings, when it can be drawn.
+fn ui_family(cx: &App) -> Option<String> {
     let family = crate::prefs::PrefsStore::get(cx)
         .ui()
         .area_font(gitpoulpi_config::FontArea::Ui)
         .family;
-    if family.is_empty() || crate::fonts::is_bundled(&family) || !crate::fonts::is_known(&family) {
-        return None;
-    }
+    (!family.is_empty() && crate::fonts::is_known(&family)).then_some(family)
+}
+
+/// The Interface font set in Settings, when it has the script's characters.
+fn user_font(script: Script, cx: &App) -> Option<String> {
+    let family = ui_family(cx).filter(|f| !crate::fonts::is_bundled(f))?;
     let system = cx.text_system();
     let id = system.resolve_font(&gpui_kit::font(family.clone()));
-    system
-        .advance(id, gpui_kit::px(16.0), script.sample())
-        .is_ok()
-        .then_some(family)
+    let size = gpui_kit::px(16.0);
+    let look = |c: char| {
+        let shape = system.typographic_bounds(id, size, c).ok()?;
+        Some((shape, system.advance(id, size, c).ok()?))
+    };
+    // Windows gives a character the font does not have the font's "missing" glyph, not an error: it then
+    // looks like one no font has.
+    let sample = look(script.sample());
+    (sample.is_some() && sample != look('\u{10FFFF}')).then_some(family)
 }
 
 /// Gives a checked font to the text system and puts it in use.
@@ -438,6 +450,12 @@ pub fn stand_in() -> Option<&'static str> {
 
 fn stands_in(os: Os, loaded: bool) -> bool {
     os != Os::Linux && loaded
+}
+
+/// Whether the downloaded font draws the interface's text: as a fallback behind any font, or, where it can
+/// only stand in for the built-in family, while no other one is set (`ui_set`).
+fn draws_interface(os: Os, ui_set: bool) -> bool {
+    os == Os::Linux || !ui_set
 }
 
 /// The downloaded families in use, for the Settings list of families.
@@ -599,5 +617,9 @@ mod tests {
         assert!(stands_in(Os::Macos, true));
         assert!(!stands_in(Os::Linux, true));
         assert!(!stands_in(Os::Windows, false));
+        // Behind a Latin font set in Settings it draws nothing there: the system's font does.
+        assert!(!draws_interface(Os::Windows, true));
+        assert!(draws_interface(Os::Windows, false));
+        assert!(draws_interface(Os::Linux, true));
     }
 }

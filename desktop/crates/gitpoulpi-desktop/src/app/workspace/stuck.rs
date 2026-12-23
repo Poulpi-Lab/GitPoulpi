@@ -132,6 +132,7 @@ impl Workspace {
             let buttons = self.pending_buttons(cx);
             out.push(Strip {
                 id: "stuck-autostash",
+                tip: None,
                 fold: buttons.iter().map(|b| b.priority).collect(),
                 texts: vec![autostash_banner::banner_text(
                     pending,
@@ -152,6 +153,7 @@ impl Workspace {
         if let Some(lock) = self.index_lock.as_ref().filter(|l| l.stale) {
             out.push(Strip {
                 id: "stuck-lock",
+                tip: None,
                 fold: Vec::new(),
                 texts: vec![stuck_banner::lock_text(lock)],
                 buttons: stuck_banner::lock_buttons()

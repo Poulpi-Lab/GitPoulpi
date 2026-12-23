@@ -287,16 +287,17 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   Font License). Sie ist optional. Ein Streifen über dem Log bietet sie ein
   einziges Mal an, als Empfehlung, wenn keine passende Schrift installiert ist;
   ohne Ihren Klick wird nichts heruntergeladen, und **Nein danke** wird
-  gemerkt. Nach dem Herunterladen kommt sie vor den Schriften des Systems. Nur
-  GitPoulpi verwendet sie: Sie wird nicht im System installiert. Unter Windows
-  und macOS zeichnet sie auch die lateinischen Buchstaben der Oberfläche, Code
-  behält die Schriften des Systems. Unter **Einstellungen > Darstellung >
-  Schriften** und in den Zeilen `Schriften:` der Befehlspalette lässt sich die
-  Schrift später herunterladen oder entfernen. Die Datei wird vor der
-  Verwendung geprüft und liegt mit ihrer Lizenz in
-  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
-  (Windows) oder `~/Library/Application Support/GitPoulpi/fonts` (macOS). Auf
-  einem Computer ohne Netz legen Sie dieselbe Datei aus der [Version Noto CJK
+  gemerkt. **Details...** öffnet die ganze Erklärung in den Einstellungen. Nach
+  dem Herunterladen kommt sie vor den Schriften des Systems. Nur GitPoulpi
+  verwendet sie: Sie wird nicht im System installiert. Unter Windows und macOS
+  zeichnet sie auch die lateinischen Buchstaben der Oberfläche, Code behält die
+  Schriften des Systems. Unter **Einstellungen > Darstellung > Schriften** und
+  in den Zeilen `Schriften:` der Befehlspalette lässt sich die Schrift später
+  herunterladen oder entfernen. Die Datei wird vor der Verwendung geprüft und
+  liegt mit ihrer Lizenz in `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) oder `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Auf einem Computer ohne Netz legen Sie
+  dieselbe Datei aus der [Version Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
   unter ihrem eigenen Namen (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
   oder `NotoSansKR-Regular.otf`) selbst dort ab und starten das Fenster neu.

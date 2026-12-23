@@ -269,16 +269,16 @@ w `crates/gitpoulpi-config/src/split.rs`.
   `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font License). Jest
   opcjonalna. Pasek nad Logiem proponuje ją jeden raz, a gdy żadna odpowiednia
   czcionka nie jest zainstalowana, zaleca; bez kliknięcia nic nie jest
-  pobierane, a odpowiedź **Nie, dziękuję** jest zapamiętywana. Po pobraniu ma
-  pierwszeństwo przed czcionkami systemu. Używa jej tylko GitPoulpi: nie jest
-  instalowana w systemie. W systemach Windows i macOS rysuje też łacińskie
-  litery interfejsu, a kod zachowuje czcionki systemu. **Ustawienia > Wygląd >
-  Czcionki** i wiersze `Czcionki:` palety poleceń pozwalają pobrać czcionkę
-  później lub ją usunąć. Plik jest sprawdzany przed użyciem i przechowywany
-  razem z licencją w `~/.local/share/gitpoulpi/fonts` (Linux),
-  `%APPDATA%\GitPoulpi\data\fonts` (Windows) lub `~/Library/Application
-  Support/GitPoulpi/fonts` (macOS). Na komputerze bez sieci umieść tam ten sam
-  plik z [wydania Noto CJK
+  pobierane, a odpowiedź **Nie, dziękuję** jest zapamiętywana. **Szczegóły...**
+  otwiera pełne objaśnienie w Ustawieniach. Po pobraniu ma pierwszeństwo przed
+  czcionkami systemu. Używa jej tylko GitPoulpi: nie jest instalowana w
+  systemie. W systemach Windows i macOS rysuje też łacińskie litery interfejsu,
+  a kod zachowuje czcionki systemu. **Ustawienia > Wygląd > Czcionki** i
+  wiersze `Czcionki:` palety poleceń pozwalają pobrać czcionkę później lub ją
+  usunąć. Plik jest sprawdzany przed użyciem i przechowywany razem z licencją w
+  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
+  (Windows) lub `~/Library/Application Support/GitPoulpi/fonts` (macOS). Na
+  komputerze bez sieci umieść tam ten sam plik z [wydania Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
   pod jego własną nazwą (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` lub
   `NotoSansKR-Regular.otf`) i uruchom okno ponownie.

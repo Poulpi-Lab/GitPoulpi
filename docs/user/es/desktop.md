@@ -281,12 +281,13 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   Noto CJK, SIL Open Font License). Es opcional. Una franja sobre el Log la
   ofrece una sola vez, como recomendación si no hay ninguna fuente adecuada
   instalada; no se descarga nada sin tu clic, y **No, gracias** se recuerda.
-  Una vez descargada, va antes que las fuentes del sistema. Solo la usa
-  GitPoulpi: no se instala en el sistema. En Windows y macOS dibuja también las
-  letras latinas de la interfaz, y el código conserva las fuentes del sistema.
-  **Ajustes > Apariencia > Fuentes** y las filas `Fuentes:` de la paleta de
-  comandos permiten descargar la fuente más tarde o quitarla. El archivo se
-  comprueba antes de usarlo y se guarda con su licencia en
+  **Detalles...** abre la explicación completa en Ajustes. Una vez descargada,
+  va antes que las fuentes del sistema. Solo la usa GitPoulpi: no se instala en
+  el sistema. En Windows y macOS dibuja también las letras latinas de la
+  interfaz, y el código conserva las fuentes del sistema. **Ajustes >
+  Apariencia > Fuentes** y las filas `Fuentes:` de la paleta de comandos
+  permiten descargar la fuente más tarde o quitarla. El archivo se comprueba
+  antes de usarlo y se guarda con su licencia en
   `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
   (Windows) o `~/Library/Application Support/GitPoulpi/fonts` (macOS). En un
   equipo sin red, pon ahí el mismo archivo, de la [versión Noto CJK

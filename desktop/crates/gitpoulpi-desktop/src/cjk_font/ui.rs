@@ -22,11 +22,13 @@ use gitpoulpi_hosting::http::HttpTransport;
 use gitpoulpi_i18n::msg::{cjk_font as t, launcher, settings_screen, settings_ui, updates};
 use gitpoulpi_i18n::{with_lang, Lang};
 use gitpoulpi_ipc::JobState;
-use gpui_kit::{App, SharedString};
+use gpui_kit::{App, SharedString, Window};
 
 use super::file::{self, FontError, Spec, HOST};
 use super::State;
-use super::{apply, current, downloadable, register, spec, with, Script, STAND};
+use super::{
+    apply, current, downloadable, draws_interface, register, spec, with, Os, Script, STAND,
+};
 use crate::commands::picker::PickRow;
 use crate::commands::status;
 use crate::daemon::local_jobs;
@@ -35,6 +37,8 @@ use crate::daemon::local_jobs;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     Download,
+    /// Opens Settings on the font's row, which explains it in full.
+    Details,
     Decline,
     Remove(Script),
 }
@@ -59,9 +63,12 @@ pub fn act_of_button(name: &str) -> Option<Act> {
 /// The offer in words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Offer {
-    /// Longest first.
-    pub texts: Vec<String>,
+    /// What the font is for, then its size.
+    pub text: String,
+    /// The whole of it: the font in use, the one offered, where it comes from.
+    pub tip: String,
     pub download: String,
+    pub details: String,
     pub decline: String,
 }
 
@@ -70,19 +77,22 @@ pub(super) fn words(script: Script) -> Offer {
     let f = spec(script);
     let (n, mb) = (f.family, f.megabytes());
     let installed = with(|s| in_use(s, script));
-    say(|| Offer {
-        texts: match installed {
-            Some(font) => vec![
-                t::offer_optional(name(script), font, n, mb, HOST),
-                t::offer_optional_short(n, mb, HOST),
-            ],
-            None => vec![
-                t::offer(name(script), n, mb, HOST),
-                t::offer_short(n, mb, HOST),
-            ],
-        },
-        download: updates::BTN_DOWNLOAD.get().to_string(),
-        decline: t::BTN_DECLINE.get().to_string(),
+    say(|| {
+        let (language, download) = (name(script), updates::BTN_DOWNLOAD.get().to_string());
+        let (text, tip) = match installed {
+            Some(font) => (
+                t::offer_optional(language, mb),
+                t::offer_optional_tip(language, font, n, mb, HOST),
+            ),
+            None => (t::offer(language, mb), t::offer_tip(language, n, mb, HOST)),
+        };
+        Offer {
+            text,
+            tip,
+            download,
+            details: t::BTN_DETAILS.get().to_string(),
+            decline: t::BTN_DECLINE.get().to_string(),
+        }
     })
 }
 
@@ -123,12 +133,28 @@ fn name(script: Script) -> &'static str {
 }
 
 /// Runs `act` and says what came of it on the status line.
-pub fn run(act: Act, cx: &mut App) {
+pub fn run(act: Act, window: &mut Window, cx: &mut App) {
     match act {
         Act::Download => download(cx),
+        Act::Details => details(window, cx),
         Act::Decline => decline(cx),
         Act::Remove(script) => remove(script, cx),
     }
+}
+
+/// Opens Settings on the row that explains the current language's font.
+fn details(window: &mut Window, cx: &mut App) {
+    let Some(key) = settings_rows()
+        .iter()
+        .find(|r| matches!(r.control, Control::Buttons(_)))
+        .map(crate::settings::model::own_key)
+    else {
+        return;
+    };
+    let view = crate::settings::open(None, window, cx);
+    window.defer(cx, move |window, cx| {
+        view.update(cx, |v, cx| v.select_key(&key, window, cx));
+    });
 }
 
 /// Shows `text` on the status line, in the language that can be read.
@@ -158,7 +184,8 @@ fn why_not(script: Script) -> Option<String> {
 fn in_use(s: &State, script: Script) -> Option<String> {
     let system = || s.present.get(&script)?.as_ref()?.first().copied();
     s.user_font.clone().or_else(|| {
-        let own = s.loaded.contains(&script).then(|| spec(script).family);
+        let own = s.loaded.contains(&script) && draws_interface(Os::HERE, s.ui_set);
+        let own = own.then(|| spec(script).family);
         own.or_else(system).map(str::to_string)
     })
 }
@@ -430,7 +457,7 @@ fn rows_of(script: Script, now: Option<Script>) -> Vec<Row> {
 }
 
 /// The palette's rows matching `query`: download (dimmed with its reason once the font is there), the
-/// offer's `No thanks`, and one removal per file.
+/// row in Settings, the offer's `No thanks`, and one removal per file.
 pub fn palette_rows(query: &str) -> Vec<PickRow> {
     let scripts = listed();
     if scripts.is_empty() {
@@ -452,6 +479,7 @@ fn commands_of(scripts: Vec<Script>, now: Option<Script>, query: &str) -> Vec<Pi
         if now == Some(script) {
             let why = why_not(script);
             push(t::cmd_download, "Fonts: Download", Act::Download, why);
+            push(t::cmd_details, "Fonts: Details", Act::Details, None);
             if offered {
                 push(t::cmd_decline, "Fonts: Hide", Act::Decline, None);
             }
@@ -473,7 +501,7 @@ fn commands_of(scripts: Vec<Script>, now: Option<Script>, query: &str) -> Vec<Pi
             dim: why.is_some(),
             rule_above: false,
             reason: why.map(Into::into),
-            run: Rc::new(move |_, cx| run(act, cx)),
+            run: Rc::new(move |window, cx| run(act, window, cx)),
         })
         .collect()
 }

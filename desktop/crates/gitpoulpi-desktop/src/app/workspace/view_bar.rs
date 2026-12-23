@@ -12,8 +12,9 @@ use gitpoulpi_i18n::msg;
 use gpui_kit::component::h_flex;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    div, AnyElement, ClickEvent, Context, Div, FontWeight, IntoElement as _, ParentElement as _,
-    Stateful, StatefulInteractiveElement as _, Styled as _, Window,
+    div, AnyElement, ClickEvent, Context, Div, FontWeight, InteractiveElement as _,
+    IntoElement as _, ParentElement as _, Stateful, StatefulInteractiveElement as _, Styled as _,
+    Window,
 };
 
 use super::file_views::FileTarget;
@@ -478,12 +479,17 @@ impl Workspace {
         let file_bar = tab != Some(Tab::Diff);
         let rank = |diff: u8, file: u8| if file_bar { file } else { diff };
         let mut entries: Vec<Entry> = Vec::new();
-        let mut encoding_shown: Option<String> = None;
-        let mut push = |key: &'static str, priority: u8, menu: String, el: AnyElement| {
+        // `drawn` is the text the button shows and whether it is bold (lit): what its width is measured on.
+        let mut push = |key: &'static str,
+                        priority: u8,
+                        menu: String,
+                        drawn: (String, bool),
+                        el: AnyElement| {
             entries.push(Entry {
                 key,
                 priority,
                 menu,
+                drawn,
                 el,
                 width: 0.0,
             })
@@ -494,6 +500,7 @@ impl Workspace {
                 "file-view",
                 rank(10, 1),
                 d::B_FILE_VIEW.get().into(),
+                (d::B_FILE_VIEW.get().into(), lit == Some(Tab::File)),
                 button(
                     "file-view",
                     d::B_FILE_VIEW.get().into(),
@@ -507,6 +514,7 @@ impl Workspace {
                 "diff-view",
                 rank(11, 4),
                 d::B_DIFF_VIEW.get().into(),
+                (d::B_DIFF_VIEW.get().into(), lit == Some(Tab::Diff)),
                 button(
                     "diff-view",
                     d::B_DIFF_VIEW.get().into(),
@@ -520,6 +528,7 @@ impl Workspace {
                 "blame",
                 rank(8, 2),
                 d::B_BLAME.get().into(),
+                (d::B_BLAME.get().into(), lit == Some(Tab::Blame)),
                 button(
                     "blame",
                     d::B_BLAME.get().into(),
@@ -565,6 +574,8 @@ impl Workspace {
                 msg::diff_view::B_COLUMN_FILE.get(),
                 msg::diff_view::B_COLUMN_ALL.get()
             ),
+            // Measured segment by segment below.
+            (String::new(), false),
             column,
         );
         if editable {
@@ -572,6 +583,7 @@ impl Workspace {
                 "edit",
                 rank(8, 2),
                 msg::diff_view::B_EDIT.get().into(),
+                (msg::diff_view::B_EDIT.get().into(), false),
                 button("edit", msg::diff_view::B_EDIT.get().into(), false, true)
                     .on_click(click("edit", cx))
                     .into_any_element(),
@@ -585,6 +597,8 @@ impl Workspace {
                         id,
                         p,
                         format!("{glyph} {word}"),
+                        // The arrow alone is on the bar, its word only in the menu row.
+                        (glyph.to_string(), false),
                         button(id, glyph.to_string(), false, true)
                             .on_click(click(id, cx))
                             .into_any_element(),
@@ -594,8 +608,8 @@ impl Workspace {
                 ("prev-hunk", "\u{2191}", msg::button_bar::PREV_HUNK.get(), 1),
                 ("next-hunk", "\u{2193}", msg::button_bar::NEXT_HUNK.get(), 2),
             ] {
-                let (id, p, menu, el) = hunk(id, glyph, word, p, cx);
-                push(id, p, menu, el);
+                let (id, p, menu, drawn, el) = hunk(id, glyph, word, p, cx);
+                push(id, p, menu, drawn, el);
             }
             let anchor = self.encoding_anchor.clone();
             let toggle =
@@ -616,6 +630,7 @@ impl Workspace {
                         } else {
                             format!("{glyph} {label}")
                         },
+                        lit,
                         b.into_any_element(),
                     )
                 };
@@ -632,57 +647,40 @@ impl Workspace {
                 ("map", d::B_MAP.get().to_string(), f.map, 7),
                 ("encoding", encoding, f.encoding.is_some(), 7),
             ] {
-                let (id, p, menu, el) = toggle(id, &label, lit, p, cx);
+                let (id, p, menu, lit, el) = toggle(id, &label, lit, p, cx);
                 // Behind the `...` the encoding row says what it chooses, not the choice (the terminal UI's
                 // `bar_label`, `Encoding ▾`); the button on the bar names the encoding.
-                let menu = if id == "encoding" {
-                    encoding_shown = Some(label.clone());
-                    format!("{} \u{25BE}", d::B_ENCODING.get())
+                let (menu, drawn) = if id == "encoding" {
+                    (format!("{} \u{25BE}", d::B_ENCODING.get()), label.clone())
                 } else {
-                    menu
+                    (menu.clone(), menu)
                 };
-                push(id, p, menu, el);
+                push(id, p, menu, (drawn, lit), el);
             }
         }
 
-        // Which fit: measured at the width the bar was last painted at.
-        let size = zpx(12.0);
-        let font = window.text_style().font();
-        let measure = |text: &str, bold: bool| -> f32 {
-            let mut font = font.clone();
-            if bold {
-                font.weight = FontWeight::BOLD;
-            }
-            let run = gpui_kit::TextRun {
-                len: text.len(),
-                font,
-                color: gpui_kit::Hsla::default(),
-                background_color: None,
-                underline: None,
-                strikethrough: None,
-            };
-            window
-                .text_system()
-                .shape_line(text.to_string().into(), size, &[run], None)
-                .width
-                .as_f32()
-        };
+        // Which fit: measured at the width the bar was last painted at, each button on the text it shows
+        // in the weight it shows it in (bold only when lit).
+        let measure =
+            |text: &str, bold: bool| crate::util::bar_fit::label_width(window, text, bold);
         let pad = 2.0 * zpx(8.0).as_f32();
         let gap = zpx(4.0).as_f32();
         for e in &mut entries {
             e.width = if e.key == "column" {
-                let both = [
-                    msg::diff_view::B_COLUMN_FILE.get(),
-                    msg::diff_view::B_COLUMN_ALL.get(),
-                ];
-                both.iter().map(|w| measure(w, true) + pad).sum::<f32>() + zpx(2.0).as_f32()
-            } else if e.key == "encoding" {
-                measure(encoding_shown.as_deref().unwrap_or(&e.menu), true) + pad
+                // Two segments and the 1 px rule between them, no gap.
+                [
+                    (msg::diff_view::B_COLUMN_FILE.get(), Mode::File),
+                    (msg::diff_view::B_COLUMN_ALL.get(), Mode::All),
+                ]
+                .iter()
+                .map(|(w, m)| measure(w, state == m.state()) + pad)
+                .sum::<f32>()
+                    + 1.0
             } else {
-                measure(&e.menu, true) + pad
+                measure(&e.drawn.0, e.drawn.1) + pad
             };
         }
-        let more_w = measure("\u{22EF}", true) + pad;
+        let more_w = measure("\u{22EF}", false) + pad;
         let mut avail = self.bar_width.get();
         // A conflicted file's diff offers the merge editor, right-aligned: its room is taken off the bar's
         // width, so the other buttons give way (behind the `...`) before it does (the terminal UI's rule).
@@ -782,6 +780,7 @@ impl Workspace {
             }))
         });
         h_flex()
+            .debug_selector(|| "view-bar-row".to_string())
             .relative()
             .flex_none()
             .min_h(zpx(28.0))
@@ -820,6 +819,8 @@ struct Entry {
     priority: u8,
     /// The row it is in the `...` menu.
     menu: String,
+    /// The text the button shows and whether it is bold: what its width is measured on.
+    drawn: (String, bool),
     el: AnyElement,
     width: f32,
 }

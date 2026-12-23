@@ -539,7 +539,7 @@ async fn an_outside_checkout_is_undone_by_checking_the_old_branch_out_again() {
 
 /// A reftable repository has no loose refs and no `logs/`: the fingerprint
 /// that decides whether to compare ref snapshots must still see a change made
-/// in a shell. (Only the system backend: libgit2 cannot open such a repo.)
+/// in a shell. (Only the system backend is run here.)
 #[tokio::test]
 async fn an_outside_change_is_found_in_a_reftable_repository() {
     let Ok(builder) = FixtureRepoBuilder::new_reftable() else {

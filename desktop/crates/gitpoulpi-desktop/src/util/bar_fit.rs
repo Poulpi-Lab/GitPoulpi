@@ -2,6 +2,41 @@
 //! not fit go behind a `...`, least important first. Shared by the toolbar, the view bar and the right pane's
 //! Path / Tree row.
 
+/// The width `text` takes as a bar button draws it: the text style in force where the bar is built (its
+/// family and weight), at `text_xs` (0.75 of the window's rem, so a larger or smaller Interface font is
+/// measured as drawn), bold when `bold`. Measure the label the button shows (a hunk arrow is its glyph,
+/// not its menu row's words): an over-estimate folds buttons behind the `...` while the bar has room.
+pub fn label_width(window: &gpui_kit::Window, text: &str, bold: bool) -> f32 {
+    text_width(window, text, bold, 0.75)
+}
+
+/// The width `text` takes in the text style in force, at `rems` of the window's rem (`text_xs` is 0.75,
+/// `text_sm` 0.875), bold when `bold`.
+pub fn text_width(window: &gpui_kit::Window, text: &str, bold: bool, rems: f32) -> f32 {
+    let mut font = window.text_style().font();
+    if bold {
+        font.weight = gpui_kit::FontWeight::BOLD;
+    }
+    let run = gpui_kit::TextRun {
+        len: text.len(),
+        font,
+        color: gpui_kit::Hsla::default(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    window
+        .text_system()
+        .shape_line(
+            text.to_string().into(),
+            window.rem_size() * rems,
+            &[run],
+            None,
+        )
+        .width
+        .as_f32()
+}
+
 /// Which buttons are kept: `kept[i]` for the `i`th, in bar order.
 pub struct Fit {
     pub kept: Vec<bool>,

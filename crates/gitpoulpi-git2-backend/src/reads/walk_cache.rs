@@ -2,8 +2,8 @@
 //!
 //! libgit2's date + topological walk parses every commit the tips reach before it gives the first one
 //! (`limit_list` and the topological sort run on the whole history), and it has no `--skip`: page `n` of
-//! the Log walked the whole history again to throw the first `n` pages away. libgit2 1.9 cannot read the
-//! commit-graph file git writes today (its generation-data chunk is refused), so on a 50,000-commit
+//! the Log walked the whole history again to throw the first `n` pages away. libgit2 before 2.0 could not read
+//! the commit-graph file git writes (its generation-data chunk was refused), so on a 50,000-commit
 //! repository every page cost 0.5-1 s. The walk is the same whenever its inputs are: the same tips pushed
 //! in the same order over the same (immutable) commits. So the whole order is recorded the first time
 //! (iterating past the page is cheap once the walk is prepared) and a later page, or the same walk with

@@ -1,8 +1,8 @@
 //! The Log's date + topological walk, answered from git's commit-graph file when there is one.
 //!
 //! `prepared_walk` asks libgit2 for `TIME | TOPOLOGICAL`, which parses every commit the tips reach
-//! before it gives the first one. libgit2 1.9 refuses the commit-graph file git writes today (its
-//! generation-data chunk), so it inflates each commit object: 0.5-1 s over 50,000 commits, where
+//! before it gives the first one. libgit2 before 2.0 refused the commit-graph file git writes (its
+//! generation-data chunk), so it inflated each commit object: 0.5-1 s over 50,000 commits, where
 //! `git log` with the file takes under 100 ms. Here the same walk runs over [`CommitGraphFile`]:
 //! parents and dates by position, no object read. Commits newer than the file (made since it was
 //! written) are parsed through libgit2, as git does.

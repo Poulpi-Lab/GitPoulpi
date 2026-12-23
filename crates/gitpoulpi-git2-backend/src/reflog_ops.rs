@@ -13,7 +13,7 @@ pub fn blob_bytes(repo: &RepoRef, oid: Oid) -> Result<Vec<u8>> {
 }
 
 pub fn reflog(repo: &RepoRef, refname: &str, skip: usize, limit: usize) -> Result<ReflogPage> {
-    // libgit2 cannot open a reftable repository: git reads its reflog.
+    // Reftable: git reads the reflog, for both backends (libgit2 opens such a repository since 2.0).
     if gitpoulpi_core::paths::uses_reftable(&repo.root) {
         return gitpoulpi_cli_backend::reflog_via_git(repo, refname, skip, limit);
     }

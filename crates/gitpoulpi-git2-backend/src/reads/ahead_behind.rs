@@ -2,7 +2,7 @@
 //! check's base search: one per candidate branch, 300 at most) reads each commit once.
 //!
 //! libgit2's `graph_ahead_behind` parses every commit between the two tips and their merge base on
-//! every call, and libgit2 1.9 cannot read today's commit-graph file (see `commit_graph.rs`): on a
+//! every call, and libgit2 before 2.0 could not read today's commit-graph file (see `commit_graph.rs`): on a
 //! 50,000-commit repository one count against an old branch is a full walk of the history, about
 //! 0.1-0.2 s, and the base search after opening such a repository kept a core busy for a minute.
 //!

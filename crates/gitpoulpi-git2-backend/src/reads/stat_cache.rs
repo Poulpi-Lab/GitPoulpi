@@ -10,7 +10,9 @@
 //!
 //! libgit2's own `update_index` writes the index after hashing, but takes
 //! `index.lock` only to write: a `git add` by another process between its
-//! read and its write would be lost. So the refresh here takes the lock
+//! read and its write would be lost. (Since 2.0 every status and diff also
+//! refreshes the index unless told not to, giving up when the index changed
+//! meanwhile: our reads all opt out, so nothing but this module writes.) So the refresh here takes the lock
 //! first, like git: with `index.lock` held, the index is copied into the
 //! lock file (its time kept, so the racy-entry rule judges as it would on
 //! the real file), libgit2 runs the status with `update_index` against that
@@ -40,7 +42,7 @@ struct DiffPerfdata {
 const GIT_DIFF_PERFDATA_VERSION: std::os::raw::c_uint = 1;
 
 extern "C" {
-    fn git_status_list_get_perfdata(
+    fn git_status_get_perfdata(
         out: *mut DiffPerfdata,
         status: *const std::ffi::c_void,
     ) -> std::os::raw::c_int;
@@ -54,12 +56,11 @@ fn files_hashed(statuses: &git2::Statuses<'_>) -> Option<usize> {
         stat_calls: 0,
         oid_calculations: 0,
     };
-    // SAFETY: `statuses.raw()` is a live `git_status_list` owned by
+    // SAFETY: `statuses.raw()` is a live `git_status` owned by
     // `statuses` for the duration of the call, and `perf` is a properly
     // initialised `git_diff_perfdata` of the version libgit2 checks.
-    let rc = unsafe {
-        git_status_list_get_perfdata(&mut perf, statuses.raw() as *const std::ffi::c_void)
-    };
+    let rc =
+        unsafe { git_status_get_perfdata(&mut perf, statuses.raw() as *const std::ffi::c_void) };
     (rc == 0).then_some(perf.oid_calculations)
 }
 
@@ -195,6 +196,31 @@ mod tests {
         let statuses = git_repo.statuses(None).unwrap();
         assert_eq!(files_hashed(&statuses), Some(1));
         assert!(!has_stale_entries(&statuses));
+    }
+
+    /// Only [`refresh`] writes the index: libgit2 2.0 does it from any diff
+    /// unless told not to, and a write looks like a change to the watchers.
+    #[test]
+    fn a_diff_never_writes_the_index() {
+        use gitpoulpi_core::domain::{DiffTarget, Oid};
+        let repo = TestRepoBuilder::new()
+            .commit_file("a.txt", "alpha\n", "a")
+            .commit_file("b.txt", "bravo\n", "b")
+            .build();
+        std::fs::write(repo.root().join("a.txt"), "ALPHA\n").unwrap();
+        restamp_tracked_files(repo.root(), |args: &[&str]| repo.git(args));
+        let head = Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap();
+        let index = repo.root().join(".git/index");
+        let before = std::fs::read(&index).unwrap();
+        for target in [
+            DiffTarget::WorkingTreeVsIndex,
+            DiffTarget::IndexVsHead,
+            DiffTarget::CommitVsWorkingTree(head),
+        ] {
+            crate::reads::diff(&repo.repo_ref(), target.clone()).unwrap();
+            crate::reads::diff_files(&repo.repo_ref(), target.clone()).unwrap();
+            assert!(std::fs::read(&index).unwrap() == before, "{target:?}");
+        }
     }
 
     /// Edits that change a file's size are found without a read, so they

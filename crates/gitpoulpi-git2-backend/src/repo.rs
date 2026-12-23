@@ -13,7 +13,53 @@ pub fn open_count() -> u64 {
 
 pub fn open(repo: &RepoRef) -> Result<git2::Repository> {
     OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    git2::Repository::open(&repo.root).map_err(map_err)
+    let repo = git2::Repository::open(&repo.root).map_err(map_err)?;
+    refuse_sha256(&repo).map_err(map_err)?;
+    leave_commit_graph_if_history_is_cut(&repo)?;
+    Ok(repo)
+}
+
+/// The domain's ids are SHA-1 (20 bytes), in both backends. libgit2 before 2.0 refused to open a SHA-256
+/// repository; since it opens one, this keeps the refusal whole instead of failing halfway through an
+/// operation.
+fn refuse_sha256(repo: &git2::Repository) -> std::result::Result<(), git2::Error> {
+    if repo.object_format() == git2::ObjectFormat::Sha1 {
+        return Ok(());
+    }
+    Err(git2::Error::new(
+        git2::ErrorCode::GenericError,
+        git2::ErrorClass::Repository,
+        "unsupported object format 'sha256'",
+    ))
+}
+
+extern "C" {
+    /// `git2/odb.h`, not wrapped by the `git2` crate.
+    fn git_odb_set_commit_graph(
+        odb: *mut std::ffi::c_void,
+        cgraph: *mut std::ffi::c_void,
+    ) -> std::os::raw::c_int;
+}
+
+/// libgit2 2.0 reads the commit-graph file git writes, in every walk (the Log's fallback, merge bases,
+/// ahead/behind), but does not leave it alone where git does: in a shallow repository or one with
+/// grafts, whose parents differ from the ones in the file. A repository made shallow after the file was
+/// written (`git fetch --depth`) would show the history below the cut, or fail on commits a `gc` removed.
+/// So such a repository is read without the file. Costs two file checks when there is no cut.
+fn leave_commit_graph_if_history_is_cut(repo: &git2::Repository) -> Result<()> {
+    use git2::Binding as _;
+    if !repo.is_shallow() && !repo.commondir().join("info/grafts").exists() {
+        return Ok(());
+    }
+    let odb = repo.odb().map_err(map_err)?;
+    // SAFETY: `odb.raw()` is the live object database that `repo` shares and keeps; no walk runs on it
+    // yet, so nothing borrows the graph being freed. A null graph is how libgit2 says "none": every
+    // reader checks for it.
+    let rc = unsafe { git_odb_set_commit_graph(odb.raw().cast(), std::ptr::null_mut()) };
+    if rc < 0 {
+        return Err(map_err(git2::Error::last_error(rc)));
+    }
+    Ok(())
 }
 
 /// One repository kept open for the reads addressed by object id (a commit's file, a commit's diff): what a
@@ -95,6 +141,7 @@ pub fn discover(path: &std::path::Path) -> Result<gitpoulpi_core::domain::Discov
     }
     let repo =
         git2::Repository::discover(path).map_err(|_| Error::RepoNotFound(path.to_path_buf()))?;
+    refuse_sha256(&repo).map_err(|_| Error::RepoNotFound(path.to_path_buf()))?;
 
     let is_bare = repo.is_bare();
     let is_worktree = repo.is_worktree();
@@ -182,7 +229,7 @@ pub fn init(
     let mut init_opts = git2::RepositoryInitOptions::new();
     init_opts.bare(opts.bare).mkpath(true);
     if let Some(branch) = &opts.initial_branch {
-        init_opts.initial_head(branch);
+        init_opts.initial_head(branch).map_err(map_err)?;
     }
     git2::Repository::init_opts(path, &init_opts).map_err(map_err)?;
 
@@ -201,5 +248,23 @@ fn already_a_repository_root(path: &std::path::Path) -> bool {
     match discover(path) {
         Ok(found) => found.repo.root == RepoRef::from_root(path).root,
         Err(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Neither opened nor offered as a repository, as before libgit2 2.0.
+    #[test]
+    fn a_sha256_repository_is_refused_whole() {
+        let fixture = gitpoulpi_testkit::TestRepoBuilder::new().build();
+        let dir = fixture.root().join("sha256");
+        let mut opts = git2::RepositoryInitOptions::new();
+        opts.object_format(git2::ObjectFormat::Sha256);
+        git2::Repository::init_opts(&dir, &opts).unwrap();
+        assert!(matches!(discover(&dir), Err(Error::RepoNotFound(_))));
+        let refused = open(&RepoRef::from_root(&dir)).err().unwrap();
+        assert!(refused.to_string().contains("sha256"), "{refused}");
     }
 }

@@ -154,8 +154,17 @@ impl SettingsView {
                     })
                     .collect::<Vec<_>>()
             });
-            if english.len() == out.len() {
-                for (entry, (label, page, help)) in out.iter_mut().zip(english) {
+            // The English git words are a row of Chinese, Japanese and Korean only: it has no English twin.
+            let own = |e: &Entry| match e.hit.as_ref().map(|h| &h.at) {
+                Some(Where::Item(p, i)) => {
+                    self.item(*p, *i).and_then(|i| i.key.as_deref())
+                        == Some("desktop.ui.git_terms_english")
+                }
+                _ => false,
+            };
+            let mut twins: Vec<&mut Entry> = out.iter_mut().filter(|e| !own(e)).collect();
+            if english.len() == twins.len() {
+                for (entry, (label, page, help)) in twins.iter_mut().zip(english) {
                     entry.label_en = label;
                     entry.page_en = page;
                     entry.help_en = help;

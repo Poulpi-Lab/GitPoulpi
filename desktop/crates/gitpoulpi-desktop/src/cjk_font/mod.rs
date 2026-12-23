@@ -12,8 +12,8 @@
 //!
 //! One font per language can be downloaded ([`file`] says what is fetched and how it is checked), whatever the
 //! computer has: it is known to draw the language well. Once there it comes before the system's names, still
-//! behind a font set in Settings. The window offers it once, over the Log ([`ui`]). What the pinned toolkit
-//! allows for that file:
+//! behind a font set in Settings. Settings has its button, under the Language ([`ui`]). What the pinned
+//! toolkit allows for that file:
 //! - Linux looks fallbacks up among the fonts added at run time too: the font is the first fallback.
 //! - Windows and macOS look them up among the system's fonts only: there the file becomes the window's
 //!   family in place of the built-in one (it has Latin letters too), never in place of a family set in
@@ -174,10 +174,13 @@ fn chain(
 
 #[derive(Default)]
 struct State {
-    /// Where the fonts are kept; `None` (no data folder): nothing is offered.
+    /// The script of the interface's language, as of the last [`sync`]: the Settings search builds the rows
+    /// again in English, and they are still this language's.
+    script: Option<Script>,
+    /// Where the fonts are kept; `None` (no data folder): nothing to download.
     dir: Option<PathBuf>,
     /// Per script, which of its families the system has. Read before a font of ours is added; `None` when
-    /// the text system lists no font at all (the tests'): nothing is known, so nothing is offered.
+    /// the text system lists no font at all (the tests'): nothing is known, so nothing is shown.
     present: BTreeMap<Script, Option<Vec<&'static str>>>,
     /// The Interface font set in Settings, when it draws the current script itself.
     user_font: Option<String>,
@@ -193,13 +196,10 @@ struct State {
     loaded: BTreeSet<Script>,
     /// Files the text system holds (it cannot give one back).
     registered: BTreeSet<Script>,
-    declined: BTreeSet<Script>,
     busy: Option<Script>,
     /// Nothing on this computer draws the current script, not even what the platform picks by itself: every
     /// text in it is empty boxes, so what is said about the font is said in English.
     unreadable: bool,
-    /// The offer in words, made when the fonts or the language changed (a frame only copies it).
-    offer: Option<ui::Offer>,
     /// The first look at the settings is over: reading a font no longer holds the window.
     started: bool,
     fallbacks: BTreeMap<Script, Option<FontFallbacks>>,
@@ -237,7 +237,7 @@ fn spec(script: Script) -> Spec {
         .unwrap_or_else(|| Spec::of(script))
 }
 
-/// At start, before the settings are published: the folder, what is in it, what was refused.
+/// At start, before the settings are published: the folder and what is in it.
 pub fn open(cx: &App) {
     let dir = crate::prefs::PrefsStore::get(cx)
         .paths()
@@ -251,12 +251,10 @@ pub fn open(cx: &App) {
                 .collect()
         })
         .unwrap_or_default();
-    let declined = dir.as_deref().map(ui::read_declined).unwrap_or_default();
     with(|s| {
         *s = State {
             dir,
             files,
-            declined,
             ..State::default()
         }
     });
@@ -267,7 +265,9 @@ pub fn open(cx: &App) {
 pub fn sync(cx: &mut App) {
     crate::fonts::read_installed(cx);
     let first = with(|s| !std::mem::replace(&mut s.started, true));
-    let Some(script) = current() else { return };
+    let script = current();
+    with(|s| s.script = script);
+    let Some(script) = script else { return };
     if !with(|s| s.present.contains_key(&script)) {
         let present = present(script, cx);
         with(|s| {
@@ -290,8 +290,6 @@ pub fn sync(cx: &mut App) {
     }
     let unreadable = !drawable(script, cx);
     with(|s| s.unreadable = unreadable);
-    let offer = ui::words(script);
-    with(|s| s.offer = Some(offer));
     let Some(dir) = dir.filter(|_| !first) else {
         return;
     };

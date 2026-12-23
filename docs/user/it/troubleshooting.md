@@ -243,9 +243,8 @@ impostazioni dell'interfaccia da `config.toml`, chiudi GitPoulpi ed elimina
 **GitPoulpi invia qualcosa da qualche parte?** Solo ciò che chiedi: operazioni
 git ai tuoi remoti, richieste di hosting dopo che colleghi un account, richieste
 all'IA dopo che premi un pulsante IA e, se attivi gli avatar, un hash delle
-e-mail degli autori a Gravatar. GitPoulpi Desktop scarica anche un carattere se
-accetti [la sua proposta](desktop.md). Non c'è telemetria. Vedi [Assistenza
-IA](ai.md#privacy).
+e-mail degli autori a Gravatar. GitPoulpi Desktop scarica anche un carattere [se
+lo chiedi](desktop.md). Non c'è telemetria. Vedi [Assistenza IA](ai.md#privacy).
 
 ## Ogni scrittura fallisce: "Unable to create index.lock"
 

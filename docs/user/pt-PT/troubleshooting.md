@@ -241,8 +241,8 @@ arranque seguinte).
 operações git para os seus remotos, pedidos de alojamento depois de ligar uma
 conta, pedidos de IA depois de premir um botão de IA e, se ligar os avatares, um
 hash dos e-mails dos autores para o Gravatar. O GitPoulpi Desktop também
-transfere um tipo de letra se aceitar [a oferta](desktop.md). Não há telemetria.
-Veja [Assistência de IA](ai.md#privacidade).
+transfere um tipo de letra [se o pedir](desktop.md). Não há telemetria. Veja
+[Assistência de IA](ai.md#privacidade).
 
 ## Todas as escritas falham: "Unable to create index.lock"
 

@@ -28,8 +28,8 @@ till konventionerna för ett skrivbordsprogram:
   höger; kommandona i en grupp ligger i en undermeny som öppnas bredvid. En post
   som inte kan köras just nu är nedtonad, och låter du pekaren vila på den visas
   orsaken. Som standard är raden dold tills du trycker `Alt` eller `F10`; `Alt`
-  + den understrukna bokstaven öppnar en meny direkt. **Inställningar > Utseende
-  > Menyrad** gör den alltid synlig, eller visar den aldrig. Kolumnen för
+  + den understrukna bokstaven öppnar en meny direkt. **Inställningar > Utseende >
+  Menyrad** gör den alltid synlig, eller visar den aldrig. Kolumnen för
   kortkommandon visar bara tangentkombinationer: ett kommando som bara nås på
   ett ställe (en tangent på hanteringsfliken, ett dubbelklick) visar inget där,
   och låter du pekaren vila på det visas var.
@@ -265,19 +265,17 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
   GitPoulpi också ett typsnitt som säkert visar det bra: Noto Sans SC (8 MB),
   Noto Sans JP (5 MB) eller Noto Sans KR (5 MB), från
   `raw.githubusercontent.com` (projektet Noto CJK, SIL Open Font License). Det
-  är valfritt. En remsa över Log erbjuder det en enda gång, som en
-  rekommendation när inget lämpligt typsnitt är installerat; inget laddas ned
-  utan ditt klick, och **Nej tack** kommer ihåg. **Detaljer...** öppnar hela
-  förklaringen i Inställningar. När det är nedladdat går det före systemets
-  typsnitt. Bara GitPoulpi använder det: det installeras inte i systemet. På
-  Windows och macOS ritar det även gränssnittets latinska bokstäver, och kod
-  behåller systemets typsnitt. Under **Inställningar > Utseende > Typsnitt**
-  och med raderna `Typsnitt:` i kommandopaletten kan du ladda ned typsnittet
-  senare eller ta bort det. Filen kontrolleras före användning och sparas med
-  sin licens i `~/.local/share/gitpoulpi/fonts` (Linux),
-  `%APPDATA%\GitPoulpi\data\fonts` (Windows) eller `~/Library/Application
-  Support/GitPoulpi/fonts` (macOS). På en dator utan nätverk lägger du själv
-  samma fil där, från [Noto CJK
+  är valfritt. Knappen finns i **Inställningar > Allmänt**, under **Språk**,
+  bara när gränssnittet är på ett av dessa språk, valt eller hämtat från
+  systemet; där står också vilket typsnitt som används, och inget laddas ned
+  utan ditt klick. När det är nedladdat går det före systemets typsnitt. Bara
+  GitPoulpi använder det: det installeras inte i systemet. På Windows och macOS
+  ritar det även gränssnittets latinska bokstäver, och kod behåller systemets
+  typsnitt. Raderna `Typsnitt:` i kommandopaletten laddar också ned eller tar
+  bort det. Filen kontrolleras före användning och sparas med sin licens i
+  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
+  (Windows) eller `~/Library/Application Support/GitPoulpi/fonts` (macOS). På
+  en dator utan nätverk lägger du själv samma fil där, från [Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
   under dess eget namn (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
   eller `NotoSansKR-Regular.otf`), och startar om fönstret.

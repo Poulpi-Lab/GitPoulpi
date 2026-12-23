@@ -282,17 +282,16 @@ ogni chiave è `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   scelto in **Caratteri** viene sempre prima. Per ognuna di queste lingue
   GitPoulpi propone anche un carattere che la mostra bene: Noto Sans SC (8 MB),
   Noto Sans JP (5 MB) o Noto Sans KR (5 MB), da `raw.githubusercontent.com`
-  (progetto Noto CJK, SIL Open Font License). È facoltativo. Una striscia sopra
-  il Log lo propone una sola volta, come consiglio quando nessun carattere
-  adatto è installato; nulla viene scaricato senza il tuo clic, e **No,
-  grazie** viene ricordato. **Dettagli...** apre la spiegazione completa nelle
-  Impostazioni. Una volta scaricato, viene prima dei caratteri del sistema. Lo
-  usa solo GitPoulpi: non viene installato nel sistema. Su Windows e macOS
-  disegna anche le lettere latine dell'interfaccia, e il codice mantiene i
-  caratteri del sistema. **Impostazioni > Aspetto > Caratteri** e le righe
-  `Caratteri:` della palette dei comandi permettono ancora di scaricare il
-  carattere più tardi o di rimuoverlo. Il file viene verificato prima dell'uso
-  e resta con la sua licenza in `~/.local/share/gitpoulpi/fonts` (Linux),
+  (progetto Noto CJK, SIL Open Font License). È facoltativo. Il pulsante è in
+  **Impostazioni > Generali**, sotto **Lingua**, solo mentre l'interfaccia è in
+  una di queste lingue, scelta o presa dal sistema; lì si legge anche il
+  carattere in uso, e nulla viene scaricato senza il tuo clic. Una volta
+  scaricato, viene prima dei caratteri del sistema. Lo usa solo GitPoulpi: non
+  viene installato nel sistema. Su Windows e macOS disegna anche le lettere
+  latine dell'interfaccia, e il codice mantiene i caratteri del sistema. Anche
+  le righe `Caratteri:` della palette dei comandi permettono di scaricarlo o
+  rimuoverlo. Il file viene verificato prima dell'uso e resta con la sua
+  licenza in `~/.local/share/gitpoulpi/fonts` (Linux),
   `%APPDATA%\GitPoulpi\data\fonts` (Windows) o `~/Library/Application
   Support/GitPoulpi/fonts` (macOS). Su un computer senza rete, metti lì lo
   stesso file, dalla [versione Noto CJK

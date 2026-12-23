@@ -83,7 +83,6 @@ impl Workspace {
         };
         Some(Strip {
             id: "gone-tags-notice",
-            tip: None,
             fold: Vec::new(),
             texts: vec![gone_tags::notice_text(count, &remotes)],
             buttons: vec![

@@ -1,16 +1,10 @@
-//! The download's faces: the offer over the Log, the row in Settings > Appearance > Fonts and the palette's
-//! `Fonts:` rows, all running the same three actions ([`Act`]).
+//! The download's faces: the rows under the Language in Settings and the palette's `Fonts:` rows, both
+//! running the same two actions ([`Act`]). They exist only while the interface is in Chinese, Japanese or
+//! Korean (chosen, or followed from the system); nothing is ever offered unasked.
 //!
-//! The offer shows only while the interface is in Chinese, Japanese or Korean, until it is answered: it says
-//! the font is optional where the computer has one for the language, recommended where it has none, and is
-//! not made when the Interface font set in Settings draws the language. `No thanks` is kept per language in
-//! `fonts-offer.json` of the data folder, and so is a removal: the offer never comes back by itself, the row
-//! and the palette keep the download.
-//!
-//! On a computer where no font at all draws the language, all of it is said in English ([`say`]): the offer
-//! would else be made of the empty boxes it is there to end.
+//! On a computer where no font at all draws the language, all of it is said in English ([`say`]): it would
+//! else be made of the empty boxes it is there to end.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -19,10 +13,10 @@ use std::sync::Arc;
 use gitpoulpi_app::settings::{Action, Btn, Control, Row, Target};
 use gitpoulpi_core::fuzzy::{score, Anchor};
 use gitpoulpi_hosting::http::HttpTransport;
-use gitpoulpi_i18n::msg::{cjk_font as t, launcher, settings_screen, settings_ui, updates};
+use gitpoulpi_i18n::msg::{cjk_font as t, launcher};
 use gitpoulpi_i18n::{with_lang, Lang};
 use gitpoulpi_ipc::JobState;
-use gpui_kit::{App, SharedString, Window};
+use gpui_kit::{App, SharedString};
 
 use super::file::{self, FontError, Spec, HOST};
 use super::State;
@@ -33,84 +27,28 @@ use crate::commands::picker::PickRow;
 use crate::commands::status;
 use crate::daemon::local_jobs;
 
-/// What a button, a palette row or a key does.
+/// What a button or a palette row does with the font of the interface's language.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     Download,
-    /// Opens Settings on the font's row, which explains it in full.
-    Details,
-    Decline,
-    Remove(Script),
+    Remove,
 }
 
 /// The buttons' names in the Settings rows.
 const DOWNLOAD: &str = "cjk-font-download";
-const REMOVE: [&str; 3] = [
-    "cjk-font-remove-sc",
-    "cjk-font-remove-jp",
-    "cjk-font-remove-kr",
-];
+const REMOVE: &str = "cjk-font-remove";
 
 /// The action of a Settings button, when it is one of these.
 pub fn act_of_button(name: &str) -> Option<Act> {
-    if name == DOWNLOAD {
-        return Some(Act::Download);
+    match name {
+        DOWNLOAD => Some(Act::Download),
+        REMOVE => Some(Act::Remove),
+        _ => None,
     }
-    let i = REMOVE.iter().position(|r| *r == name)?;
-    Some(Act::Remove(Script::ALL[i]))
-}
-
-/// The offer in words.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Offer {
-    /// What the font is for, then its size.
-    pub text: String,
-    /// The whole of it: the font in use, the one offered, where it comes from.
-    pub tip: String,
-    pub download: String,
-    pub details: String,
-    pub decline: String,
-}
-
-/// The offer of the font of `script`, whether or not there is one to make.
-pub(super) fn words(script: Script) -> Offer {
-    let f = spec(script);
-    let (n, mb) = (f.family, f.megabytes());
-    let installed = with(|s| in_use(s, script));
-    say(|| {
-        let (language, download) = (name(script), updates::BTN_DOWNLOAD.get().to_string());
-        let (text, tip) = match installed {
-            Some(font) => (
-                t::offer_optional(language, mb),
-                t::offer_optional_tip(language, font, n, mb, HOST),
-            ),
-            None => (t::offer(language, mb), t::offer_tip(language, n, mb, HOST)),
-        };
-        Offer {
-            text,
-            tip,
-            download,
-            details: t::BTN_DETAILS.get().to_string(),
-            decline: t::BTN_DECLINE.get().to_string(),
-        }
-    })
-}
-
-/// The offer, while there is one to make.
-pub fn offer() -> Option<Offer> {
-    let script = current()?;
-    with(|s| s.offer.clone().filter(|_| offered(s, script)))
-}
-
-fn offered(s: &State, script: Script) -> bool {
-    downloadable(s, script)
-        && s.user_font.is_none()
-        && s.busy.is_none()
-        && !s.declined.contains(&script)
 }
 
 fn unreadable() -> bool {
-    with(|s| s.unreadable) && current().is_some()
+    with(|s| s.unreadable && s.script.is_some())
 }
 
 /// Runs `f` in the interface's language, or in English while that one is empty boxes.
@@ -133,28 +71,11 @@ fn name(script: Script) -> &'static str {
 }
 
 /// Runs `act` and says what came of it on the status line.
-pub fn run(act: Act, window: &mut Window, cx: &mut App) {
+pub fn run(act: Act, cx: &mut App) {
     match act {
         Act::Download => download(cx),
-        Act::Details => details(window, cx),
-        Act::Decline => decline(cx),
-        Act::Remove(script) => remove(script, cx),
+        Act::Remove => remove(cx),
     }
-}
-
-/// Opens Settings on the row that explains the current language's font.
-fn details(window: &mut Window, cx: &mut App) {
-    let Some(key) = settings_rows()
-        .iter()
-        .find(|r| matches!(r.control, Control::Buttons(_)))
-        .map(crate::settings::model::own_key)
-    else {
-        return;
-    };
-    let view = crate::settings::open(None, window, cx);
-    window.defer(cx, move |window, cx| {
-        view.update(cx, |v, cx| v.select_key(&key, window, cx));
-    });
 }
 
 /// Shows `text` on the status line, in the language that can be read.
@@ -242,7 +163,7 @@ fn download(cx: &mut App) {
         cx.update(|cx| finished(script, job, got, cx));
     })
     .detach();
-    // The offer goes away and the Settings row says the download runs.
+    // The Settings row says the download runs.
     crate::prefs::PrefsStore::touch(cx);
 }
 
@@ -308,21 +229,8 @@ fn finished(script: Script, job: u64, got: Result<Vec<u8>, FontError>, cx: &mut 
     }
 }
 
-fn decline(cx: &mut App) {
+fn remove(cx: &mut App) {
     let Some(script) = current() else { return };
-    refuse(script);
-    tell(cx, || {
-        t::declined(format!(
-            "{} > {} > {}",
-            settings_screen::PREFERENCES.get(),
-            settings_screen::SECTION_UI.get(),
-            settings_ui::FONTS.get()
-        ))
-    });
-    crate::prefs::PrefsStore::touch(cx);
-}
-
-fn remove(script: Script, cx: &mut App) {
     let spec = spec(script);
     let Some(dir) = with(|s| s.dir.clone()) else {
         return;
@@ -337,81 +245,27 @@ fn remove(script: Script, cx: &mut App) {
         s.loaded.remove(&script);
         s.refused.remove(&script);
     });
-    refuse(script);
     apply(cx);
     tell(cx, || t::removed(spec.family));
 }
 
-// -- the refusals --
-
-/// The refusals' file, beside the fonts' folder `dir`.
-fn declined_file(dir: &Path) -> std::path::PathBuf {
-    dir.with_file_name("fonts-offer.json")
-}
-
-/// The languages the offer was refused for (none when the file is missing or cannot be read).
-pub(super) fn read_declined(dir: &Path) -> BTreeSet<Script> {
-    let Ok(text) = std::fs::read_to_string(declined_file(dir)) else {
-        return BTreeSet::new();
-    };
-    let value: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
-    Script::ALL
-        .into_iter()
-        .filter(|s| {
-            value["declined"]
-                .as_array()
-                .is_some_and(|l| l.iter().any(|v| v == s.lang().code()))
-        })
-        .collect()
-}
-
-/// Remembers that `script` is not to be offered again.
-fn refuse(script: Script) {
-    let (dir, all) = with(|s| {
-        s.declined.insert(script);
-        (s.dir.clone(), s.declined.clone())
-    });
-    let Some(dir) = dir else { return };
-    let codes: Vec<&str> = all.iter().map(|s| s.lang().code()).collect();
-    let path = declined_file(&dir);
-    let written = path
-        .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|()| {
-            let text = serde_json::json!({ "declined": codes }).to_string();
-            std::fs::write(&path, text)
-        });
-    if let Err(e) = written {
-        tracing::warn!(target: "desktop", "{}: {e}", path.display());
-    }
-}
-
 // -- Settings and the palette --
 
-/// The scripts that have a row: the language's own, and any whose file is in the folder.
-fn listed() -> Vec<Script> {
-    let now = current();
+/// The script of the interface's language, when there is something to show for it.
+fn listed() -> Option<Script> {
     with(|s| {
-        Script::ALL
-            .into_iter()
-            .filter(|x| s.files.contains(x) || (now == Some(*x) && downloadable(s, *x)))
-            .collect()
+        let now = s.script?;
+        (s.files.contains(&now) || downloadable(s, now)).then_some(now)
     })
 }
 
-/// The rows at the end of Settings > Appearance > Fonts: which font draws the language now, then the button
-/// that downloads or removes its own, with what it is for.
+/// The rows under the Language setting: which font draws the language now, then the button that downloads
+/// or removes its own, with what it is for. None in the other languages.
 pub fn settings_rows() -> Vec<Row> {
-    let (scripts, now) = (listed(), current());
-    say(|| {
-        scripts
-            .into_iter()
-            .flat_map(|script| rows_of(script, now))
-            .collect()
-    })
+    listed().map_or_else(Vec::new, |script| say(|| rows_of(script)))
 }
 
-fn rows_of(script: Script, now: Option<Script>) -> Vec<Row> {
+fn rows_of(script: Script) -> Vec<Row> {
     let f = spec(script);
     let language = name(script);
     let (has_file, refused, busy, font, dir) = with(|s| {
@@ -423,19 +277,9 @@ fn rows_of(script: Script, now: Option<Script>) -> Vec<Row> {
             s.dir.clone(),
         )
     });
-    let mut rows = Vec::new();
-    // A file kept for another language than the interface's is not in use: it can only be removed.
-    if now == Some(script) {
-        let font = font.unwrap_or_else(|| t::NONE_FOUND.get().to_string());
-        rows.push(Row::plain(
-            &t::in_use(language),
-            Control::Info(font),
-            Target::None,
-        ));
-    }
+    let font = font.unwrap_or_else(|| t::NONE_FOUND.get().to_string());
     let button = if has_file {
-        let i = Script::ALL.iter().position(|s| *s == script).unwrap_or(0);
-        Btn::new(launcher::FOLDER_MENU_REMOVE.get(), Action::Host(REMOVE[i]))
+        Btn::new(launcher::FOLDER_MENU_REMOVE.get(), Action::Host(REMOVE))
     } else {
         Btn::new(&t::btn_download_size(f.megabytes()), Action::Host(DOWNLOAD))
     };
@@ -452,46 +296,34 @@ fn rows_of(script: Script, now: Option<Script>) -> Vec<Row> {
     } else if busy && !has_file {
         row = row.coming(&t::busy(f.family));
     }
-    rows.push(row);
-    rows
+    vec![
+        Row::plain(&t::in_use(language), Control::Info(font), Target::None),
+        row,
+    ]
 }
 
-/// The palette's rows matching `query`: download (dimmed with its reason once the font is there), the
-/// row in Settings, the offer's `No thanks`, and one removal per file.
+/// The palette's rows matching `query`: download (dimmed with its reason once the font is there), and
+/// removal while it is. None in the other languages.
 pub fn palette_rows(query: &str) -> Vec<PickRow> {
-    let scripts = listed();
-    if scripts.is_empty() {
-        return Vec::new();
-    }
-    let now = current();
-    say(|| commands_of(scripts, now, query))
+    listed().map_or_else(Vec::new, |script| say(|| commands_of(script, query)))
 }
 
-/// `now`: the script of the interface's language.
-fn commands_of(scripts: Vec<Script>, now: Option<Script>, query: &str) -> Vec<PickRow> {
+fn commands_of(script: Script, query: &str) -> Vec<PickRow> {
     let q = query.trim().to_lowercase();
-    let offered = with(|s| now.is_some_and(|x| offered(s, x)));
-    let mut rows: Vec<(String, String, Act, Option<String>)> = Vec::new();
-    for script in scripts {
-        let mut push = |m: fn(&'static str) -> String, english: &str, act, why| {
-            rows.push((m(name(script)), english.to_string(), act, why));
-        };
-        if now == Some(script) {
-            let why = why_not(script);
-            push(t::cmd_download, "Fonts: Download", Act::Download, why);
-            push(t::cmd_details, "Fonts: Details", Act::Details, None);
-            if offered {
-                push(t::cmd_decline, "Fonts: Hide", Act::Decline, None);
-            }
-        }
-        if with(|s| s.files.contains(&script)) {
-            push(t::cmd_remove, "Fonts: Remove", Act::Remove(script), None);
-        }
+    let language = name(script);
+    let mut rows = vec![(
+        t::cmd_download(language),
+        "Fonts: Download",
+        Act::Download,
+        why_not(script),
+    )];
+    if with(|s| s.files.contains(&script)) {
+        rows.push((t::cmd_remove(language), "Fonts: Remove", Act::Remove, None));
     }
     rows.into_iter()
         .filter(|(label, english, ..)| {
             q.is_empty()
-                || [label, english]
+                || [label.as_str(), english]
                     .iter()
                     .any(|text| score(text, &q, Anchor::Whole).is_some())
         })
@@ -501,7 +333,7 @@ fn commands_of(scripts: Vec<Script>, now: Option<Script>, query: &str) -> Vec<Pi
             dim: why.is_some(),
             rule_above: false,
             reason: why.map(Into::into),
-            run: Rc::new(move |window, cx| run(act, window, cx)),
+            run: Rc::new(move |_, cx| run(act, cx)),
         })
         .collect()
 }

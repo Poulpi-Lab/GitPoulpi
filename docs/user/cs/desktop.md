@@ -27,8 +27,8 @@ konvence desktopové aplikace:
   klávesovou zkratku; příkazy jedné skupiny jsou v podnabídce, která se otevře
   vedle. Položka, kterou teď nelze spustit, je ztlumená, a když na ní necháte
   ukazatel, řekne důvod. Ve výchozím stavu je panel skrytý, dokud nestisknete
-  `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení
-  > Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
+  `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení >
+  Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
   Sloupec zkratek ukazuje jen kombinace kláves: příkaz dostupný jen na jednom
   místě (klávesa karty správy, dvojklik) tam nemá nic, a když na něm necháte
   ukazatel, řekne kde.
@@ -258,14 +258,13 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
   vždy přednost. Pro každý z těchto jazyků GitPoulpi také nabízí písmo, které
   ho spolehlivě zobrazí: Noto Sans SC (8 MB), Noto Sans JP (5 MB) nebo Noto
   Sans KR (5 MB) z `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font
-  License). Je volitelné. Pruh nad Logem ho nabídne jednou, a pokud není
-  nainstalováno žádné vhodné písmo, doporučí ho; bez vašeho kliknutí se nic
-  nestahuje a odpověď **Ne, děkuji** se pamatuje. **Podrobnosti...** otevře
-  úplné vysvětlení v Nastavení. Po stažení má přednost před písmy systému.
-  Používá ho jen GitPoulpi: do systému se neinstaluje. Ve Windows a macOS
-  kreslí i latinská písmena rozhraní a kód si ponechá písma systému.
-  **Nastavení > Vzhled > Písma** a řádky `Písma:` palety příkazů umožňují písmo
-  stáhnout později nebo ho odebrat. Soubor se před použitím ověří a zůstává i s
+  License). Je volitelné. Tlačítko je v **Nastavení > Obecné** pod položkou
+  **Jazyk**, jen když je rozhraní v jednom z těchto jazyků, zvoleném nebo
+  převzatém ze systému; je tam uvedeno i používané písmo a bez vašeho kliknutí
+  se nic nestahuje. Po stažení má přednost před písmy systému. Používá ho jen
+  GitPoulpi: do systému se neinstaluje. Ve Windows a macOS kreslí i latinská
+  písmena rozhraní a kód si ponechá písma systému. Stáhnout nebo odebrat ho lze
+  i řádky `Písma:` palety příkazů. Soubor se před použitím ověří a zůstává i s
   licencí v `~/.local/share/gitpoulpi/fonts` (Linux),
   `%APPDATA%\GitPoulpi\data\fonts` (Windows) nebo `~/Library/Application
   Support/GitPoulpi/fonts` (macOS). Na počítači bez sítě tam vložte stejný

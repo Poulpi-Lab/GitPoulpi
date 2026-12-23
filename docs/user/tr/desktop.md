@@ -271,15 +271,14 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
   için, dili iyi gösterdiği bilinen bir yazı tipi de önerir:
   `raw.githubusercontent.com` adresinden Noto Sans SC (8 MB), Noto Sans JP (5
   MB) veya Noto Sans KR (5 MB) (Noto CJK projesi, SIL Open Font License).
-  İsteğe bağlıdır. Log'un üzerindeki bir şerit bunu bir kez, uygun bir yazı
-  tipi yüklü değilse tavsiye olarak önerir; tıklamanız olmadan hiçbir şey
-  indirilmez ve **Hayır, teşekkürler** yanıtı hatırlanır. **Ayrıntılar...** tam
-  açıklamayı Ayarlar'da açar. İndirildikten sonra sistemin yazı tiplerinden
+  İsteğe bağlıdır. Düğmesi **Ayarlar > Genel** içinde, **Dil** ayarının
+  altındadır ve yalnızca arayüz seçilen ya da sistemden alınan bu dillerden
+  birindeyken görünür; kullanılan yazı tipi de orada yazar ve tıklamanız
+  olmadan hiçbir şey indirilmez. İndirildikten sonra sistemin yazı tiplerinden
   önce gelir. Yalnızca GitPoulpi kullanır: sisteme yüklenmez. Windows ve
   macOS'ta arayüzün Latin harflerini de çizer, kod ise sistemin yazı tiplerini
-  kullanmayı sürdürür. **Ayarlar > Görünüm > Yazı tipleri** ve komut paletinin
-  `Yazı Tipleri:` satırları yazı tipini daha sonra indirmeyi veya kaldırmayı
-  sağlar. Dosya kullanılmadan önce doğrulanır ve lisansıyla birlikte
+  kullanmayı sürdürür. Komut paletinin `Yazı Tipleri:` satırları da onu indirir
+  veya kaldırır. Dosya kullanılmadan önce doğrulanır ve lisansıyla birlikte
   `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
   (Windows) veya `~/Library/Application Support/GitPoulpi/fonts` (macOS)
   klasöründe tutulur. Ağı olmayan bir bilgisayarda, [Noto CJK 2.004

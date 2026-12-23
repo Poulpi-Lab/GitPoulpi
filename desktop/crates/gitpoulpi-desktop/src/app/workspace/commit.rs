@@ -401,7 +401,6 @@ impl Workspace {
             .collect();
         Some(Strip {
             id: "operation-banner",
-            tip: None,
             fold: Vec::new(),
             texts: banner_texts(state, conflicts),
             buttons,

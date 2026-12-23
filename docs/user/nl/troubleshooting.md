@@ -240,8 +240,8 @@ bij de volgende start opnieuw aangemaakt, als verse kopie).
 git-bewerkingen naar je remotes, hostingverzoeken nadat je een account verbindt,
 AI-verzoeken nadat je op een AI-knop drukt en, als je avatars aanzet, een hash
 van e-mailadressen van auteurs naar Gravatar. GitPoulpi Desktop downloadt ook
-een lettertype als je [het aanbod](desktop.md) aanneemt. Er is geen telemetrie.
-Zie [AI-ondersteuning](ai.md#privacy).
+een lettertype [als je erom vraagt](desktop.md). Er is geen telemetrie. Zie
+[AI-ondersteuning](ai.md#privacy).
 
 ## Elke schrijfactie mislukt: "Unable to create index.lock"
 

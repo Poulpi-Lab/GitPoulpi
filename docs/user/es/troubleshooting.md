@@ -242,8 +242,8 @@ copia nueva, en el siguiente arranque).
 tus remotos, peticiones a los alojamientos después de conectar una cuenta,
 peticiones de IA después de pulsar un botón de IA y, si activas los avatares, un
 hash de los correos de los autores a Gravatar. GitPoulpi Desktop también
-descarga una fuente si aceptas [su oferta](desktop.md). No hay telemetría.
-Consulta [Asistencia de IA](ai.md#privacidad).
+descarga una fuente [si se lo pides](desktop.md). No hay telemetría. Consulta
+[Asistencia de IA](ai.md#privacidad).
 
 ## Todas las escrituras fallan: «Unable to create index.lock»
 

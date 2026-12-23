@@ -235,8 +235,8 @@ novo, como uma cópia nova, na próxima inicialização).
 operações git para os seus remotos, requisições de hospedagem depois que você
 conecta uma conta, requisições de IA depois que você pressiona um botão de IA e,
 se você ativar os avatares, um hash dos e-mails dos autores para o Gravatar. O
-GitPoulpi Desktop também baixa uma fonte se você aceitar [a oferta](desktop.md).
-Não há telemetria. Veja [Assistência de IA](ai.md#privacidade).
+GitPoulpi Desktop também baixa uma fonte [se você pedir](desktop.md). Não há
+telemetria. Veja [Assistência de IA](ai.md#privacidade).
 
 ## Toda gravação falha: “Unable to create index.lock”
 

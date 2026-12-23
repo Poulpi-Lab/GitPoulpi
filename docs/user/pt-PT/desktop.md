@@ -279,19 +279,18 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   idiomas o GitPoulpi propõe também um tipo de letra que o mostra bem: Noto
   Sans SC (8 MB), Noto Sans JP (5 MB) ou Noto Sans KR (5 MB), de
   `raw.githubusercontent.com` (projeto Noto CJK, SIL Open Font License). É
-  opcional. Uma faixa sobre o Log propõe-no uma única vez, como recomendação
-  quando nenhum tipo de letra adequado está instalado; nada é transferido sem
-  um clique, e **Não, obrigado** fica memorizado. **Detalhes...** abre a
-  explicação completa nas Definições. Depois de transferido, vem antes dos
-  tipos de letra do sistema. Só o GitPoulpi o usa: não é instalado no sistema.
-  No Windows e no macOS desenha também as letras latinas da interface, e o
-  código mantém os tipos de letra do sistema. **Definições > Aspeto > Tipos de
-  letra** e as linhas `Tipos de letra:` da paleta de comandos permitem
-  transferir o tipo de letra mais tarde ou removê-lo. O ficheiro é verificado
-  antes de ser usado e fica com a sua licença em
-  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
-  (Windows) ou `~/Library/Application Support/GitPoulpi/fonts` (macOS). Num
-  computador sem rede, coloque aí o mesmo ficheiro, da [versão Noto CJK
+  opcional. O botão está em **Definições > Geral**, por baixo de **Idioma**, só
+  enquanto a interface está num destes idiomas, escolhido ou seguido do
+  sistema; aí também se vê o tipo de letra em uso, e nada é transferido sem um
+  clique. Depois de transferido, vem antes dos tipos de letra do sistema. Só o
+  GitPoulpi o usa: não é instalado no sistema. No Windows e no macOS desenha
+  também as letras latinas da interface, e o código mantém os tipos de letra do
+  sistema. As linhas `Tipos de letra:` da paleta de comandos também permitem
+  transferi-lo ou removê-lo. O ficheiro é verificado antes de ser usado e fica
+  com a sua licença em `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) ou `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Num computador sem rede, coloque aí o mesmo
+  ficheiro, da [versão Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
   com o seu próprio nome (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` ou
   `NotoSansKR-Regular.otf`), e reinicie a janela.

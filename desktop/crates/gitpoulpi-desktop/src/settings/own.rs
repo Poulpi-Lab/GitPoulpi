@@ -372,9 +372,7 @@ impl SettingsView {
     pub fn press_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(act) = font_act(action) {
             // It rebuilds these pages: after this update.
-            window.defer(cx, move |window, cx| {
-                crate::cjk_font::ui::run(act, window, cx)
-            });
+            cx.defer(move |cx| crate::cjk_font::ui::run(act, cx));
         } else if let Action::Workflow(button) = action {
             self.press_workflow(button, cx);
         } else if let Action::Sequence(button) = action {

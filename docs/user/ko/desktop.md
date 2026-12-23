@@ -235,12 +235,12 @@ Windows에서는 창이 앞으로 나옵니다. Linux에서는 데스크톱 환�
   CJK KR, 중국어는 Microsoft YaHei, PingFang SC, Noto Sans CJK SC). **글꼴**에서 고른 글꼴이
   항상 먼저 쓰입니다. GitPoulpi는 각 언어마다 확실히 잘 표시되는 글꼴도 하나씩 제공합니다.
   `raw.githubusercontent.com`에서 받는 Noto Sans SC(8 MB), Noto Sans JP(5 MB) 또는
-  Noto Sans KR(5 MB)입니다(Noto CJK 프로젝트, SIL Open Font License). 선택 사항입니다. Log 위의
-  띠에서 한 번만 제안하며, 알맞은 글꼴이 설치되어 있지 않으면 권장합니다. 클릭하지 않으면 아무것도 다운로드하지 않으며, **다운로드 안
-  함**을 고르면 기억합니다. **자세히...** 버튼은 설정에서 전체 설명을 엽니다. 다운로드한 글꼴은 시스템 글꼴보다 먼저 쓰입니다.
+  Noto Sans KR(5 MB)입니다(Noto CJK 프로젝트, SIL Open Font License). 선택 사항입니다. 버튼은
+  **설정 > 일반**의 **언어** 아래에 있으며, 인터페이스가 직접 고르거나 시스템을 따른 이 세 언어 중 하나일 때만 표시됩니다. 사용
+  중인 글꼴도 그곳에 표시되며, 클릭하지 않으면 아무것도 다운로드하지 않습니다. 다운로드한 글꼴은 시스템 글꼴보다 먼저 쓰입니다.
   GitPoulpi만 사용하며 시스템에 설치되지 않습니다. Windows와 macOS에서는 인터페이스의 라틴 문자도 이 글꼴로 그리고,
-  코드에는 시스템 글꼴을 그대로 씁니다. 나중에 **설정 > 모양 > 글꼴**과 명령 팔레트의 `글꼴:` 행에서 글꼴을 다운로드하거나 제거할
-  수 있습니다. 파일은 사용 전에 검증하며 라이선스와 함께 `~/.local/share/gitpoulpi/fonts`(Linux),
+  코드에는 시스템 글꼴을 그대로 씁니다. 명령 팔레트의 `글꼴:` 행에서도 다운로드하거나 제거할 수 있습니다. 파일은 사용 전에 검증하며
+  라이선스와 함께 `~/.local/share/gitpoulpi/fonts`(Linux),
   `%APPDATA%\GitPoulpi\data\fonts`(Windows) 또는 `~/Library/Application
   Support/GitPoulpi/fonts`(macOS)에 보관합니다. 네트워크가 없는 컴퓨터에서는 [Noto CJK 2.004
   릴리스](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)의 같은

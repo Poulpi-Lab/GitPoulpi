@@ -14209,34 +14209,18 @@ stale_lease = "Force {$push} refused: {remote}/{branch} moved since the last {$f
 choice_fetch_push = "{$Fetch} {remote}, then {$push} again..."
 
 [cjk_font]
-# context: question over the Log, only while the interface is in Chinese, Japanese or Korean, when no installed font draws it; starts with what the font is for. {language} is the language's own name (日本語), {mb} the size in megabytes. Keep it short (about 60 characters). Buttons: Download, Details..., No thanks
-offer = "Font needed to show {language} text (recommended, {mb} MB)"
-# context: tooltip of offer: the whole of it; {name} is the font's name, {host} the web site it comes from
-offer_tip = "No font for {language} was found. Downloading {name} ({mb} MB) from {host} is recommended."
-# context: the same question when the computer already has a font for the language: the download is a choice. Keep it short (about 60 characters)
-offer_optional = "Font for clear {language} text (optional, {mb} MB)"
-# context: tooltip of offer_optional; {current} is the font used now
-offer_optional_tip = "{language} is drawn with {current}. Optional, for a surer rendering: download {name} ({mb} MB) from {host}?"
-# context: button of the question: opens Settings on the font's row
-btn_details = "Details..."
 # context: label of a read-only row of the desktop settings; its value is a font's name, or none_found
 in_use = "Font in use for {language}"
 # context: value of in_use: no font of this computer draws the language
 none_found = "none found"
 # context: help text of the button that downloads (or removes) the font; {host} is a web site, {folder} a folder of this computer
-row_help = "Draws all {language} text and punctuation with one font, in the right regional shapes. It is optional: without it, GitPoulpi uses a font installed on this computer. {name} ({mb} MB) comes from {host} under the SIL OFL 1.1 license and is checked before use. Only GitPoulpi uses it: it is kept in {folder}, not installed on the system, and you can remove it here at any time. Nothing is downloaded until you ask. A font chosen above always comes first. Applies immediately. Desktop app only."
-# context: button beside Download: do not download the font and do not ask again
-btn_decline = "No thanks"
+row_help = "Draws all {language} text and punctuation with one font, in the right regional shapes. It is optional: without it, GitPoulpi uses a font installed on this computer. {name} ({mb} MB) comes from {host} under the SIL OFL 1.1 license and is checked before use. Only GitPoulpi uses it: it is kept in {folder}, not installed on the system, and you can remove it here at any time. Nothing is downloaded until you ask. A font you choose in Appearance always comes first. Shown for this Language setting. Applies immediately. Desktop app only."
 # context: label of a desktop-only setting: the font that draws {language} (the language's own name)
 row = "Font for {language}"
 # context: button of that setting; {mb} is the size in megabytes
 btn_download_size = "Download ({mb} MB)"
 # context: command palette; {language} is the language's own name
 cmd_download = "Fonts: Download the Font for {language}"
-# context: command palette: opens Settings on the font's row; {language} is the language's own name
-cmd_details = "Fonts: Details of the Font for {language}..."
-# context: command palette: hides the question that offers the download
-cmd_decline = "Fonts: Hide the Font Offer for {language}"
 # context: command palette: deletes the downloaded font
 cmd_remove = "Fonts: Remove the Downloaded Font for {language}"
 # context: label of the running job
@@ -14249,5 +14233,3 @@ not_removed = "{name} was not removed: {reason}"
 failed = "{name} was not downloaded: {reason}"
 # context: the reason in `failed`: the checksum differs
 wrong_file = "the file received is not the expected one"
-# context: status line after No thanks; {place} is "Settings > Appearance > Fonts"
-declined = "You can still download the font in {place}"

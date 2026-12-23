@@ -1,14 +1,15 @@
 //! Chinese, Japanese and Korean text (`cjk_font`), through the real window: the language's own fonts are
-//! named as fallbacks on the whole window, behind the font set in Settings; the download of the language's
-//! font is offered over the Log once, as an option when the machine has a font, as a recommendation when it
-//! has none, and comes first once made; the network is a recorded transport and the machine's
-//! fonts a list, so no test opens a socket or depends on what is installed.
+//! named as fallbacks on the whole window, behind the font set in Settings; right under the Language, and
+//! only for those three, Settings says which font is in use and downloads or removes the language's own,
+//! which comes first once there. The network is a recorded transport and the machine's fonts a list, so no
+//! test opens a socket or depends on what is installed.
 
 use std::path::Path;
 use std::sync::Arc;
 
 use crate::commit_ops_common::{open, repo_with_side, said, wait_until};
-use crate::gesture_common::{centre, click_at, drawn, rest_tooltip, settle};
+use crate::gesture_common::settle;
+use gitpoulpi_app::settings::Page;
 use gitpoulpi_config::ConfigPaths;
 use gitpoulpi_desktop::cjk_font::file::{Spec, HOST, LICENSE_FILE};
 use gitpoulpi_desktop::cjk_font::ui::{self, Act};
@@ -17,9 +18,8 @@ use gitpoulpi_desktop::prefs::PrefsStore;
 use gitpoulpi_desktop::weight::{drawn_text, forget};
 use gitpoulpi_hosting::http::RecordedTransport;
 use gitpoulpi_i18n::{msg::cjk_font as t, override_lang, Lang};
-use gpui_kit::{AnyWindowHandle, AppContext as _, Modifiers, TestAppContext};
+use gpui_kit::{AnyWindowHandle, AppContext as _, TestAppContext};
 
-const OFFER: &str = "cjk-font-offer";
 const FONT: &[u8] = b"the bytes of a font";
 
 /// The pinned file of the test: [`FONT`].
@@ -62,12 +62,6 @@ fn launch(cx: &mut TestAppContext, prefs: &Path, installed: &[&str]) -> Win {
     }
 }
 
-fn click(cx: &mut TestAppContext, window: AnyWindowHandle, sel: &str) {
-    let at = centre(cx, window, sel);
-    click_at(cx, window, at, Modifiers::default());
-    settle(cx, window);
-}
-
 /// The fallbacks the window's own text, the Refs pane's and a Log cell's are laid out with.
 fn fallbacks(cx: &mut TestAppContext, window: AnyWindowHandle) -> Vec<String> {
     forget();
@@ -88,8 +82,7 @@ fn font_file(prefs: &Path, script: Script) -> std::path::PathBuf {
 }
 
 fn act(cx: &mut TestAppContext, window: AnyWindowHandle, act: Act) {
-    cx.update_window(window, |_, w, cx| ui::run(act, w, cx))
-        .unwrap();
+    cx.update(|cx| ui::run(act, cx));
     settle(cx, window);
 }
 
@@ -114,13 +107,12 @@ fn the_window_names_the_installed_fonts_of_its_language(cx: &mut TestAppContext)
     assert_eq!(family.as_ref(), gitpoulpi_desktop::fonts::UI_FAMILY);
 }
 
-/// The palette's rows once the offer is answered and no file is there.
-fn download_rows(lang: Lang) -> [(String, bool); 2] {
-    let n = lang.native_name();
-    [(t::cmd_download(n), false), (t::cmd_details(n), false)]
+/// The palette's one row while no file is there.
+fn download_row(lang: Lang) -> [(String, bool); 1] {
+    [(t::cmd_download(lang.native_name()), false)]
 }
 
-/// The values of the Fonts rows: the font in use, then the button's label.
+/// The values of the two rows: the font in use, then the button's label.
 fn rows() -> (String, String) {
     use gitpoulpi_app::settings::Control;
     let rows = ui::settings_rows();
@@ -139,62 +131,43 @@ fn with_a_system_font_the_download_is_optional_and_comes_first(cx: &mut TestAppC
     let system = families(Script::Kr, Os::HERE)[0];
     let w = launch(cx, prefs.path(), &[system]);
     let f = Spec::of(Script::Kr);
-    assert!(drawn(cx, w.window, OFFER));
-    let (offer, name) = (ui::offer().unwrap(), Lang::Ko.native_name());
-    assert_eq!(
-        offer.text,
-        t::offer_optional(name, 0u64),
-        "the purpose, then the size (the test's font is a few bytes)"
-    );
-    assert_eq!(
-        offer.tip,
-        t::offer_optional_tip(name, system, f.family, 0u64, HOST)
-    );
-    // The words left out are the text's tooltip, and Details... opens the row that says it all.
-    assert_eq!(
-        rest_tooltip(cx, w.window, "cjk-font-offer-text-0"),
-        Some(offer.tip)
-    );
-    click(cx, w.window, "cjk-font-details");
-    let view = cx
-        .update(|cx| gitpoulpi_desktop::settings::current(cx))
-        .expect("Settings is open");
-    let at = view.read_with(cx, |v, _| v.selected_key());
-    let row = gitpoulpi_desktop::settings::model::own_key(&ui::settings_rows()[1]);
-    assert_eq!(at, Some(row));
-    assert!(transport.requests().is_empty(), "nothing was fetched");
-    crate::commit_ops_common::press(cx, w.window, "escape");
-    settle(cx, w.window);
+    assert_eq!(palette(), download_row(Lang::Ko));
     assert_eq!(rows(), (system.to_string(), t::btn_download_size(0)));
     // What the button does is said in place.
     let help = ui::settings_rows()[1].help.clone().unwrap();
     for said in [Lang::Ko.native_name(), f.family, HOST, "MB", "fonts"] {
         assert!(help.contains(said), "{said}: {help}");
     }
-    click(cx, w.window, "cjk-font-download");
+    act(cx, w.window, Act::Download);
     wait_until(cx, "the answer", |cx| said(cx, |l| l == t::done(f.family)));
     assert_eq!(fallbacks(cx, w.window), [f.family, system]);
     assert_eq!(rows().0, f.family);
-    act(cx, w.window, Act::Remove(Script::Kr));
+    act(cx, w.window, Act::Remove);
     assert_eq!(fallbacks(cx, w.window), [system], "back to the system's");
     assert_eq!(rows().0, system);
     assert_eq!(transport.requests().len(), 1);
 }
 
 #[gpui_kit::test]
-fn the_other_languages_have_neither_fallbacks_nor_an_offer(cx: &mut TestAppContext) {
+fn the_other_languages_have_nothing_extra(cx: &mut TestAppContext) {
     let prefs = tempfile::tempdir().unwrap();
     let w = launch(cx, prefs.path(), &["Some Font"]);
     let mut seen = 0;
+    // A file downloaded for another language is no reason either.
+    let file = font_file(prefs.path(), Script::Jp);
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(&file, FONT).unwrap();
+    network(Script::Jp, None);
+    cx.update(|cx| cjk_font::open(cx));
     for lang in gitpoulpi_i18n::SHIPPED.iter().copied() {
         let _lang = override_lang(lang);
         cx.update(gitpoulpi_desktop::zoom::sync_theme);
         let cjk = Script::of(lang).is_some();
-        assert_eq!(ui::offer().is_some(), cjk, "{lang:?}");
-        assert_eq!(drawn(cx, w.window, OFFER), cjk, "{lang:?}");
         assert_eq!(palette().is_empty(), !cjk, "{lang:?}");
         assert_eq!(ui::settings_rows().is_empty(), !cjk, "{lang:?}");
-        assert!(fallbacks(cx, w.window).is_empty(), "{lang:?}");
+        if !cjk {
+            assert!(fallbacks(cx, w.window).is_empty(), "{lang:?}");
+        }
         seen += usize::from(!cjk);
     }
     assert!(seen >= 14);
@@ -211,16 +184,12 @@ fn the_font_set_in_settings_comes_first(cx: &mut TestAppContext) {
     .unwrap();
     let transport = network(Script::Sc, Some(FONT));
     let w = launch(cx, prefs.path(), &["My Font"]);
-    assert!(
-        !drawn(cx, w.window, OFFER),
-        "the font chosen draws the language: nothing to offer"
-    );
     let family = |cx: &mut TestAppContext| {
         fallbacks(cx, w.window);
         drawn_text("font-area-ui").unwrap().family.to_string()
     };
     assert_eq!(family(cx), "My Font");
-    assert_eq!(palette(), download_rows(Lang::ZhCn), "the action stays");
+    assert_eq!(palette(), download_row(Lang::ZhCn), "the action stays");
     assert_eq!(rows().0, "My Font");
     // Back to the built-in font: now the language has none.
     let set = |cx: &mut TestAppContext, value: &str| {
@@ -229,8 +198,8 @@ fn the_font_set_in_settings_comes_first(cx: &mut TestAppContext) {
         settle(cx, w.window);
     };
     set(cx, "");
-    assert!(drawn(cx, w.window, OFFER));
-    click(cx, w.window, "cjk-font-download");
+    assert_eq!(rows().0, t::NONE_FOUND.get());
+    act(cx, w.window, Act::Download);
     wait_until(cx, "the font in use", |_| {
         !cjk_font::loaded_families().is_empty()
     });
@@ -241,32 +210,23 @@ fn the_font_set_in_settings_comes_first(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn the_offer_downloads_on_a_click_and_the_font_is_used_at_once(cx: &mut TestAppContext) {
+fn the_download_starts_on_a_click_only_and_the_font_is_used_at_once(cx: &mut TestAppContext) {
     let _lang = override_lang(Lang::ZhCn);
     let prefs = tempfile::tempdir().unwrap();
     let transport = network(Script::Sc, Some(FONT));
     let w = launch(cx, prefs.path(), &["Some Font"]);
-    assert!(drawn(cx, w.window, OFFER));
-    let words = ui::offer().unwrap();
-    assert_eq!(
-        words.text,
-        t::offer(Lang::ZhCn.native_name(), 0u64),
-        "recommended: nothing else draws the language"
-    );
     assert_eq!(rows().0, t::NONE_FOUND.get());
-    assert!(words.tip.contains(HOST) && words.tip.contains("Noto Sans SC"));
     assert!(
         transport.requests().is_empty(),
         "nothing is fetched before the click"
     );
     assert!(fallbacks(cx, w.window).is_empty());
 
-    click(cx, w.window, "cjk-font-download");
+    act(cx, w.window, Act::Download);
     wait_until(cx, "the download's answer", |cx| {
         said(cx, |l| l == t::done("Noto Sans SC"))
     });
     settle(cx, w.window);
-    assert!(!drawn(cx, w.window, OFFER));
     assert_eq!(transport.requests()[0].url, Spec::of(Script::Sc).url);
     let file = font_file(prefs.path(), Script::Sc);
     assert_eq!(std::fs::read(&file).unwrap(), FONT);
@@ -282,47 +242,38 @@ fn the_offer_downloads_on_a_click_and_the_font_is_used_at_once(cx: &mut TestAppC
     assert!(cjk_font::loaded_families().is_empty());
     cx.update(gitpoulpi_desktop::zoom::sync_theme);
     assert_eq!(cjk_font::loaded_families(), ["Noto Sans SC"]);
-    assert!(ui::offer().is_none());
     assert_eq!(transport.requests().len(), 1);
 
-    // Removed from the palette's row: the files go, and the offer does not come back by itself.
+    // Removed from the palette's row: the files go.
     let name = Lang::ZhCn.native_name();
     assert!(palette().contains(&(t::cmd_remove(name), false)));
-    act(cx, w.window, Act::Remove(Script::Sc));
+    act(cx, w.window, Act::Remove);
     settle(cx, w.window);
     assert!(!file.exists() && !file.with_file_name(LICENSE_FILE).exists());
     assert!(fallbacks(cx, w.window).is_empty());
-    assert!(!drawn(cx, w.window, OFFER));
-    assert_eq!(palette(), download_rows(Lang::ZhCn));
+    assert_eq!(palette(), download_row(Lang::ZhCn));
 }
 
-/// Where nothing draws the language, the offer is in English: in the language it would be empty boxes.
+/// Where nothing draws the language, the rows are in English: in the language they would be empty boxes.
 #[gpui_kit::test]
-fn the_offer_can_be_read_where_nothing_draws_the_language(cx: &mut TestAppContext) {
+fn the_rows_can_be_read_where_nothing_draws_the_language(cx: &mut TestAppContext) {
     let _lang = override_lang(Lang::ZhCn);
     let prefs = tempfile::tempdir().unwrap();
     network(Script::Sc, Some(FONT));
     cjk_font::stand_for_unreadable();
     let w = launch(cx, prefs.path(), &["Some Font"]);
     let english = |f: &dyn Fn() -> String| gitpoulpi_i18n::with_lang(Lang::En, f);
-    let words = ui::offer().unwrap();
-    assert!(
-        words.text.is_ascii() && words.tip.is_ascii() && words.text.contains("Simplified Chinese"),
-        "{words:?}"
-    );
-    assert!(words.download.is_ascii() && words.details.is_ascii() && words.decline.is_ascii());
     let labels: Vec<String> = palette().into_iter().map(|r| r.0).collect();
-    assert_eq!(
-        labels,
-        [
-            english(&|| t::cmd_download("Simplified Chinese")),
-            english(&|| t::cmd_details("Simplified Chinese")),
-            english(&|| t::cmd_decline("Simplified Chinese"))
-        ]
-    );
-    assert!(ui::settings_rows()[0].label.is_ascii());
+    assert_eq!(labels, [english(&|| t::cmd_download("Simplified Chinese"))]);
+    let rows = ui::settings_rows();
+    assert!(rows.iter().all(|r| r.label.is_ascii()), "{rows:?}");
+    assert!(rows[1]
+        .help
+        .as_ref()
+        .unwrap()
+        .contains("Simplified Chinese"));
     // The font once there, the language is back.
-    click(cx, w.window, "cjk-font-download");
+    act(cx, w.window, Act::Download);
     wait_until(cx, "the answer in Chinese", |cx| {
         said(cx, |l| l == t::done("Noto Sans SC"))
     });
@@ -342,7 +293,7 @@ fn a_wrong_file_or_no_network_says_so_and_leaves_nothing(cx: &mut TestAppContext
         .parent()
         .unwrap()
         .to_path_buf();
-    click(cx, w.window, "cjk-font-download");
+    act(cx, w.window, Act::Download);
     let wrong = t::failed("Noto Sans KR", t::WRONG_FILE.get());
     wait_until(cx, "the refusal", |cx| said(cx, |l| l == wrong));
     assert!(!folder.exists(), "nothing on disk");
@@ -350,8 +301,8 @@ fn a_wrong_file_or_no_network_says_so_and_leaves_nothing(cx: &mut TestAppContext
     assert!(fallbacks(cx, w.window).is_empty(), "drawn as before");
 
     network(Script::Kr, None);
-    assert!(drawn(cx, w.window, OFFER), "it can be tried again");
-    click(cx, w.window, "cjk-font-download");
+    assert_eq!(palette(), download_row(Lang::Ko), "it can be tried again");
+    act(cx, w.window, Act::Download);
     let start = t::failed("Noto Sans KR", "");
     wait_until(cx, "the network failure", |cx| {
         said(cx, |l| l.starts_with(&start) && l != wrong)
@@ -359,75 +310,99 @@ fn a_wrong_file_or_no_network_says_so_and_leaves_nothing(cx: &mut TestAppContext
     assert!(!folder.exists());
 }
 
+/// The rows of Settings > General around the Language, as the window lists them.
+fn general(cx: &mut TestAppContext) -> Vec<(String, Option<String>)> {
+    let view = cx
+        .update(|cx| gitpoulpi_desktop::settings::current(cx))
+        .expect("Settings is open");
+    view.read_with(cx, |v, _| {
+        v.page_rows(Page::General)
+            .into_iter()
+            .take(5)
+            .map(|i| (i.row.label.clone(), i.key.clone()))
+            .collect()
+    })
+}
+
+fn open_general(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    cx.update_window(window, |_, win, cx| {
+        gitpoulpi_desktop::settings::open(Some(Page::General), win, cx);
+    })
+    .unwrap();
+    settle(cx, window);
+}
+
+/// Picking the Language shows and hides the rows right under it, at once; nothing else is offered.
 #[gpui_kit::test]
-fn no_thanks_is_remembered_for_the_language_alone(cx: &mut TestAppContext) {
-    let _lang = override_lang(Lang::Ja);
+fn the_rows_follow_the_language_setting_at_once(cx: &mut TestAppContext) {
+    gitpoulpi_desktop::process_lock::exclusive();
     let prefs = tempfile::tempdir().unwrap();
     let transport = network(Script::Jp, Some(FONT));
     let w = launch(cx, prefs.path(), &["Some Font"]);
-    click(cx, w.window, "cjk-font-decline");
-    assert!(!drawn(cx, w.window, OFFER));
-    // As at the next start.
-    cx.update(|cx| cjk_font::open(cx));
-    cx.update(gitpoulpi_desktop::zoom::sync_theme);
-    settle(cx, w.window);
-    assert!(!drawn(cx, w.window, OFFER), "refused once, not asked again");
-    assert!(transport.requests().is_empty());
-    assert_eq!(palette(), download_rows(Lang::Ja), "the palette keeps it");
-    {
-        let _lang = override_lang(Lang::Ko);
-        cx.update(gitpoulpi_desktop::zoom::sync_theme);
-        assert!(
-            ui::offer().is_some(),
-            "another language is another question"
-        );
+    open_general(cx, w.window);
+    let pick = |cx: &mut TestAppContext, code: &str| {
+        cx.update(|cx| PrefsStore::set_setting(cx, "desktop.ui.language", code))
+            .unwrap();
+        settle(cx, w.window);
+        general(cx)
+    };
+    let language = Some("desktop.ui.language".to_string());
+    for code in ["en", "ja", "fr", "ko", "zh-CN", "de"] {
+        let lang = Lang::parse(code).unwrap();
+        let rows = pick(cx, code);
+        assert_eq!(rows[0].1, language, "{code}");
+        let own = [t::in_use(lang.native_name()), t::row(lang.native_name())];
+        let under = [rows[1].0.clone(), rows[2].0.clone()];
+        assert_eq!(under == own, Script::of(lang).is_some(), "{code}: {rows:?}");
     }
+    pick(cx, "en");
+    assert!(transport.requests().is_empty());
 }
 
 #[gpui_kit::test]
-fn the_settings_row_downloads_and_removes(cx: &mut TestAppContext) {
+fn the_row_under_the_language_downloads_and_removes(cx: &mut TestAppContext) {
     let _lang = override_lang(Lang::Ja);
     let prefs = tempfile::tempdir().unwrap();
     network(Script::Jp, Some(FONT));
     let w = launch(cx, prefs.path(), &["Some Font"]);
+    open_general(cx, w.window);
     let view = cx
-        .update_window(w.window, |_, win, cx| {
-            gitpoulpi_desktop::settings::open(
-                Some(gitpoulpi_app::settings::Page::Appearance),
-                win,
-                cx,
-            )
-        })
+        .update(|cx| gitpoulpi_desktop::settings::current(cx))
         .unwrap();
-    settle(cx, w.window);
-    let row_key = |cx: &mut TestAppContext| {
-        view.read_with(cx, |v, _| {
-            v.page_rows(gitpoulpi_app::settings::Page::Appearance)
-                .into_iter()
-                .find(|i| i.row.label == t::row(Lang::Ja.native_name()))
-                .and_then(|i| i.key.clone())
-                .expect("the font's row")
-        })
-    };
-    let press = |cx: &mut TestAppContext, key: String| {
+    // The Settings search finds it by the language, by what it is, and by the English words.
+    let label = t::row(Lang::Ja.native_name());
+    for query in [
+        gitpoulpi_i18n::msg::settings::LANGUAGE.get(),
+        "Noto",
+        &label,
+        "font for",
+        "minimap",
+    ] {
+        let hits = view.read_with(cx, |v, cx| v.search_hits(query, cx));
+        let found = hits.iter().any(|h| h.label == label);
+        assert_eq!(found, query != "minimap", "{query}: {hits:?}");
+        assert!(!hits.is_empty(), "{query}");
+    }
+    let button = |cx: &mut TestAppContext| general(cx)[2].1.clone().expect("the button's row");
+    let press = |cx: &mut TestAppContext| {
+        let key = button(cx);
         cx.update_window(w.window, |_, win, cx| {
             view.update(cx, |v, cx| v.press_key(&key, 0, win, cx))
         })
         .unwrap();
         settle(cx, w.window);
+        key
     };
-    let download = row_key(cx);
-    press(cx, download.clone());
+    let download = press(cx);
     let file = font_file(prefs.path(), Script::Jp);
     wait_until(cx, "the row to offer the removal", |cx| {
         settle(cx, w.window);
-        file.is_file() && row_key(cx) != download
+        file.is_file() && button(cx) != download
     });
-    let remove = row_key(cx);
-    press(cx, remove);
+    press(cx);
     wait_until(cx, "the row to offer the download again", |cx| {
         settle(cx, w.window);
-        !file.exists() && row_key(cx) == download
+        !file.exists() && button(cx) == download
     });
 }
 
@@ -442,7 +417,6 @@ fn a_file_placed_by_hand_is_used_when_it_is_the_right_one(cx: &mut TestAppContex
     std::fs::write(&file, FONT).unwrap();
     let w = launch(cx, prefs.path(), &["Some Font"]);
     assert_eq!(fallbacks(cx, w.window), ["Noto Sans SC"]);
-    assert!(!drawn(cx, w.window, OFFER));
     assert!(transport.requests().is_empty());
 
     std::fs::write(&file, b"another font, or half").unwrap();

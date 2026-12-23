@@ -274,17 +274,16 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
   van deze talen biedt GitPoulpi ook één lettertype aan dat de taal zeker goed
   toont: Noto Sans SC (8 MB), Noto Sans JP (5 MB) of Noto Sans KR (5 MB), van
   `raw.githubusercontent.com` (het Noto CJK-project, SIL Open Font License).
-  Het is optioneel. Een strook boven de Log biedt het één keer aan, als
-  aanbeveling wanneer er geen geschikt lettertype is geïnstalleerd; er wordt
-  niets gedownload zonder je klik, en **Nee, bedankt** wordt onthouden.
-  **Details...** opent de volledige uitleg in Instellingen. Eenmaal gedownload
-  gaat het voor op de lettertypen van het systeem. Alleen GitPoulpi gebruikt
-  het: het wordt niet op het systeem geïnstalleerd. Op Windows en macOS tekent
-  het ook de Latijnse letters van de interface, en code houdt de lettertypen
-  van het systeem. Via **Instellingen > Weergave > Lettertypen** en de rijen
-  `Lettertypen:` van het opdrachtenpalet kun je het lettertype later nog
-  downloaden of verwijderen. Het bestand wordt voor gebruik gecontroleerd en
-  staat met de licentie in `~/.local/share/gitpoulpi/fonts` (Linux),
+  Het is optioneel. De knop staat in **Instellingen > Algemeen**, onder
+  **Taal**, alleen zolang de interface in een van deze talen is, gekozen of
+  overgenomen van het systeem; daar staat ook het gebruikte lettertype, en er
+  wordt niets gedownload zonder je klik. Eenmaal gedownload gaat het voor op de
+  lettertypen van het systeem. Alleen GitPoulpi gebruikt het: het wordt niet op
+  het systeem geïnstalleerd. Op Windows en macOS tekent het ook de Latijnse
+  letters van de interface, en code houdt de lettertypen van het systeem. Met
+  de rijen `Lettertypen:` van het opdrachtenpalet kun je het ook downloaden of
+  verwijderen. Het bestand wordt voor gebruik gecontroleerd en staat met de
+  licentie in `~/.local/share/gitpoulpi/fonts` (Linux),
   `%APPDATA%\GitPoulpi\data\fonts` (Windows) of `~/Library/Application
   Support/GitPoulpi/fonts` (macOS). Op een computer zonder netwerk zet je daar
   zelf hetzelfde bestand neer, uit de [release Noto CJK

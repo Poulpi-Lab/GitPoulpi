@@ -234,8 +234,8 @@ nächsten Start erneut angelegt, als frische Kopie).
 Git-Operationen an Ihre Remotes, Hosting-Anfragen, nachdem Sie ein Konto
 verbunden haben, KI-Anfragen, nachdem Sie eine KI-Schaltfläche gedrückt haben,
 und, wenn Sie Avatare einschalten, ein Hash der Autoren-E-Mails an Gravatar.
-GitPoulpi Desktop lädt außerdem eine Schrift herunter, wenn Sie [das
-Angebot](desktop.md) annehmen. Es gibt keine Telemetrie. Siehe
+GitPoulpi Desktop lädt außerdem eine Schrift herunter, [wenn Sie es
+verlangen](desktop.md). Es gibt keine Telemetrie. Siehe
 [KI-Unterstützung](ai.md#datenschutz).
 
 ## Jedes Schreiben scheitert: „Unable to create index.lock“

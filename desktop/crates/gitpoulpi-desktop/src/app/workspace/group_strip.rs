@@ -141,7 +141,6 @@ impl Workspace {
         let p = self.group_strip.paused.as_ref()?;
         Some(Strip {
             id: "group-strip",
-            tip: None,
             fold: Vec::new(),
             texts: vec![strip_text(p)],
             buttons: vec![

@@ -267,15 +267,14 @@ w `crates/gitpoulpi-config/src/split.rs`.
   proponuje też czcionkę, która na pewno dobrze go wyświetla: Noto Sans SC (8
   MB), Noto Sans JP (5 MB) lub Noto Sans KR (5 MB) z
   `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font License). Jest
-  opcjonalna. Pasek nad Logiem proponuje ją jeden raz, a gdy żadna odpowiednia
-  czcionka nie jest zainstalowana, zaleca; bez kliknięcia nic nie jest
-  pobierane, a odpowiedź **Nie, dziękuję** jest zapamiętywana. **Szczegóły...**
-  otwiera pełne objaśnienie w Ustawieniach. Po pobraniu ma pierwszeństwo przed
-  czcionkami systemu. Używa jej tylko GitPoulpi: nie jest instalowana w
-  systemie. W systemach Windows i macOS rysuje też łacińskie litery interfejsu,
-  a kod zachowuje czcionki systemu. **Ustawienia > Wygląd > Czcionki** i
-  wiersze `Czcionki:` palety poleceń pozwalają pobrać czcionkę później lub ją
-  usunąć. Plik jest sprawdzany przed użyciem i przechowywany razem z licencją w
+  opcjonalna. Przycisk znajduje się w **Ustawienia > Ogólne**, pod **Język**,
+  tylko gdy interfejs jest w jednym z tych języków, wybranym lub przejętym z
+  systemu; widać tam też używaną czcionkę, a bez kliknięcia nic nie jest
+  pobierane. Po pobraniu ma pierwszeństwo przed czcionkami systemu. Używa jej
+  tylko GitPoulpi: nie jest instalowana w systemie. W systemach Windows i macOS
+  rysuje też łacińskie litery interfejsu, a kod zachowuje czcionki systemu.
+  Wiersze `Czcionki:` palety poleceń też pozwalają ją pobrać lub usunąć. Plik
+  jest sprawdzany przed użyciem i przechowywany razem z licencją w
   `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
   (Windows) lub `~/Library/Application Support/GitPoulpi/fonts` (macOS). Na
   komputerze bez sieci umieść tam ten sam plik z [wydania Noto CJK

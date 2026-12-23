@@ -278,15 +278,14 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
   **Fuentes** siempre va primero. Para cada uno de estos idiomas GitPoulpi
   ofrece además una fuente que lo muestra bien: Noto Sans SC (8 MB), Noto Sans
   JP (5 MB) o Noto Sans KR (5 MB), de `raw.githubusercontent.com` (proyecto
-  Noto CJK, SIL Open Font License). Es opcional. Una franja sobre el Log la
-  ofrece una sola vez, como recomendación si no hay ninguna fuente adecuada
-  instalada; no se descarga nada sin tu clic, y **No, gracias** se recuerda.
-  **Detalles...** abre la explicación completa en Ajustes. Una vez descargada,
-  va antes que las fuentes del sistema. Solo la usa GitPoulpi: no se instala en
-  el sistema. En Windows y macOS dibuja también las letras latinas de la
-  interfaz, y el código conserva las fuentes del sistema. **Ajustes >
-  Apariencia > Fuentes** y las filas `Fuentes:` de la paleta de comandos
-  permiten descargar la fuente más tarde o quitarla. El archivo se comprueba
+  Noto CJK, SIL Open Font License). Es opcional. Su botón está en **Ajustes >
+  General**, debajo de **Idioma**, solo mientras la interfaz está en uno de
+  estos idiomas, elegido o tomado del sistema; también indica la fuente en uso,
+  y no se descarga nada sin tu clic. Una vez descargada, va antes que las
+  fuentes del sistema. Solo la usa GitPoulpi: no se instala en el sistema. En
+  Windows y macOS dibuja también las letras latinas de la interfaz, y el código
+  conserva las fuentes del sistema. Las filas `Fuentes:` de la paleta de
+  comandos también permiten descargarla o quitarla. El archivo se comprueba
   antes de usarlo y se guarda con su licencia en
   `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
   (Windows) o `~/Library/Application Support/GitPoulpi/fonts` (macOS). En un

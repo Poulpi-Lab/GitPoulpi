@@ -284,20 +284,19 @@ der Terminal-UI nicht, und umgekehrt. Die Zuordnung jedes Schlüssels steht in
   jede dieser Sprachen bietet GitPoulpi außerdem eine Schrift an, die sie
   zuverlässig darstellt: Noto Sans SC (8 MB), Noto Sans JP (5 MB) oder Noto
   Sans KR (5 MB), von `raw.githubusercontent.com` (Projekt Noto CJK, SIL Open
-  Font License). Sie ist optional. Ein Streifen über dem Log bietet sie ein
-  einziges Mal an, als Empfehlung, wenn keine passende Schrift installiert ist;
-  ohne Ihren Klick wird nichts heruntergeladen, und **Nein danke** wird
-  gemerkt. **Details...** öffnet die ganze Erklärung in den Einstellungen. Nach
+  Font License). Sie ist optional. Die Schaltfläche steht in **Einstellungen >
+  Allgemein** unter **Sprache**, nur solange die Oberfläche in einer dieser
+  Sprachen ist, gewählt oder vom System übernommen; dort steht auch die
+  verwendete Schrift, und ohne Ihren Klick wird nichts heruntergeladen. Nach
   dem Herunterladen kommt sie vor den Schriften des Systems. Nur GitPoulpi
   verwendet sie: Sie wird nicht im System installiert. Unter Windows und macOS
   zeichnet sie auch die lateinischen Buchstaben der Oberfläche, Code behält die
-  Schriften des Systems. Unter **Einstellungen > Darstellung > Schriften** und
-  in den Zeilen `Schriften:` der Befehlspalette lässt sich die Schrift später
-  herunterladen oder entfernen. Die Datei wird vor der Verwendung geprüft und
-  liegt mit ihrer Lizenz in `~/.local/share/gitpoulpi/fonts` (Linux),
-  `%APPDATA%\GitPoulpi\data\fonts` (Windows) oder `~/Library/Application
-  Support/GitPoulpi/fonts` (macOS). Auf einem Computer ohne Netz legen Sie
-  dieselbe Datei aus der [Version Noto CJK
+  Schriften des Systems. Auch über die Zeilen `Schriften:` der Befehlspalette
+  lässt sie sich herunterladen oder entfernen. Die Datei wird vor der
+  Verwendung geprüft und liegt mit ihrer Lizenz in
+  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
+  (Windows) oder `~/Library/Application Support/GitPoulpi/fonts` (macOS). Auf
+  einem Computer ohne Netz legen Sie dieselbe Datei aus der [Version Noto CJK
   2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
   unter ihrem eigenen Namen (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
   oder `NotoSansKR-Regular.otf`) selbst dort ab und starten das Fenster neu.

@@ -5080,7 +5080,7 @@ forget_hint = "その下の項目を使うには、これを履歴から外し�
 forget_confirm = "{label} を履歴から外しますか？ 元に戻す履歴から完全に削除されます。リポジトリには触れません。"
 forgetting = "履歴から外しています..."
 forgot = "{label} を履歴から外しました"
-palette_forget = "ランチャー: 見つからないインストールの登録を削除"
+palette_forget = "編集: ブロックされた元に戻す項目を履歴から外す"
 not_blocked = "最新の元に戻す項目はブロックされていません"
 forget_button = "履歴から外す"
 

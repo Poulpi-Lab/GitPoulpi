@@ -11552,7 +11552,7 @@ choice_fetch_push = { git = "Hacer fetch de {remote} y luego push otra vez...", 
 [cjk_font]
 in_use = "Fuente en uso para {language}"
 none_found = "ninguna encontrada"
-row_help = "Muestra todo el texto y la puntuación en {language} con una sola fuente, con las formas de la región correcta. Es opcional: sin ella, GitPoulpi usa una fuente instalada en este equipo. {name} ({mb} MB) viene de {host} con la licencia SIL OFL 1.1 y se comprueba antes de usarla. Solo la usa GitPoulpi: se guarda en {folder}, no se instala en el sistema y puedes quitarla aquí en cualquier momento. No se descarga nada hasta que lo pidas. Una fuente elegida en Apariencia siempre va primero. Se muestra para este ajuste de Idioma. Se aplica al instante. Solo en la aplicación de escritorio."
+row_help = "Muestra todo el texto y la puntuación en {language} con una sola fuente, con las formas de la región correcta. Es opcional: sin ella, GitPoulpi usa una fuente instalada en este equipo. {name} ({mb} MB) viene de {host} con la licencia SIL OFL 1.1 y se comprueba antes de usarla. Solo la usa GitPoulpi: se guarda en {folder}, no se instala en el sistema y puedes quitarla aquí en cualquier momento. No se descarga nada hasta que lo pidas. Una fuente elegida en Apariencia siempre va primero. Solo se muestra mientras la interfaz está en {language}. Se aplica al instante. Solo en la aplicación de escritorio."
 row = "Fuente para {language}"
 btn_download_size = "Descargar ({mb} MB)"
 cmd_download = "Fuentes: Descargar la fuente para {language}"

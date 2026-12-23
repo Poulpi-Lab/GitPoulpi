@@ -14217,7 +14217,7 @@ in_use = "Font in use for {language}"
 # context: value of in_use: no font of this computer draws the language
 none_found = "none found"
 # context: help text of the button that downloads (or removes) the font; {host} is a web site, {folder} a folder of this computer
-row_help = "Draws all {language} text and punctuation with one font, in the right regional shapes. It is optional: without it, GitPoulpi uses a font installed on this computer. {name} ({mb} MB) comes from {host} under the SIL OFL 1.1 license and is checked before use. Only GitPoulpi uses it: it is kept in {folder}, not installed on the system, and you can remove it here at any time. Nothing is downloaded until you ask. A font you choose in Appearance always comes first. Shown for this Language setting. Applies immediately. Desktop app only."
+row_help = "Draws all {language} text and punctuation with one font, in the right regional shapes. It is optional: without it, GitPoulpi uses a font installed on this computer. {name} ({mb} MB) comes from {host} under the SIL OFL 1.1 license and is checked before use. Only GitPoulpi uses it: it is kept in {folder}, not installed on the system, and you can remove it here at any time. Nothing is downloaded until you ask. A font you choose in Appearance always comes first. Shown only while the interface is in {language}. Applies immediately. Desktop app only."
 # context: label of a desktop-only setting: the font that draws {language} (the language's own name)
 row = "Font for {language}"
 # context: button of that setting; {mb} is the size in megabytes

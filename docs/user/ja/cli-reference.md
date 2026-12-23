@@ -8,7 +8,7 @@
 
 | フラグ | 効果 |
 |---|---|
-| `--json` | 結果を JSON で出力します。エラーも JSON です：標準出力に `{"error": "..."}` が出力され、終了コードは 1 です。失敗した git 操作には `"detail": {"operation", "command", "exit_code", "stderr"}` が加わります（実行された git コマンド（秘密情報はマスク済み）、その終了コード、stderr の末尾。内蔵の git ライブラリの場合は `"git2": {"class", "code", "message"}`）。さらに、デーモンが名前を付けられた失敗には `"context": {"operation", "label", "args", "repo", "frontend", "request", "job"}` が加わります（操作、人が呼ぶ名前、秘密情報をマスクした主な引数、リポジトリ、要求元、リクエストの ID、fetch または push ではそのジョブ番号）。MCP ツールも同じオブジェクトを返します。`--json` なしでは、これらの行は stderr に出力されます。 |
+| `--json` | 結果を JSON で出力します。エラーも JSON です：標準出力に `{"error": "..."}` が出力され、終了コードは 1 です。失敗した git 操作には `"detail": {"operation", "command", "exit_code", "stderr"}` が加わります（実行された git コマンド（秘密情報はマスク済み）、その終了コード、stderr の末尾。内蔵の git ライブラリの場合は `"git2": {"class", "code", "message"}`）。さらに、デーモンが名前を付けられた失敗には `"context": {"operation", "label", "args", "repo", "frontend", "request", "job"}` が加わります（操作、人が呼ぶ名前、秘密情報をマスクした主な引数、リポジトリ、要求元、リクエストの ID、fetch または push ではそのジョブ番号）。GitPoulpi がまだ読み取れない SHA-256 のオブジェクト ID を使うリポジトリでは、`"kind": "unsupported_object_format"` と `"format"` が加わります（値は `sha256`、両方の種類の ID を保持するリポジトリでは `compatobjectformat`）。MCP ツールも同じオブジェクトを返します。`--json` なしでは、これらの行は stderr に出力されます。 |
 | `--repo <path>` | 操作対象のリポジトリ（既定：git と同様に、カレントディレクトリを含むリポジトリ）。 |
 | `-s, --session <name>` | 通信先のセッション（デーモン）。既定：リポジトリのルートから決まるため、1 つのリポジトリ内で開いたものはすべて 1 つのデーモンを共有し、2 つのリポジトリには 2 つのデーモンが対応します。 |
 | `--backend git2\|system` | このコマンドが起動するデーモンのバックエンド（すでに動いているデーモンは自分のものを維持します）。 |

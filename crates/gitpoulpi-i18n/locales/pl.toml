@@ -11412,7 +11412,7 @@ choice_fetch_push = "{$Fetch} z {remote}, potem znowu {$push}..."
 [cjk_font]
 in_use = "Czcionka używana dla {language}"
 none_found = "nie znaleziono"
-row_help = "Wyświetla cały tekst i interpunkcję w języku {language} jedną czcionką, w kształtach właściwego regionu. Jest opcjonalna: bez niej GitPoulpi używa czcionki zainstalowanej na tym komputerze. {name} ({mb} MB) pochodzi z {host} na licencji SIL OFL 1.1 i jest sprawdzana przed użyciem. Używa jej tylko GitPoulpi: jest przechowywana w {folder}, nie jest instalowana w systemie i można ją tu usunąć w każdej chwili. Bez polecenia nic nie jest pobierane. Czcionka wybrana w sekcji Wygląd zawsze ma pierwszeństwo. Widoczne dla tego ustawienia Język. Działa od razu. Tylko w aplikacji desktopowej."
+row_help = "Wyświetla cały tekst i interpunkcję w języku {language} jedną czcionką, w kształtach właściwego regionu. Jest opcjonalna: bez niej GitPoulpi używa czcionki zainstalowanej na tym komputerze. {name} ({mb} MB) pochodzi z {host} na licencji SIL OFL 1.1 i jest sprawdzana przed użyciem. Używa jej tylko GitPoulpi: jest przechowywana w {folder}, nie jest instalowana w systemie i można ją tu usunąć w każdej chwili. Bez polecenia nic nie jest pobierane. Czcionka wybrana w sekcji Wygląd zawsze ma pierwszeństwo. Widoczne tylko wtedy, gdy interfejs jest w języku {language}. Działa od razu. Tylko w aplikacji desktopowej."
 row = "Czcionka dla {language}"
 btn_download_size = "Pobierz ({mb} MB)"
 cmd_download = "Czcionki: Pobierz czcionkę dla {language}"

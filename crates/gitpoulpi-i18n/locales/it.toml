@@ -11422,7 +11422,7 @@ choice_fetch_push = { git = "Fetch da {remote}, poi di nuovo il push...", local 
 [cjk_font]
 in_use = "Carattere in uso per {language}"
 none_found = "nessuno trovato"
-row_help = "Mostra tutto il testo e la punteggiatura in {language} con un solo carattere, nelle forme della regione giusta. È facoltativo: senza, GitPoulpi usa un carattere installato su questo computer. {name} ({mb} MB) arriva da {host} con licenza SIL OFL 1.1 e viene verificato prima dell'uso. Lo usa solo GitPoulpi: resta in {folder}, non viene installato nel sistema e puoi rimuoverlo qui in qualsiasi momento. Nulla viene scaricato finché non lo chiedi. Un carattere scelto in Aspetto viene sempre prima. Mostrato per questa impostazione di Lingua. Si applica subito. Solo app desktop."
+row_help = "Mostra tutto il testo e la punteggiatura in {language} con un solo carattere, nelle forme della regione giusta. È facoltativo: senza, GitPoulpi usa un carattere installato su questo computer. {name} ({mb} MB) arriva da {host} con licenza SIL OFL 1.1 e viene verificato prima dell'uso. Lo usa solo GitPoulpi: resta in {folder}, non viene installato nel sistema e puoi rimuoverlo qui in qualsiasi momento. Nulla viene scaricato finché non lo chiedi. Un carattere scelto in Aspetto viene sempre prima. Mostrato solo mentre l'interfaccia è in {language}. Si applica subito. Solo app desktop."
 row = "Carattere per {language}"
 btn_download_size = "Scarica ({mb} MB)"
 cmd_download = "Caratteri: Scarica il carattere per {language}"

@@ -257,7 +257,7 @@ terminalgränssnittets, och tvärtom. Klassificeringen av varje nyckel är
 - **Typsnitt** (Inställningar > Utseende): en familj, en storlek och en vikt för
   var och en av delarna gränssnitt, Log, sidofält, detaljer och kod. Nycklar:
   [`ui.font_<area>_*`](desktop-toml.md#typsnitt).
-- **Kinesisk, japansk och koreansk text**: i de här tre språken ritar fönstret
+- **Kinesisk, japansk och koreansk text**: på de här tre språken ritar fönstret
   tecknen och deras skiljetecken med ett enda typsnitt för rätt region, det
   första installerade av systemets vanliga (till exempel Microsoft YaHei,
   PingFang SC eller Noto Sans CJK SC för kinesiska). Ett typsnitt du väljer

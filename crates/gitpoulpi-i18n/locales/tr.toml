@@ -11428,7 +11428,7 @@ choice_fetch_push = { git = "{remote} deposunu fetch et, sonra yeniden push et..
 [cjk_font]
 in_use = "{language} için kullanılan yazı tipi"
 none_found = "bulunamadı"
-row_help = "Tüm {language} metinlerini ve noktalama işaretlerini tek bir yazı tipiyle, doğru bölgesel biçimlerde gösterir. İsteğe bağlıdır: bu yazı tipi olmadan GitPoulpi bu bilgisayarda yüklü bir yazı tipini kullanır. {name} ({mb} MB), SIL OFL 1.1 lisansıyla {host} adresinden gelir ve kullanılmadan önce doğrulanır. Yalnızca GitPoulpi kullanır: {folder} klasöründe tutulur, sisteme yüklenmez ve buradan istendiği zaman kaldırılabilir. İstenmeden hiçbir şey indirilmez. Görünüm bölümünde seçilen yazı tipi her zaman önce gelir. Bu Dil ayarı için gösterilir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
+row_help = "Tüm {language} metinlerini ve noktalama işaretlerini tek bir yazı tipiyle, doğru bölgesel biçimlerde gösterir. İsteğe bağlıdır: bu yazı tipi olmadan GitPoulpi bu bilgisayarda yüklü bir yazı tipini kullanır. {name} ({mb} MB), SIL OFL 1.1 lisansıyla {host} adresinden gelir ve kullanılmadan önce doğrulanır. Yalnızca GitPoulpi kullanır: {folder} klasöründe tutulur, sisteme yüklenmez ve buradan istendiği zaman kaldırılabilir. İstenmeden hiçbir şey indirilmez. Görünüm bölümünde seçilen yazı tipi her zaman önce gelir. Yalnızca arayüz dili {language} iken gösterilir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
 row = "{language} için yazı tipi"
 btn_download_size = "İndir ({mb} MB)"
 cmd_download = "Yazı Tipleri: {language} için Yazı Tipini İndir"

@@ -11548,7 +11548,7 @@ choice_fetch_push = "{$Fetch} de {remote} e depois {$push} de novo..."
 [cjk_font]
 in_use = "Tipo de letra em uso para {language}"
 none_found = "nenhum encontrado"
-row_help = "Mostra todo o texto e a pontuação em {language} com um único tipo de letra, nas formas da região certa. É opcional: sem ele, o GitPoulpi usa um tipo de letra instalado neste computador. {name} ({mb} MB) vem de {host} com a licença SIL OFL 1.1 e é verificado antes de ser usado. Só o GitPoulpi o usa: fica em {folder}, não é instalado no sistema e pode ser removido aqui em qualquer altura. Nada é transferido sem ser pedido. Um tipo de letra escolhido em Aspeto vem sempre primeiro. Mostrado para esta opção de Idioma. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
+row_help = "Mostra todo o texto e a pontuação em {language} com um único tipo de letra, nas formas da região certa. É opcional: sem ele, o GitPoulpi usa um tipo de letra instalado neste computador. {name} ({mb} MB) vem de {host} com a licença SIL OFL 1.1 e é verificado antes de ser usado. Só o GitPoulpi o usa: fica em {folder}, não é instalado no sistema e pode ser removido aqui em qualquer altura. Nada é transferido sem ser pedido. Um tipo de letra escolhido em Aspeto vem sempre primeiro. Mostrado só enquanto a interface está em {language}. Aplica-se de imediato. Só na aplicação de ambiente de trabalho."
 row = "Tipo de letra para {language}"
 btn_download_size = "Transferir ({mb} MB)"
 cmd_download = "Tipos de letra: transferir o tipo de letra para {language}"

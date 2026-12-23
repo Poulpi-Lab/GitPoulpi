@@ -439,8 +439,8 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **通过 .mailmap 显示作者** | Log、blame 和文件历史会按仓库 `.mailmap` 所指定的名字显示每位作者（[`log.use_mailmap`](config-toml.md#log应用程序日志)，开关，默认开启，立即生效）。已存储的 commit 绝不会被改动。关闭则显示 commit 时的原始名字。见 `history-rewrite.md` 的*身份标签页*。 |
 | **行间距** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.log_row_spacing`](desktop-toml.md#log-外观)：两行 Log 之间的空间，**紧凑**（默认）、**舒适** 或 **宽松**。立即生效。 |
 | **图形圆圈大小** *（仅桌面窗口）* | [`ui.log_node_size`](desktop-toml.md#log-外观)：图中圆圈及其中头像的大小，**小**、**正常**（默认）或 **大**。立即生效。 |
-| **合并提交的样式** *（仅桌面窗口）* | [`ui.log_node_style`](desktop-toml.md#log-外观)：图中合并提交的画法，**带环圆点**、**实心圆点**（默认）或 **头像**。立即生效。 |
-| **提交的样式** *（仅桌面窗口）* | [`ui.log_commit_style`](desktop-toml.md#log-外观)：图中没有头像的提交的画法，**圆环**（默认）、**实心圆点** 或 **带环圆点**。立即生效。 |
+| **merge commit 的样式** *（仅桌面窗口）* | [`ui.log_node_style`](desktop-toml.md#log-外观)：图中 merge commit 的画法，**带环圆点**、**实心圆点**（默认）或 **头像**。立即生效。 |
+| **commit 的样式** *（仅桌面窗口）* | [`ui.log_commit_style`](desktop-toml.md#log-外观)：图中没有头像的 commit 的画法，**圆环**（默认）、**实心圆点** 或 **带环圆点**。立即生效。 |
 
 ### Diff 与编辑器
 

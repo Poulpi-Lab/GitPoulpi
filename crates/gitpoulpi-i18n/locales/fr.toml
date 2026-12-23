@@ -11441,7 +11441,7 @@ choice_fetch_push = "{$Fetch} {remote}, puis {$push} à nouveau..."
 [cjk_font]
 in_use = "Police utilisée pour {language}"
 none_found = "aucune trouvée"
-row_help = "Affiche tout le texte et la ponctuation en {language} avec une seule police, dans les formes de la bonne région. C'est facultatif : sans elle, GitPoulpi utilise une police installée sur cet ordinateur. {name} ({mb} Mo) vient de {host}, sous licence SIL OFL 1.1, et est vérifiée avant usage. Seul GitPoulpi l'utilise : elle est conservée dans {folder}, n'est pas installée sur le système et peut être supprimée ici à tout moment. Rien n'est téléchargé sans votre demande. Une police choisie dans Apparence passe toujours en premier. Affiché pour ce réglage de Langue. S'applique immédiatement. Fenêtre de bureau uniquement."
+row_help = "Affiche tout le texte et la ponctuation en {language} avec une seule police, dans les formes de la bonne région. C'est facultatif : sans elle, GitPoulpi utilise une police installée sur cet ordinateur. {name} ({mb} Mo) vient de {host}, sous licence SIL OFL 1.1, et est vérifiée avant usage. Seul GitPoulpi l'utilise : elle est conservée dans {folder}, n'est pas installée sur le système et peut être supprimée ici à tout moment. Rien n'est téléchargé sans votre demande. Une police choisie dans Apparence passe toujours en premier. Affiché uniquement quand l'interface est en {language}. S'applique immédiatement. Fenêtre de bureau uniquement."
 row = "Police pour {language}"
 btn_download_size = "Télécharger ({mb} Mo)"
 cmd_download = "Polices : Télécharger la police pour {language}"

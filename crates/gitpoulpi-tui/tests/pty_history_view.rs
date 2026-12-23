@@ -8,7 +8,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use gitpoulpi_testkit::FixtureRepoBuilder;
-use xtask::pty::Terminal;
+use xtask::pty::{Screen, Terminal};
 
 const STEP: Duration = Duration::from_secs(30);
 const LOG_HEADER: &str = "Message";
@@ -312,19 +312,21 @@ fn rows_are_two_lines_with_author_and_date_even_narrow_and_the_second_line_click
     // Narrow the list to its minimum.
     term.send_keys("M-Left M-Left M-Left M-Left M-Left M-Left M-Left")
         .unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    let (c, r) = snap(&term)
-        .find("shout two")
-        .unwrap_or_else(|| panic!("{}", term.text()));
-    let below = snap(&term).line(r + 1);
-    assert!(
-        below.contains("just now") && below.contains("G\u{2026}"),
-        "author and date on the line under the summary, even narrow: {below:?}\n{}",
-        term.text()
-    );
-    // The next commit starts two rows down, not one.
-    let (_, r_next) = snap(&term).find("add notes").unwrap();
-    assert_eq!(r_next, r + 2, "two rows per commit");
+    // The author and the date are on the line under the summary, even narrow,
+    // and the next commit starts two rows down, not one.
+    let row_of = |s: &Screen| {
+        let (c, r) = s.find("shout two")?;
+        let below = s.line(r + 1);
+        let (_, next) = s.find("add notes")?;
+        (below.contains("just now") && below.contains("G\u{2026}") && next == r + 2)
+            .then_some((c, r))
+    };
+    let narrow = term
+        .wait_for("two rows per commit in the narrowest list", STEP, |s| {
+            row_of(s).is_some()
+        })
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let (c, r) = row_of(&narrow).unwrap();
 
     // A click on the SECOND line of "shout two" selects it: its diff shows.
     assert!(!snap(&term).text().contains("+TWO"), "still on HEAD's diff");

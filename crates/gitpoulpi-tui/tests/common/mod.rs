@@ -711,6 +711,8 @@ pub fn git_ok(repo: &Path, args: &[&str]) {
     let out = Command::new("git")
         .args(args)
         .current_dir(repo)
+        // An `init` makes a repository GitPoulpi can read, whatever git's default is.
+        .env("GIT_DEFAULT_HASH", "sha1")
         .output()
         .expect("run git");
     assert!(

@@ -1218,7 +1218,7 @@ pub fn check_rebase_interactive_in_a_path_with_spaces(backend: &dyn GitBackend) 
             String::from_utf8_lossy(&out.stderr)
         );
     };
-    run_git(&["init", "--initial-branch=main"]);
+    run_git(&["init", "--initial-branch=main", "--object-format=sha1"]);
     run_git(&["config", "user.name", "GitPoulpi Testkit"]);
     run_git(&["config", "user.email", "testkit@gitpoulpi.local"]);
     std::fs::write(root.join("one.txt"), "one").unwrap();

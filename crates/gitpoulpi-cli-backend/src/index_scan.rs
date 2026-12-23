@@ -97,7 +97,10 @@ mod tests {
     fn repo(long: bool) -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         let d = dir.path();
-        assert!(git(d, &["init", "-q", "-b", "main"]));
+        assert!(git(
+            d,
+            &["init", "-q", "--object-format=sha1", "-b", "main"]
+        ));
         std::fs::write(d.join("f.txt"), "base\n").unwrap();
         std::fs::write(d.join("other.txt"), "x\n").unwrap();
         assert!(git(d, &["add", "-A"]));

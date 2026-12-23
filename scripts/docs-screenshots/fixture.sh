@@ -49,7 +49,7 @@ put() { mkdir -p "$(dirname "$1")"; cat > "$1"; }
 
 # ---------------------------------------------------------------- orbit
 mkdir "$root/orbit" && cd "$root/orbit"
-git init -q
+git init -q --object-format=sha1
 git config user.name "Alice Martin"; git config user.email alice@example.com
 
 put README.md <<'X'
@@ -289,7 +289,7 @@ git add src/notes.rs
 
 # ------------------------------------------------- orbit-conflict (merge)
 mkdir "$root/orbit-conflict" && cd "$root/orbit-conflict"
-git init -q
+git init -q --object-format=sha1
 git config user.name "Alice Martin"; git config user.email alice@example.com
 put src/orbit.rs <<'X'
 //! Orbital maths.
@@ -359,7 +359,7 @@ git merge -q feature/kepler >/dev/null 2>&1 || true
 # A rebase stopped on two conflicts: a text file both sides changed and a file
 # one side deleted while the other changed it (a card, not lines).
 mkdir "$root/orbit-rebase" && cd "$root/orbit-rebase"
-git init -q
+git init -q --object-format=sha1
 git config user.name "Alice Martin"; git config user.email alice@example.com
 put src/moons.rs <<'X'
 //! Moons.
@@ -424,7 +424,7 @@ git rebase main >/dev/null 2>&1 || true
 # Two linked worktrees and three submodules: one at a newer commit than the
 # repository records, one up to date, one declared but not cloned.
 mkdir "$root/starfield" && cd "$root/starfield"
-git init -q
+git init -q --object-format=sha1
 git config user.name "Chen Wei"; git config user.email chen@example.com
 put stars.txt <<'X'
 Sirius
@@ -450,7 +450,7 @@ commit "2026-10-06 09:00:00" "$CHEN" "feat: add Vega"
 old=$(git rev-parse HEAD~2)
 
 mkdir "$root/orbit-tools" && cd "$root/orbit-tools"
-git init -q
+git init -q --object-format=sha1
 git config user.name "Alice Martin"; git config user.email alice@example.com
 put README.md <<'X'
 # Orbit tools

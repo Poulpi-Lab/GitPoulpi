@@ -70,7 +70,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<(), String> {
 fn build(dir: &Path, commits: usize) -> Result<(), String> {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    git(dir, &["init", "-q", "-b", "main"])?;
+    git(dir, &["init", "-q", "-b", "main", "--object-format=sha1"])?;
     let areas = [
         "parser", "render", "daemon", "ipc", "session", "config", "log",
     ];

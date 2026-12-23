@@ -42,7 +42,7 @@ commit("main", "add big file", [], frm=main)
 data = b"".join(out)
 def g(*a, cwd=None, inp=None):
     subprocess.run(["git", *a], cwd=cwd, input=inp, check=True)
-g("init", "-q", "-b", "main", FIX)
+g("init", "-q", "-b", "main", "--object-format=sha1", FIX)
 g("fast-import", "--quiet", cwd=FIX, inp=data)
 g("checkout", "-q", "main", cwd=FIX)
 with open(os.path.join(FIX, "big.txt"), "w", newline="\n") as fh: fh.write(big)

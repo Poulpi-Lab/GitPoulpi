@@ -48,7 +48,7 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 fn build(dir: &Path, files: usize, size: usize) -> Result<(), String> {
     let _ = std::fs::remove_dir_all(dir);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    git(dir, &["init", "-q", "-b", "main"])?;
+    git(dir, &["init", "-q", "-b", "main", "--object-format=sha1"])?;
     for i in 0..files {
         let sub = dir.join(format!("d{:02}", i % 50));
         std::fs::create_dir_all(&sub).map_err(|e| e.to_string())?;

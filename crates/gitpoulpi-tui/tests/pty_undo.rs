@@ -622,13 +622,30 @@ fn clicking_undo_brings_back_a_dropped_stash_with_the_same_commit() {
         stash_list(repo.root()).is_some_and(|l| l.is_empty())
     });
 
-    // Undo from the toolbar: the same commit is stash@{0} again.
+    // The question names Undo too, above the toolbar: a click placed while it
+    // is still on screen lands on its text.
+    rig.term
+        .wait_for("the drop confirmation to close", STEP, |s| {
+            !s.contains("Drop stash@{0}?")
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    // Undo from the toolbar: the same commit is stash@{0} again. The drop is
+    // on disk before it is in the journal, so a press can come too early (the
+    // stash itself lights Undo): press again while nothing came back.
     let grayed = fg(&rig.term, "Redo");
     wait_until("Undo lit", || fg(&rig.term, "Undo") != grayed);
     let (ucol, urow) = button(&rig.term, "Undo");
-    rig.term.click(ucol, urow).unwrap();
+    let mut pressed: Option<Instant> = None;
     wait_until("the stash to come back", || {
-        stash_list(repo.root()).is_some_and(|l| l == stashed)
+        let list = stash_list(repo.root());
+        if list.as_ref().is_some_and(|l| l.is_empty())
+            && pressed.is_none_or(|t| t.elapsed() > Duration::from_secs(8))
+        {
+            rig.term.click(ucol, urow).unwrap();
+            pressed = Some(Instant::now());
+        }
+        list.is_some_and(|l| l == stashed)
     });
     wait_until("Redo lit", || fg(&rig.term, "Redo") != grayed);
 

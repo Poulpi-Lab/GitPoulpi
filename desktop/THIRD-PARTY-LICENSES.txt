@@ -11,7 +11,7 @@ by THIRD-PARTY-NOTICES-DESKTOP.md.
 It is generated: edit packaging/notices/*.txt, then run
 `cargo run -p xtask -- licenses`.
 
-Cargo.lock sha256: d9e4d459bb604040d23230ee30c0ea3caa83a9361dab89b8dd1bca7f0e332fc0
+Cargo.lock sha256: e5557ed164ea0a10336733bf5bdb5132013d57b1579036cde548ffd505540ad3
 
 
 
@@ -1714,7 +1714,7 @@ cast 0.3.0 (MIT OR Apache-2.0)
 cbc 0.1.2 (MIT OR Apache-2.0)
 cfg-if 1.0.5 (MIT OR Apache-2.0)
 chacha20 0.10.2 (MIT OR Apache-2.0)
-chrono 0.4.45 (MIT OR Apache-2.0)
+chrono 0.4.46 (MIT OR Apache-2.0)
 ciborium 0.2.2 (Apache-2.0)
 ciborium-io 0.2.2 (Apache-2.0)
 ciborium-ll 0.2.2 (Apache-2.0)
@@ -1929,7 +1929,7 @@ httparse 1.10.1 (MIT OR Apache-2.0)
 hybrid-array 0.4.15 (MIT OR Apache-2.0)
 hyper 1.11.1 (MIT)
 hyper-rustls 0.27.10 (Apache-2.0 OR ISC OR MIT)
-hyper-util 0.1.21 (MIT)
+hyper-util 0.1.22 (MIT)
 iana-time-zone 0.1.65 (MIT OR Apache-2.0)
 iana-time-zone-haiku 0.1.2 (MIT OR Apache-2.0)
 icu_collections 2.4.0 (Unicode-3.0)
@@ -2020,7 +2020,7 @@ memmap2 0.9.12 (MIT OR Apache-2.0)
 memoffset 0.9.1 (MIT)
 mime 0.3.18 (MIT OR Apache-2.0)
 mime_guess 2.0.5 (MIT)
-minisign-verify 0.3.0 (MIT)
+minisign-verify 0.3.2 (MIT)
 miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0)
 miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
 mio 1.2.5 (MIT)
@@ -2216,7 +2216,7 @@ rustc-demangle 0.1.28 (MIT/Apache-2.0)
 rustc-hash 1.1.0 (Apache-2.0/MIT)
 rustc-hash 2.1.3 (Apache-2.0 OR MIT)
 rustix 1.1.6 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)
-rustls 0.23.48 (Apache-2.0 OR ISC OR MIT)
+rustls 0.23.49 (Apache-2.0 OR ISC OR MIT)
 rustls-native-certs 0.8.5 (Apache-2.0 OR ISC OR MIT)
 rustls-pemfile 2.2.0 (Apache-2.0 OR ISC OR MIT)
 rustls-pki-types 1.16.0 (MIT OR Apache-2.0)
@@ -2310,7 +2310,7 @@ system-configuration 0.6.1 (MIT OR Apache-2.0)
 system-configuration-sys 0.6.0 (MIT OR Apache-2.0)
 taffy 0.15.1 (MIT)
 tao-core-video-sys 0.2.0 (MIT)
-tar 0.4.46 (MIT OR Apache-2.0)
+tar 0.4.47 (MIT OR Apache-2.0)
 target-features 0.1.6 (MIT OR Apache-2.0)
 tauri-winrt-notification 0.8.1 (MIT OR Apache-2.0)
 tempfile 3.27.0 (MIT OR Apache-2.0)
@@ -2329,7 +2329,7 @@ tiny-skia-path 0.11.4 (BSD-3-Clause)
 tinystr 0.8.5 (Unicode-3.0)
 tinytemplate 1.2.1 (Apache-2.0 OR MIT)
 tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT)
-tokio 1.54.1 (MIT)
+tokio 1.54.2 (MIT)
 tokio-macros 2.7.2 (MIT)
 tokio-rustls 0.26.6 (MIT OR Apache-2.0)
 tokio-socks 0.5.3 (MIT)
@@ -2347,8 +2347,8 @@ tower 0.5.3 (MIT)
 tower-http 0.6.11 (MIT)
 tower-layer 0.3.3 (MIT)
 tower-service 0.3.3 (MIT)
-tracing 0.1.44 (MIT)
-tracing-attributes 0.1.31 (MIT)
+tracing 0.1.45 (MIT)
+tracing-attributes 0.1.32 (MIT)
 tracing-core 0.1.36 (MIT)
 tree-sitter 0.26.13 (MIT)
 tree-sitter-bash 0.23.3 (MIT)
@@ -2377,7 +2377,7 @@ unicode-ident 1.0.27 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-linebreak 0.1.5 (Apache-2.0)
 unicode-properties 0.1.5 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-script 0.5.9 (MIT OR Apache-2.0)
-unicode-segmentation 1.13.3 (MIT OR Apache-2.0)
+unicode-segmentation 1.14.0 (MIT OR Apache-2.0)
 unicode-vo 0.1.0 (MIT/Apache-2.0)
 unicode-width 0.2.3 (MIT OR Apache-2.0)
 universal-hash 0.6.1 (MIT OR Apache-2.0)
@@ -2601,15 +2601,15 @@ piper 0.2.5, png 0.17.16, png 0.18.1, polling 3.11.0, pollster 0.2.5, pollster 0
 presser 0.3.1, proptest 1.12.0, proptest-macro 0.6.0, qoi 0.4.1, rayon 1.12.0, rayon-core
 1.13.0, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, renderdoc-sys 1.1.0,
 roxmltree 0.20.0, roxmltree 0.21.2, rsa 0.10.0, rustc-demangle 0.1.28, rustc-hash 1.1.0,
-rustix 1.1.6, rustls 0.23.48, rustls-native-certs 0.8.5, rustls-pemfile 2.2.0, rusty-fork
+rustix 1.1.6, rustls 0.23.49, rustls-native-certs 0.8.5, rustls-pemfile 2.2.0, rusty-fork
 0.3.1, scoped-tls 1.0.1, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys
 2.17.0, shared_library 0.1.9, shellexpand 3.1.2, signal-hook-registry 1.4.8, similar 2.7.0,
 simplecss 0.2.2, smallvec 1.16.6, smol 2.0.2, smol_str 0.3.7, socket2 0.6.5,
 stable_deref_trait 1.2.1, string_cache 0.8.9, svgtypes 0.15.3, svgtypes 0.16.2, swash
-0.2.10, system-configuration 0.6.1, system-configuration-sys 0.6.0, tar 0.4.46, tempfile
+0.2.10, system-configuration 0.6.1, system-configuration-sys 0.6.0, tar 0.4.47, tempfile
 3.27.0, tendril 0.4.3, tinytemplate 1.2.1, ttf-parser 0.25.1, unicase 2.10.0, unicode-bidi
 0.3.18, unicode-bidi-mirroring 0.4.0, unicode-ccc 0.4.0, unicode-id 0.3.7,
-unicode-properties 0.1.5, unicode-segmentation 1.13.3, unicode-vo 0.1.0, unicode-width
+unicode-properties 0.1.5, unicode-segmentation 1.14.0, unicode-vo 0.1.0, unicode-width
 0.2.3, url 2.5.9, uuid 1.29.3, wait-timeout 0.2.1, waker-fn 1.2.0, wasi
 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130,
 wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130,
@@ -6446,7 +6446,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: chrono 0.4.45
+Used by: chrono 0.4.46
 --------------------------------------------------------------------------------------------
 Rust-chrono is dual-licensed under The MIT License [1] and
 Apache 2.0 License [2]. Copyright (c) 2014--2026, Kang Seonghoon and
@@ -11695,7 +11695,7 @@ SOFTWARE.
 
 ============================================================================================
 Used by: gimli 0.34.0, heck 0.5.0, unicode-bidi 0.3.18, unicode-id 0.3.7, unicode-properties
-0.1.5, unicode-segmentation 1.13.3, unicode-width 0.2.3
+0.1.5, unicode-segmentation 1.14.0, unicode-width 0.2.3
 --------------------------------------------------------------------------------------------
 Copyright (c) 2015 The Rust Project Developers
 
@@ -13613,7 +13613,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ============================================================================================
-Used by: hyper-rustls 0.27.10, rustls 0.23.48, rustls-native-certs 0.8.5, rustls-pemfile
+Used by: hyper-rustls 0.27.10, rustls 0.23.49, rustls-native-certs 0.8.5, rustls-pemfile
 2.2.0
 --------------------------------------------------------------------------------------------
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -13643,7 +13643,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: hyper-rustls 0.27.10, rustls 0.23.48, rustls-native-certs 0.8.5, rustls-pemfile
+Used by: hyper-rustls 0.27.10, rustls 0.23.49, rustls-native-certs 0.8.5, rustls-pemfile
 2.2.0
 --------------------------------------------------------------------------------------------
 ISC License (ISC)
@@ -13663,7 +13663,7 @@ ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ============================================================================================
-Used by: hyper-util 0.1.21
+Used by: hyper-util 0.1.22
 --------------------------------------------------------------------------------------------
 Copyright (c) 2023-2025 Sean McArthur
 
@@ -16020,9 +16020,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: minisign-verify 0.3.0
+Used by: minisign-verify 0.3.2
 --------------------------------------------------------------------------------------------
-Copyright (c) 2019-2025 Frank Denis
+Copyright (c) 2019-2026 Frank Denis
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -16050,7 +16050,11 @@ DEALINGS IN THE SOFTWARE.
 
 --
 
-Code in the src/crypto folder is derived from the rust-crypto project:
+The sha512.rs, sha256.rs and slh_dsa.rs files in the src/crypto folder
+are covered by the license above.
+
+The other files in the src/crypto folder (blake2b.rs, cryptoutil.rs,
+curve25519.rs and ed25519.rs) are derived from the rust-crypto project:
 https://github.com/DaGenix/rust-crypto
 
 Original ISC license follows:
@@ -22669,7 +22673,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: tar 0.4.46
+Used by: tar 0.4.47
 --------------------------------------------------------------------------------------------
 Copyright (c) The tar-rs Project Contributors
 
@@ -22907,7 +22911,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: tokio 1.54.1, tokio-util 0.7.20
+Used by: tokio 1.54.2, tokio-util 0.7.20
 --------------------------------------------------------------------------------------------
 MIT License
 
@@ -23275,7 +23279,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: tracing 0.1.44, tracing-attributes 0.1.31, tracing-core 0.1.36
+Used by: tracing 0.1.45, tracing-attributes 0.1.32, tracing-core 0.1.36
 --------------------------------------------------------------------------------------------
 Copyright (c) 2019 Tokio Contributors
 
@@ -23904,7 +23908,7 @@ carrying such notice may not be copied, modified, or distributed except
 according to those terms.
 
 ============================================================================================
-Used by: unicode-id 0.3.7, unicode-properties 0.1.5, unicode-segmentation 1.13.3,
+Used by: unicode-id 0.3.7, unicode-properties 0.1.5, unicode-segmentation 1.14.0,
 unicode-width 0.2.3
 --------------------------------------------------------------------------------------------
 Licensed under the Apache License, Version 2.0

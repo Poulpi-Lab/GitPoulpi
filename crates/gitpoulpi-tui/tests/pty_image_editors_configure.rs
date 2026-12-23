@@ -108,7 +108,12 @@ fn the_images_page_edits_the_viewer_keys_and_the_editor_list() {
     // The list is on its own tab; `[+ Add]` opens the dropdown of presets and
     // Enter takes the first one.
     common::settings_tab(&mut term, "Editors");
-    let (c, r) = snap(&term).find("+ Add").unwrap();
+    // A screen that holds still may be the General tab, not repainted yet.
+    let (c, r) = term
+        .wait_for("the Editors tab", STEP, |s| s.contains("+ Add"))
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()))
+        .find("+ Add")
+        .unwrap();
     term.click(c + 1, r).unwrap();
     term.wait_for("the dropdown", STEP, |s| s.contains("Add custom"))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
@@ -140,11 +145,11 @@ fn the_images_page_edits_the_viewer_keys_and_the_editor_list() {
     term.send_keys("Enter").unwrap();
 
     // Back on the list: move up, move down, then remove (it asks first).
-    let (c, r) = snap(&term)
-        .find_all("Gamma")
-        .into_iter()
-        .find(|(c, _)| *c < 70)
-        .expect("the Gamma row");
+    let gamma = |s: &xtask::pty::Screen| s.find_all("Gamma").into_iter().find(|(c, _)| *c < 70);
+    let screen = term
+        .wait_for("the Gamma row", STEP, |s| gamma(s).is_some())
+        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    let (c, r) = gamma(&screen).unwrap();
     term.click(c + 1, r).unwrap();
     term.send_keys("M-Up").unwrap();
     wait_labels(dir, "moved up", |l| l == ["Alpha", "Gamma", "Beta"]);

@@ -56,6 +56,7 @@ mod settings_leftovers_repo_ai_window;
 mod settings_lists_window;
 mod settings_live_more_window;
 mod settings_live_window;
+mod settings_menu_fit_window;
 mod settings_narrow_lang_window;
 mod settings_nav_window;
 mod settings_no_column_resize_window;

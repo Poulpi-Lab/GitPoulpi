@@ -660,39 +660,20 @@ fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git
         })
     });
     settle(cx, window);
-    // The pane is narrow: what does not fit goes behind the `...`, least important first (the terminal UI's
-    // rule: LFS only first, then View all files), and the menu of the `...` lists them in the row's order.
+    // The pane is narrow: View all files says its short `All` (the terminal UI's `view_all_label`) rather
+    // than fold, and the row fits whole (nothing behind a `...`).
+    //
+    // Falsified: the short label taken away: red, View all files and LFS only fold while `All` fits.
     assert!(
         drawn(cx, window, "collapse-all"),
         "Collapse all (more important) still fits"
     );
     assert!(
-        !drawn(cx, window, "view-all"),
-        "View all files is behind the `...`"
+        drawn(cx, window, "view-all"),
+        "View all files keeps its place with its short label"
     );
-    assert!(
-        !drawn(cx, window, "lfs-only"),
-        "LFS only is behind the `...`"
-    );
-    assert!(drawn(cx, window, "wip-more"));
-    let at = centre(cx, window, "wip-more");
-    click_at(cx, window, at, NONE);
-    let rows_now = menu_rows(cx, &ws);
-    let km = gitpoulpi_app::keymap::current();
-    assert_eq!(
-        rows_now,
-        vec![
-            gitpoulpi_i18n::msg::button_bar::view_all_files(gitpoulpi_app::keymap::paren(
-                &km,
-                gitpoulpi_app::keymap::Action::StatusViewAllFiles
-            )),
-            gitpoulpi_i18n::msg::button_bar::lfs_only(gitpoulpi_app::keymap::paren(
-                &km,
-                gitpoulpi_app::keymap::Action::StatusLfsOnly
-            )),
-        ]
-    );
-    press(cx, window, "escape");
+    assert!(drawn(cx, window, "lfs-only"), "LFS only fits beside it");
+    assert!(!drawn(cx, window, "wip-more"));
     assert!(drawn(cx, window, "lfs-banner"));
     let design = rows(cx, &ws, U)
         .iter()
@@ -706,10 +687,8 @@ fn a_repository_with_lfs_files_offers_lfs_only_tags_the_files_and_warns_when_git
         !drawn(cx, window, "wip-lfs-ufiles-0"),
         "a folder row has none"
     );
-    // A row runs what the hidden control's own click does: View all files swaps the boxes for the tree.
-    let at = centre(cx, window, "wip-more");
-    click_at(cx, window, at, NONE);
-    let at = centre(cx, window, "ref-menu-row-0");
+    // The short View all files is the checkbox: it swaps the boxes for the tree.
+    let at = centre(cx, window, "view-all");
     click_at(cx, window, at, NONE);
     assert!(drawn(cx, window, "wip-all-box"));
 }

@@ -370,6 +370,8 @@ struct WipCtl {
     /// The label in the row, without and with the key hint.
     plain: String,
     hinted: String,
+    /// A shorter label for a narrow pane (View all files' `All`, the terminal UI's `view_all_label`).
+    short: Option<String>,
     /// The row of the `...` menu.
     menu: String,
 }
@@ -388,6 +390,7 @@ impl RightPanel {
                 priority: 0,
                 plain: msg::commit_detail::MODE_PATH.get().to_string(),
                 hinted: msg::commit_detail::MODE_PATH.get().to_string(),
+                short: None,
                 menu: msg::button_bar::path_view(hint(&km, Action::StatusToggleFileMode, toggles)),
             },
             WipCtl {
@@ -399,6 +402,7 @@ impl RightPanel {
                     msg::commit_detail::MODE_TREE.get(),
                     bracket(&km, Action::StatusToggleFileMode)
                 ),
+                short: None,
                 menu: msg::button_bar::tree_view(hint(&km, Action::StatusToggleFileMode, toggles)),
             },
         ];
@@ -413,6 +417,7 @@ impl RightPanel {
                 priority: 2,
                 plain: label.to_string(),
                 hinted: label.to_string(),
+                short: None,
                 menu: label.to_string(),
             });
         }
@@ -429,6 +434,13 @@ impl RightPanel {
                 check(self.view_all),
                 bracket(&km, Action::StatusViewAllFiles)
             ),
+            short: Some(format!(
+                "{} {}",
+                check(self.view_all),
+                msg::commit_detail::VIEW_ALL_FILES_SHORT
+                    .get()
+                    .trim_end_matches(char::is_whitespace)
+            )),
             menu: msg::button_bar::view_all_files(paren(&km, Action::StatusViewAllFiles)),
         });
         if self.lfs_has_files {
@@ -444,6 +456,7 @@ impl RightPanel {
                     check(self.lfs_only.is_some()),
                     bracket(&km, Action::StatusLfsOnly)
                 ),
+                short: None,
                 menu: msg::button_bar::lfs_only(paren(&km, Action::StatusLfsOnly)),
             });
         }
@@ -464,7 +477,8 @@ impl RightPanel {
     /// The working-changes row, the terminal UI's `status_toolbar_row`: Path / Tree, then Collapse all (or
     /// Expand all) in Tree mode, View all files, and LFS only when the repository has LFS files. No sort.
     /// A narrow pane folds what does not fit behind a `...` (least important first), as the terminal UI
-    /// does; the key hints are shown only while everything still fits with them.
+    /// does; the key hints are shown only while everything still fits with them, and View all files says
+    /// its short `All` before it folds (the terminal UI's `view_all_label`).
     pub(super) fn wip_controls(
         &self,
         window: &gpui_kit::Window,
@@ -494,17 +508,25 @@ impl RightPanel {
         let gap = zpx(12.0).as_f32();
         let more_w = measure("\u{22EF}") + pad;
         let room = self.wip_room.get() - 2.0 * zpx(8.0).as_f32();
-        let fit_for = |hints: bool| {
+        // How the labels are written: 0 with the key hints, 1 plain, 2 plain with the short labels.
+        let text_of = |d: &WipCtl, form: u8| -> String {
+            match form {
+                0 => d.hinted.clone(),
+                1 => d.plain.clone(),
+                _ => d.short.clone().unwrap_or_else(|| d.plain.clone()),
+            }
+        };
+        let fit_for = |form: u8| {
             let widths: Vec<(f32, u8)> = defs
                 .iter()
                 .map(|d| {
-                    let text = if hints { &d.hinted } else { &d.plain };
+                    let text = text_of(d, form);
                     let extra = if d.id == "wip-path" || d.id == "wip-tree" {
                         pad
                     } else {
                         0.0
                     };
-                    (measure(text) + extra, d.priority)
+                    (measure(&text) + extra, d.priority)
                 })
                 .collect();
             if self.wip_room.get() > 0.0 {
@@ -513,12 +535,11 @@ impl RightPanel {
                 crate::util::bar_fit::Fit::all(widths.len())
             }
         };
-        let with_hints = fit_for(true);
-        let (hints, fit) = if with_hints.kept.iter().all(|k| *k) {
-            (true, with_hints)
-        } else {
-            (false, fit_for(false))
-        };
+        // The longest form whose controls all fit; else the short one, what does not fit behind the `...`.
+        let (form, fit) = (0..2)
+            .map(|form| (form, fit_for(form)))
+            .find(|(_, fit)| fit.kept.iter().all(|k| *k))
+            .unwrap_or_else(|| (2, fit_for(2)));
         let mut hidden: Vec<(&'static str, String)> = Vec::new();
         let mut shown: Vec<gpui_kit::AnyElement> = Vec::new();
         for (d, keep) in defs.iter().zip(&fit.kept) {
@@ -526,11 +547,7 @@ impl RightPanel {
                 hidden.push((d.id, d.menu.clone()));
                 continue;
             }
-            let label = if hints {
-                d.hinted.clone()
-            } else {
-                d.plain.clone()
-            };
+            let label = text_of(d, form);
             let id = d.id;
             let me = cx.entity().downgrade();
             let el = match id {

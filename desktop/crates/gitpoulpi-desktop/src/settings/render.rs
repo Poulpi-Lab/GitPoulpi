@@ -923,7 +923,12 @@ impl Render for SettingsView {
             .child(
                 v_flex()
                     .debug_selector(|| "settings-profile".into())
-                    .child(group_header(screen::CURRENT_PROFILE.get(), &skin, false))
+                    .child(group_header(
+                        screen::CURRENT_PROFILE.get(),
+                        &skin,
+                        false,
+                        window,
+                    ))
                     .child(
                         div()
                             .px_5()
@@ -937,7 +942,12 @@ impl Render for SettingsView {
                 div()
                     .debug_selector(|| "settings-group-global".into())
                     .mt(zpx(14.0))
-                    .child(group_header(screen::PREFERENCES.get(), &skin, false)),
+                    .child(group_header(
+                        screen::PREFERENCES.get(),
+                        &skin,
+                        false,
+                        window,
+                    )),
             );
         let mut in_repo_group = false;
         for (n, page) in self.pages().into_iter().enumerate() {
@@ -950,7 +960,12 @@ impl Render for SettingsView {
                     v_flex()
                         .debug_selector(|| "settings-group-repo".into())
                         .mt(zpx(14.0))
-                        .child(group_header(screen::REPO_SPECIFIC.get(), &skin, true))
+                        .child(group_header(
+                            screen::REPO_SPECIFIC.get(),
+                            &skin,
+                            true,
+                            window,
+                        ))
                         .children(label.map(|l| {
                             div()
                                 .px_5()
@@ -964,6 +979,11 @@ impl Render for SettingsView {
             let me = me.clone();
             let on = page == self.page();
             let keyboard_here = self.zone() == Zone::Sections;
+            let title = page_title(page);
+            // A title too long for the menu ends in an ellipsis inside the row's padding and shows whole
+            // in its tooltip.
+            let rem = window.rem_size().as_f32();
+            let cut = cut_in_menu(window, &title, false, rem * (1.5 + 0.75));
             sidebar = sidebar.child(
                 div()
                     .id(("set-page", n))
@@ -974,8 +994,10 @@ impl Render for SettingsView {
                     .pr_3()
                     .flex()
                     .items_center()
-                    .truncate()
                     .text_sm()
+                    .when(cut, |d| {
+                        d.tooltip(crate::util::path_label::owned_tip(title.clone()))
+                    })
                     .cursor_pointer()
                     .text_color(if on { skin.text } else { skin.muted })
                     .when(on && keyboard_here, |d| d.bg(skin.selection))
@@ -983,7 +1005,13 @@ impl Render for SettingsView {
                     .hover(|d| d.bg(skin.hover).text_color(skin.text))
                     // The section list wears one badge, on the current section (the terminal UI's).
                     .when(on, |d| d.nav_spot_ranked(badge_rank::SECTION))
-                    .child(page_title(page))
+                    .child(
+                        div()
+                            .debug_selector(move || format!("settings-page-text-{n}"))
+                            .min_w_0()
+                            .truncate()
+                            .child(title),
+                    )
                     .on_click(move |_, window, cx| {
                         let _ = me.update(cx, |v, cx| v.choose_page(page, window, cx));
                     }),
@@ -1317,7 +1345,7 @@ impl Render for SettingsView {
                     .child(
                         v_flex()
                             .debug_selector(|| "settings-left".into())
-                            .w(zpx(230.0))
+                            .w(zpx(MENU_WIDTH))
                             .flex_none()
                             .h_full()
                             .bg(skin.side_bg)
@@ -1374,6 +1402,14 @@ impl Render for SettingsView {
                                     .flex_none()
                                     .px(cells(1))
                                     .h(zpx(22.0))
+                                    // The page's header stays over its scrolling rows: opaque, closed by a
+                                    // hairline, the rows' clip a few pixels under it, so a row scrolled half
+                                    // out of view never runs into the header's text (the terminal UI's
+                                    // header line hides what is under it).
+                                    .bg(skin.bg)
+                                    .border_b_1()
+                                    .border_color(skin.border)
+                                    .mb(zpx(4.0))
                                     .flex()
                                     .items_center()
                                     .text_sm()
@@ -1410,11 +1446,30 @@ impl Render for SettingsView {
     }
 }
 
-/// A group header of the section menu (muted, bold, as the terminal UI draws it).
-/// A heading of the section menu: one line, cut at the menu's edge as the terminal UI's (a long one, the
-/// German "Repository-spezifische Einstellungen", never wraps onto a second line).
-fn group_header(text: &str, skin: &Skin, repo: bool) -> gpui_kit::Div {
+/// The section menu's width at 100 % zoom.
+const MENU_WIDTH: f32 = 230.0;
+
+/// Whether `text` at `text_sm` (bold or not) is wider than the section menu leaves it beside
+/// `padding` px: the menu then ends it in an ellipsis and its tooltip shows it whole.
+fn cut_in_menu(window: &Window, text: &str, bold: bool, padding: f32) -> bool {
+    // The menu's right border takes a pixel.
+    let room = zpx(MENU_WIDTH).as_f32() - 1.0 - padding;
+    crate::util::bar_fit::text_width(window, text, bold, 0.875) > room
+}
+
+/// A heading of the section menu (muted, bold, as the terminal UI draws it): one line (a long one, the
+/// Italian "Impostazioni specifiche del repository", never wraps onto a second line), ended by an ellipsis
+/// inside its padding when it does not fit, then shown whole in its tooltip.
+fn group_header(
+    text: &str,
+    skin: &Skin,
+    repo: bool,
+    window: &Window,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    let cut = cut_in_menu(window, text, true, 2.0 * 0.75 * window.rem_size().as_f32());
+    let text = SharedString::from(text.to_string());
     div()
+        .id(SharedString::from(format!("settings-head-{text}")))
         .debug_selector(move || {
             if repo {
                 "settings-head-repo".into()
@@ -1424,11 +1479,13 @@ fn group_header(text: &str, skin: &Skin, repo: bool) -> gpui_kit::Div {
         })
         .px_3()
         .text_sm()
-        .whitespace_nowrap()
-        .overflow_hidden()
+        .truncate()
         .font_weight(gpui_kit::FontWeight::BOLD)
         .text_color(skin.muted)
-        .child(SharedString::from(text.to_string()))
+        .when(cut, |d| {
+            d.tooltip(crate::util::path_label::owned_tip(text.to_string()))
+        })
+        .child(text)
 }
 
 fn page_title(page: Page) -> String {

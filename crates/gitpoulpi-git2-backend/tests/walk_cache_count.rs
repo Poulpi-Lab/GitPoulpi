@@ -1,5 +1,6 @@
 //! The kept Log walk (`reads/walk_cache.rs`) counted: the same walk asked again (another page, another
-//! limit) walks nothing, and a moved tip walks once. A binary of its own: the walk counter is process-wide.
+//! limit) walks nothing, and a moved tip walks once. A binary of its own, whose tests take turns: the walk
+//! counter is process-wide.
 
 use std::path::Path;
 
@@ -7,6 +8,9 @@ use gitpoulpi_core::domain::{LogOptions, Oid, RefFilter, RepoRef};
 use gitpoulpi_core::GitBackend;
 use gitpoulpi_git2_backend::{log_continued_walks, log_full_walks, Git2Backend};
 use gitpoulpi_testkit::{isolate_process_env, BigHistory};
+
+/// The counter and the kept walks are the process's: a test holds this from its first walk to its last count.
+static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// The walk the backend runs without the kept order, done here from scratch every time: libgit2's
 /// date + topological walk from every branch, tag and remote branch (and a detached HEAD), `skip` dropped.
@@ -67,6 +71,7 @@ fn backend_page(backend: &Git2Backend, root: &Path, o: &LogOptions) -> Vec<Oid> 
 
 #[test]
 fn the_same_walk_asked_again_walks_nothing() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     isolate_process_env();
     let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     BigHistory {
@@ -154,6 +159,7 @@ fn git(root: &Path, args: &[&str]) -> String {
 /// make the order of their tips matter, so the pages are also compared with a walk from scratch.
 #[test]
 fn packing_the_refs_keeps_the_walk() {
+    let _serial = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
     isolate_process_env();
     let dir = gitpoulpi_testkit::process_tempdir().unwrap();
     let src = dir.path().join("src");

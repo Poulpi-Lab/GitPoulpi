@@ -215,7 +215,7 @@ status = "libgit2"            # нет или "inherit": основной бэк
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Файлы патчей, `git am`, отмена hunk'ов. |
 | `git_backend.operations.file_history` | `"inherit"` | История файла. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Равенство по patch-id (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Равенство по patch-id (`git cherry`). Patch-id в libgit2 - не тот, который сравнивает git. |
 | `git_backend.operations.remotes` | `"inherit"` | Добавление, переименование и удаление удалённых репозиториев. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Разрешение конфликтов. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Частичный checkout (sparse checkout). |

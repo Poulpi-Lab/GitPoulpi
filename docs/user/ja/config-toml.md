@@ -212,7 +212,7 @@ git プログラムだけが行う系統は、`inherit`、`system-git`、`wsl`�
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS。 |
 | `git_backend.operations.patches` | `"inherit"` | パッチファイル、`git am`、hunk の破棄。 |
 | `git_backend.operations.file_history` | `"inherit"` | ファイル履歴。 |
-| `git_backend.operations.patch_ids` | `"inherit"` | patch-id の同等性（`git cherry`）。 |
+| `git_backend.operations.patch_ids` | `"inherit"` | patch-id の同等性（`git cherry`）。libgit2 の patch-id は git が比較するものと異なります。 |
 | `git_backend.operations.remotes` | `"inherit"` | リモートの追加、名前変更、削除。 |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | 競合の解決。 |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | スパースチェックアウト。 |

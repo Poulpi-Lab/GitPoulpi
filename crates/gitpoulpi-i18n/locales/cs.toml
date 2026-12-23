@@ -11481,7 +11481,7 @@ why_rewrite = "Jeden engine pro oba backendy, postavený na vnitřních příkaz
 why_lfs = "Spouští program git-lfs."
 why_patches = "git apply a format-patch určují přesné bajty patche."
 why_file_history = "libgit2 neumí sledovat přejmenování (--follow)."
-why_patch_ids = "libgit2 nemá patch-id."
+why_patch_ids = "Patch-id z libgit2 není ten, který porovnává git."
 why_remotes = { git = "Jedna implementace udržuje aktuální kopii vzdálených tagů v GitPoulpi.", local = "Jedna implementace udržuje aktuální kopii vzdálených značek v GitPoulpi." }
 why_conflict_resolution = "Jedna implementace zapisuje soubory a vrací záznamy do indexu."
 why_sparse_checkout = "libgit2 nemá částečný checkout."

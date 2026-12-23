@@ -215,7 +215,7 @@ Las familias que solo hace un programa git admiten `inherit`, `system-git` o `ws
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Archivos de parche, `git am`, descarte de hunks. |
 | `git_backend.operations.file_history` | `"inherit"` | El historial de un archivo. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Equivalencia por patch-id (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Equivalencia por patch-id (`git cherry`). El patch-id de libgit2 no es el que compara git. |
 | `git_backend.operations.remotes` | `"inherit"` | Añadir, renombrar y eliminar remotos. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Resolución de conflictos. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |

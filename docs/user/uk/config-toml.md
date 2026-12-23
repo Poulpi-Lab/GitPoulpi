@@ -216,7 +216,7 @@ status = "libgit2"            # немає або "inherit": основний б
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Файли патчів, `git am`, скасування hunk'ів. |
 | `git_backend.operations.file_history` | `"inherit"` | Історія файлу. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Еквівалентність за patch-id (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Еквівалентність за patch-id (`git cherry`). Patch-id у libgit2 - не той, який порівнює git. |
 | `git_backend.operations.remotes` | `"inherit"` | Додавання, перейменування та видалення віддалених репозиторіїв. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Розв'язання конфліктів. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |

@@ -218,7 +218,7 @@ Yalnızca bir git programının yaptığı aileler `inherit`, `system-git` veya 
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Yama dosyaları, `git am`, hunk atmaları. |
 | `git_backend.operations.file_history` | `"inherit"` | Dosya geçmişi. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id denkliği (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id denkliği (`git cherry`). libgit2'nin patch-id'si, git'in karşılaştırdığı patch-id değildir. |
 | `git_backend.operations.remotes` | `"inherit"` | Uzak depo ekleme, yeniden adlandırma, kaldırma. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Çakışma çözümü. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |

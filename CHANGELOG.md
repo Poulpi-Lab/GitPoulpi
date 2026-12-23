@@ -12,6 +12,7 @@ IPC surfaces are stable within a major version).
 
 ### Changed
 - **The libgit2 backend opens repositories that use the reftable format** (`extensions.refStorage = reftable`). It refused them before, so they needed the system git backend.
+- **Settings > Git backend gives the right reason for patch-id equivalence.** It said libgit2 has no patch-id; it has one, but not the one git compares, so system git keeps this job.
 
 ## [1.8.1] - 2026-12-20
 

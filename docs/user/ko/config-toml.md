@@ -214,7 +214,7 @@ git 프로그램만 하는 계열은 `inherit`, `system-git` 또는 `wsl`(Window
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | 패치 파일, `git am`, hunk 버리기. |
 | `git_backend.operations.file_history` | `"inherit"` | 파일 기록. |
-| `git_backend.operations.patch_ids` | `"inherit"` | patch-id 동등성(`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | patch-id 동등성(`git cherry`). libgit2의 patch-id는 git이 비교하는 것과 다릅니다. |
 | `git_backend.operations.remotes` | `"inherit"` | 리모트 추가, 이름 변경, 제거. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | 충돌 해결. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | 스파스 체크아웃. |

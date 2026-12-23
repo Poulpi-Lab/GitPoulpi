@@ -7,6 +7,12 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### Security
+- The `git2` dependency is updated to 0.22.0 (RUSTSEC-2026-0706), which brings libgit2 2.0.0. GitPoulpi never called the function the advisory is about.
+
+### Changed
+- **The libgit2 backend opens repositories that use the reftable format** (`extensions.refStorage = reftable`). It refused them before, so they needed the system git backend.
+
 ## [1.8.1] - 2026-12-20
 
 ### GitPoulpi Desktop

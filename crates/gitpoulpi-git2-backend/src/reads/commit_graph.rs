@@ -1,9 +1,9 @@
 //! A reader for git's commit-graph file (<https://git-scm.com/docs/gitformat-commit-graph>): every
 //! commit's parents and commit date by position, without inflating a commit object.
 //!
-//! libgit2 1.9 has its own reader but refuses any file holding a chunk it does not know, and git
-//! writes the generation-data chunks (`GDA2`, `GDO2`) by default since 2.36: so libgit2 walks without
-//! the file and parses every commit object of the history before the Log's first row (0.5-1 s over
+//! libgit2 before 2.0 had its own reader but refused any file holding a chunk it does not know, and git
+//! writes the generation-data chunks (`GDA2`, `GDO2`) by default since 2.36: so libgit2 walked without
+//! the file and parsed every commit object of the history before the Log's first row (0.5-1 s over
 //! 50,000 commits). This reader takes the four chunks a walk needs (`OIDF`, `OIDL`, `CDAT`, `EDGE`)
 //! and ignores the others, as git does.
 //!

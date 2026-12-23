@@ -25,7 +25,6 @@ pub fn refs(repo: &RepoRef) -> Result<Vec<Ref>> {
         .map_err(map_err)?
         .iter()
         .flatten()
-        .flatten()
         .map(str::to_string)
         .collect();
 
@@ -194,7 +193,7 @@ pub fn remotes(repo: &RepoRef) -> Result<Vec<Remote>> {
     let git_repo = open(repo)?;
     let names = git_repo.remotes().map_err(map_err)?;
     let mut out = Vec::new();
-    for name in names.iter().flatten().flatten() {
+    for name in names.iter().flatten() {
         let remote = git_repo.find_remote(name).map_err(map_err)?;
         // A name with no fetch address (only a `pushurl`) is declared but is
         // not a remote `git remote -v` lists either: both backends list
@@ -302,7 +301,9 @@ pub fn ahead_behind(repo: &RepoRef, tip: Oid, base: Oid) -> Result<(u32, u32)> {
         if let Some(found) = super::ahead_behind::counts(git_repo, a, b) {
             return Ok(found);
         }
-        let (ahead, behind) = git_repo.graph_ahead_behind(a, b).map_err(map_err)?;
+        // A handle of its own: libgit2 reads `shallow` and `info/grafts` when it opens a repository, and
+        // the kept one may be older than the cut.
+        let (ahead, behind) = open(repo)?.graph_ahead_behind(a, b).map_err(map_err)?;
         Ok((ahead as u32, behind as u32))
     })
 }

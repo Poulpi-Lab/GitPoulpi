@@ -31,13 +31,7 @@ pub fn worktrees(repo: &RepoRef) -> Result<Vec<Worktree>> {
     // lookup (one `Repository::open` per worktree, the dominant cost) on
     // scoped threads, so N worktrees cost about one open.
     let mut linked: Vec<(PathBuf, bool)> = Vec::new();
-    for name in git_repo
-        .worktrees()
-        .map_err(map_err)?
-        .iter()
-        .flatten()
-        .flatten()
-    {
+    for name in git_repo.worktrees().map_err(map_err)?.iter().flatten() {
         let wt = match git_repo.find_worktree(name) {
             Ok(wt) => wt,
             // A worktree whose directory was deleted without

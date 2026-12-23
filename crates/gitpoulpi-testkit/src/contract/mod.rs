@@ -30,6 +30,7 @@ mod remote_group;
 mod remote_keys;
 mod remotes_network;
 mod rename;
+mod repo_formats;
 mod rewrite;
 mod rewrite_analyze;
 mod rewrite_content;
@@ -81,6 +82,7 @@ pub use remote_group::*;
 pub use remote_keys::*;
 pub use remotes_network::*;
 pub use rename::*;
+pub use repo_formats::*;
 pub use rewrite::*;
 pub use rewrite_analyze::*;
 pub use rewrite_content::*;
@@ -129,6 +131,8 @@ macro_rules! for_each_contract_check {
             check_status_with_a_locked_index_leaves_it_alone,
             check_status_of_a_read_only_repository_still_answers,
             check_status_refresh_keeps_conflicts_and_operations,
+            check_a_shallow_history_ignores_its_commit_graph,
+            check_a_reftable_repository_reads_and_moves_refs,
             check_commit_message_body,
             check_log_all_refs_includes_every_branch_tip,
             check_log_skip_pages_history,
@@ -800,6 +804,7 @@ mod meta_tests {
             include_str!("log_hidden.rs"),
             include_str!("staging.rs"),
             include_str!("stat_cache.rs"),
+            include_str!("repo_formats.rs"),
             include_str!("history.rs"),
             include_str!("stash.rs"),
             include_str!("remotes_network.rs"),

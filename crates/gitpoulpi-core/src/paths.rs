@@ -81,8 +81,8 @@ pub fn common_dir(git_dir: &Path) -> PathBuf {
 
 /// Whether the repository at `root` stores its refs in the reftable format
 /// (`extensions.refStorage = reftable`): no loose ref files, no `logs/`
-/// directory, and libgit2 cannot open it, so everything that would read those
-/// goes through the system `git` instead.
+/// directory, so everything that would read those files itself goes through
+/// the system `git` instead. (libgit2 opens such a repository since 2.0.)
 pub fn uses_reftable(root: &Path) -> bool {
     let Some(dir) = git_dir(root) else {
         return false;

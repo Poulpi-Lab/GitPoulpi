@@ -62,6 +62,7 @@ fn the_notices_carry_what_the_licenses_demand() {
     for needle in [
         "libgit2",
         "PCRE",
+        "reftable library",
         "Community Data License Agreement",
         "Mozilla Public License",
         "option-ext",

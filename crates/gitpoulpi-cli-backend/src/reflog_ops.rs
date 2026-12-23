@@ -3,7 +3,7 @@
 //! file (`git rev-parse --git-path logs/<ref>` names it, linked worktrees
 //! included), so a page costs one process and the entries are exactly what
 //! git stored, `old` included. A repository using the reftable format has
-//! no such file (and libgit2 cannot open it): `git log -g` reads it, here and
+//! no such file: `git log -g` reads it, here and
 //! for `Git2Backend`.
 
 use std::collections::HashSet;

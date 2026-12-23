@@ -34,7 +34,10 @@ fn status_options() -> git2::StatusOptions {
     opts.include_untracked(true)
         .recurse_untracked_dirs(true)
         // A staged rename is one entry at its new path, as git's own status.
-        .renames_head_to_index(true);
+        .renames_head_to_index(true)
+        // libgit2 2.0 refreshes the index from any status unless told not to: `stat_cache` does it,
+        // only when it spares reads, with the lock held from the read to the write.
+        .update_index(false);
     opts
 }
 
@@ -743,11 +746,14 @@ fn git_diff<'r>(
     paths: Option<&[PathBuf]>,
 ) -> Result<git2::Diff<'r>> {
     let mut opts = git2::DiffOptions::new();
-    opts.context_lines(3);
+    // A diff only compares: it never writes the index (libgit2 2.0 refreshes it by default), which
+    // would look like a change to everything that watches the repository.
+    opts.context_lines(3).update_index(false);
     if let Some(paths) = paths {
         opts.disable_pathspec_match(true);
         for p in paths {
-            opts.pathspec(p.to_string_lossy().replace('\\', "/"));
+            opts.pathspec(p.to_string_lossy().replace('\\', "/"))
+                .map_err(map_err)?;
         }
     }
 

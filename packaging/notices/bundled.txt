@@ -1,9 +1,9 @@
 libgit2 (statically linked, unmodified)
-  GitPoulpi's libgit2 backend links libgit2 1.8.1, compiled from the sources
+  GitPoulpi's libgit2 backend links libgit2 2.0.0, compiled from the sources
   that the libgit2-sys crate bundles, without any change. libgit2 is released
   under GPLv2 with a linking exception, which allows linking unmodified
   copies from any program. Source: https://github.com/libgit2/libgit2 (tag
-  v1.8.1) and https://crates.io/crates/libgit2-sys . Its COPYING file, which
+  v2.0.0) and https://crates.io/crates/libgit2-sys . Its COPYING file, which
   also carries the notices of the components bundled in it (PCRE, SHA1DC,
   llhttp, wildmatch, RFC 6234 SHA-256 and others), is reproduced below.
 

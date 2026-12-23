@@ -329,6 +329,16 @@ fn generate_in(root: &Path, workspace: &Path, header: &str) -> Result<String, St
         );
         out.push_str(&wrap_long(&normalize(&copying)));
         out.push('\n');
+        // Compiled into libgit2 since 2.0, and not in its COPYING.
+        let reftable = std::fs::read_to_string(libgit2.dir.join("libgit2/deps/reftable/LICENSE"))
+            .map_err(|e| format!("cannot read the reftable library's LICENSE: {e}"))?;
+        let _ = writeln!(
+            out,
+            "\nreftable library (bundled in libgit2): LICENSE, verbatim\n{}\n",
+            "-".repeat(WIDTH)
+        );
+        out.push_str(&wrap_long(&normalize(&reftable)));
+        out.push('\n');
     } else {
         return Err("libgit2-sys is not in the dependency graph".into());
     }

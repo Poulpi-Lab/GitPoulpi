@@ -5,9 +5,9 @@
 //! reachable when it was written with its parents, commit date and
 //! generation number. `git log --topo-order` and `git rev-list --count` then
 //! walk without inflating commit objects, and the topological order streams
-//! instead of walking the whole history first. libgit2 1.9 refuses the file
-//! git writes (its generation-data chunk); the git2 backend reads it itself
-//! for the Log walk (`gitpoulpi-git2-backend` `reads/commit_graph.rs`, the
+//! instead of walking the whole history first. libgit2 before 2.0 refused the
+//! file git writes (its generation-data chunk); the git2 backend reads it
+//! itself for the Log walk (`gitpoulpi-git2-backend` `reads/commit_graph.rs`, the
 //! single file or a split chain). GitPoulpi writes the single file and checks
 //! only that one.
 //!

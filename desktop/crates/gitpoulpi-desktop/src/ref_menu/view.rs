@@ -753,9 +753,7 @@ fn row(
             )
         })
         .when_some(tip, |d, tip| {
-            d.tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
-            })
+            d.tooltip(move |window, cx| crate::util::tip::tooltip(tip.clone()).build(window, cx))
         })
         .on_mouse_move(move |ev: &gpui_kit::MouseMoveEvent, _, cx| {
             let _ = moved.update(cx, |this, cx| {

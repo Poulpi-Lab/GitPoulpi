@@ -593,10 +593,8 @@ impl RightPanel {
                 .child("\u{22EF}")
                 .tooltip(|window, cx| {
                     crate::util::tip::guard(
-                        gpui_kit::component::tooltip::Tooltip::new(
-                            msg::button_bar::MORE.get().to_string(),
-                        )
-                        .build(window, cx),
+                        crate::util::tip::tooltip(msg::button_bar::MORE.get().to_string())
+                            .build(window, cx),
                         window,
                         cx,
                     )

@@ -60,7 +60,7 @@ fn tipped(b: Stateful<Div>, what: &str, action: Option<Action>) -> Stateful<Div>
     };
     gpui_kit::StatefulInteractiveElement::tooltip(b, move |window, cx| {
         crate::util::tip::guard(
-            gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx),
+            crate::util::tip::tooltip(text.clone()).build(window, cx),
             window,
             cx,
         )

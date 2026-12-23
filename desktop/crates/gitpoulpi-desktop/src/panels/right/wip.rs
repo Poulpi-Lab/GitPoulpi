@@ -607,7 +607,7 @@ impl RightPanel {
         let tip = |what: &'static str| {
             move |window: &mut Window, cx: &mut gpui_kit::App| {
                 crate::util::tip::guard(
-                    gpui_kit::component::tooltip::Tooltip::new(what.to_string()).build(window, cx),
+                    crate::util::tip::tooltip(what.to_string()).build(window, cx),
                     window,
                     cx,
                 )

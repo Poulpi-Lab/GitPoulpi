@@ -7,7 +7,6 @@ use std::cell::{Cell, RefCell};
 use gitpoulpi_app::dates::DateSettings;
 use gitpoulpi_core::domain::{CommitNode, CommitStat};
 use gitpoulpi_i18n::msg::log_draw as m;
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::StatefulInteractiveElement;
 
 /// What each cell of a commit row says when the pointer rests on it.
@@ -74,7 +73,11 @@ pub(crate) fn note(text: &str) {
 pub(crate) fn with_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E {
     el.tooltip(move |window, cx| {
         set_last(&text);
-        crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
+        crate::util::tip::guard(
+            crate::util::tip::tooltip(text.clone()).build(window, cx),
+            window,
+            cx,
+        )
     })
 }
 
@@ -106,7 +109,7 @@ pub(crate) fn with_author_tip<E: StatefulInteractiveElement>(
         set_last(&text);
         LAST_AVATAR.with(|a| a.set(Some(true)));
         let (text, pic) = (text.clone(), pic.clone());
-        let tip = Tooltip::element(move |_, cx| {
+        let tip = crate::util::tip::element(move |_, cx| {
             use gpui_kit::{ParentElement as _, Styled as _};
             let skin = cx.global::<crate::theme::Skin>().clone();
             gpui_kit::component::h_flex()
@@ -136,7 +139,11 @@ fn with_author_text_tip<E: StatefulInteractiveElement>(el: E, text: String) -> E
     el.tooltip(move |window, cx| {
         set_last(&text);
         LAST_AVATAR.with(|a| a.set(Some(false)));
-        crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
+        crate::util::tip::guard(
+            crate::util::tip::tooltip(text.clone()).build(window, cx),
+            window,
+            cx,
+        )
     })
 }
 

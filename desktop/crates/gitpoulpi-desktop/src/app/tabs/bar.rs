@@ -29,7 +29,7 @@ fn tip(
 ) -> impl Fn(&mut Window, &mut gpui_kit::App) -> gpui_kit::AnyView + 'static {
     move |window, cx| {
         crate::util::tip::guard(
-            gpui_kit::component::tooltip::Tooltip::new(text.to_string()).build(window, cx),
+            crate::util::tip::tooltip(text.to_string()).build(window, cx),
             window,
             cx,
         )
@@ -365,7 +365,7 @@ impl Shell {
                 .hover(move |d| d.bg(hover))
                 .tooltip(|window, cx| {
                     crate::util::tip::guard(
-                        gpui_kit::component::tooltip::Tooltip::new(
+                        crate::util::tip::tooltip(
                             gitpoulpi_i18n::msg::updates::TAB_CLOSE_TIP
                                 .get()
                                 .to_string(),
@@ -498,7 +498,7 @@ impl Shell {
             .child("+")
             .tooltip(|window, cx| {
                 crate::util::tip::guard(
-                    gpui_kit::component::tooltip::Tooltip::new(
+                    crate::util::tip::tooltip(
                         gitpoulpi_i18n::msg::tooltip::NEW_TAB.get().to_string(),
                     )
                     .build(window, cx),

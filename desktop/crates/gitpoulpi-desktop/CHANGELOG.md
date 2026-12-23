@@ -7,6 +7,10 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### GitPoulpi Desktop
+- **Chinese, Japanese and Korean text is drawn in one font of the right region.** In these three languages the window names the system's usual fonts of the language, in order, instead of letting the system pick one per piece of text, which mixed two fonts in one label or showed Japanese shapes in Chinese text. A font chosen in Settings still comes first.
+- **An optional font for Chinese, Japanese and Korean.** In those three languages GitPoulpi offers one font known to draw the language well: Noto Sans SC, JP or KR (8 or 5 MB, from the Noto CJK project on GitHub, checked by SHA-256). A strip over the Log offers it once, recommending it when no suitable font is installed; nothing is downloaded without a click and **No thanks** is remembered. Settings > Appearance > Fonts says which font is in use, and downloads or removes this one, as does the command palette. Once there it comes before the system's fonts and behind a font you chose. Only GitPoulpi uses it, and no package carries it. See [GitPoulpi Desktop](docs/user/desktop.md).
+
 ## [1.8.1] - 2026-12-20
 
 ### GitPoulpi Desktop

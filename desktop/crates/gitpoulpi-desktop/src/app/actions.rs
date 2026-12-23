@@ -85,6 +85,7 @@ pub fn restore_theme(cx: &mut App) {
 /// Shows the interface in a language without keeping it (a picker's highlight): every text is drawn again.
 pub fn preview_language(lang: Lang, cx: &mut App) {
     gitpoulpi_i18n::set(lang);
+    crate::zoom::sync_theme(cx);
     PrefsStore::touch(cx);
 }
 
@@ -127,6 +128,7 @@ pub fn set_theme(slug: &str, cx: &mut App) {
 pub fn set_language(lang: Lang, cx: &mut App) {
     gitpoulpi_i18n::set(lang);
     PrefsStore::set_language(cx, lang);
+    crate::zoom::sync_theme(cx);
     // Every view that keeps texts (the Settings rows, the palette's values) takes them again.
     PrefsStore::touch(cx);
 }

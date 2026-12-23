@@ -200,6 +200,7 @@ pub fn factor(cx: &App) -> f32 {
 pub fn sync_theme(cx: &mut App) {
     let f = factor(cx);
     set_factor(f);
+    crate::cjk_font::sync(cx);
     crate::fonts::sync(cx);
     let family = crate::fonts::area(gitpoulpi_config::FontArea::Ui).family;
     Theme::update(cx, |t| {

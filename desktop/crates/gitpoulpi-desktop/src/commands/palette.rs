@@ -57,6 +57,7 @@ pub fn rows(query: &str, ctx: PaletteContext) -> Vec<PickRow> {
         .collect();
     rows.extend(zoom_rows(query));
     rows.extend(desktop_setting_rows(query));
+    rows.extend(crate::cjk_font::ui::palette_rows(query));
     rows
 }
 
@@ -226,6 +227,7 @@ pub fn title_total() -> usize {
     gitpoulpi_app::palette::palette_total(|e| op_for(Command::Palette(e.command)).is_some())
         + zoom_rows("").len()
         + desktop_setting_rows("").len()
+        + crate::cjk_font::ui::palette_rows("").len()
 }
 
 /// The key action the palette row labelled `label` is bound through (what Alt+K sets the shortcut of):

@@ -270,6 +270,11 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
                     key: key.map(str::to_string),
                 });
             }
+            items.extend(
+                crate::cjk_font::ui::settings_rows()
+                    .into_iter()
+                    .map(own_item),
+            );
         }
         // The Log's look (row spacing, circle size, author tooltip avatar), desktop-only.
         if page == Page::LogGraph {

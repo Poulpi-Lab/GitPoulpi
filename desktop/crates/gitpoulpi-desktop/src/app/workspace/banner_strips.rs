@@ -2,8 +2,8 @@
 //! second one on its bottom border row (a third has no room and is not drawn). In the terminal UI's order:
 //! the operation (merge, cherry-pick, revert, rebase or `git am`), the running sequence, the pending
 //! auto-stash, the stale index lock, the proactive conflict badge, then the notice of the repository's own
-//! sequences nobody trusted yet (a question, so it only takes a row the others left free), and last the
-//! notice of the tags a remote deleted (`gone_tags.rs`). Every strip is one painter: the
+//! sequences nobody trusted yet (a question, so it only takes a row the others left free), the notice of
+//! the tags a remote deleted (`gone_tags.rs`), and last the desktop's own offer of a font (`cjk_font`). Every strip is one painter: the
 //! theme's banner fill, the warning-coloured words that give way to an ellipsis, and the buttons on the
 //! right (the destructive one in the banner's danger fill, a hover in the button hover fill).
 //!
@@ -50,6 +50,8 @@ pub(in crate::app) enum StripAct {
     Group(super::group_strip::GroupBtn),
     /// Review... or Later of the tags a remote deleted (`gone_tags.rs`): the palette commands' twins.
     Refs(crate::commands::refs_ops::RefOp),
+    /// Download or No thanks of the font offer (`cjk_font`): the palette rows' twins.
+    CjkFont(crate::cjk_font::ui::Act),
 }
 
 pub(in crate::app) struct StripBtn {
@@ -156,6 +158,28 @@ pub fn badge_text(p: &ConflictPrediction) -> String {
     t::badge(p.files.len() as u64, p.base_ref.as_deref().unwrap_or("?"))
 }
 
+/// The font for the interface's language, offered once: Download, No thanks.
+fn cjk_font_strip() -> Option<Strip> {
+    use crate::cjk_font::ui::{offer, Act};
+    let words = offer()?;
+    let button = |id, label, act| StripBtn {
+        id,
+        label,
+        danger: false,
+        act: StripAct::CjkFont(act),
+        disabled: false,
+    };
+    Some(Strip {
+        id: "cjk-font-offer",
+        fold: Vec::new(),
+        texts: words.texts,
+        buttons: vec![
+            button("cjk-font-download", words.download, Act::Download),
+            button("cjk-font-decline", words.decline, Act::Decline),
+        ],
+    })
+}
+
 impl Workspace {
     /// Asks the daemon for a prediction when the branches moved (once per key; the daemon supersedes an older
     /// request). Nothing to ask about on a detached or unborn HEAD: the old answer is dropped.
@@ -256,6 +280,9 @@ impl Workspace {
             StripAct::Badge => self.show_predicted_conflicts(cx),
             StripAct::Group(b) => self.group_strip_click(b, window, cx),
             StripAct::Refs(op) => self.run_ref_op(op, None, window, cx),
+            StripAct::CjkFont(act) => {
+                window.defer(cx, move |_, cx| crate::cjk_font::ui::run(act, cx))
+            }
             // Run after this update: the review opens a dialog and the answers rebuild the keymap.
             StripAct::RepoSequences(op) => window.defer(cx, move |window, cx| {
                 crate::commands::sequence_ops::run(op, window, cx);
@@ -296,6 +323,10 @@ impl Workspace {
         }
         // The tags a remote deleted: after every banner above, as in the terminal UI.
         if let Some(s) = self.gone_tags_strip() {
+            strips.push(self.paint_strip(s, window, cx));
+        }
+        // The font offer says nothing about the repository: it takes a row nothing else wants.
+        if let Some(s) = cjk_font_strip() {
             strips.push(self.paint_strip(s, window, cx));
         }
         if strips.is_empty() {

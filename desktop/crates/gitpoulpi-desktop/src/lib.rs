@@ -31,6 +31,7 @@
 //! | `theme`   | GitPoulpi themes mapped onto the toolkit and the app's own colour set |
 //! | `prefs`   | `desktop.toml` (desktop-only settings) and the column layout rule |
 //! | `fonts`   | the bundled UI and monospace fonts |
+//! | `cjk_font` | the fonts that draw Chinese, Japanese and Korean text, and the one that can be downloaded |
 //! | `cli`     | the command line |
 //! | `newest_handoff` | dev mode's "newest build": a start from a shortcut hands over to the build made last |
 //! | `strings` | the few texts that are not catalog strings |
@@ -41,6 +42,7 @@ pub mod agent_view;
 pub mod ai;
 pub mod app;
 pub mod check;
+pub mod cjk_font;
 pub mod cli;
 pub mod clone_view;
 pub mod combo_popup;

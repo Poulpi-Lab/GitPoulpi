@@ -1014,8 +1014,7 @@ fn row(
         })
         .when_some(why, |d, why| {
             d.tooltip(move |window, cx| {
-                let inner =
-                    gpui_kit::component::tooltip::Tooltip::new(why.clone()).build(window, cx);
+                let inner = crate::util::tip::tooltip(why.clone()).build(window, cx);
                 cx.new(|_| Tip(inner)).into()
             })
         })

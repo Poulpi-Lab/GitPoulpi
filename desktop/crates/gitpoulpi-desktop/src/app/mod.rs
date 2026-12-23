@@ -49,6 +49,8 @@ pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> 
     fonts::register(cx)?;
     gpui_kit::init(cx);
     cx.set_global(PrefsStore::open(paths, overrides.clone()));
+    crate::cjk_font::init(cx);
+    crate::cjk_font::open(cx);
     let issues = PrefsStore::install(cx);
     crate::settings::values::refresh(PrefsStore::get(cx));
 

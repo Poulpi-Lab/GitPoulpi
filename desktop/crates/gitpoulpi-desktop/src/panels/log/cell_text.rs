@@ -83,6 +83,7 @@ fn shaped_in(
     let font = Font {
         family,
         weight,
+        fallbacks: crate::cjk_font::fallbacks(),
         ..Font::default()
     };
     let run = TextRun {

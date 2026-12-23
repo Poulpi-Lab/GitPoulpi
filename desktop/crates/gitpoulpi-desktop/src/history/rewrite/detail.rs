@@ -198,7 +198,7 @@ impl RewriteView {
                 .child(SharedString::from(field.title().to_string()))
                 .when_some(hint, |d, hint| {
                     d.tooltip(move |window, cx| {
-                        gpui_kit::component::tooltip::Tooltip::new(hint.clone()).build(window, cx)
+                        crate::util::tip::tooltip(hint.clone()).build(window, cx)
                     })
                 });
             let value: AnyElement = match &field.value {

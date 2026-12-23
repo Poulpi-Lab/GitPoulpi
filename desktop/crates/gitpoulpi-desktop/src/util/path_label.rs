@@ -9,7 +9,6 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use gitpoulpi_app::path_elide;
-use gpui_kit::component::tooltip::Tooltip;
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     canvas, div, point, AnyView, App, AppContext as _, ContentMask, Context, Hsla,
@@ -147,8 +146,11 @@ pub fn path_label(look: PathLook) -> impl IntoElement {
             if tip_cut.get() {
                 crate::panels::log::tips::note(&full);
             }
-            let inner =
-                crate::util::tip::guard(Tooltip::new(full.clone()).build(window, cx), window, cx);
+            let inner = crate::util::tip::guard(
+                crate::util::tip::tooltip(full.clone()).build(window, cx),
+                window,
+                cx,
+            );
             let cut = tip_cut.clone();
             cx.new(|_| PathTip { inner, cut }).into()
         })
@@ -238,7 +240,11 @@ pub fn path_label(look: PathLook) -> impl IntoElement {
 pub fn owned_tip(text: String) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     move |window, cx| {
         crate::panels::log::tips::note(&text);
-        crate::util::tip::guard(Tooltip::new(text.clone()).build(window, cx), window, cx)
+        crate::util::tip::guard(
+            crate::util::tip::tooltip(text.clone()).build(window, cx),
+            window,
+            cx,
+        )
     }
 }
 
@@ -246,6 +252,10 @@ pub fn owned_tip(text: String) -> impl Fn(&mut Window, &mut App) -> AnyView + 's
 pub fn text_tip(text: &'static str) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     move |window, cx| {
         crate::panels::log::tips::note(text);
-        crate::util::tip::guard(Tooltip::new(text).build(window, cx), window, cx)
+        crate::util::tip::guard(
+            crate::util::tip::tooltip(text).build(window, cx),
+            window,
+            cx,
+        )
     }
 }

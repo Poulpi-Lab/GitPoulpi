@@ -215,7 +215,7 @@ Skupiny, které dělá jen program git, přijímají `inherit`, `system-git` neb
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Soubory patchů, `git am`, zahazování hunků. |
 | `git_backend.operations.file_history` | `"inherit"` | Historie souboru. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Ekvivalence podle patch-id (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Ekvivalence podle patch-id (`git cherry`). Patch-id z libgit2 není ten, který porovnává git. |
 | `git_backend.operations.remotes` | `"inherit"` | Přidání, přejmenování a odebrání vzdálených repozitářů. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Řešení konfliktů. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |

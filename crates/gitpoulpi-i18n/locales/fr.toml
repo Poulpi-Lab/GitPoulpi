@@ -11373,7 +11373,7 @@ why_rewrite = "Une seule implémentation pour les deux moteurs, bâtie sur la pl
 why_lfs = "Lance le programme git-lfs."
 why_patches = "git apply et format-patch décident des octets exacts d'un patch."
 why_file_history = "libgit2 ne sait pas suivre les renommages (--follow)."
-why_patch_ids = "libgit2 n'a pas de patch-id."
+why_patch_ids = "Le patch-id de libgit2 n'est pas celui que git compare."
 why_remotes = { git = "Une seule implémentation tient à jour la copie des tags distants que garde GitPoulpi.", local = "Une seule implémentation tient à jour la copie des étiquettes distantes que garde GitPoulpi." }
 why_conflict_resolution = "Une seule implémentation écrit les fichiers et remet les entrées de l'index en place."
 why_sparse_checkout = "libgit2 ne gère pas l'extraction partielle."

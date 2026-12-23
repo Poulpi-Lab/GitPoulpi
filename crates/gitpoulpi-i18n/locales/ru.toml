@@ -11492,7 +11492,7 @@ why_rewrite = "Один движок для обоих бэкендов, пос�
 why_lfs = "Запускает программу git-lfs."
 why_patches = "git apply и format-patch определяют точные байты патча."
 why_file_history = "libgit2 не умеет следить за переименованиями (--follow)."
-why_patch_ids = "В libgit2 нет patch-id."
+why_patch_ids = "Patch-id в libgit2 - не тот, который сравнивает git."
 why_remotes = { git = "Одна реализация поддерживает в актуальном виде копию удалённых tag'ов в GitPoulpi.", local = "Одна реализация поддерживает в актуальном виде копию удалённых тегов в GitPoulpi." }
 why_conflict_resolution = "Одна реализация пишет файлы и возвращает записи индекса."
 why_sparse_checkout = "В libgit2 нет частичного checkout."

@@ -215,7 +215,7 @@ Familjerna som bara ett git-program utför tar `inherit`, `system-git` eller `ws
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Patchfiler, `git am`, kasta hunks. |
 | `git_backend.operations.file_history` | `"inherit"` | Filhistoriken. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id-likvärdighet (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id-likvärdighet (`git cherry`). libgit2:s patch-id är inte det som git jämför. |
 | `git_backend.operations.remotes` | `"inherit"` | Lägga till, byta namn på och ta bort remotes. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Konfliktlösning. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |

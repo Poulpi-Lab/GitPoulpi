@@ -218,7 +218,7 @@ backend when it is a git program (`system-git` or `wsl`), else `system-git`.
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS. |
 | `git_backend.operations.patches` | `"inherit"` | Patch files, `git am`, hunk discards. |
 | `git_backend.operations.file_history` | `"inherit"` | The File History. |
-| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id equivalence (`git cherry`). |
+| `git_backend.operations.patch_ids` | `"inherit"` | Patch-id equivalence (`git cherry`). libgit2's patch-id is not the one git compares. |
 | `git_backend.operations.remotes` | `"inherit"` | Add, rename, remove remotes. |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | Conflict resolution. |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | Sparse checkout. |

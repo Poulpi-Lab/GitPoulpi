@@ -11357,7 +11357,7 @@ why_rewrite = "两个后端共用一个引擎，构建在 git 自己的底层命
 why_lfs = "运行 git-lfs 程序。"
 why_patches = "补丁的确切字节由 git apply 和 format-patch 决定。"
 why_file_history = "libgit2 无法跟踪重命名（--follow）。"
-why_patch_ids = "libgit2 没有 patch-id。"
+why_patch_ids = "libgit2 的 patch-id 与 git 所比较的不同。"
 why_remotes = { git = "由同一个实现保持 GitPoulpi 所存远程 {$tags} 副本为最新。", local = "由同一个实现保持 GitPoulpi 所存远程{$tags}副本为最新。" }
 why_conflict_resolution = "由同一个实现写入文件并放回索引条目。"
 why_sparse_checkout = "libgit2 不支持稀疏检出。"

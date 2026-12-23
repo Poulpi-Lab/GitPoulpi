@@ -11344,7 +11344,7 @@ why_rewrite = "Jeden silnik dla obu backendów, zbudowany na wewnętrznych polec
 why_lfs = "Uruchamia program git-lfs."
 why_patches = "git apply i format-patch decydują o dokładnych bajtach łatki."
 why_file_history = "libgit2 nie potrafi śledzić zmian nazw (--follow)."
-why_patch_ids = "libgit2 nie ma patch-id."
+why_patch_ids = "Patch-id z libgit2 nie jest tym, który porównuje git."
 why_remotes = { git = "Jedna implementacja aktualizuje kopię zdalnych tagów przechowywaną przez GitPoulpi.", local = "Jedna implementacja aktualizuje kopię zdalnych znaczników przechowywaną przez GitPoulpi." }
 why_conflict_resolution = "Jedna implementacja zapisuje pliki i przywraca wpisy w indeksie."
 why_sparse_checkout = "libgit2 nie ma częściowego checkoutu."

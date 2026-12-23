@@ -211,7 +211,7 @@ status = "libgit2"            # 未设置或 "inherit"：主后端
 | `git_backend.operations.lfs` | `"inherit"` | Git LFS。 |
 | `git_backend.operations.patches` | `"inherit"` | 补丁文件、`git am`、hunk 丢弃。 |
 | `git_backend.operations.file_history` | `"inherit"` | 文件历史。 |
-| `git_backend.operations.patch_ids` | `"inherit"` | patch-id 等价（`git cherry`）。 |
+| `git_backend.operations.patch_ids` | `"inherit"` | patch-id 等价（`git cherry`）。libgit2 的 patch-id 与 git 所比较的不同。 |
 | `git_backend.operations.remotes` | `"inherit"` | 添加、重命名、移除远程。 |
 | `git_backend.operations.conflict_resolution` | `"inherit"` | 解决冲突。 |
 | `git_backend.operations.sparse_checkout` | `"inherit"` | 稀疏检出。 |

@@ -159,7 +159,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-deb
       # Real ELF programs (a copy of /bin/true) so the dependency detection of cargo-deb has something to read.
@@ -324,7 +324,7 @@ jobs:
           mkdir -p target/deb-stage
           tar -xzf "target/dist/$stem.tar.gz" -C target/deb-stage --strip-components=1
           cargo run -q -p xtask -- package-marker --channel apt --version "$version" --target ${{ matrix.target }} --out target/deb-stage/.gitpoulpi-dist
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         if: runner.os == 'Linux'
         with:
           tool: cargo-deb
@@ -423,7 +423,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         with:
           tool: cargo-cyclonedx
       - name: SBOM
@@ -608,7 +608,7 @@ jobs:
           private-key: ${{ secrets.POULPI_BOT_PRIVATE_KEY }}
           owner: Poulpi-Lab
           repositories: winget-pkgs
-      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+      - uses: taiki-e/install-action@062d82859d20a0f57c83c675991076a8024f2d02 # v2.91.1
         if: env.HAS == 'true'
         with:
           tool: komac

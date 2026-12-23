@@ -11546,3 +11546,19 @@ no_remote = "Este repositorio aún no tiene ningún remoto"
 choice_add_remote = "Añadir un remoto..."
 stale_lease = { git = "Force push rechazado: {remote}/{branch} se movió desde el último fetch", local = "Envío forzado rechazado: {remote}/{branch} se movió desde la última obtención" }
 choice_fetch_push = { git = "Hacer fetch de {remote} y luego push otra vez...", local = "Obtener de {remote} y luego enviar otra vez..." }
+
+[cjk_font]
+in_use = "Fuente en uso para {language}"
+none_found = "ninguna encontrada"
+row_help = "Muestra todo el texto y la puntuación en {language} con una sola fuente, con las formas de la región correcta. Es opcional: sin ella, GitPoulpi usa una fuente instalada en este equipo. {name} ({mb} MB) viene de {host} con la licencia SIL OFL 1.1 y se comprueba antes de usarla. Solo la usa GitPoulpi: se guarda en {folder}, no se instala en el sistema y puedes quitarla aquí en cualquier momento. No se descarga nada hasta que lo pidas. Una fuente elegida en Apariencia siempre va primero. Se muestra para este ajuste de Idioma. Se aplica al instante. Solo en la aplicación de escritorio."
+row = "Fuente para {language}"
+btn_download_size = "Descargar ({mb} MB)"
+cmd_download = "Fuentes: Descargar la fuente para {language}"
+cmd_remove = "Fuentes: Quitar la fuente descargada para {language}"
+downloading = "Descargando {name}... {percent} %"
+busy = "Descargando {name}..."
+done = "{name} está descargada y en uso"
+removed = "{name} se ha quitado"
+not_removed = "{name} no se ha quitado: {reason}"
+failed = "{name} no se ha descargado: {reason}"
+wrong_file = "el archivo recibido no es el esperado"

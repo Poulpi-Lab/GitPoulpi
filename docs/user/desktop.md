@@ -246,6 +246,28 @@ terminal UI's, and the other way round. The classification of every key is
 - **Fonts** (Settings > Appearance): a family, a size and a weight for each of
   the interface, the Log, the sidebar, the details and the code. Keys:
   [`ui.font_<area>_*`](desktop-toml.md#fonts).
+- **Chinese, Japanese and Korean text**: in these three languages the window
+  draws the characters and their punctuation with one font of the right region,
+  the first installed among the system's usual ones (Microsoft YaHei, PingFang
+  SC or Noto Sans CJK SC for Chinese, for example). A font you choose under
+  **Fonts** always comes first. For each of these languages GitPoulpi also
+  offers one font known to draw it well: Noto Sans SC (8 MB), Noto Sans JP (5
+  MB) or Noto Sans KR (5 MB), from `raw.githubusercontent.com` (the Noto CJK
+  project, SIL Open Font License). It is optional. Its button is in **Settings >
+  General**, under **Language**, only while the interface is in one of these
+  languages, chosen or followed from the system; it also says which font is in
+  use, and nothing is downloaded without your click. Once downloaded, it comes
+  before the system's fonts. Only GitPoulpi uses it: it is not installed on the
+  system. On Windows and macOS it also draws the Latin letters of the
+  interface, and code keeps the system's fonts. The `Fonts:` rows of the
+  command palette download or remove it too. The file is checked before use and
+  kept with its license in `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) or `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). On a computer without a network, put the
+  same file there yourself, from the [Noto CJK 2.004
+  release](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
+  under its own name (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` or
+  `NotoSansKR-Regular.otf`), and restart the window.
 - **Row spacing** and **Graph circle size** (Settings > Log & graph): the space
   between two Log rows and the size of the graph's circles. Keys:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#log-look).

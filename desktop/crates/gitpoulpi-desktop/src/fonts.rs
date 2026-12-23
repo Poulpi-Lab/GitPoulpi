@@ -39,7 +39,10 @@ pub fn register(cx: &App) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub use areas::{area, builtin_family, family_choices, scope, sync, AreaFont};
+pub use areas::{
+    area, builtin_family, family_choices, installed, is_bundled, is_known, read_installed, scope,
+    set_installed, sync, AreaFont,
+};
 
 /// The fonts of the window's parts (`desktop.ui.font_<area>_*`, [`FontArea`]): read from the settings
 /// into the one UI thread's state whenever they are read again ([`sync`], beside the zoom), so every
@@ -105,22 +108,56 @@ mod areas {
         FontWeight(f32::from(w.number()))
     }
 
+    /// Whether `family` is one of the bundled fonts.
+    pub fn is_bundled(family: &str) -> bool {
+        [super::UI_FAMILY, super::MONO_FAMILY].contains(&family)
+    }
+
+    /// Whether `family` can be drawn: bundled, installed (or nothing is listed), or downloaded.
+    pub fn is_known(family: &str) -> bool {
+        is_bundled(family)
+            || INSTALLED.with_borrow(|i| {
+                i.as_ref()
+                    .is_none_or(|i| i.is_empty() || i.iter().any(|n| n == family))
+            })
+            || crate::cjk_font::loaded_families()
+                .iter()
+                .any(|f| f == family)
+    }
+
+    /// The families installed, bundled ones included, as the text system listed them at start.
+    pub fn installed() -> Vec<String> {
+        INSTALLED.with_borrow(|i| i.clone().unwrap_or_default())
+    }
+
+    /// Takes `names` for the installed families.
+    pub fn set_installed(names: Vec<String>) {
+        INSTALLED.with_borrow_mut(|i| *i = Some(names));
+    }
+
+    /// Reads the installed families, once.
+    pub fn read_installed(cx: &App) {
+        if INSTALLED.with_borrow(|i| i.is_none()) {
+            set_installed(cx.text_system().all_font_names());
+        }
+    }
+
     fn resolve(area: FontArea, ui: &gitpoulpi_config::DesktopUiConfig) -> AreaFont {
         let pref = ui.area_font(area);
         // A family the text system does not list draws in the built-in one (the text system would
         // fall back to some system font instead). A text system that lists nothing (the tests') is
         // trusted with any name.
-        let known = pref.family.is_empty()
-            || [super::UI_FAMILY, super::MONO_FAMILY].contains(&pref.family.as_str())
-            || INSTALLED.with_borrow(|i| {
-                i.as_ref()
-                    .is_none_or(|i| i.is_empty() || i.contains(&pref.family))
-            });
+        let known = pref.family.is_empty() || is_known(&pref.family);
+        // Where a downloaded CJK font cannot be a fallback it stands in for the built-in family.
+        let builtin = || match area {
+            FontArea::Code => builtin_family(area),
+            _ => crate::cjk_font::stand_in().unwrap_or(builtin_family(area)),
+        };
         AreaFont {
             family: if known && !pref.family.is_empty() {
                 pref.family.into()
             } else {
-                builtin_family(area).into()
+                builtin().into()
             },
             size: pref.size as f32,
             weight: weight_of(pref.weight),
@@ -136,11 +173,7 @@ mod areas {
 
     /// Reads the areas' fonts from the settings (called with the zoom's [`crate::zoom::sync_theme`]).
     pub fn sync(cx: &App) {
-        INSTALLED.with_borrow_mut(|i| {
-            if i.is_none() {
-                *i = Some(cx.text_system().all_font_names());
-            }
-        });
+        read_installed(cx);
         let ui = cx
             .try_global::<crate::prefs::PrefsStore>()
             .map(|s| s.ui().clone())
@@ -156,7 +189,8 @@ mod areas {
     /// The families the Settings list offers: the ones installed (as read by the last [`sync`]), the
     /// bundled ones included.
     pub fn family_choices() -> Vec<String> {
-        let mut names = INSTALLED.with_borrow(|i| i.clone().unwrap_or_default());
+        let mut names = installed();
+        names.extend(crate::cjk_font::loaded_families());
         for own in [super::UI_FAMILY, super::MONO_FAMILY] {
             if !names.iter().any(|n| n == own) {
                 names.push(own.to_string());

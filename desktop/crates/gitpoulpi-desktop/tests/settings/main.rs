@@ -19,6 +19,7 @@ mod refs_ops_common;
 #[path = "../tabs_common/mod.rs"]
 mod tabs_common;
 
+mod cjk_font_window;
 mod keymap_config;
 mod lang_window;
 mod launcher_follow_window;

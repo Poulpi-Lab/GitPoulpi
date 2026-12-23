@@ -232,11 +232,11 @@ brakujący w `tui.toml` przyjmuje wartość domyślną, a nie starą wartość z
 zamknij GitPoulpi i usuń `tui.toml` (zostanie utworzony ponownie, jako świeża
 kopia, przy następnym starcie).
 
-**Czy GitPoulpi coś gdzieś wysyła?** Tylko to, o co prosisz: operacje git
-do twoich zdalnych repozytoriów, żądania hostingu po podłączeniu konta, żądania AI
+**Czy GitPoulpi coś gdzieś wysyła?** Tylko to, o co prosisz: operacje git do
+twoich zdalnych repozytoriów, żądania hostingu po podłączeniu konta, żądania AI
 po naciśnięciu przycisku AI oraz, jeśli włączysz awatary, skrót adresów e-mail
-autorów do Gravatara. Nie ma telemetrii. Zob. [Wsparcie
-AI](ai.md#prywatność).
+autorów do Gravatara. GitPoulpi Desktop pobiera też czcionkę, [jeśli o to
+poprosisz](desktop.md). Nie ma telemetrii. Zob. [Wsparcie AI](ai.md#prywatność).
 
 ## Każdy zapis kończy się błędem: „Unable to create index.lock”
 

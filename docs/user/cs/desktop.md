@@ -27,8 +27,8 @@ konvence desktopové aplikace:
   klávesovou zkratku; příkazy jedné skupiny jsou v podnabídce, která se otevře
   vedle. Položka, kterou teď nelze spustit, je ztlumená, a když na ní necháte
   ukazatel, řekne důvod. Ve výchozím stavu je panel skrytý, dokud nestisknete
-  `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení
-  > Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
+  `Alt` nebo `F10`; `Alt` + podtržené písmeno otevře nabídku přímo. **Nastavení >
+  Vzhled > Panel nabídek** ho nechá vždy viditelný, nebo ho nezobrazí nikdy.
   Sloupec zkratek ukazuje jen kombinace kláves: příkaz dostupný jen na jednom
   místě (klávesa karty správy, dvojklik) tam nemá nic, a když na něm necháte
   ukazatel, řekne kde.
@@ -251,6 +251,27 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
 - **Písma** (Nastavení > Vzhled): rodina, velikost a tloušťka pro každou z
   částí rozhraní, Log, postranní panel, podrobnosti a kód. Klíče:
   [`ui.font_<area>_*`](desktop-toml.md#písma).
+- **Čínský, japonský a korejský text**: v těchto třech jazycích okno kreslí
+  znaky a jejich interpunkci jedním písmem správné oblasti, prvním
+  nainstalovaným z obvyklých písem systému (například Microsoft YaHei, PingFang
+  SC nebo Noto Sans CJK SC pro čínštinu). Písmo zvolené v části **Písma** má
+  vždy přednost. Pro každý z těchto jazyků GitPoulpi také nabízí písmo, které
+  ho spolehlivě zobrazí: Noto Sans SC (8 MB), Noto Sans JP (5 MB) nebo Noto
+  Sans KR (5 MB) z `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font
+  License). Je volitelné. Tlačítko je v **Nastavení > Obecné** pod položkou
+  **Jazyk**, jen když je rozhraní v jednom z těchto jazyků, zvoleném nebo
+  převzatém ze systému; je tam uvedeno i používané písmo a bez vašeho kliknutí
+  se nic nestahuje. Po stažení má přednost před písmy systému. Používá ho jen
+  GitPoulpi: do systému se neinstaluje. Ve Windows a macOS kreslí i latinská
+  písmena rozhraní a kód si ponechá písma systému. Stáhnout nebo odebrat ho lze
+  i řádky `Písma:` palety příkazů. Soubor se před použitím ověří a zůstává i s
+  licencí v `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) nebo `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Na počítači bez sítě tam vložte stejný
+  soubor z [vydání Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
+  pod jeho vlastním názvem (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
+  nebo `NotoSansKR-Regular.otf`) a okno restartujte.
 - **Řádkování** a **Velikost kroužků grafu** (Nastavení > Log a graf): mezera
   mezi dvěma řádky Logu a velikost kroužků grafu. Klíče:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#vzhled-logu).

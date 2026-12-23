@@ -11422,3 +11422,19 @@ no_remote = "Bu deponun henüz uzak deposu yok"
 choice_add_remote = "Uzak depo ekle..."
 stale_lease = { git = "Force push reddedildi: {remote}/{branch} son fetch'ten sonra değişti", local = "Zorla gönderme reddedildi: {remote}/{branch} son getirmeden sonra değişti" }
 choice_fetch_push = { git = "{remote} deposunu fetch et, sonra yeniden push et...", local = "{remote} deposundan getir, sonra yeniden gönder..." }
+
+[cjk_font]
+in_use = "{language} için kullanılan yazı tipi"
+none_found = "bulunamadı"
+row_help = "Tüm {language} metinlerini ve noktalama işaretlerini tek bir yazı tipiyle, doğru bölgesel biçimlerde gösterir. İsteğe bağlıdır: bu yazı tipi olmadan GitPoulpi bu bilgisayarda yüklü bir yazı tipini kullanır. {name} ({mb} MB), SIL OFL 1.1 lisansıyla {host} adresinden gelir ve kullanılmadan önce doğrulanır. Yalnızca GitPoulpi kullanır: {folder} klasöründe tutulur, sisteme yüklenmez ve buradan istendiği zaman kaldırılabilir. İstenmeden hiçbir şey indirilmez. Görünüm bölümünde seçilen yazı tipi her zaman önce gelir. Bu Dil ayarı için gösterilir. Hemen uygulanır. Yalnızca masaüstü uygulaması."
+row = "{language} için yazı tipi"
+btn_download_size = "İndir ({mb} MB)"
+cmd_download = "Yazı Tipleri: {language} için Yazı Tipini İndir"
+cmd_remove = "Yazı Tipleri: {language} için İndirilen Yazı Tipini Kaldır"
+downloading = "{name} indiriliyor... %{percent}"
+busy = "{name} indiriliyor..."
+done = "{name} indirildi ve kullanılıyor"
+removed = "{name} kaldırıldı"
+not_removed = "{name} kaldırılamadı: {reason}"
+failed = "{name} indirilemedi: {reason}"
+wrong_file = "alınan dosya beklenen dosya değil"

@@ -2825,8 +2825,7 @@ impl Render for FormView {
                                 button(tool.id(), label.clone(), false)
                                     .when_some(tip, |b, tip| {
                                         b.tooltip(move |window, cx| {
-                                            gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                                .build(window, cx)
+                                            crate::util::tip::tooltip(tip.clone()).build(window, cx)
                                         })
                                     })
                                     .on_click(move |_, window, cx| {

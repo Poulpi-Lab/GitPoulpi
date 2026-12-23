@@ -354,6 +354,7 @@ impl SettingsView {
                 _ => None,
             });
         match action {
+            Some(action) if font_act(action).is_some() => self.press_action(action, window, cx),
             Some(Action::Host(name)) => {
                 if !self.press_host(name, window, cx)
                     && !self.integration_press_key(key, name, window, cx)
@@ -369,7 +370,10 @@ impl SettingsView {
 
     /// A button of a row: the one thing a press does, wherever the row is from.
     pub fn press_action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        if let Action::Workflow(button) = action {
+        if let Some(act) = font_act(action) {
+            // It rebuilds these pages: after this update.
+            cx.defer(move |cx| crate::cjk_font::ui::run(act, cx));
+        } else if let Action::Workflow(button) = action {
             self.press_workflow(button, cx);
         } else if let Action::Sequence(button) = action {
             self.press_sequence(button, window, cx);
@@ -476,6 +480,14 @@ impl SettingsView {
             Err(why) => Notice::error(open_t::test_failed(&entry.label, why)),
         };
         self.say(notice, cx);
+    }
+}
+
+/// What `action` does to the downloaded font, when it is one of its buttons.
+fn font_act(action: Action) -> Option<crate::cjk_font::ui::Act> {
+    match action {
+        Action::Host(name) => crate::cjk_font::ui::act_of_button(name),
+        _ => None,
     }
 }
 

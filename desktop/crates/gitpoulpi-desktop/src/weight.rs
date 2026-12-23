@@ -20,6 +20,8 @@ thread_local! {
 /// The text style a frame laid a text out in, as [`text_probe`] read it (screen pixels).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DrawnText {
+    /// The fonts named for what `family` does not have (`cjk_font`).
+    pub fallbacks: Vec<String>,
     pub family: gpui_kit::SharedString,
     pub size: f32,
     pub italic: bool,
@@ -53,6 +55,11 @@ fn read_text(window: &gpui_kit::Window) -> DrawnText {
     let glyph_height =
         window.text_system().ascent(font, size) - window.text_system().descent(font, size);
     DrawnText {
+        fallbacks: style
+            .font_fallbacks
+            .as_ref()
+            .map(|f| f.fallback_list().to_vec())
+            .unwrap_or_default(),
         family: style.font_family.clone(),
         size: size.as_f32(),
         italic: style.font_style == gpui_kit::FontStyle::Italic,

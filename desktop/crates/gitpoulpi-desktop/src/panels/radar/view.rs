@@ -764,7 +764,7 @@ impl RadarView {
             .whitespace_nowrap()
             .tooltip(move |window, cx| {
                 crate::util::tip::guard(
-                    gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx),
+                    crate::util::tip::tooltip(tip.clone()).build(window, cx),
                     window,
                     cx,
                 )
@@ -800,7 +800,7 @@ impl RadarView {
         if cut {
             el = el.tooltip(move |window, cx| {
                 crate::util::tip::guard(
-                    gpui_kit::component::tooltip::Tooltip::new(full.clone()).build(window, cx),
+                    crate::util::tip::tooltip(full.clone()).build(window, cx),
                     window,
                     cx,
                 )
@@ -924,8 +924,7 @@ impl RadarView {
                         .debug_selector(move || format!("radar-status-{ix}"))
                         .tooltip(move |window, cx| {
                             crate::util::tip::guard(
-                                gpui_kit::component::tooltip::Tooltip::new(tip.clone())
-                                    .build(window, cx),
+                                crate::util::tip::tooltip(tip.clone()).build(window, cx),
                                 window,
                                 cx,
                             )
@@ -959,8 +958,7 @@ impl RadarView {
         if cut_title {
             title_el = title_el.tooltip(move |window, cx| {
                 crate::util::tip::guard(
-                    gpui_kit::component::tooltip::Tooltip::new(full_title.clone())
-                        .build(window, cx),
+                    crate::util::tip::tooltip(full_title.clone()).build(window, cx),
                     window,
                     cx,
                 )

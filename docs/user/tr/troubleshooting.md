@@ -240,9 +240,10 @@ başlatmak için GitPoulpi'den çıkın ve `tui.toml` dosyasını silin (bir son
 başlatmada yeni bir kopya olarak yeniden oluşturulur).
 
 **GitPoulpi bir yere bir şey gönderiyor mu?** Yalnızca istediğiniz şeyi: uzak
-depolarınıza git işlemleri, bir hesap bağladıktan sonra barındırma istekleri, bir
-YZ düğmesine bastıktan sonra YZ istekleri ve avatarları açarsanız yazar
-e-postalarının Gravatar'a bir hash'i. Telemetri yoktur. Bkz. [YZ
+depolarınıza git işlemleri, bir hesap bağladıktan sonra barındırma istekleri,
+bir YZ düğmesine bastıktan sonra YZ istekleri ve avatarları açarsanız yazar
+e-postalarının Gravatar'a bir hash'i. GitPoulpi Desktop, [siz
+isterseniz](desktop.md) bir yazı tipi de indirir. Telemetri yoktur. Bkz. [YZ
 desteği](ai.md#gizlilik).
 
 ## Her yazma başarısız oluyor: "Unable to create index.lock"

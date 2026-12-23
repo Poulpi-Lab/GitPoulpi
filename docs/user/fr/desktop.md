@@ -276,6 +276,30 @@ chaque clé est `KEY_HOME` dans `crates/gitpoulpi-config/src/split.rs`.
 - **Polices** (Paramètres > Apparence) : une famille, une taille et une graisse
   pour chacune des parties interface, Log, panneau latéral, détails et code.
   Clés : [`ui.font_<area>_*`](desktop-toml.md#polices).
+- **Texte chinois, japonais et coréen** : dans ces trois langues, la fenêtre
+  dessine les caractères et leur ponctuation avec une seule police de la bonne
+  région, la première installée parmi les polices habituelles du système
+  (Microsoft YaHei, PingFang SC ou Noto Sans CJK SC pour le chinois, par
+  exemple). Une police choisie sous **Polices** passe toujours en premier. Pour
+  chacune de ces langues, GitPoulpi propose aussi une police dont le rendu est
+  sûr : Noto Sans SC (8 Mo), Noto Sans JP (5 Mo) ou Noto Sans KR (5 Mo), depuis
+  `raw.githubusercontent.com` (projet Noto CJK, licence SIL Open Font License).
+  Elle est facultative. Son bouton est dans **Paramètres > Général**, sous
+  **Langue**, uniquement quand l'interface est dans l'une de ces langues,
+  choisie ou reprise du système ; la police utilisée y est indiquée, et rien
+  n'est téléchargé sans votre clic. Une fois téléchargée, elle passe avant les
+  polices du système. Seul GitPoulpi l'utilise : elle n'est pas installée sur
+  le système. Sous Windows et macOS, elle dessine aussi les lettres latines de
+  l'interface, et le code garde les polices du système. Les lignes `Polices :`
+  de la palette de commandes permettent aussi de la télécharger ou de la
+  supprimer. Le fichier est vérifié avant usage et conservé avec sa licence
+  dans `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) ou `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Sur un ordinateur sans réseau, placez-y
+  vous-même le même fichier, pris dans la [version Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
+  sous son propre nom (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` ou
+  `NotoSansKR-Regular.otf`), puis redémarrez la fenêtre.
 - **Espacement des lignes** et **Taille des cercles du graphe** (Paramètres >
   Journal et graphe) : l'espace entre deux lignes du Log et la taille des
   cercles du graphe. Clés :

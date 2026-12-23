@@ -9,6 +9,9 @@ IPC surfaces are stable within a major version).
 
 ### GitPoulpi Desktop
 - **On Windows the interface is drawn in the weight chosen.** Light, Regular and Medium were all drawn SemiBold there, so the whole window looked bold and Settings > Appearance > Fonts changed nothing below SemiBold. Regular, the default, is now regular, as on Linux.
+- **Chinese, Japanese and Korean text is drawn in one font of the right region.** In these three languages the window names the system's usual fonts of the language, in order, instead of letting the system pick one per piece of text, which mixed two fonts in one label or showed Japanese shapes in Chinese text. A font chosen in Settings still comes first.
+- **An optional font for Chinese, Japanese and Korean.** While the interface is in one of those languages, Settings > General shows, under Language, which font draws it and a button for one known to draw it well: Noto Sans SC, JP or KR (8 or 5 MB, from the Noto CJK project on GitHub, checked by SHA-256). Nothing is downloaded without a click; the same place, and the command palette, remove it. Once there it comes before the system's fonts and behind a font you chose. Only GitPoulpi uses it, and no package carries it. See [GitPoulpi Desktop](docs/user/desktop.md).
+- **The Settings search finds rows by their English words in Chinese, Japanese and Korean too**, as in the other languages.
 
 ### Security
 - The `git2` dependency is updated to 0.22.0 (RUSTSEC-2026-0706), which brings libgit2 2.0.0. GitPoulpi never called the function the advisory is about.

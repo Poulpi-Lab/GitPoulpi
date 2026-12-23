@@ -257,6 +257,14 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
                 None => items.push(item),
             }
         }
+        // The font of a Chinese, Japanese or Korean interface, right under the Language that asks for it.
+        if let Some(i) = items
+            .iter()
+            .position(|i| i.key.as_deref() == Some(LANGUAGE_KEY))
+        {
+            let rows = crate::cjk_font::ui::settings_rows();
+            items.splice(i + 1..i + 1, rows.into_iter().map(own_item));
+        }
         // The fonts of the window's parts (`desktop.ui.font_*`), under their own heading.
         if page == Page::Appearance {
             let families = crate::fonts::family_choices();
@@ -366,6 +374,9 @@ pub fn pages_with(store: &PrefsStore, extras: &Extras) -> Vec<PageModel> {
     }
     out
 }
+
+/// The key of the Language row.
+const LANGUAGE_KEY: &str = "desktop.ui.language";
 
 /// The rows of one page table, as the desktop shows them.
 fn page_items(

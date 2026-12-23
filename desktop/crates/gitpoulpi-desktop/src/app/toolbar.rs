@@ -171,7 +171,7 @@ pub fn toolbar_command(id: &str) -> &'static str {
 fn tip(text: String) -> impl Fn(&mut Window, &mut gpui_kit::App) -> gpui_kit::AnyView + 'static {
     move |window, cx| {
         crate::util::tip::guard(
-            gpui_kit::component::tooltip::Tooltip::new(text.clone()).build(window, cx),
+            crate::util::tip::tooltip(text.clone()).build(window, cx),
             window,
             cx,
         )

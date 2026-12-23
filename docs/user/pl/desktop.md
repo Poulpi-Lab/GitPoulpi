@@ -259,6 +259,28 @@ w `crates/gitpoulpi-config/src/split.rs`.
 - **Czcionki** (Ustawienia > Wygląd): rodzina, rozmiar i grubość dla każdej z
   części: interfejs, Log, panel boczny, szczegóły i kod. Klucze:
   [`ui.font_<area>_*`](desktop-toml.md#czcionki).
+- **Tekst chiński, japoński i koreański**: w tych trzech językach okno rysuje
+  znaki i ich interpunkcję jedną czcionką właściwego regionu, pierwszą
+  zainstalowaną spośród typowych dla systemu (na przykład Microsoft YaHei,
+  PingFang SC lub Noto Sans CJK SC dla chińskiego). Czcionka wybrana w sekcji
+  **Czcionki** zawsze ma pierwszeństwo. Dla każdego z tych języków GitPoulpi
+  proponuje też czcionkę, która na pewno dobrze go wyświetla: Noto Sans SC (8
+  MB), Noto Sans JP (5 MB) lub Noto Sans KR (5 MB) z
+  `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font License). Jest
+  opcjonalna. Przycisk znajduje się w **Ustawienia > Ogólne**, pod **Język**,
+  tylko gdy interfejs jest w jednym z tych języków, wybranym lub przejętym z
+  systemu; widać tam też używaną czcionkę, a bez kliknięcia nic nie jest
+  pobierane. Po pobraniu ma pierwszeństwo przed czcionkami systemu. Używa jej
+  tylko GitPoulpi: nie jest instalowana w systemie. W systemach Windows i macOS
+  rysuje też łacińskie litery interfejsu, a kod zachowuje czcionki systemu.
+  Wiersze `Czcionki:` palety poleceń też pozwalają ją pobrać lub usunąć. Plik
+  jest sprawdzany przed użyciem i przechowywany razem z licencją w
+  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
+  (Windows) lub `~/Library/Application Support/GitPoulpi/fonts` (macOS). Na
+  komputerze bez sieci umieść tam ten sam plik z [wydania Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
+  pod jego własną nazwą (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` lub
+  `NotoSansKR-Regular.otf`) i uruchom okno ponownie.
 - **Odstęp między wierszami** i **Rozmiar kółek grafu** (Ustawienia > Log i
   graf): odstęp między dwoma wierszami Logu i rozmiar kółek grafu. Klucze:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#wygląd-logu).

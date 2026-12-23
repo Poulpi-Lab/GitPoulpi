@@ -183,10 +183,8 @@ pub(super) fn title_bar(
                 .on_click(|_, window, cx| crate::info::open_about(window, cx))
                 .tooltip(|window, cx| {
                     crate::util::tip::guard(
-                        gpui_kit::component::tooltip::Tooltip::new(
-                            msg::about::TOOLTIP.get().to_string(),
-                        )
-                        .build(window, cx),
+                        crate::util::tip::tooltip(msg::about::TOOLTIP.get().to_string())
+                            .build(window, cx),
                         window,
                         cx,
                     )

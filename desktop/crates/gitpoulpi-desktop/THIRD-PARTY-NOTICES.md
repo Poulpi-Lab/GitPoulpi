@@ -1,8 +1,8 @@
 # Third-party notices (desktop frontend)
 
 The desktop binary embeds the fonts below, stored in `crates/gitpoulpi-desktop/assets/fonts/`.
-Both families are licensed under the SIL Open Font License, Version 1.1. The copyright notice of
-each family comes first, the licence text that applies to both follows.
+Both families are licensed under the SIL Open Font License, Version 1.1, as are the fonts it can
+download. The copyright notice of each family comes first, the licence text that applies to all follows.
 
 Crate dependencies carry their own licences; `cargo metadata` run in this folder lists them.
 
@@ -32,6 +32,17 @@ Files: `JetBrainsMono-Light.ttf`, `JetBrainsMono-Regular.ttf`, `JetBrainsMono-Me
 
 ```text
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+```
+
+## Noto Sans CJK (not in the binary)
+
+Files: `NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`, `NotoSansKR-Regular.otf` (the upstream
+`Sans2.004` subset fonts, https://github.com/notofonts/noto-cjk). No package contains them: the window
+downloads one of them when the user asks, and writes the licence (`NotoSansCJK-OFL.txt`) beside it.
+
+```text
+Copyright 2014-2021 Adobe (http://www.adobe.com/).
+Noto is a trademark of Google Inc.
 ```
 
 ## SIL Open Font License, Version 1.1

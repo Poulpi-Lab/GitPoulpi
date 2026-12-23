@@ -138,7 +138,8 @@ impl Render for DragCopy {
                 .filter(|c| c.view == me)
                 .and_then(|c| c.size)
         });
-        frame(whole.or(self.laid), (self.look)(window, cx))
+        // The toolkit draws a carried thing outside the window's root.
+        crate::cjk_font::with_fallbacks(frame(whole.or(self.laid), (self.look)(window, cx)))
     }
 }
 

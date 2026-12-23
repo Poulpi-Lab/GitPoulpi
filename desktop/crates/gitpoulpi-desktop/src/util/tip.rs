@@ -16,6 +16,17 @@ use gpui_kit::{
     MouseDownEvent, ParentElement as _, Pixels, Point, Render, SharedString, Styled as _, Window,
 };
 
+/// A tooltip of `text`. The toolkit draws tooltips outside the window's root, so it carries the fallback
+/// fonts itself: every tooltip of the window is made here or in [`element`].
+pub fn tooltip(text: impl Into<gpui_kit::component::text::Text>) -> Tooltip {
+    crate::cjk_font::with_fallbacks(Tooltip::new(text))
+}
+
+/// [`tooltip`] of an element.
+pub fn element<E: IntoElement>(builder: impl Fn(&mut Window, &mut App) -> E + 'static) -> Tooltip {
+    crate::cjk_font::with_fallbacks(Tooltip::element(builder))
+}
+
 /// Where the window's last button press was.
 struct LastPress(Point<Pixels>);
 impl Global for LastPress {}
@@ -88,7 +99,7 @@ pub fn guard(inner: AnyView, window: &mut Window, cx: &mut App) -> AnyView {
 pub fn text(text: impl Into<SharedString>) -> impl Fn(&mut Window, &mut App) -> AnyView + 'static {
     let text: SharedString = text.into();
     move |window, cx| {
-        let inner = Tooltip::new(text.clone()).build(window, cx);
+        let inner = tooltip(text.clone()).build(window, cx);
         guard(inner, window, cx)
     }
 }

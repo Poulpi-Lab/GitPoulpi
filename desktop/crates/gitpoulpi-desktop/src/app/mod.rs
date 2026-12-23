@@ -44,8 +44,10 @@ pub const APP_ID: &str = "gitpoulpi-desktop";
 /// first window.
 pub fn init(cx: &mut App, paths: Option<ConfigPaths>, overrides: &Overrides) -> anyhow::Result<()> {
     crate::process_lock::shared();
-    gpui_kit::init(cx);
+    // First: the toolkit asks for the system's interface font as it starts, and panics when neither that
+    // font nor one of its known stand-ins (the bundled Adwaita Sans is one) is there.
     fonts::register(cx)?;
+    gpui_kit::init(cx);
     cx.set_global(PrefsStore::open(paths, overrides.clone()));
     let issues = PrefsStore::install(cx);
     crate::settings::values::refresh(PrefsStore::get(cx));

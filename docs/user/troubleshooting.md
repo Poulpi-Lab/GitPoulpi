@@ -226,11 +226,11 @@ change the setting there (Settings, or `gitpoulpi config set`); to start the
 interface settings over from `config.toml`, quit GitPoulpi and delete `tui.toml`
 (it is created again, as a fresh copy, at the next start).
 
-**Does GitPoulpi send anything anywhere?** Only what you ask for: git
-operations to your remotes, hosting requests after you connect an account, AI
-requests after you press an AI button, and, if you turn avatars on, a hash of
-author emails to Gravatar. There is no telemetry. See [AI
-assistance](ai.md#privacy).
+**Does GitPoulpi send anything anywhere?** Only what you ask for: git operations
+to your remotes, hosting requests after you connect an account, AI requests
+after you press an AI button, and, if you turn avatars on, a hash of author
+emails to Gravatar. GitPoulpi Desktop also downloads a font if you accept [its
+offer](desktop.md). There is no telemetry. See [AI assistance](ai.md#privacy).
 
 ## Every write fails: "Unable to create index.lock"
 

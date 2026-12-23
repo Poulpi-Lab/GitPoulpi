@@ -251,6 +251,27 @@ naopak. Zařazení každého klíče je `KEY_HOME` v
 - **Písma** (Nastavení > Vzhled): rodina, velikost a tloušťka pro každou z
   částí rozhraní, Log, postranní panel, podrobnosti a kód. Klíče:
   [`ui.font_<area>_*`](desktop-toml.md#písma).
+- **Čínský, japonský a korejský text**: v těchto třech jazycích okno kreslí
+  znaky a jejich interpunkci jedním písmem správné oblasti, prvním
+  nainstalovaným z obvyklých písem systému (například Microsoft YaHei, PingFang
+  SC nebo Noto Sans CJK SC pro čínštinu). Písmo zvolené v části **Písma** má
+  vždy přednost. Pro každý z těchto jazyků GitPoulpi také nabízí písmo, které
+  ho spolehlivě zobrazí: Noto Sans SC (8 MB), Noto Sans JP (5 MB) nebo Noto
+  Sans KR (5 MB) z `raw.githubusercontent.com` (projekt Noto CJK, SIL Open Font
+  License). Je volitelné. Pruh nad Logem ho nabídne jednou, a pokud není
+  nainstalováno žádné vhodné písmo, doporučí ho; bez vašeho kliknutí se nic
+  nestahuje a odpověď **Ne, děkuji** se pamatuje. Po stažení má přednost před
+  písmy systému. Používá ho jen GitPoulpi: do systému se neinstaluje. Ve
+  Windows a macOS kreslí i latinská písmena rozhraní a kód si ponechá písma
+  systému. **Nastavení > Vzhled > Písma** a řádky `Písma:` palety příkazů
+  umožňují písmo stáhnout později nebo ho odebrat. Soubor se před použitím
+  ověří a zůstává i s licencí v `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) nebo `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Na počítači bez sítě tam vložte stejný
+  soubor z [vydání Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
+  pod jeho vlastním názvem (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
+  nebo `NotoSansKR-Regular.otf`) a okno restartujte.
 - **Řádkování** a **Velikost kroužků grafu** (Nastavení > Log a graf): mezera
   mezi dvěma řádky Logu a velikost kroužků grafu. Klíče:
   [`ui.log_row_spacing`, `ui.log_node_size`](desktop-toml.md#vzhled-logu).

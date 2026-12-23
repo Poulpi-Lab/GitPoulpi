@@ -241,8 +241,9 @@ copia nueva, en el siguiente arranque).
 **¿GitPoulpi envía algo a algún sitio?** Solo lo que pides: operaciones de git a
 tus remotos, peticiones a los alojamientos después de conectar una cuenta,
 peticiones de IA después de pulsar un botón de IA y, si activas los avatares, un
-hash de los correos de los autores a Gravatar. No hay telemetría. Consulta
-[Asistencia de IA](ai.md#privacidad).
+hash de los correos de los autores a Gravatar. GitPoulpi Desktop también
+descarga una fuente si aceptas [su oferta](desktop.md). No hay telemetría.
+Consulta [Asistencia de IA](ai.md#privacidad).
 
 ## Todas las escrituras fallan: «Unable to create index.lock»
 

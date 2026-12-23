@@ -271,6 +271,28 @@ clave está en `KEY_HOME` de `crates/gitpoulpi-config/src/split.rs`.
 - **Fuentes** (Ajustes > Apariencia): una familia, un tamaño y un grosor para
   cada una de las partes interfaz, Log, barra lateral, detalles y código.
   Claves: [`ui.font_<area>_*`](desktop-toml.md#fuentes).
+- **Texto chino, japonés y coreano**: en estos tres idiomas la ventana dibuja
+  los caracteres y su puntuación con una sola fuente de la región correcta, la
+  primera instalada entre las habituales del sistema (Microsoft YaHei, PingFang
+  SC o Noto Sans CJK SC para el chino, por ejemplo). Una fuente elegida en
+  **Fuentes** siempre va primero. Para cada uno de estos idiomas GitPoulpi
+  ofrece además una fuente que lo muestra bien: Noto Sans SC (8 MB), Noto Sans
+  JP (5 MB) o Noto Sans KR (5 MB), de `raw.githubusercontent.com` (proyecto
+  Noto CJK, SIL Open Font License). Es opcional. Una franja sobre el Log la
+  ofrece una sola vez, como recomendación si no hay ninguna fuente adecuada
+  instalada; no se descarga nada sin tu clic, y **No, gracias** se recuerda.
+  Una vez descargada, va antes que las fuentes del sistema. Solo la usa
+  GitPoulpi: no se instala en el sistema. En Windows y macOS dibuja también las
+  letras latinas de la interfaz, y el código conserva las fuentes del sistema.
+  **Ajustes > Apariencia > Fuentes** y las filas `Fuentes:` de la paleta de
+  comandos permiten descargar la fuente más tarde o quitarla. El archivo se
+  comprueba antes de usarlo y se guarda con su licencia en
+  `~/.local/share/gitpoulpi/fonts` (Linux), `%APPDATA%\GitPoulpi\data\fonts`
+  (Windows) o `~/Library/Application Support/GitPoulpi/fonts` (macOS). En un
+  equipo sin red, pon ahí el mismo archivo, de la [versión Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
+  con su propio nombre (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` o
+  `NotoSansKR-Regular.otf`), y reinicia la ventana.
 - **Espaciado de filas** y **Tamaño de los círculos del grafo** (Ajustes > Log y
   grafo): el espacio entre dos filas del Log y el tamaño de los círculos del
   grafo. Claves:

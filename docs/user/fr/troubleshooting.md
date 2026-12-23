@@ -237,11 +237,13 @@ valeur de `config.toml`. Pour remettre la version récente à jour, changez le p
 d'interface, quittez GitPoulpi et supprimez `tui.toml` (il est recréé, comme une copie
 neuve, au prochain démarrage).
 
-**GitPoulpi envoie-t-il quelque chose quelque part ?** Seulement ce que vous demandez :
-des opérations git vers vos distants, des requêtes d'hébergeur après avoir connecté un
-compte, des requêtes IA après avoir appuyé sur un bouton IA, et, si vous activez les
-avatars, un hash des e-mails d'auteurs vers Gravatar. Il n'y a aucune télémétrie. Voir
-[Assistance IA](ai.md#confidentialité).
+**GitPoulpi envoie-t-il quelque chose quelque part ?** Seulement ce que vous
+demandez : des opérations git vers vos distants, des requêtes d'hébergeur après
+avoir connecté un compte, des requêtes IA après avoir appuyé sur un bouton IA,
+et, si vous activez les avatars, un hash des e-mails d'auteurs vers Gravatar.
+GitPoulpi Desktop télécharge aussi une police si vous acceptez [sa
+proposition](desktop.md). Il n'y a aucune télémétrie. Voir [Assistance
+IA](ai.md#confidentialité).
 
 ## Toute écriture échoue : « Unable to create index.lock »
 

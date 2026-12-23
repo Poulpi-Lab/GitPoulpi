@@ -234,10 +234,11 @@ eller `gitpoulpi config set`); för att börja om med gränssnittsinställningar
 ny kopia, vid nästa start).
 
 **Skickar GitPoulpi något någonstans?** Bara det du ber om: git-operationer till
-dina remotes, hosting-förfrågningar efter att du kopplat ett konto, AI-förfrågningar
-efter att du tryckt på en AI-knapp och, om du slår på avatarer, en hash av
-författarnas e-postadresser till Gravatar. Det finns ingen telemetri. Se
-[AI-hjälp](ai.md#integritet).
+dina remotes, hosting-förfrågningar efter att du kopplat ett konto,
+AI-förfrågningar efter att du tryckt på en AI-knapp och, om du slår på avatarer,
+en hash av författarnas e-postadresser till Gravatar. GitPoulpi Desktop laddar
+också ned ett typsnitt om du tackar ja till [erbjudandet](desktop.md). Det finns
+ingen telemetri. Se [AI-hjälp](ai.md#integritet).
 
 ## Varje skrivning misslyckas: ”Unable to create index.lock”
 

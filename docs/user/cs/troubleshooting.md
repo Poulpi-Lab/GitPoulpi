@@ -238,6 +238,7 @@ spuštění se vytvoří znovu, jako čerstvá kopie).
 **Posílá GitPoulpi něco někam?** Jen to, o co požádáte: operace gitu na vaše
 remoty, požadavky na hosting po připojení účtu, požadavky AI po stisknutí
 tlačítka AI a, pokud zapnete avatary, hash e-mailů autorů službě Gravatar.
+GitPoulpi Desktop také stáhne písmo, pokud přijmete [jeho nabídku](desktop.md).
 Žádná telemetrie neexistuje. Viz [Asistence AI](ai.md#soukromí).
 
 ## Každý zápis selže: „Unable to create index.lock“

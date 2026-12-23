@@ -263,6 +263,28 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
 - **Fontes** (Configurações > Aparência): uma família, um tamanho e um peso
   para cada uma das partes interface, Log, barra lateral, detalhes e código.
   Chaves: [`ui.font_<area>_*`](desktop-toml.md#fontes).
+- **Texto em chinês, japonês e coreano**: nesses três idiomas a janela desenha
+  os caracteres e a pontuação com uma única fonte da região certa, a primeira
+  instalada entre as habituais do sistema (Microsoft YaHei, PingFang SC ou Noto
+  Sans CJK SC para o chinês, por exemplo). Uma fonte escolhida em **Fontes**
+  sempre vem primeiro. Para cada um desses idiomas o GitPoulpi também oferece
+  uma fonte que o exibe bem: Noto Sans SC (8 MB), Noto Sans JP (5 MB) ou Noto
+  Sans KR (5 MB), de `raw.githubusercontent.com` (projeto Noto CJK, SIL Open
+  Font License). Ela é opcional. Uma faixa sobre o Log a oferece uma única vez,
+  como recomendação quando nenhuma fonte adequada está instalada; nada é
+  baixado sem o seu clique, e **Não, obrigado** é lembrado. Depois de baixada,
+  ela vem antes das fontes do sistema. Só o GitPoulpi a usa: ela não é
+  instalada no sistema. No Windows e no macOS ela também desenha as letras
+  latinas da interface, e o código mantém as fontes do sistema. **Configurações
+  > Aparência > Fontes** e as linhas `Fontes:` da paleta de comandos ainda
+  permitem baixar a fonte depois ou removê-la. O arquivo é verificado antes do
+  uso e fica com sua licença em `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) ou `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Em um computador sem rede, coloque ali o
+  mesmo arquivo, da [versão Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
+  com o próprio nome (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` ou
+  `NotoSansKR-Regular.otf`), e reinicie a janela.
 - **Espaçamento das linhas** e **Tamanho dos círculos do grafo**
   (Configurações > Log e grafo): o espaço entre duas linhas do Log e o tamanho
   dos círculos do grafo. Chaves:

@@ -236,10 +236,12 @@ die in `tui.toml` ontbreekt, krijgt zijn standaardwaarde in plaats van de oude w
 `config.toml` te laten beginnen, sluit je GitPoulpi af en verwijder je `tui.toml` (het wordt
 bij de volgende start opnieuw aangemaakt, als verse kopie).
 
-**Stuurt GitPoulpi iets ergens naartoe?** Alleen wat je zelf vraagt: git-bewerkingen
-naar je remotes, hostingverzoeken nadat je een account verbindt, AI-verzoeken nadat
-je op een AI-knop drukt en, als je avatars aanzet, een hash van e-mailadressen van
-auteurs naar Gravatar. Er is geen telemetrie. Zie [AI-ondersteuning](ai.md#privacy).
+**Stuurt GitPoulpi iets ergens naartoe?** Alleen wat je zelf vraagt:
+git-bewerkingen naar je remotes, hostingverzoeken nadat je een account verbindt,
+AI-verzoeken nadat je op een AI-knop drukt en, als je avatars aanzet, een hash
+van e-mailadressen van auteurs naar Gravatar. GitPoulpi Desktop downloadt ook
+een lettertype als je [het aanbod](desktop.md) aanneemt. Er is geen telemetrie.
+Zie [AI-ondersteuning](ai.md#privacy).
 
 ## Elke schrijfactie mislukt: "Unable to create index.lock"
 

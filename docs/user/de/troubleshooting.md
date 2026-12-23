@@ -230,10 +230,12 @@ dort (Einstellungen oder `gitpoulpi config set`); um die Oberflächeneinstellung
 `config.toml` neu zu beginnen, beenden Sie GitPoulpi und löschen Sie `tui.toml` (sie wird beim
 nächsten Start erneut angelegt, als frische Kopie).
 
-**Sendet GitPoulpi irgendetwas irgendwohin?** Nur, was Sie anfordern: Git-Operationen an Ihre
-Remotes, Hosting-Anfragen, nachdem Sie ein Konto verbunden haben, KI-Anfragen, nachdem Sie eine
-KI-Schaltfläche gedrückt haben, und, wenn Sie Avatare einschalten, ein Hash der
-Autoren-E-Mails an Gravatar. Es gibt keine Telemetrie. Siehe
+**Sendet GitPoulpi irgendetwas irgendwohin?** Nur, was Sie anfordern:
+Git-Operationen an Ihre Remotes, Hosting-Anfragen, nachdem Sie ein Konto
+verbunden haben, KI-Anfragen, nachdem Sie eine KI-Schaltfläche gedrückt haben,
+und, wenn Sie Avatare einschalten, ein Hash der Autoren-E-Mails an Gravatar.
+GitPoulpi Desktop lädt außerdem eine Schrift herunter, wenn Sie [das
+Angebot](desktop.md) annehmen. Es gibt keine Telemetrie. Siehe
 [KI-Unterstützung](ai.md#datenschutz).
 
 ## Jedes Schreiben scheitert: „Unable to create index.lock“

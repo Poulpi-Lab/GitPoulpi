@@ -263,6 +263,29 @@ temasını değiştirmez, tersi de geçerlidir. Her anahtarın sınıflandırmas
 - **Yazı tipleri** (Ayarlar > Görünüm): arayüz, Log, kenar çubuğu, ayrıntılar ve
   kod bölümlerinin her biri için bir aile, bir boyut ve bir kalınlık.
   Anahtarlar: [`ui.font_<area>_*`](desktop-toml.md#yazı-tipleri).
+- **Çince, Japonca ve Korece metin**: bu üç dilde pencere, karakterleri ve
+  noktalama işaretlerini doğru bölgeye ait tek bir yazı tipiyle çizer: sistemin
+  alışılmış yazı tiplerinden yüklü olan ilki (Çince için örneğin Microsoft
+  YaHei, PingFang SC veya Noto Sans CJK SC). **Yazı tipleri** altında
+  seçtiğiniz yazı tipi her zaman önce gelir. GitPoulpi bu dillerin her biri
+  için, dili iyi gösterdiği bilinen bir yazı tipi de önerir:
+  `raw.githubusercontent.com` adresinden Noto Sans SC (8 MB), Noto Sans JP (5
+  MB) veya Noto Sans KR (5 MB) (Noto CJK projesi, SIL Open Font License).
+  İsteğe bağlıdır. Log'un üzerindeki bir şerit bunu bir kez, uygun bir yazı
+  tipi yüklü değilse tavsiye olarak önerir; tıklamanız olmadan hiçbir şey
+  indirilmez ve **Hayır, teşekkürler** yanıtı hatırlanır. İndirildikten sonra
+  sistemin yazı tiplerinden önce gelir. Yalnızca GitPoulpi kullanır: sisteme
+  yüklenmez. Windows ve macOS'ta arayüzün Latin harflerini de çizer, kod ise
+  sistemin yazı tiplerini kullanmayı sürdürür. **Ayarlar > Görünüm > Yazı
+  tipleri** ve komut paletinin `Yazı Tipleri:` satırları yazı tipini daha sonra
+  indirmeyi veya kaldırmayı sağlar. Dosya kullanılmadan önce doğrulanır ve
+  lisansıyla birlikte `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) veya `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS) klasöründe tutulur. Ağı olmayan bir
+  bilgisayarda, [Noto CJK 2.004
+  sürümündeki](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF)
+  aynı dosyayı kendi adıyla (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf`
+  veya `NotoSansKR-Regular.otf`) oraya koyun ve pencereyi yeniden başlatın.
 - **Satır aralığı** ve **Grafik dairelerinin boyutu** (Ayarlar > Log ve
   grafik): iki Log satırı arasındaki boşluk ve grafik dairelerinin boyutu.
   Anahtarlar:

@@ -266,6 +266,30 @@ in `KEY_HOME` in `crates/gitpoulpi-config/src/split.rs`.
 - **Lettertypen** (Instellingen > Weergave): een familie, een grootte en een
   dikte voor elk van de delen interface, Log, zijbalk, details en code.
   Sleutels: [`ui.font_<area>_*`](desktop-toml.md#lettertypen).
+- **Chinese, Japanse en Koreaanse tekst**: in deze drie talen tekent het
+  venster de tekens en hun leestekens met één lettertype van de juiste regio,
+  het eerste geïnstalleerde van de gebruikelijke lettertypen van het systeem
+  (bijvoorbeeld Microsoft YaHei, PingFang SC of Noto Sans CJK SC voor Chinees).
+  Een lettertype dat je bij **Lettertypen** kiest, gaat altijd voor. Voor elk
+  van deze talen biedt GitPoulpi ook één lettertype aan dat de taal zeker goed
+  toont: Noto Sans SC (8 MB), Noto Sans JP (5 MB) of Noto Sans KR (5 MB), van
+  `raw.githubusercontent.com` (het Noto CJK-project, SIL Open Font License).
+  Het is optioneel. Een strook boven de Log biedt het één keer aan, als
+  aanbeveling wanneer er geen geschikt lettertype is geïnstalleerd; er wordt
+  niets gedownload zonder je klik, en **Nee, bedankt** wordt onthouden. Eenmaal
+  gedownload gaat het voor op de lettertypen van het systeem. Alleen GitPoulpi
+  gebruikt het: het wordt niet op het systeem geïnstalleerd. Op Windows en
+  macOS tekent het ook de Latijnse letters van de interface, en code houdt de
+  lettertypen van het systeem. Via **Instellingen > Weergave > Lettertypen** en
+  de rijen `Lettertypen:` van het opdrachtenpalet kun je het lettertype later
+  nog downloaden of verwijderen. Het bestand wordt voor gebruik gecontroleerd
+  en staat met de licentie in `~/.local/share/gitpoulpi/fonts` (Linux),
+  `%APPDATA%\GitPoulpi\data\fonts` (Windows) of `~/Library/Application
+  Support/GitPoulpi/fonts` (macOS). Op een computer zonder netwerk zet je daar
+  zelf hetzelfde bestand neer, uit de [release Noto CJK
+  2.004](https://github.com/notofonts/noto-cjk/tree/Sans2.004/Sans/SubsetOTF),
+  onder zijn eigen naam (`NotoSansSC-Regular.otf`, `NotoSansJP-Regular.otf` of
+  `NotoSansKR-Regular.otf`), en start je het venster opnieuw.
 - **Regelafstand** en **Grootte van de grafiekcirkels** (Instellingen > Log &
   grafiek): de ruimte tussen twee Log-rijen en de grootte van de cirkels van de
   grafiek. Sleutels:

@@ -234,7 +234,7 @@ GitPoulpi 如何让仓库与其远程保持同步，以及在此期间如何处�
 | **自动 Fetch 间隔** | 按此间隔在后台 fetch 每个远程，在同一行里是一个数字加一个单位（分钟或小时）。默认 5 分钟，最大 60 分钟（1 小时），`0` 表示关闭。[`general.auto_fetch_interval_minutes`](config-toml.md#general) 始终以分钟为单位；[`general.auto_fetch_interval_unit`](config-toml.md#general) 只记录它的显示方式。需要重启。 |
 | **打开标签页时 Fetch** | 打开仓库标签页时在后台运行“全部 Fetch”。默认开启。最近 60 秒内已 fetch 过的仓库不会再次 fetch。 |
 | **自动 Prune** | Fetch 同时会移除远程上已不存在的远程跟踪分支。默认开启，因此在服务器上删除的分支（例如在 GitLab 上）会在下一次 fetch 后从“远程”部分消失。不可撤销：已清理的分支如果在远程重新出现，会在下一次 fetch 时回来。 |
-| **自动清理 tag** | Fetch 同时会删除远程已经删除的本地 tag。只处理曾经存在于远程的 tag：你从未 push 过的 tag 会保留。默认关闭，与 git 一致。需要 git 2.41 或更高版本。CLI：`gitpoulpi fetch --prune-tags`；配置键 [`general.auto_prune_tags`](config-toml.md#general)。参见 [分支、tag 和 引用侧栏](log-and-history.md#分支tag-和-引用侧栏)。 |
+| **自动清理 tags** | Fetch 同时会删除远程已经删除的本地 tag。只处理曾经存在于远程的 tag：你从未 push 过的 tag 会保留。默认关闭，与 git 一致。需要 git 2.41 或更高版本。CLI：`gitpoulpi fetch --prune-tags`；配置键 [`general.auto_prune_tags`](config-toml.md#general)。参见 [分支、tag 和 引用侧栏](log-and-history.md#分支tag-和-引用侧栏)。 |
 | **保持子模块最新** | 在 checkout 或 pull 之后，把子模块更新到仓库所记录的 commit。参见[子模块](submodules.md)。 |
 | **merge 后删除“.orig”文件** | merge 完成后，删除 `*.orig` 备份文件。默认关闭。 |
 | **自动 stash 阻碍操作的本地更改** | 本地更改阻碍某个操作（如 checkout、pull、merge 或 rebase）时的处理方式：**询问**（对话框提议 stash 这些更改、运行操作并恢复 stash）、**总是**（不询问直接执行）或 **从不**（拒绝）。 |
@@ -307,7 +307,7 @@ SSH 使用你系统的 `ssh`，因此你的 ssh-agent 和 ssh 配置仍然有效
 | **Pull Requests 和议题刷新间隔** | 侧边栏列表和工具栏标记的刷新频率，是一个数字加一个单位（分钟或小时）。默认 5 分钟，最多 2 小时，`0` 表示关闭计时器（[`general.hosting_refresh_minutes`](config-toml.md#general)、[`general.hosting_refresh_unit`](config-toml.md#general)）。 |
 | **发布身份** | 仓库的令牌是机器人的（GitHub App 令牌）时，发往托管平台的消息所用的名称，例如 `my-app[bot]`；也用于识别你自己的评论。留空：向托管平台查询，否则从发布的第一条消息中得知。仓库可以在 设置 > 仓库专属设置 > SSH 与凭据 > 托管平台 中覆盖它（[`general.hosting_post_as`](config-toml.md#general)）。 |
 | **评审请求术语** | 托管评审所使用的词：**自动（按托管平台）**、**Pull Request** 或 **Merge Request**。 |
-| **Pull request 已关闭或已 merge 时隐藏其徽章** | 默认开启（[`ui.hide_finished_pr_chip`](tui-toml.md#tuitoml-中的-ui)；在 GitLab 上写作“merge request”）。工具栏上的徽章显示已检出分支最新的请求；该请求一旦关闭或已 merge，徽章就会隐藏，转而显示淡色的 **+ PR** 徽章（发起新请求），就像该分支没有请求一样。关闭后，无论状态如何，徽章始终显示最新的请求。立即生效。 |
+| **pull request 已关闭或已 merge 时隐藏其徽章** | 默认开启（[`ui.hide_finished_pr_chip`](tui-toml.md#tuitoml-中的-ui)；在 GitLab 上写作“merge request”）。工具栏上的徽章显示已检出分支最新的请求；该请求一旦关闭或已 merge，徽章就会隐藏，转而显示淡色的 **+ PR** 徽章（发起新请求），就像该分支没有请求一样。关闭后，无论状态如何，徽章始终显示最新的请求。立即生效。 |
 
 ### AI
 
@@ -435,7 +435,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **图中懒加载 commit** | 开启：滚动到已加载的最旧 commit 时，会在后台加载更多。关闭：Log 停在初始的 commit 处。 |
 | **每次懒加载 commit 数** | 一次后台加载获取多少个 commit。 |
 | **图中最大 commit 数** | 懒加载在此数量处停止。`0` 表示不限。每个 commit 约占用 300 字节内存。 |
-| **统计 commit 总数的方式** | 状态栏中 `已加载 / 总数` 的总数是如何得出的（[`log.commit_count`](config-toml.md#log应用程序日志)，下拉列表，立即生效）：**System git** 运行一个 `git rev-list --count` 进程（默认，通常最快）；**libgit2** 在 GitPoulpi 内部统计，不启动进程，适用于启动进程很慢的机器；**关闭** 从不统计，只显示已加载的 commit。 |
+| **commits 总数的统计方式** | 状态栏中 `已加载 / 总数` 的总数是如何得出的（[`log.commit_count`](config-toml.md#log应用程序日志)，下拉列表，立即生效）：**系统 git** 运行一个 `git rev-list --count` 进程（默认，通常最快）；**libgit2** 在 GitPoulpi 内部统计，不启动进程，适用于启动进程很慢的机器；**关闭** 从不统计，只显示已加载的 commit。 |
 | **通过 .mailmap 显示作者** | Log、blame 和文件历史会按仓库 `.mailmap` 所指定的名字显示每位作者（[`log.use_mailmap`](config-toml.md#log应用程序日志)，开关，默认开启，立即生效）。已存储的 commit 绝不会被改动。关闭则显示 commit 时的原始名字。见 `history-rewrite.md` 的*身份标签页*。 |
 | **行间距** *（仅桌面窗口）* | `desktop.toml` 中的 [`ui.log_row_spacing`](desktop-toml.md#log-外观)：两行 Log 之间的空间，**紧凑**（默认）、**舒适** 或 **宽松**。立即生效。 |
 | **图形圆圈大小** *（仅桌面窗口）* | [`ui.log_node_size`](desktop-toml.md#log-外观)：图中圆圈及其中头像的大小，**小**、**正常**（默认）或 **大**。立即生效。 |
@@ -455,7 +455,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **在编辑器中跟随选择** | 编辑器打开时，在右侧窗格中选择其他文件也会在编辑器中打开它，并会先询问是否保存未保存的更改。无法编辑的文件会在其常规视图中打开。仅适用于工作区更改：从某个 commit 中选择的文件会离开编辑器，显示该 commit 的 diff。默认开启（[`editor.follow_selection`](config-toml.md#editor)）。 |
 | **自动换行** | 对较长的 diff 行换行。 |
 | **高亮变更的词** | 在变更的行中，用更深的背景色标出与它配对的删除行或新增行不同的词，适用于 Diff 视图（内联和分栏）、评审的 diff 以及 commit 的文件。默认开启（[`ui.diff_intraline`](tui-toml.md#tuitoml-中的-ui)）；命令面板中也有 **Diff：切换变更词高亮**。见[变更的词](interface-tour.md#diff-中变更的词)。 |
-| **默认布局**、**仅显示 hunk**、**显示仅空白字符的更改**、**缩略图** | diff 视图的初始状态。diff 视图栏会更改并保存它们。 |
+| **默认布局**、**仅显示 hunk**、**显示空白字符**、**忽略空白字符**、**缩略图** | diff 视图的初始状态。diff 视图栏会更改并保存它们。 |
 | **Blame 注释**、**Blame 注释宽度** *（宽度：仅终端界面）* | Blame 视图中注释列（头像、作者、时间、摘要）所在的一侧：**right**（默认）或 **left**，以及它的宽度（以单元格计，24 到 90）。在 Blame 视图中拖动该列的边框，或按 `>` / `<` 键，会把宽度保存在这里（[`ui.blame_side`](tui-toml.md#tuitoml-中的-ui)、[`ui.blame_width`](tui-toml.md#tuitoml-中的-ui)）。参见 [Blame](log-and-history.md#blame)。 |
 | **merge 编辑器：并排显示起始宽度（列）** *（仅终端界面）* | 从此宽度起，merge 编辑器并排显示 A 和 B。默认 100，最小 40，`0` 表示始终并排。低于此宽度时，A 和 B 为标签页。参见[解决 merge 冲突](merge-conflicts.md)。 |
 | **外部编辑器** | 文件的 *在外部编辑器中打开* 项所用的命令。`{file}` 为路径。为空时：已安装则用 VS Code，否则用系统默认程序。 |
@@ -471,7 +471,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 第一行 **跟随活动标签页的文件夹** *（仅终端界面）* 有两个值：
 
-- **按钮**（默认）：当活动标签页不是启动 GitPoulpi 时所在的文件夹时，标签行显示 **退出并 cd 到此**。
+- **按钮**（默认）：当活动标签页不是启动 GitPoulpi 时所在的文件夹时，标签行显示 **退出并 cd 到此处**。
 - **auto**：没有按钮。每次退出都会把你 shell 的文件夹切换到活动标签页，打开新标签页时会运行默认的“打开方式”条目。
 
 参见[跟随活动标签页的文件夹](following-the-tab-folder.md)。
@@ -510,13 +510,13 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 ### 冲突预防
 
-主动冲突检测的全局部分（`gitpoulpi ui show settings conflict-prevention-global`）；仓库自己的页面是[仓库专属：冲突预防](#仓库专属冲突预防)。命令面板的 **冲突：编辑基础分支列表…** 会打开此页。
+主动冲突检测的全局部分（`gitpoulpi ui show settings conflict-prevention-global`）；仓库自己的页面是[仓库专属：冲突预防](#仓库专属冲突预防)。命令面板的 **冲突：编辑基准分支列表…** 会打开此页。
 
 | 选项 | 作用 |
 |---|---|
 | **启用主动冲突检测** | 默认开启（[`general.conflict_detection`](config-toml.md#general)）。当把当前分支 merge 到它的来源分支会产生冲突时，在你尝试之前就在 Log 上发出警告。仓库可以在自己的 **冲突预防** 页中单独关闭它。参见[解决 merge 冲突](merge-conflicts.md#冲突预防)。关闭设置时生效。 |
-| **默认基础分支** | 在开关下方。仓库自己没有列表时所使用的基础分支模式列表：**内置（`**`）**，即所有分支，或你的某个命名列表（[`conflict_prevention.default_list`](config-toml.md#conflict_prevention基础分支列表)）。关闭设置时应用于已打开的仓库。**恢复内置默认** 会回到 `**`。 |
-| **基础分支列表** | 同在此页：你的基础分支模式命名列表（`[conflict_prevention.lists.<name>]`），每个一块，包括它的 **名称**（重命名时，若它是默认列表则仍保持默认；沿用旧名称的仓库会使用默认列表，直到你重新选择它）、它的 **模式**（每行一个，`Enter` 或点击打开编辑器，`Ctrl+S` 保留）、**设为默认** 和 **删除列表**（会先询问，并说明沿用它的仓库将改用默认列表）。在 **新建列表** 中输入名称并按 `Enter` 即可添加；新列表以 `**` 开头。编辑列表会更改每个沿用它的仓库。 |
+| **默认基准分支** | 在开关下方。仓库自己没有列表时所使用的基础分支模式列表：**内置（`**`）**，即所有分支，或你的某个命名列表（[`conflict_prevention.default_list`](config-toml.md#conflict_prevention基础分支列表)）。关闭设置时应用于已打开的仓库。**恢复内置默认** 会回到 `**`。 |
+| **基准分支列表** | 同在此页：你的基础分支模式命名列表（`[conflict_prevention.lists.<name>]`），每个一块，包括它的 **名称**（重命名时，若它是默认列表则仍保持默认；沿用旧名称的仓库会使用默认列表，直到你重新选择它）、它的 **模式**（每行一个，`Enter` 或点击打开编辑器，`Ctrl+S` 保留）、**设为默认** 和 **删除列表**（会先询问，并说明沿用它的仓库将改用默认列表）。在 **新建列表** 中输入名称并按 `Enter` 即可添加；新列表以 `**` 开头。编辑列表会更改每个沿用它的仓库。 |
 
 ![设置 > 冲突预防：全局开关和默认基础分支](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-conflict-prevention.png)
 
@@ -531,7 +531,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 | **Push 按钮** | **直接** 立即 push；**询问** 先显示远程菜单。全局。 |
 | **push 前检查每个远程** | 默认开启（[`git.push_group_preflight`](config-toml.md#gitcredentialsssh)）。在 push 有额外 push 目标的分支之前，先查看每个远程（一次快速查询，仅当该远程有差异时才从中下载），这样第三个远程上的问题会在第一次 push 开始之前就显示出来。关闭后：依次向每个远程 push，并报告结果。全局。 |
 | **保持 commit-graph 文件最新** | 默认开启（[`git.commit_graph_maintenance`](config-toml.md#gitcredentialsssh)）。当每个已打开仓库的 git commit-graph 文件（`objects/info/commit-graph`）缺失或落后于分支时（有新 commit 之后、fetch 之后），GitPoulpi 会写入它：在后台进行，在读取仓库几秒之后，以低优先级，一次一个仓库，并且绝不在其他程序写入它时进行。之后图、commit 总数和文件历史都会读取这个文件，而不是逐个读取 commit，这在大型仓库中效果明显（见[性能预算](../../developer/perf-budgets.md)的“Repository tuning”）。设置了 `core.commitGraph = false` 的仓库不受影响。关闭后：GitPoulpi 从不写入该文件（git 自己的 `gc` 仍可能写入）。全局。 |
-| **Merge fast-forward** | 当分支本可直接 fast-forward 时，你发起的 merge 怎么做：**never**（默认）始终生成 merge commit，**allowed** 可能时 fast-forward（git 自己的默认行为），**only** 只 fast-forward，否则拒绝。全局（[`git.merge_fast_forward`](config-toml.md#gitcredentialsssh)）；仓库可在其 [Merge 选项](#仓库专属merge-选项)页中覆盖它。 |
+| **Merge 的 fast-forward 策略** | 当分支本可直接 fast-forward 时，你发起的 merge 怎么做：**never**（默认）始终生成 merge commit，**allowed** 可能时 fast-forward（git 自己的默认行为），**only** 只 fast-forward，否则拒绝。全局（[`git.merge_fast_forward`](config-toml.md#gitcredentialsssh)）；仓库可在其 [Merge 选项](#仓库专属merge-选项)页中覆盖它。 |
 | **默认编码** | 用于显示 **不是有效 UTF-8** 的文本的编码：文件内容、blame、diff 和 commit 消息。该页有一个全局行和一个此仓库的行；仓库行优先。有效的 UTF-8 绝不会被重新解码，stage 也绝不会重新编码任何内容。 |
 | **core.autocrlf**、**core.eol** | 此仓库自己的 git 设置。该行会把 `core.autocrlf` 或 `core.eol` 写入仓库的 git 配置。**（继承）** 会移除仓库的值，于是你的全局 git 配置生效。`Ctrl+Z` 恢复之前的值。对应的 CLI 命令是 `gitpoulpi repo-config`。 |
 | **文件系统监视器（core.fsmonitor）** | 此仓库自己的 git 设置。开启后会在仓库的 git 配置中写入 `core.fsmonitor = true`：git 会启动其内置的文件系统监视器，这是一个告诉 git 哪些文件发生了变化的小型后台进程，这样 git status 就不必扫描整个工作区。关闭会移除该键（你的全局 git 配置重新生效）；没有这个开关，GitPoulpi 绝不会写入它。GitPoulpi 移除 worktree 时，会先停止该 worktree 的监视器。需要带内置监视器的 git（Windows 和 macOS 上为 2.36 或更高版本；Linux 上为包含它的构建，`git version --build-options` 会列出 `feature: fsmonitor--daemon`）；使用其他 git 时，该行会显示不可用。libgit2 既不读取此键，也不读取未跟踪文件缓存：它们只在由系统 git 执行状态查询时加快速度（[Git 后端](#git-后端)，**状态**）。`Ctrl+Z` 恢复之前的值。 |
@@ -615,7 +615,7 @@ commit 图如何绘制，以及 Log 加载多少个 commit。图配色位于 **�
 
 | 选择 | 你发起的 merge…… |
 |---|---|
-| **（继承）** | 沿用 Git 页中的全局 **Merge fast-forward** 设置（默认 **never**）。 |
+| **（继承）** | 沿用 Git 页中的全局 **Merge 的 fast-forward 策略** 设置（默认 **never**）。 |
 | **never** | 始终生成 merge commit（`git merge --no-ff`），即使分支只是领先。该 commit 的第一个父 commit 是旧的末端，第二个是被 merge 的分支，消息是 git 自己的（`Merge branch 'x' into y`）。 |
 | **allowed** | 能 fast-forward 时就 fast-forward，否则生成 merge commit（git 的默认行为）。 |
 | **only** | 只 fast-forward，分支已分叉时以 *cannot fast-forward* 拒绝（`git merge --ff-only`）。 |
@@ -640,7 +640,7 @@ commit 表单开头预填的一段消息（`gitpoulpi ui show settings commit-te
 `gitpoulpi ui show settings conflict-prevention`。本仓库的主动冲突检测页（参见[解决 merge 冲突](merge-conflicts.md#冲突预防)）：
 
 - **检查与基础分支的冲突**：默认开启。取消勾选只会为此仓库关闭检测；全局开关是全局 **冲突预防** 页的 **启用主动冲突检测**。两者都必须开启。
-- **基础分支来自**：此仓库的基础分支来自哪里。**默认** 沿用全局默认（内置的 `**`，或在 设置 > 冲突预防 的 **默认基础分支** 下选择的列表）；**列表：<名称>** 沿用你的某个命名列表，所以编辑该列表也会改变此仓库；**自有列表** 是仓库自己的列表（选择它时，从当前生效的模式的副本开始）。在有这个选择之前写入、且带有自有模式的仓库文件，会被视为 **自有列表**。
+- **基准分支来自**：此仓库的基础分支来自哪里。**默认** 沿用全局默认（内置的 `**`，或在 设置 > 冲突预防 的 **默认基准分支** 下选择的列表）；**列表：<名称>** 沿用你的某个命名列表，所以编辑该列表也会改变此仓库；**自有列表** 是仓库自己的列表（选择它时，从当前生效的模式的副本开始）。在有这个选择之前写入、且带有自有模式的仓库文件，会被视为 **自有列表**。
 - **基础分支**（每行一个模式）：选择 **自有列表** 时，`Enter` 或点击打开编辑器，`Ctrl+S` 保留；选择 **默认** 或 **列表** 时，生效的模式以只读方式显示。它下方的模式表是参考：
 
   | 模式 | 匹配 |
@@ -653,7 +653,7 @@ commit 表单开头预填的一段消息（`gitpoulpi ui show settings commit-te
   本地分支就是它的裸名称（`main`），远程跟踪分支前面带有远程名（`origin/main`）。`*` 和 `?` 只在一个路径段内匹配，`**` 可以跨段。空行和 `#` 注释会被忽略；只有排除项的列表表示“除这些之外的每个分支”。这个选择保存在 `repo-state.toml` 中，设置关闭时重新读取。
 - **另存为列表…**：输入名称并按 `Enter`；生效的模式会成为一个命名列表（与 设置 > 冲突预防 所编辑的相同），此仓库随之沿用。
 - **恢复默认**（会先询问）：丢弃此仓库的选择、列表和自有模式；重新沿用默认设置。
-- **使用工作流的基础分支**（为仓库设置了带基础分支的[分支工作流](branching-workflows.md)时显示）：用这些基础分支填充 **自有列表**，每个都作为本地分支和任一远程的分支（`main` 和 `*/main`）。它只复制一次，不会跟随工作流之后的更改。
+- **使用工作流的基准分支**（为仓库设置了带基础分支的[分支工作流](branching-workflows.md)时显示）：用这些基础分支填充 **自有列表**，每个都作为本地分支和任一远程的分支（`main` 和 `*/main`）。它只复制一次，不会跟随工作流之后的更改。
 
 ### 仓库专属：AI
 
@@ -663,7 +663,7 @@ commit 表单开头预填的一段消息（`gitpoulpi ui show settings commit-te
 
 ### 仓库专属：工作流
 
-`gitpoulpi ui show settings workflow`。此仓库的分支工作流（模板、检测、基础分支）有专门的指南：[分支工作流](branching-workflows.md#设置--工作流)。**常规**标签页包含规则以外的内容（模板、检测、钩子、议题流程、保存位置）；**规则**标签页是一个分组的[列表](#列表)（**基础分支**、**主题类型**、**完成规则**）；**+ 添加 ▾** 选择类型，各项只能在自己的分组内移动。与其他页面不同，它保留一份草稿（该栏在两个标签页上都有）：页面底部固定的一栏显示 **● 未保存**（或 **无更改**），并带有 **保存到共享文件**、**仅为我保存** 和 **放弃更改**；草稿未保存时关闭设置，会先询问。
+`gitpoulpi ui show settings workflow`。此仓库的分支工作流（模板、检测、基础分支）有专门的指南：[分支工作流](branching-workflows.md#设置--工作流)。**常规**标签页包含规则以外的内容（模板、检测、钩子、议题流程、保存位置）；**规则**标签页是一个分组的[列表](#列表)（**基础分支**、**主题类型**、**完成规则**）；**+ 添加 ▾** 选择类型，各项只能在自己的分组内移动。与其他页面不同，它保留一份草稿（该栏在两个标签页上都有）：页面底部固定的一栏显示 **● 未保存**（或 **无更改**），并带有 **保存到 .gitpoulpi/workflow.toml（共享）**、**仅为我保存** 和 **放弃更改**；草稿未保存时关闭设置，会先询问。
 
 ## 文件、环境变量和 CLI
 

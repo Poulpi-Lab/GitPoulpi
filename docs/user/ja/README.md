@@ -31,8 +31,8 @@ GitPoulpi は、クリックできる commit グラフ、コマンドパレッ�
 | 2 つのブランチで同時に作業する | [worktree](worktrees.md) | Refs サイドバーの **WORKTREE** セクション（`+` で作成。1 つ作るまでは非表示：パレットの **サイドバー: worktree セクションを表示**）。パレットの **Refs: worktree を作成...** |
 | 入れ子のリポジトリを扱う | [サブモジュール](submodules.md) | Refs サイドバーの**サブモジュール**セクション。パレットの **Git: すべてのサブモジュールを更新**、**Refs: サブモジュールを更新（選択中）** |
 | merge の競合を解決する | [merge 競合の解決](merge-conflicts.md) | Status ペインの `!` の行で `Enter`、バナーの **競合を解決...** ボタン、Diff ビューで `Shift+E`。パレットの **競合: mergeエディターを開く** |
-| pull request / merge request をレビューする | [pull request / merge request のレビュー](review.md) | PULL REQUESTS セクションの行で `Enter`、Radar の行で `e`、ワークスペース検索で `Alt+R`。パレットの **ホスティング: リクエストをレビュー...** |
-| pull request や Issue を見る、作成する、管理する | [pull request と Issue](pull-requests-and-issues.md) | Refs サイドバーの **PULL REQUESTS** と **ISSUES** セクション（`n` で作成）。パレットの **Pull Request: Pull Requestを作成...**、**ホスティング: 新規 Issue...**。先にアカウントを接続してください：[ホスティングと Issue トラッカー](hosting-integration.md) |
+| pull request / merge request をレビューする | [pull request / merge request のレビュー](review.md) | PULL REQUEST セクションの行で `Enter`、Radar の行で `e`、ワークスペース検索で `Alt+R`。パレットの **ホスティング: リクエストをレビュー...** |
+| pull request や Issue を見る、作成する、管理する | [pull request と Issue](pull-requests-and-issues.md) | Refs サイドバーの **PULL REQUEST** と **ISSUES** セクション（`n` で作成）。パレットの **Pull Request: Pull Requestを作成...**、**ホスティング: 新規 Issue...**。先にアカウントを接続してください：[ホスティングと Issue トラッカー](hosting-integration.md) |
 | Issue や request の議論を読んで返信する | [会話](conversations.md) | Issue の行、ボードのカード、Radar の行で `Enter`。パレットの **ホスティング: Issue の会話を開く...** |
 | Issue をボードで見る | [Issue ボード](pull-requests-and-issues.md#issue-ボード) | ISSUES ヘッダーの**ボード**ボタン。パレットの **Issue: ボードを開く** |
 | Issue を Markdown ノートで管理する（トークン不要） | [ローカル Issue と Obsidian](local-issues.md) | ISSUES セクションで、プロバイダー `Local Markdown - <name>`。パレットの **ローカル Issue: Obsidian で開く...** |
@@ -76,7 +76,7 @@ GitPoulpi は、クリックできる commit グラフ、コマンドパレッ�
 15. **[Radar](radar.md)**：ワークスペース（または開いているタブ）の
     pull/merge request、Issue、作業中の変更を 1 つの一覧に：フィルター、固定、
     保留、各行でできること。
-16. **[pull request と Issue](pull-requests-and-issues.md)**：サイドバーの PULL REQUESTS と ISSUES セクション、Issue ボード、pull request や Issue の作成、ツールバーのチップ、commit メッセージ内の参照。
+16. **[pull request と Issue](pull-requests-and-issues.md)**：サイドバーの PULL REQUEST と ISSUES セクション、Issue ボード、pull request や Issue の作成、ツールバーのチップ、commit メッセージ内の参照。
 17. **[会話](conversations.md)**：Issue やリクエストの議論をウィンドウ内で読んで返信する方法、投稿者名、ホストごとにできないこと。
 18. **[pull request / merge request のレビュー](review.md)**：コメントのスレッド、保留中のレビュー、承認 / 変更の要求を備えたレビュー画面。
 19. **[開く場所](open-in.md)**：タイトルバーの一覧から、アクティブなタブの

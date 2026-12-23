@@ -12,7 +12,7 @@ GitPoulpi は次の製品に接続できます。
 
 **次に読むもの。** このページは設定の手順です：トークン、接続、リポジトリのリンク、SSH 鍵。アカウントを接続したら：
 
-- サイドバーの PULL REQUESTS と ISSUES のセクション、Issue ボード、pull request や Issue の作成、ツールバーのチップ、commit メッセージ内の参照：**[pull request と Issue](pull-requests-and-issues.md)**。
+- サイドバーの PULL REQUEST と ISSUES のセクション、Issue ボード、pull request や Issue の作成、ツールバーのチップ、commit メッセージ内の参照：**[pull request と Issue](pull-requests-and-issues.md)**。
 - 1 件の Issue やリクエストのアプリ内ビュー（コメント、書き込み、投稿者名）：**[会話](conversations.md)**。
 - コメントスレッドと保留中のレビューを使ったリクエストの閲覧とレビュー：**[pull request / merge request のレビュー](review.md)**。
 - ワークスペース全体の pull request と Issue を 1 つの一覧で：**[Radar](radar.md)**。
@@ -70,7 +70,7 @@ GitPoulpi は次の製品に接続できます。
 - **Trello：** **API キー**と**トークン**。API キーは公開情報なので、`config.toml` に（`account` として）保存されます。トークンは秘密であり、認証情報ヘルパーに保存されます。フォームには 2 つのリンクがあります。*Trello で API キーを取得*と、キーを入力した後に表示される*トークンを生成*です。キーとトークンはヘッダーで送信され、URL には含まれません。
 - **Linear：** **API キー**のみです。Linear の公開ホストは 1 つなので、入力するアドレスはありません。キーは `Authorization` ヘッダーにそのまま送られます（Linear は個人用キーに `Bearer` を付けません）。commit メッセージの `ENG-12` のような参照で正しいページが開くようにするには、プロファイルの URL にワークスペースを保存してください（`https://linear.app/acme`。CLI からは `--url`）。Issue の行自体は常に正確なアドレスを持っています。
 - **YouTrack：** **サイト URL**（Cloud なら `acme.youtrack.cloud`、それ以外は自分のサーバー。コンテキストパスがある場合は含めます。例：`host/youtrack`）と永続トークン（`Authorization: Bearer` で送信）。同じクライアントが Cloud と Server の両方に対応します（`<url>/api`）。
-- **Gerrit：** **サーバー URL**（コンテキストパスがある場合は含めます）、**ユーザー名**、トークンとしての HTTP パスワード。これらは HTTP の Basic 認証で送られます。GitPoulpi はサーバーの `/a/` の REST API と通信し、各応答の先頭にある `)]}'` の行を無視します。ユーザー名は秘密ではないため `config.toml` に（`account` として）保存され、パスワードは認証情報ヘルパーに保存されます。リポジトリは PULL REQUESTS で Gerrit の*プロジェクト*にリンクされます（そのチェンジがそこに一覧表示されます）。Gerrit には Issue がなく、チェンジは push して作成します（[レビュー](review.md#gerrit)の*レビュー用の push*を参照）。
+- **Gerrit：** **サーバー URL**（コンテキストパスがある場合は含めます）、**ユーザー名**、トークンとしての HTTP パスワード。これらは HTTP の Basic 認証で送られます。GitPoulpi はサーバーの `/a/` の REST API と通信し、各応答の先頭にある `)]}'` の行を無視します。ユーザー名は秘密ではないため `config.toml` に（`account` として）保存され、パスワードは認証情報ヘルパーに保存されます。リポジトリは PULL REQUEST で Gerrit の*プロジェクト*にリンクされます（そのチェンジがそこに一覧表示されます）。Gerrit には Issue がなく、チェンジは push して作成します（[レビュー](review.md#gerrit)の*レビュー用の push*を参照）。
 - **Redmine：** Redmine の**サイト URL**（サブパスがある場合は含めます。例：`host/redmine`）と API キー（`X-Redmine-API-Key` で送信）。Redmine が 403 または HTML のページを返す場合は、REST Web サービスがオフです（管理者に依頼するか、**Administration > Settings > API** でオンにしてください）。
 
 Jira、Trello、Linear、YouTrack、Redmine は Issue トラッカー専用です。pull request、クローンするリポジトリ、SSH 鍵はありません。Bitbucket には Issue がありません（Atlassian が Bitbucket Issues を廃止しました）。代わりに、Bitbucket リポジトリの ISSUES セクションを Jira プロジェクトにリンクしてください。
@@ -128,7 +128,7 @@ GitPoulpi は、プロファイルのトークンを次の順序で探します�
 
 ## 4. リポジトリをリンクする
 
-リンクは明示的で、リポジトリごとに行います。プロファイルが接続されていると、Refs サイドバーの TAGS の後に **PULL REQUESTS** セクションと **ISSUES** セクションが表示されます。各セクションには、プロバイダーとプロジェクトの 2 つのドロップダウンがあります。
+リンクは明示的で、リポジトリごとに行います。プロファイルが接続されていると、Refs サイドバーの TAGS の後に **PULL REQUEST** セクションと **ISSUES** セクションが表示されます。各セクションには、プロバイダーとプロジェクトの 2 つのドロップダウンがあります。
 
 - プロバイダーのドロップダウンは、リポジトリのリモート（`origin` が先頭）に一致するアカウントを、`owner/name · origin · GitHub` のような行で**提案**します。1 つ選ぶと、プロバイダーとプロジェクトの両方が設定されます。
 - 自動でリンクされるものはありません。Jira、Trello、Linear、YouTrack、Redmine は、それらを指すリモートがないため提案されません。自分で選んでください。
@@ -137,7 +137,7 @@ GitPoulpi は、プロファイルのトークンを次の順序で探します�
 
 2 つのセクションは**別々に**リンクされます。たとえば、pull request は Azure DevOps から、Issue は Jira から取得できます。
 
-| プロバイダー | PULL REQUESTS のプロジェクト | ISSUES のプロジェクト |
+| プロバイダー | PULL REQUEST のプロジェクト | ISSUES のプロジェクト |
 |---|---|---|
 | GitHub、GitLab | `owner/name`、`group/sub/proj` | 同じ |
 | Azure DevOps | `Project/Repo`（組織はプロファイルから決まる） | `Project`（ワークアイテム） |
@@ -314,7 +314,7 @@ gitpoulpi hosting assignment --block
 |---|---|
 | *接続*が認証エラーで失敗する | トークンが間違っている、期限切れ、または失効しています。新しく作成してください。 |
 | スコープが赤で一覧されている | トークンにそのスコープがありません。接続は機能しますが、その機能は使えません。ホストでスコープを追加し、**編集**から新しいトークンを貼り付けてください。 |
-| サイドバーに PULL REQUESTS セクションがない | 有効なプロファイルが接続されていません。接続してから、セクションのドロップダウンでリポジトリをリンクしてください。 |
+| サイドバーに PULL REQUEST セクションがない | 有効なプロファイルが接続されていません。接続してから、セクションのドロップダウンでリポジトリをリンクしてください。 |
 | 一覧に*再接続*の行がある | トークンが失われた（認証情報ヘルパーなしでの再起動）か、期限切れです。行をクリックしてプロファイルを開いてください。 |
 | セルフマネージドのインスタンスで失敗する | **ホストドメイン**にパスが含まれていないこと、そしてコンピューターがそのインスタンスの証明書を信頼していることを確認してください。 |
 

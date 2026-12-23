@@ -86,7 +86,7 @@ stage 一个文件、一个文件夹或全部内容之前，会先检查它将�
 - **换行**（`w`）把长行折行显示，而不是截断。
 - **缩略**（`Shift+M`）在滚动条旁显示整个文件的缩略图。点击它即可跳转。所选单词的其他出现位置会被着色，并标记在滚动条上。
 - `n` 和 `p`（或栏上的箭头）在 hunk 之间跳转。
-- **Auto**（最后一个按钮，`Shift+C`）是读取文件所用的编码。点击它（或按 `Shift+C`，或在命令面板中运行 *Diff：选择编码…*）并从列表中选一个：先是**自动检测**，然后是 UTF-8、UTF-8 BOM、UTF-16 LE 和 BE、Windows-1252、ISO-8859-1、ISO-8859-15、Windows-1250、Windows-1251、KOI8-R、Shift_JIS、EUC-JP、GBK、Big5 和 EUC-KR（输入可搜索列表）。文件的两侧会以精确的字节、按该编码重新读取，所以 Latin-1 文件能显示出重音字符，UTF-16 文件（git 视其为二进制）能显示出它的各行。这个选择会在你退出之前按该文件的路径记住，在此视图和[评审](review.md)中都有效。选择了编码时，hunk 是此视图自己的，所以 stage 和丢弃不可用（选择**自动检测**即可再次 stage）。读取较慢时，片刻之后标题中会显示*正在按 ... 读取*。
+- **自动**（最后一个按钮，`Shift+C`）是读取文件所用的编码。点击它（或按 `Shift+C`，或在命令面板中运行 *Diff：选择编码…*）并从列表中选一个：先是**自动检测**，然后是 UTF-8、UTF-8 BOM、UTF-16 LE 和 BE、Windows-1252、ISO-8859-1、ISO-8859-15、Windows-1250、Windows-1251、KOI8-R、Shift_JIS、EUC-JP、GBK、Big5 和 EUC-KR（输入可搜索列表）。文件的两侧会以精确的字节、按该编码重新读取，所以 Latin-1 文件能显示出重音字符，UTF-16 文件（git 视其为二进制）能显示出它的各行。这个选择会在你退出之前按该文件的路径记住，在此视图和[评审](review.md)中都有效。选择了编码时，hunk 是此视图自己的，所以 stage 和丢弃不可用（选择**自动检测**即可再次 stage）。读取较慢时，片刻之后标题中会显示*正在按 ... 读取*。
 
 ![同一个 diff 的分栏布局，前后并排](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/diff-split.png)
 
@@ -118,15 +118,15 @@ commit 表单位于右侧窗格底部，它的 **摘要** 同时也是 Log 中�
 - 按仓库，[设置](settings.md#仓库专属commit)可以让你 **每次 commit 时 push**、让表单以 **消息模板** 开头（并把其中的 `#` 注释从消息里去掉），以及让 merge 改为 **squash**：此时表单会带着 git 的 squash 消息打开。
 - 链接了托管集成时，在表单中按 `Alt+R` 会插入一个议题引用；参见[托管平台与议题跟踪器](hosting-integration.md)。
 
-开启 [AI](ai.md) 后，摘要右侧的 **`✦`** 按钮会根据 staged 的更改撰写一条消息（`Ctrl+G i`），而**用 AI 撰写 commits**会把你的工作拆分成若干次 commit，见下文。文本会进入表单供你编辑；在你按下 commit 按钮之前，不会 commit 任何内容。
+开启 [AI](ai.md) 后，摘要右侧的 **`✦`** 按钮会根据 staged 的更改撰写一条消息（`Ctrl+G i`），而**用 AI 撰写 commit**会把你的工作拆分成若干次 commit，见下文。文本会进入表单供你编辑；在你按下 commit 按钮之前，不会 commit 任何内容。
 
-**用 AI 撰写 commits**位于“修订”行的右端，会随右侧窗格一起缩小而不是消失：先是完整标签，然后是 **AI 撰写**，最后只剩 **`✦`**。在任何宽度下它都保留自己的点击、提示和按键（`Ctrl+G Shift+C`）。
+**用 AI 撰写 commit**位于“修订”行的右端，会随右侧窗格一起缩小而不是消失：先是完整标签，然后是 **AI 撰写**，最后只剩 **`✦`**。在任何宽度下它都保留自己的点击、提示和按键（`Ctrl+G Shift+C`）。
 
 摘要行右端的 **`✦`**（生成消息）和 **`#`**（插入 issue 引用）按钮也同样缩小：窗格变窄时先去掉边距，再折叠为一个 **`⋯`** 按钮，其菜单列出这两项，所以哪一个都不会消失。
 
 ## commit 撰写器：把你的更改拆分成多次 commit
 
-*（需要开启 AI：参见 [AI 辅助](ai.md)。）*按下**用 AI 撰写 commits**（或 `Ctrl+G C`，或右键点击工作更改行）。模型会提出若干次 commit，每次附带其文件；每个已更改的文件恰好属于一次 commit，无效的方案会被退回给模型一次。方案会作为审阅界面打开，此时尚未 commit 任何内容：
+*（需要开启 AI：参见 [AI 辅助](ai.md)。）*按下**用 AI 撰写 commit**（或 `Ctrl+G C`，或右键点击工作更改行）。模型会提出若干次 commit，每次附带其文件；每个已更改的文件恰好属于一次 commit，无效的方案会被退回给模型一次。方案会作为审阅界面打开，此时尚未 commit 任何内容：
 
 ![commit 撰写器：四个建议的 commit，每个都可展开查看其文件，带有上移、下移、编辑和丢弃控件，以及重置、取消和创建 4 个 commit 按钮](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/composer.png)
 
@@ -195,7 +195,7 @@ commit 表单位于右侧窗格底部，它的 **摘要** 同时也是 Log 中�
 
 ## Stash、补丁和 Git LFS
 
-- **Stash** 和 **弹出** 在工具栏中；参见[使用 Log](log-and-history.md#分支tag-和-引用侧栏)。
+- **Stash** 和 **Pop** 在工具栏中；参见[使用 Log](log-and-history.md#分支tag-和-引用侧栏)。
 - **创建补丁** 和 **应用补丁** 在 commit 菜单和引用菜单中；CLI 有 `gitpoulpi patch`。
 - 用 Git LFS 存储的大文件，在你 pull 其内容之前显示为小的指针文件；参见 [Git LFS](lfs.md)。
 

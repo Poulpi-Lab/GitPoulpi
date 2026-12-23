@@ -56,7 +56,7 @@
 - `Ctrl+PageUp` 和 `Ctrl+PageDown` 切换标签页；在终端会传递 `Ctrl+Shift+Tab` 和 `Ctrl+Tab` 时（kitty 键盘协议；部分终端和复用器会自行占用它们），这两个键也可以。`Ctrl+W` 关闭当前标签页。中键点击标签页也会关闭它（并询问同样的问题）。
 - `t`（或 `Ctrl+N Tab`）打开标签页选择器，一个可搜索的已打开标签页列表。
 - **调整标签页顺序：**按住某个仓库标签页并向两侧拖动（标签页的虚影会跟着指针，一条竖线显示它将落在哪里；`Esc` 取消），或拖动标签页选择器中的一行，在选择器高亮的行上按 `Alt+Up` / `Alt+Down`，或在命令面板中运行 **标签页：左移** / **标签页：右移**。顺序会随会话保存。不移动的普通点击仍然是选中该标签页。房子、工作空间标记和 `+` 永远不会移动。
-- 当你通过 `gp` shell 包装器启动 GitPoulpi、并且该标签页不是你启动时所在的文件夹时，标签页右侧会出现 **退出并 cd 到此**。参见[跟随标签页的文件夹](following-the-tab-folder.md)。
+- 当你通过 `gp` shell 包装器启动 GitPoulpi、并且该标签页不是你启动时所在的文件夹时，标签页右侧会出现 **退出并 cd 到此处**。参见[跟随标签页的文件夹](following-the-tab-folder.md)。
 - 房子之后的**工作空间标记**（一个彩色圆点加名称，或“无工作空间”）用于切换[工作空间](workspaces.md)：点击它或按 `Alt+W`。有了工作空间后才会出现。
 
 ![列出已打开仓库的标签页选择器](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/tab-picker.png)
@@ -85,22 +85,22 @@
 | 按钮 | 作用 |
 |---|---|
 | **撤销**、**重做** | 撤回或恢复上一次操作（`Ctrl+Z`、`Ctrl+Y`）。撤销关闭时隐藏。参见[撤销与重做](undo-redo.md)。 |
-| **Pull** `▾` | 按 **设置 > Git 与编码 > Pull 按钮** 所指定的方式 pull。`▾` 列表有 **Fetch 全部**、**Pull（尽可能 fast-forward）**、**Pull（仅 fast-forward）** 和 **Pull（rebase）**，然后是 **Pull 所有分支**（`Ctrl+G Ctrl+P`），以及针对当前检出分支的其他各模式的同类行。列表项只运行一次，不会改变按钮。 |
+| **Pull** `▾` | 按 **设置 > Git 与编码 > Pull 按钮** 所指定的方式 pull。`▾` 列表有 **Fetch All**、**Pull（可能时 fast-forward）**、**Pull（仅 fast-forward）** 和 **Pull（rebase）**，然后是 **Pull 所有分支**（`Ctrl+G Ctrl+P`），以及针对当前检出分支的其他各模式的同类行。列表项只运行一次，不会改变按钮。 |
 | **Push** `▾` | push 已检出的分支。`▾` 列表会一次性 push 到你选择的远程。 |
 | **分支** | 在已检出的 commit 处创建分支。 |
 | **Tag** | 在已检出的 commit 处创建 tag。 |
-| **Stash**、**弹出** | stash 所有更改。弹出最新的 stash。 |
+| **Stash**、**Pop** | stash 所有更改。弹出最新的 stash。 |
 | **LFS** `▾` | Git LFS 操作：fetch、检出、pull、push、清理（`Ctrl+G l`）。Git LFS 关闭时隐藏。参见 [Git LFS](lfs.md)。 |
 | **Flow** `▾` | 分支工作流菜单（开始、完成、同步、提升；`Ctrl+G Shift+W`）。只在有工作流的仓库中显示。参见[分支工作流](branching-workflows.md)。 |
 | **搜索** | 在 Log 之上打开 commit 搜索栏（`f`）。 |
 
 在末端（一行的右侧，一列的底部），当仓库已关联到托管平台时，一个**标记**会显示已检出分支的 pull request（例如 `GH #12` 或 `GL !53`），或显示暗淡的 `+ PR`。**设置 > 外观 > 将 pull request 按钮固定在末端**（默认开启）让它留在那里；关闭后，它与其他按钮一起排列并随其对齐。行变窄时，标记最先缩小（先是 `● #12`，再只剩状态符号），最后才收进 `⋯` 菜单。参见[托管平台与议题跟踪器](hosting-integration.md)。在列中，配置组合框占最后一行。
 
-在最右端，当你有两个或更多[配置](settings.md#配置)时，**配置组合框**为此仓库选择 commit 身份。第一行*默认*跟随 **设置 > 配置**。选择配置之后，GitPoulpi 会询问是否也把它的名称和邮箱写入仓库的 git 配置（`user.name`、`user.email`）。**写入 git 配置**会写入它们。`Esc` 只在 GitPoulpi 中保留该选择。命令面板：`仓库：更改配置…`。
+在最右端，当你有两个或更多[配置](settings.md#配置)时，**配置组合框**为此仓库选择 commit 身份。第一行*默认*跟随 **设置 > 配置**。选择配置之后，GitPoulpi 会询问是否也把它的名称和邮箱写入仓库的 git 配置（`user.name`、`user.email`）。**写入 git 配置**会写入它们。`Esc` 只在 GitPoulpi 中保留该选择。命令面板：`仓库：更改配置文件…`。
 
 每个按钮都有对应的命令面板命令和快捷键。
 
-![工具栏下方展开的 Pull 列表：Fetch 全部和三种 pull 方式](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/pull-push-tooltip.png)
+![工具栏下方展开的 Pull 列表：Fetch All和三种 pull 方式](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/pull-push-tooltip.png)
 
 ## 横幅
 

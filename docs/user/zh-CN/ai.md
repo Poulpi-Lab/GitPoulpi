@@ -43,7 +43,7 @@ GitPoulpi 从不要求账号，并且 **AI 默认关闭**。开启 AI 后，它�
    - **环境变量** 只为该代理的进程设置，绝不会作用于 GitPoulpi 或其他配置。**添加环境变量** 会提供对该代理重要的、有文档说明的变量，并说明各自的作用（禁用遥测和更新检查、强度级别、配置目录、API 密钥、基础 URL 或本地主机等）；你也可以输入 `NAME` 或 `NAME=value`。之后每个变量都有自己的 **Env NAME** 行：它的值显示为一个按钮（按下后可输入新值，离开输入框时保存），旁边的 **[x]** 按钮会删除该变量。值可以是 `${env:NAME}`，以借用 GitPoulpi 自身的某个变量（对 API 密钥很方便，这样它们不会被写入 `config.toml`）。看起来像机密的值（名称以 `_KEY`、`_TOKEN`、`_SECRET` 等结尾，或带有知名密钥前缀）显示为圆点，需要重新输入。值绝不会被记录到日志。
    - **HTTP 提供商 > 提供商预设** 会为 OpenAI、Anthropic、OpenRouter、Google Gemini、xAI、DeepSeek、Mistral、Groq、Together、Fireworks、Cerebras、Perplexity、Moonshot、Qwen（DashScope）、Zhipu（GLM），以及本地服务器 Ollama、LM Studio、llama.cpp、vLLM、Jan 和 LocalAI 填充基础 URL 和一个模型。**模型** 是该提供商的模型下拉列表，也允许输入自由文本。
 
-3. 按 **测试连接**：*上次测试* 显示 `connected: the model answered` 或 `failed: <reason>`。
+3. 按 **测试连接**：*上次测试* 显示 `已连接：模型已应答` 或 `failed: <reason>`。
 4. 有多个配置时，请在底部选择 **默认配置**；每个操作仍可指定自己的配置。
 
 ![本地代理的 AI 页面“配置”区块的下半部分：运行模式、参数、模型、工作文件夹、超时（秒）、两个 Env 行、添加环境变量和测试连接](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/settings-ai-agent.png)
@@ -400,7 +400,7 @@ GitPoulpi 放进请求的每一项输入都有大小限制，它们是 `[ai.limi
 | `failed:` 401 | 密钥错误，或是另一个提供商的密钥：请重新输入。 |
 | `failed:` 404 | 那里不存在该 **模型**：清空它以使用默认值。 |
 | `failed:` 连接错误（Ollama、LM Studio） | 服务器未运行，或 **基础 URL** 的端口有误或缺少 `/v1`。 |
-| 输入密钥后显示 `(not set)` | 没有凭据助手：请配置一个（`git config --global credential.helper ...`）并重新输入。 |
+| 输入密钥后显示 `（未设置）` | 没有凭据助手：请配置一个（`git config --global credential.helper ...`）并重新输入。 |
 | *超出 AI 限制* | 请求中的某项输入超过了 `[ai.limits]` 的某个限制：选择 *全部发送*、*发送截断版本*、*打开设置* 或 *取消*（见[输入限制](#输入限制)）。 |
 | “冲突大于限制” | 冲突超过了 `ai.limits.conflict_bytes`（默认 40000）。*仍然发送* 会发送一次；*打开设置* 会前往 设置 > AI > 限制 中的该限制。 |
 | 语言或风格不对 | 添加指令；编辑器中的“快速插入”快捷项能让这件事很快完成。 |

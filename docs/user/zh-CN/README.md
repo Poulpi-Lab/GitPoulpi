@@ -24,10 +24,10 @@ GitPoulpi 是一个终端 Git 客户端，拥有可点击的 commit 图、命令
 | 处理嵌套的仓库 | [子模块](submodules.md) | 引用侧栏的**子模块**分区；命令面板 **Git：更新所有子模块**、**引用：更新子模块（所选）** |
 | 解决 merge 冲突 | [解决 merge 冲突](merge-conflicts.md) | 在状态窗格的 `!` 行上按 `Enter`、横幅的**解决冲突…**按钮，或在 Diff 视图中按 `Shift+E`；命令面板 **冲突：打开 merge 编辑器** |
 | 评审 pull 或 merge request | [评审 pull request](review.md) | 在 **PULL REQUESTS** 分区的某一行上按 `Enter`、在 Radar 行上按 `e`、在工作空间搜索中按 `Alt+R`；命令面板 **托管：评审请求…** |
-| 浏览、创建和管理 pull request 和议题 | [Pull request 和议题](pull-requests-and-issues.md) | 引用侧栏的 **PULL REQUESTS** 和 **ISSUES** 分区（`n` 新建一个）；命令面板 **Pull request：创建 pull request…**、**托管：新建议题…**。请先连接账号：[托管平台与议题跟踪器](hosting-integration.md) |
+| 浏览、创建和管理 pull request 和议题 | [Pull request 和议题](pull-requests-and-issues.md) | 引用侧栏的 **PULL REQUESTS** 和 **议题** 分区（`n` 新建一个）；命令面板 **Pull request：创建 pull request…**、**托管：新建议题…**。请先连接账号：[托管平台与议题跟踪器](hosting-integration.md) |
 | 阅读并回复议题或请求的讨论 | [对话](conversations.md) | 在议题行、看板卡片或 Radar 行上按 `Enter`；命令面板 **托管：打开议题对话…** |
-| 以看板查看我的议题 | [议题看板](pull-requests-and-issues.md#议题看板) | ISSUES 标题上的**看板**按钮；命令面板 **议题：打开看板** |
-| 以 Markdown 笔记保存议题，无需令牌 | [本地议题与 Obsidian](local-issues.md) | ISSUES 分区，提供方为 `本地 Markdown - <名称>`；命令面板 **本地议题：在 Obsidian 中打开…** |
+| 以看板查看我的议题 | [议题看板](pull-requests-and-issues.md#议题看板) | 议题 标题上的**看板**按钮；命令面板 **议题：打开看板** |
+| 以 Markdown 笔记保存议题，无需令牌 | [本地议题与 Obsidian](local-issues.md) | 议题 分区，提供方为 `本地 Markdown - <名称>`；命令面板 **本地议题：在 Obsidian 中打开…** |
 | 跨多个 commit 重写作者、日期、消息或文件 | [重写历史](history-rewrite.md) | `Ctrl+G Shift+H`；命令面板 **重写：历史工作台** |
 | 撤销（或重做）一次操作 | [撤销与重做](undo-redo.md) | `Ctrl+Z` / `Ctrl+Y`；`Alt+Z` 打开撤销历史；命令面板 **编辑：撤销** |
 | 用一个键运行多个操作（stage、AI 消息、commit、push 等） | [序列](sequences.md) | 设置 > 序列；命令面板 **序列：<名称>** |
@@ -52,7 +52,7 @@ GitPoulpi 是一个终端 Git 客户端，拥有可点击的 commit 图、命令
 13. **[工作空间](workspaces.md)**：有名称的仓库分组，各有自己的标签页和可选的默认提交配置文件、标签栏标记、工作空间标签页、全部 fetch、全部 pull、克隆缺失的仓库。
 14. **[搜索](search.md)**：一个模糊查找器（`Ctrl+Alt+F`），覆盖工作空间或已打开标签页中所有仓库的分支、tag、worktree、stash、commit、pull/merge request 和议题。
 15. **[Radar](radar.md)**：把工作空间（或你已打开的标签页）中的 pull/merge request、议题和进行中的工作汇总在一个列表中：筛选、固定、延后，以及每一行能做什么。
-16. **[Pull request 和议题](pull-requests-and-issues.md)**：侧栏的 PULL REQUESTS 和 ISSUES 分区、议题看板、创建 pull request 或议题、工具栏标记、commit 消息中的引用。
+16. **[Pull request 和议题](pull-requests-and-issues.md)**：侧栏的 PULL REQUESTS 和 议题 分区、议题看板、创建 pull request 或议题、工具栏标记、commit 消息中的引用。
 17. **[对话](conversations.md)**：在窗口内阅读并回复议题或请求的讨论、以谁的身份发布，以及各托管平台不能做什么。
 18. **[评审 pull request](review.md)**：带评论串的评审视图、待处理评审，以及批准 / 请求更改。
 19. **[打开方式](open-in.md)**：标题栏中的列表，可在终端、多路复用器、编辑器或文件管理器中打开活动标签页的文件夹。

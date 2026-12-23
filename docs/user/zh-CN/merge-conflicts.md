@@ -77,7 +77,7 @@
 
 merge 停止期间（因冲突停下，或执行 `git merge --no-commit` 之后），commit 消息框中会填入 git 的 merge 消息，例如 `Merge branch 'feature'`，可直接编辑。只有在消息框为空时才会填入：你输入的消息会保留。中止 merge 时，如果你没有改动过这条消息，它会被清除。
 
-当没有文件剩下时，横幅会提供 **commit merge**（cherry-pick、revert 或 rebase 则为 **继续**）和 **中止 merge**，后者会先询问：它会把 HEAD、索引和工作区恢复到原来的状态。
+当没有文件剩下时，横幅会提供 **Commit merge**（cherry-pick、revert 或 rebase 则为 **继续**）和 **中止 merge**，后者会先询问：它会把 HEAD、索引和工作区恢复到原来的状态。
 
 ![所有文件都已解决后的横幅：“merge 进行中，所有冲突已解决”，带有 commit merge 和中止 merge 按钮，已解决的文件位于 Staged Files 下](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-commit-merge.png)
 
@@ -89,7 +89,7 @@ rebase 也同样逐步停下。它的横幅会写出分支及其所基于的目�
 
 ![两个文件都解决后的 rebase 横幅：只剩继续、跳过和中止，两个文件都位于 Staged Files 下](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/conflict-banner-continue.png)
 
-如果 merge 的结果与 HEAD 相同（你在所有地方都采用了我方），那么没有任何东西被 stage，也没有已更改的文件，但仍然可以完成它：**commit merge** 会打开带有 merge 消息的 commit 提示，而且该 commit 有两个父 commit。同样，在 merge 停下期间，撰写器的 commit 按钮即使没有 stage 任何内容也是启用的。
+如果 merge 的结果与 HEAD 相同（你在所有地方都采用了我方），那么没有任何东西被 stage，也没有已更改的文件，但仍然可以完成它：**Commit merge** 会打开带有 merge 消息的 commit 提示，而且该 commit 有两个父 commit。同样，在 merge 停下期间，撰写器的 commit 按钮即使没有 stage 任何内容也是启用的。
 
 空的 cherry-pick 或 revert（更改已经应用过）无法 commit：git 会拒绝，**继续** 会这样说明，并指向 **跳过**。**跳过**（横幅按钮、命令面板项 *Git：跳过 cherry-pick 或 revert*、CLI `conflicts skip`）会先询问，然后结束该操作，不为它记录任何内容；HEAD、索引和工作区回到 HEAD。跳过不可撤销（除了你有意放弃的东西，没有任何东西会丢失）；merge 没有可跳过的内容。
 
@@ -119,7 +119,7 @@ GitPoulpi 可以在你 merge *之前*就告诉你。当你所在的分支会与�
 - **基础分支**：当 GitPoulpi 已经知道该分支的 pull request 的目标分支时（“Pull requests”区域保存的缓存；为此不会发起任何网络调用），就是那个目标分支；否则是符合 **基础分支** 模式（设置 > 冲突预防）的分支中、自分叉以来 commit 最少的那个。并列时，选择其末端离分叉点最近的分支，然后是远程跟踪分支优先于本地分支，最后按名称。分支本身及其自己的远程副本永远不会是基础分支。
 - **弹出窗口**（点击该提示，或用命令面板的 **冲突：显示预测的冲突**，它可以用键盘操作）列出这些文件，并有 **打开 merge 预览** 和 **Rebase 到基础分支**。它们是基础分支自己的菜单项（*将 <base> merge 到 <branch>*、*将 <branch> rebase 到 <base>*）替你执行：会记入撤销日志，所以 `Ctrl+Z` 可以撤回，确实有冲突的 merge 会像其他 merge 一样停在 merge 编辑器里。左右键在按钮之间移动，Enter 按下其中一个，Esc 关闭。
 - **何时运行**：在后台，仓库安静下来（一次 commit、一次 checkout、一次移动了分支的 fetch、一次 rebase）约 2 秒后，每个 `(HEAD, 基础分支)` 组合运行一次。HEAD 一移动，提示就会隐藏，随后带着新的结果重新出现，或不再出现。分离的 HEAD 不会被检查。
-- **基础分支列表**：仓库的基础分支来自哪里，是它的 **冲突预防** 页中的一个选择。**默认** 沿用全局默认（内置的 `**`，即所有分支，直到你在 设置 > 冲突预防 中选择另一个列表）；**列表：<名称>** 沿用你的某个命名列表；**自有列表** 是仓库自己的列表。列表是共享的：编辑其中一个，每个沿用它的仓库都会在下次检查时采用更改，无需重启。**另存为列表…** 把仓库自己的模式变成一个命名列表，**恢复默认** 丢弃仓库的选择。删除仓库所沿用的列表会让它改用默认列表。
+- **基准分支列表**：仓库的基础分支来自哪里，是它的 **冲突预防** 页中的一个选择。**默认** 沿用全局默认（内置的 `**`，即所有分支，直到你在 设置 > 冲突预防 中选择另一个列表）；**列表：<名称>** 沿用你的某个命名列表；**自有列表** 是仓库自己的列表。列表是共享的：编辑其中一个，每个沿用它的仓库都会在下次检查时采用更改，无需重启。**另存为列表…** 把仓库自己的模式变成一个命名列表，**恢复默认** 丢弃仓库的选择。删除仓库所沿用的列表会让它改用默认列表。
 - **关闭**：设置 > 冲突预防 中的 **启用主动冲突检测**，或在某个仓库自己的 **冲突预防** 页中关闭。在脚本中，`gitpoulpi conflicts check` 会以 JSON 打印同样的结果（[CLI 参考](cli-reference.md)）。
 
 ## 代理

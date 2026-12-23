@@ -1259,7 +1259,9 @@ impl MergeView {
                 // back to the default size, no drag.
                 let now = std::time::Instant::now();
                 let double = self.ui.last_press.is_some_and(|(t, h)| {
-                    h == hit && now.duration_since(t) < crate::pane_layout::DOUBLE_CLICK_WINDOW
+                    h == hit
+                        && crate::double_click::gap(t, now)
+                            < crate::pane_layout::DOUBLE_CLICK_WINDOW
                 });
                 if double {
                     self.ui.last_press = None;

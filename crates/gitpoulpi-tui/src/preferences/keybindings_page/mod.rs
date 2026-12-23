@@ -886,10 +886,10 @@ impl PreferencesState {
                 {
                     self.keys.selected = index;
                     self.keys.zone = Zone::List;
-                    let double = self
-                        .keys
-                        .last_click
-                        .is_some_and(|(i, t)| i == index && t.elapsed() < DOUBLE_CLICK);
+                    let double = self.keys.last_click.is_some_and(|(i, t)| {
+                        i == index
+                            && crate::double_click::gap(t, std::time::Instant::now()) < DOUBLE_CLICK
+                    });
                     self.keys.last_click = Some((index, Instant::now()));
                     if double {
                         self.keys.last_click = None;

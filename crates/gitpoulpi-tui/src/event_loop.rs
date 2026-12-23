@@ -156,7 +156,7 @@ pub(crate) fn run_in_repo(
     let mut frame: Option<window::FrameInputs> = None;
     loop {
         window.wait_for_work()?;
-        let draws = window.draws_before_input();
+        let mut draws = window.draws_before_input();
         let t = Instant::now();
         let inputs = match frame.take() {
             Some(held) if !draws => held,
@@ -164,8 +164,13 @@ pub(crate) fn run_in_repo(
         };
         stall_trace("tick", t);
         if draws {
+            window.test_hold_sections();
+            draws = !window.input_beats_the_frame();
+        }
+        if draws {
             let t = Instant::now();
             window.draw_frame(&inputs)?;
+            window.frame_painted();
             stall_trace("draw", t);
             window.finish_refresh_trace();
         }

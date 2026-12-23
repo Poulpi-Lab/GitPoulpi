@@ -145,6 +145,7 @@ mod diff_encoding_menu;
 mod diff_recode;
 mod diff_view;
 mod dir_picker;
+mod double_click;
 mod editor;
 mod editor_buffer;
 mod editor_charset;

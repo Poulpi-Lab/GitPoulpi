@@ -1642,7 +1642,9 @@ impl RepoDialogs {
         if mouse.kind == MouseEventKind::Down(MouseButton::Left) {
             let now = Instant::now();
             double = self.last_click.is_some_and(|(t, c, r)| {
-                now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == mouse.column && r == mouse.row
+                crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW
+                    && c == mouse.column
+                    && r == mouse.row
             });
             // A double click is consumed: a third click starts over.
             self.last_click = (!double).then_some((now, mouse.column, mouse.row));

@@ -166,16 +166,30 @@ fn branch_fields(screen: &Screen, from: &str, to: &str) -> bool {
 }
 
 fn launch(repo: &Path, session: &str, config: &Path) -> Terminal {
+    // The hosting sections arrive a moment after the branches and move the
+    // rows above them: a drag aimed before that has a moving target.
+    launcher(repo, session, config)
+        .ready_when("the whole Refs pane and the fixture's log", |s| {
+            pane_has_branches(s) && s.contains("PULL REQUESTS") && s.contains("ISSUES")
+        })
+        .spawn()
+}
+
+fn pane_has_branches(s: &Screen) -> bool {
+    s.contains("second") && s.contains("fourth") && remote_row(s, "desktop").is_some()
+}
+
+fn launcher(repo: &Path, session: &str, config: &Path) -> common::Launch {
     common::launch(repo)
         .session(session)
         .config_dir(config)
         .size(COLS, ROWS)
         .env("GITPOULPI_NO_BROWSER", "1")
         .env("GITPOULPI_TOKEN_HUB", "hub-token")
-        .ready_when("the fixture's log and its remote branches", |s| {
-            s.contains("second") && s.contains("fourth") && remote_row(s, "desktop").is_some()
-        })
-        .spawn()
+        .ready_when(
+            "the fixture's log and its remote branches",
+            pane_has_branches,
+        )
 }
 
 #[test]
@@ -245,6 +259,38 @@ fn the_pull_request_row_is_grayed_with_the_reason_when_the_host_is_unknown() {
         "a grayed row must not open the form\n{}",
         term.text()
     );
+}
+
+/// A drag that starts on the frame on screen while the next one waits to be
+/// painted acts on what was on screen. The Refs pane first shows the branches,
+/// then the pull request and issue sections, which move the REMOTE rows up:
+/// that frame is held back (`GITPOULPI_TEST_HOLD_SECTIONS_MS`) and the drag
+/// is made meanwhile.
+///
+/// Falsified: with the frame painted before the waiting input
+/// (`input_beats_the_frame` always false) the press lands on an empty row and
+/// no menu opens, every time.
+#[test]
+fn a_drag_begun_while_a_refresh_waits_to_be_painted_takes_the_row_that_was_shown() {
+    let mock = mock_host::start(Options {
+        port: 0,
+        bare_root: None,
+    })
+    .unwrap();
+    let fx = setup(mock.port, true);
+    let mut term = launcher(fx.repo.root(), "pr-drop-late-frame", fx.config.path())
+        .env("GITPOULPI_TEST_HOLD_SECTIONS_MS", "3000")
+        .spawn();
+    // Not a wait for a state: the frame is held by now. On a machine too slow
+    // for that the drag simply comes before the news, and passes.
+    std::thread::sleep(Duration::from_millis(700));
+    let from = wait_remote(&term, "main");
+    let to = wait_remote(&term, "desktop");
+    term.drag(from, to).unwrap();
+    term.wait_for("the drop menu of the rows that were shown", STEP, |s| {
+        s.contains(PR_ROW)
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 }
 
 /// The same drop in the Log graph itself: a remote-only pill onto another

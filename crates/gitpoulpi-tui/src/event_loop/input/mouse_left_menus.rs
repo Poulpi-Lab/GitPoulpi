@@ -280,7 +280,7 @@ pub(super) fn handle(
                 cx.hosting.editing = None;
                 let now = Instant::now();
                 let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                    now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                    crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
                 });
                 *cx.last_click = Some((now, col, row));
                 // The controls (Reconnect, the search box,
@@ -331,7 +331,7 @@ pub(super) fn handle(
     } else if let Some(ResizeGrab::LogColumn(c)) = resize_grab {
         let now = Instant::now();
         let double = cx.last_click.is_some_and(|(t, lc, lr)| {
-            now.duration_since(t) < DOUBLE_CLICK_WINDOW && lc == col && lr == row
+            crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && lc == col && lr == row
         });
         if double {
             // A second press on the same grip fits the column to its content
@@ -369,7 +369,7 @@ pub(super) fn handle(
         // clicks at the same screen position.
         let now = Instant::now();
         let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-            now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+            crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
         });
         *cx.last_click = Some((now, col, row));
         let carried = crate::refs_sidebar::pill_ref_name(
@@ -630,7 +630,7 @@ pub(super) fn handle(
     } else if let Some(ResizeGrab::CommitColumnPart(boundary)) = resize_grab {
         let now = Instant::now();
         let double = cx.last_click.is_some_and(|(t, lc, lr)| {
-            now.duration_since(t) < DOUBLE_CLICK_WINDOW && lc == col && lr == row
+            crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && lc == col && lr == row
         });
         if double {
             // The Log's rule: a second press on the same grip fits the part

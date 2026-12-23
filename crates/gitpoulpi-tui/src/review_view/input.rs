@@ -1457,7 +1457,7 @@ impl ReviewView {
     fn double_click(&mut self, mouse: MouseEvent) -> bool {
         let now = std::time::Instant::now();
         let double = self.last_click.is_some_and(|(t, c, r)| {
-            now.duration_since(t) < crate::pane_layout::DOUBLE_CLICK_WINDOW
+            crate::double_click::gap(t, now) < crate::pane_layout::DOUBLE_CLICK_WINDOW
                 && c == mouse.column
                 && r == mouse.row
         });

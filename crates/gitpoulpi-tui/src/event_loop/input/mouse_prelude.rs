@@ -1050,7 +1050,7 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
                 // double-click the word under the pointer.
                 let now = Instant::now();
                 let double = cx.last_click.is_some_and(|(t, c, r)| {
-                    now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                    crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
                 });
                 *cx.last_click = Some((now, col, row));
                 let pos = file_view::text_pos_at(insight, *cx.file_insight_area, col, row);
@@ -1406,7 +1406,9 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
                 if matches!(mouse.kind, MouseEventKind::Down(MouseButton::Left)) {
                     let now = Instant::now();
                     double = cx.last_click.is_some_and(|(t, c, r)| {
-                        now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                        crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW
+                            && c == col
+                            && r == row
                     });
                     *cx.last_click = Some((now, col, row));
                 }
@@ -1488,7 +1490,9 @@ pub(super) fn prelude(cx: &mut CommandCtx<'_>, mouse: MouseEvent) -> io::Result<
                     MouseEventKind::Down(MouseButton::Left) => {
                         let now = Instant::now();
                         let double = cx.last_click.is_some_and(|(t, c, r)| {
-                            now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                            crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW
+                                && c == col
+                                && r == row
                         });
                         *cx.last_click = Some((now, col, row));
                         if let Some(hit) = hit {

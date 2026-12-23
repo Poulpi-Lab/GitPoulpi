@@ -53,6 +53,7 @@ impl WindowState {
                     }
                 };
                 if !ready {
+                    crate::double_click::queue_empty(std::time::Instant::now());
                     break;
                 }
                 match event::read() {

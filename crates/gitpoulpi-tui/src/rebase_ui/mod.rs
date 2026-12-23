@@ -492,7 +492,9 @@ impl RebaseForm {
                 if i < self.rows.len() {
                     let now = std::time::Instant::now();
                     let double = self.last_row_press.is_some_and(|(t, r)| {
-                        r == i && now.duration_since(t) < crate::pane_layout::DOUBLE_CLICK_WINDOW
+                        r == i
+                            && crate::double_click::gap(t, now)
+                                < crate::pane_layout::DOUBLE_CLICK_WINDOW
                     });
                     self.cursor = i;
                     if double {

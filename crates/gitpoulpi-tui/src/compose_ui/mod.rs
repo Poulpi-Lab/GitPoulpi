@@ -444,7 +444,9 @@ impl ComposeForm {
             ComposePart::Row(row) => {
                 let now = std::time::Instant::now();
                 let double = self.last_row_press.is_some_and(|(t, r)| {
-                    r == row && now.duration_since(t) < crate::pane_layout::DOUBLE_CLICK_WINDOW
+                    r == row
+                        && crate::double_click::gap(t, now)
+                            < crate::pane_layout::DOUBLE_CLICK_WINDOW
                 });
                 self.selected = row;
                 if double {

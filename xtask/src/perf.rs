@@ -233,7 +233,10 @@ pub(crate) fn build_fixture(dir: &Path, nf: usize, nc: usize) -> Result<(), Stri
             }
         }
     }
-    git_in(dir, &["init", "-q", "-b", "main", "."])?;
+    git_in(
+        dir,
+        &["init", "-q", "-b", "main", "--object-format=sha1", "."],
+    )?;
     let mut child = Command::new("git")
         .args(["fast-import", "--quiet"])
         .current_dir(dir)

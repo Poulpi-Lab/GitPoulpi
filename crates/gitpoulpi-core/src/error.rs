@@ -18,6 +18,14 @@ pub enum Error {
     #[error("repository not found at {0}")]
     RepoNotFound(PathBuf),
 
+    /// The repository names its objects in a way GitPoulpi cannot read
+    /// (`extensions.objectFormat = sha256`, see [`crate::object_format`]).
+    /// Every operation on it answers this, in both backends, and changes
+    /// nothing. `format` is git's name of it (`sha256`), or
+    /// [`crate::object_format::COMPAT`].
+    #[error("{}", crate::object_format::message(.format))]
+    UnsupportedObjectFormat { format: String },
+
     #[error("working tree is not clean, operation requires a clean tree: {operation}")]
     DirtyWorkingTree { operation: &'static str },
 
@@ -526,6 +534,9 @@ pub enum TypedError {
         path: String,
         reason: String,
     },
+    UnsupportedObjectFormat {
+        format: String,
+    },
 }
 
 impl Error {
@@ -603,6 +614,11 @@ impl Error {
                 path: path.clone(),
                 reason: reason.clone(),
             }),
+            Error::UnsupportedObjectFormat { format } => {
+                Some(TypedError::UnsupportedObjectFormat {
+                    format: format.clone(),
+                })
+            }
             _ => None,
         }
     }
@@ -693,6 +709,9 @@ impl Error {
             TypedError::WorktreeFolderLeft { path, reason } => {
                 Error::WorktreeFolderLeft { path, reason }
             }
+            TypedError::UnsupportedObjectFormat { format } => {
+                Error::UnsupportedObjectFormat { format }
+            }
         }
     }
 }
@@ -772,6 +791,22 @@ mod tests {
             bare.to_string(),
             "cannot rewrite history: no rule is enabled"
         );
+    }
+
+    #[test]
+    fn an_object_format_refusal_round_trips_and_says_the_files_are_fine() {
+        for (format, name) in [("sha256", "SHA-256"), ("compatobjectformat", "SHA-1 and")] {
+            let original = Error::UnsupportedObjectFormat {
+                format: format.into(),
+            };
+            let text = original.to_string();
+            for part in [name, "GitPoulpi cannot read yet", "files are fine", "git"] {
+                assert!(text.contains(part), "{text}");
+            }
+            let wire = serde_json::to_string(&original.typed().unwrap()).unwrap();
+            let back = Error::from_typed(serde_json::from_str(&wire).unwrap());
+            assert_eq!(back.typed(), original.typed());
+        }
     }
 
     #[test]

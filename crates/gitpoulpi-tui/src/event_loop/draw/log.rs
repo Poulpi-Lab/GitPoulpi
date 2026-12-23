@@ -461,7 +461,9 @@ pub(in crate::event_loop) fn draw_log(frame: &mut Frame, ctx: &mut LogDrawCtx<'_
             // answered: the real message, not truncated.
             Err(e) => {
                 log_center_overlay = Some((
-                    vec![gitpoulpi_i18n::msg::log_draw::log_error(e)],
+                    vec![gitpoulpi_i18n::msg::log_draw::log_error(
+                        crate::daemon_link::error_text::error_text(e),
+                    )],
                     Style::default().fg(th().chrome.notice),
                 ));
             }

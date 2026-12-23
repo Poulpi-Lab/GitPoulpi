@@ -103,7 +103,10 @@ async fn run(
                 return finish(match response.result {
                     Ok(value) => serde_json::from_value::<RepoRef>(value)
                         .map_err(gitpoulpi_i18n::msg::task_error::init_malformed),
-                    Err(e) => Err(e.message),
+                    Err(e) => Err(match &e.kind {
+                        Some(typed) => crate::daemon_link::error_text::typed_text(typed),
+                        None => e.message,
+                    }),
                 });
             }
             // Broadcast events for other repositories share this

@@ -69,6 +69,9 @@ pub fn isolate_process_env() -> &'static Path {
         std::env::set_var("XDG_CACHE_HOME", sub("xdg-cache"));
         std::env::set_var("GIT_CONFIG_GLOBAL", &gitconfig);
         std::env::set_var("GIT_CONFIG_NOSYSTEM", "1");
+        // A test's own `git init` makes a repository GitPoulpi can read,
+        // whatever this git's default format is.
+        std::env::set_var("GIT_DEFAULT_HASH", "sha1");
         // Git for Windows' system attributes give `*.pdf`, `*.doc`, ... a text
         // diff driver (`diff=astextplain`), so such a file stopped diffing as
         // binary on Windows only.

@@ -21,6 +21,7 @@ mod log_hidden;
 mod log_refs;
 mod mailmap;
 mod network_auth;
+mod object_format;
 mod outside;
 mod predict;
 mod pull_split;
@@ -73,6 +74,7 @@ pub use log_hidden::*;
 pub use log_refs::*;
 pub use mailmap::*;
 pub use network_auth::*;
+pub use object_format::*;
 pub use outside::*;
 pub use predict::*;
 pub use pull_split::*;
@@ -383,6 +385,10 @@ macro_rules! for_each_contract_check {
             check_init_creates_a_repository_discover_agrees_with,
             check_init_honours_the_initial_branch_name,
             check_init_refuses_a_path_that_is_already_a_repository,
+            check_init_creates_a_sha1_repository,
+            check_a_sha256_repository_is_refused_and_untouched,
+            check_a_bare_sha256_repository_is_refused,
+            check_a_repository_with_compat_object_names_is_refused,
             check_clone_produces_a_usable_repository,
             check_clone_reports_progress_that_ends_at_done,
             check_clone_honours_the_branch_option,
@@ -805,6 +811,7 @@ mod meta_tests {
             include_str!("staging.rs"),
             include_str!("stat_cache.rs"),
             include_str!("repo_formats.rs"),
+            include_str!("object_format.rs"),
             include_str!("history.rs"),
             include_str!("stash.rs"),
             include_str!("remotes_network.rs"),

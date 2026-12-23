@@ -8,6 +8,7 @@ pub mod fuzzy;
 pub mod guard;
 pub mod journal;
 pub mod licenses;
+pub mod object_format;
 pub mod op_context;
 pub mod paths;
 pub mod privacy;

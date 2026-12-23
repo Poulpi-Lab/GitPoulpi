@@ -12,7 +12,7 @@ use gitpoulpi_core::domain::{
     short, ConflictRefusal, HeadState, LfsUnavailableReason, PushRejectReason, RebaseRefusal,
     RewordRefusal, SplitRefusal, UndoRefusal, LFS_INSTALL_URL, LFS_MIN_VERSION,
 };
-use gitpoulpi_core::{Error as CoreError, TypedError};
+use gitpoulpi_core::{object_format, Error as CoreError, TypedError};
 use gitpoulpi_i18n::msg;
 
 /// What the TUI shows for `error`: translated when it is typed, as the
@@ -131,6 +131,12 @@ pub fn typed_text(typed: &TypedError) -> String {
         TypedError::WorktreeInUse { path } => msg::typed_error::worktree_in_use(path),
         TypedError::WorktreeFolderLeft { path, reason } => {
             msg::typed_error::worktree_folder_left(path, reason)
+        }
+        TypedError::UnsupportedObjectFormat { format } if format == object_format::COMPAT => {
+            msg::typed_error::COMPAT_OBJECT_FORMAT.get().to_string()
+        }
+        TypedError::UnsupportedObjectFormat { format } => {
+            msg::typed_error::unsupported_object_format(object_format::display_name(format))
         }
     }
 }
@@ -426,6 +432,12 @@ mod tests {
             TypedError::WorktreeFolderLeft {
                 path: "/srv/wt".into(),
                 reason: "Access is denied. (os error 5)".into(),
+            },
+            TypedError::UnsupportedObjectFormat {
+                format: object_format::SHA256.into(),
+            },
+            TypedError::UnsupportedObjectFormat {
+                format: object_format::COMPAT.into(),
             },
             TypedError::NeedsConfirmation("it is risky".into()),
             TypedError::LfsUnavailable(LfsUnavailableReason::Missing),

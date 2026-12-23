@@ -318,6 +318,10 @@ fn refusal(message: String) -> CallToolResult {
     }
     let mut result = CallToolResult::error(vec![ContentBlock::text(text)]);
     let mut structured = json!({ "error": message });
+    if let Some(format) = gitpoulpi_commands::build_features::unsupported_object_format(&message) {
+        structured["kind"] = json!("unsupported_object_format");
+        structured["format"] = json!(format);
+    }
     if let Some(guidance) = &guidance {
         structured["guidance"] = gitpoulpi_commands::guided::to_json(guidance);
     }

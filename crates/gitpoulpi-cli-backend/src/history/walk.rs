@@ -131,6 +131,9 @@ pub(crate) fn head_of(root: &Path) -> Result<Head> {
 pub(crate) fn probe(root: &Path) -> Result<Probe> {
     let git_dir = locate_git_dir(root)?;
     let common_dir = common_dir_of(&git_dir);
+    if gitpoulpi_core::object_format::check_common_dir(&common_dir).is_err() {
+        return Err(sha256_refusal());
+    }
     let config = std::fs::read_to_string(common_dir.join("config"))
         .unwrap_or_default()
         .to_ascii_lowercase();
@@ -140,9 +143,6 @@ pub(crate) fn probe(root: &Path) -> Result<Probe> {
             .lines()
             .any(|l| l.split_whitespace().collect::<String>() == pair)
     };
-    if config_has("objectformat=sha256") {
-        return Err(sha256_refusal());
-    }
     if crate::rewrite::operation_in_progress(&git_dir.to_string_lossy()) {
         return Err(refuse(
             RewriteRefusal::OperationInProgress,

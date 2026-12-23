@@ -104,12 +104,16 @@ fn forget(repo: &RepoRef) {
 }
 
 /// One maintenance pass over `repo`, now (blocking). `None` when the
-/// setting is off or the repository is gone.
+/// setting is off, the repository is gone or its object ids cannot be read
+/// (every request on it is refused, and would schedule a failing pass).
 pub fn pass(backend: &dyn GitBackend, repo: &RepoRef) -> Option<CommitGraphOutcome> {
     let _one_at_a_time = WRITER.lock().unwrap_or_else(|e| e.into_inner());
     // Unscheduled first: a request during the pass schedules the next one.
     forget(repo);
-    if !enabled() || !repo.root.is_dir() {
+    if !enabled()
+        || !repo.root.is_dir()
+        || gitpoulpi_core::object_format::check(&repo.root).is_err()
+    {
         return None;
     }
     // Nothing moved since a pass found the file current: the check would read

@@ -24,7 +24,7 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
                 Ok(json) => ok(request.id, json, false),
                 Err(e) => err(request.id, format!("failed to encode result: {e}"), false),
             },
-            Err(e) => err(request.id, e.to_string(), false),
+            Err(e) => err_kind(request.id, e.to_string(), false, e.typed()),
         };
     }
 
@@ -45,7 +45,7 @@ pub(super) fn dispatch_plain(backend: &dyn GitBackend, request: &Request) -> Dis
                 Ok(json) => ok(request.id, json, false),
                 Err(e) => err(request.id, format!("failed to encode result: {e}"), false),
             },
-            Err(e) => err(request.id, e.to_string(), false),
+            Err(e) => err_kind(request.id, e.to_string(), false, e.typed()),
         };
     }
 

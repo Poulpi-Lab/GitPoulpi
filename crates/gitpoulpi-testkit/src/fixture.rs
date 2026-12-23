@@ -288,7 +288,7 @@ fn init_skeleton(bare: bool) -> Result<PathBuf> {
         return Ok(paths[usize::from(bare)].clone());
     }
     let made: Result<[PathBuf; 2]> = (|| {
-        let base = std::env::temp_dir().join("gitpoulpi-testkit-init-v1");
+        let base = std::env::temp_dir().join("gitpoulpi-testkit-init-v2");
         let one = |bare: bool| -> Result<PathBuf> {
             let final_dir = base.join(if bare { "bare" } else { "plain" });
             if final_dir.join("HEAD").is_file() {
@@ -303,6 +303,8 @@ fn init_skeleton(bare: bool) -> Result<PathBuf> {
             let target = scratch.path().join("skeleton");
             let mut cmd = Command::new("git");
             cmd.args(["init", "--initial-branch=main", "--quiet"]);
+            // Never git's own default: every fixture is read as SHA-1.
+            cmd.arg("--object-format=sha1");
             if bare {
                 cmd.arg("--bare");
             }
@@ -406,6 +408,8 @@ const FIXTURE_LOCAL_CONFIG: &str = concat!(
 ///   LFS filters: the fixtures' commands, which ignore that config
 ///   (`isolate_from_user_config`), would then see CRLF files and LFS-smudged
 ///   files as modified.
+/// - A test's own `git init` makes a repository GitPoulpi can read, whatever
+///   this git's default object format is.
 ///
 /// Called by every `FixtureRepoBuilder`; the public name stays for tests
 /// that name the submodule allowance.
@@ -415,9 +419,10 @@ pub fn allow_file_submodules() {
     // behind (tens of thousands in the system temp dir over a few gates).
     static GLOBAL: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
     const CONTENT: &str =
-        "[protocol \"file\"]\n\tallow = always\n[core]\n\tautocrlf = false\n\teol = lf\n";
+        "[protocol \"file\"]\n\tallow = always\n[core]\n\tautocrlf = false\n\teol = lf\n\
+         [init]\n\tdefaultObjectFormat = sha1\n";
     let path = GLOBAL.get_or_init(|| {
-        let path = std::env::temp_dir().join("gitpoulpi-testkit-gitconfig");
+        let path = std::env::temp_dir().join("gitpoulpi-testkit-gitconfig-v2");
         if std::fs::read_to_string(&path).ok().as_deref() != Some(CONTENT) {
             // Written beside, then renamed: a concurrent test binary never
             // reads a half-written file.
@@ -470,6 +475,15 @@ impl FixtureRepoBuilder {
     /// the installed git cannot make one: callers skip, with a note.
     pub fn new_reftable() -> Result<Self> {
         Self::init(&["init", "--initial-branch=main", "--ref-format=reftable"])
+    }
+
+    /// A fixture whose repository names its objects with SHA-256
+    /// (`git init --object-format=sha256`). Its commits go through the real
+    /// commands: the libgit2 shortcut writes SHA-1 entries.
+    pub fn new_sha256() -> Result<Self> {
+        let mut builder = Self::init(&["init", "--initial-branch=main", "--object-format=sha256"])?;
+        builder.cli_commits = true;
+        Ok(builder)
     }
 
     fn init(init_args: &[&str]) -> Result<Self> {
@@ -1104,6 +1118,8 @@ pub(crate) fn isolate_from_user_config(cmd: &mut Command) {
     cmd.env("GIT_CONFIG_GLOBAL", "");
     cmd.env("GIT_CONFIG_SYSTEM", "");
     cmd.env("GIT_CONFIG_NOSYSTEM", "1");
+    // An explicit `--object-format` still wins.
+    cmd.env("GIT_DEFAULT_HASH", "sha1");
     cmd.env_remove("GIT_CONFIG_PARAMETERS");
     cmd.env_remove("GIT_CONFIG_COUNT");
     cmd.env_remove("GIT_DIR");

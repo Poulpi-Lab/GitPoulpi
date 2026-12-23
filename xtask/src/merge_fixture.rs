@@ -199,7 +199,7 @@ fn build_big_commits(dir: &Path, lines: usize, conflicts: usize) -> Result<(), S
 /// stopped on its conflicts. Used by `perf --tui`.
 pub fn build_big(dir: &Path, lines: usize, conflicts: usize) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    git(dir, &["init", "-q", "-b", "main"])?;
+    git(dir, &["init", "-q", "-b", "main", "--object-format=sha1"])?;
     build_big_commits(dir, lines, conflicts)?;
     git(dir, &["merge", "feature"])?;
     Ok(())
@@ -236,7 +236,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         return Err(format!("{} is not empty", dir.display()));
     }
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    git(&dir, &["init", "-q", "-b", "main"])?;
+    git(&dir, &["init", "-q", "-b", "main", "--object-format=sha1"])?;
     match kind.as_str() {
         "text" => {
             write(&dir, "src/user.rs", BASE_RS)?;

@@ -302,6 +302,11 @@ Deliberate non-cells:
   take typed revision strings, and no frontend may run `git rev-parse`
   itself (that would read the repo outside the seam). Frontends pass
   whole `Ref`s to `merge`/`rebase`, never strings.
+- A repository whose object ids cannot be read (SHA-256) is
+  `Error::UnsupportedObjectFormat` from every method of both backends, from
+  `discover` on, except the history rewrite (`RewriteRefusal`) and the async
+  transfers called on a backend directly: the daemon refuses those before they
+  start. `init` always creates a SHA-1 repository.
 - `clone` and `discover` have no repo: they are dispatched before the
   daemon resolves a `RepoId`, and the CLI skips repo discovery for them.
   A TUI clone runs on its own IPC connection, reports through

@@ -82,6 +82,24 @@ pub(crate) fn refuse_unbuilt(request: &Request) -> Option<Dispatched> {
     ))
 }
 
+/// The answer for any request on a repository whose object ids GitPoulpi
+/// cannot read (SHA-256): the same whichever backend the request would go to,
+/// and before the journal, the caches or the auto-stash look at it. Costs one
+/// file check (`object_format::check` reads each repository's configuration
+/// once). `Discover`, `Init` and `Clone` are about another folder and answer
+/// for themselves.
+pub(crate) fn refuse_unreadable(request: &Request) -> Option<Dispatched> {
+    if matches!(
+        request.command,
+        OperationKind::Discover | OperationKind::Init | OperationKind::Clone
+    ) {
+        return None;
+    }
+    let repo = repo_ref(request).ok()?;
+    let error = gitpoulpi_core::object_format::check(&repo.root).err()?;
+    Some(failed(request, error.to_string(), error.typed(), None))
+}
+
 /// Whether the operation this request ran (if it ran at all) mutated repo
 /// state, so the caller knows whether to broadcast a `RepoChanged` event.
 pub struct Dispatched {
@@ -292,6 +310,9 @@ pub async fn dispatch_network(
         fn drop(&mut self) {
             crate::journal::transfer_finished();
         }
+    }
+    if let Some(refused) = refuse_unreadable(request) {
+        return refused;
     }
     let repo = repo_ref(request).ok();
     let busy = repo
@@ -677,6 +698,9 @@ pub fn dispatch_cached_reply(
     backend: &dyn GitBackend,
     request: &Request,
 ) -> CachedReply {
+    if let Some(refused) = refuse_unreadable(request) {
+        return CachedReply::Dispatched(Box::new(refused));
+    }
     if let (Some(repo), OperationKind::CommitStats) = (&request.repo, request.command) {
         return CachedReply::Dispatched(Box::new(dispatch_commit_stats(
             cache, backend, request, repo,
@@ -910,6 +934,9 @@ fn dispatch_commit_stats(
 /// else is [`dispatch_plain`].
 pub fn dispatch(backend: &dyn GitBackend, request: &Request) -> Dispatched {
     use crate::journal::Caller;
+    if let Some(refused) = refuse_unreadable(request) {
+        return refused;
+    }
     // A removal with its branch: a sequence of ordinary requests, each
     // dispatched (and journaled) on its own.
     if let Some(done) = crate::worktree_branch::dispatch(backend, request) {

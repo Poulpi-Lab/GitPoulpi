@@ -797,7 +797,7 @@ pub fn seed_bare_repos(root: &Path) -> Result<(), String> {
     let work = root.join(".seed-work");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    git(&work, &["init", "-q", "-b", "main"])?;
+    git(&work, &["init", "-q", "-b", "main", "--object-format=sha1"])?;
     std::fs::write(work.join("README.md"), "A fixture repository.\n").map_err(|e| e.to_string())?;
     git(&work, &["add", "."])?;
     git(&work, &["commit", "-q", "-m", "Initial commit"])?;

@@ -81,7 +81,7 @@ impl ClickPair {
     pub(crate) fn register(&mut self, index: usize) -> bool {
         let now = Instant::now();
         let double = self.0.is_some_and(|(t, i)| {
-            i == index && now.duration_since(t) < crate::pane_layout::DOUBLE_CLICK_WINDOW
+            i == index && crate::double_click::gap(t, now) < crate::pane_layout::DOUBLE_CLICK_WINDOW
         });
         self.0 = (!double).then_some((now, index));
         double
@@ -258,7 +258,8 @@ impl View {
         STATE.with(|s| {
             let mut s = s.borrow_mut();
             let double = s.click.is_some_and(|(t, i)| {
-                i == index && now.duration_since(t) < crate::pane_layout::DOUBLE_CLICK_WINDOW
+                i == index
+                    && crate::double_click::gap(t, now) < crate::pane_layout::DOUBLE_CLICK_WINDOW
             });
             s.click = (!double).then_some((now, index));
             double

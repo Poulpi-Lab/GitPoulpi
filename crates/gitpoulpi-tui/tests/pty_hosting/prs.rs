@@ -1,7 +1,6 @@
-use std::time::Duration;
-
 use crate::mock::*;
 use crate::support::*;
+use xtask::pty::Screen;
 
 // -- tests -----------------------------------------------------------------------
 
@@ -70,6 +69,20 @@ fn the_pull_request_section_has_a_plus_a_search_and_four_counted_groups() {
     .unwrap_or_else(|e| panic!("{e}"));
 }
 
+/// The row of the pull request filter: the one under the search box.
+fn filter_row(s: &Screen) -> Option<u16> {
+    s.find("Search pull").map(|(_, row)| row + 1)
+}
+
+/// The count of the "My Pull Requests" group, whatever the width leaves of
+/// its title.
+fn my_count(s: &Screen) -> Option<String> {
+    let (_, row) = s.find("My Pull")?;
+    let line = s.line(row);
+    let cell = line[line.find("My Pull")?..].split('\u{2502}').next()?;
+    cell.split_whitespace().last().map(str::to_string)
+}
+
 /// Pressing the PR / issue filter several times must not make it disappear:
 /// it is a combobox row, always there, by mouse and by keyboard, and every
 /// pick asks the host again.
@@ -85,60 +98,57 @@ fn the_pull_request_filter_is_still_there_after_many_presses() {
         110,
         "Add the feature",
     );
-    term.wait_for("the PULL REQUESTS section", STARTUP, pulls_ready_narrow)
+    // The number of requests under "My" says which answer of the host the
+    // section shows. The answer comes a moment after the pick, and a longer or
+    // shorter list moves the whole section (the Refs pane shares its rows by
+    // content), the filter included: every round waits for it before it looks
+    // for the filter again.
+    let shown = |s: &Screen, filter: &str, mine: &str| {
+        filter_row(s).is_some_and(|row| s.line(row).contains(filter))
+            && my_count(s).as_deref() == Some(mine)
+            && !s.contains("Merged / closed")
+    };
+    let mut screen = term
+        .wait_for("the PULL REQUESTS section", STARTUP, |s| {
+            shown(s, "Open", "1")
+        })
         .unwrap_or_else(|e| panic!("{e}"));
 
-    let labels = ["Merged / closed", "All", "Open"];
-    // By mouse: click the filter row (the row under the search box).
+    // By mouse: click the filter row (the row under the search box), then a
+    // row of its popup (Open / Merged / closed / All).
     for round in 0..6 {
-        let screen = term.screen();
-        let (_, search_row) = screen.find("Search pull").unwrap();
-        let filter_row = search_row + 1;
-        let line = screen.line(filter_row);
+        let (want, label, mine) = [
+            ("Merged / closed", "Merged", "0"),
+            ("All", "All", "1"),
+            ("Open", "Open", "1"),
+        ][round % 3];
+        let row = filter_row(&screen).unwrap();
         assert!(
-            line.contains('\u{25BE}'),
-            "round {round}: the filter row has its arrow: {line:?}\n{}",
+            screen.line(row).contains('\u{25BE}'),
+            "round {round}: the filter row has its arrow\n{}",
             screen.text()
         );
-        let want = labels[round % 3];
-        // The popup: Open / Merged / closed / All on three rows.
-        let popup_open = |s: &xtask::pty::Screen| {
-            s.find_all("Merged / closed").into_iter().any(|(_, r)| {
-                r > filter_row && s.line(r - 1).contains("Open") && s.line(r + 1).contains("All")
+        let (col, _) = screen.find("PULL REQUESTS").unwrap();
+        term.click(col + 4, row).expect("click the filter");
+        let popup_row = |s: &Screen| {
+            let (_, middle) = s.find("Merged / closed")?;
+            let up = s.line(middle - 1).contains("Open");
+            let down = s.line(middle + 1).contains("All");
+            (up && down).then(|| match want {
+                "Open" => middle - 1,
+                "All" => middle + 1,
+                _ => middle,
             })
         };
-        // One loop, not "open, then pick": a torn frame can still show the
-        // last round's popup (its cells are repainted a frame later), so
-        // "the popup is open" can hold on a screen where it is already
-        // closed. Each attempt looks at the screen it finds: a popup is
-        // picked from, anything else gets the filter clicked open. A click
-        // lost to a torn frame is just another attempt.
-        crate::common::retry_until(
-            &mut term,
-            "the dropdown closed with the choice shown",
-            10,
-            Duration::from_secs(4),
-            |t| {
-                let screen = t.screen();
-                if popup_open(&screen) {
-                    // The popup row that says exactly `want`.
-                    if let Some((pc, pr)) = screen
-                        .find_all(want)
-                        .into_iter()
-                        .find(|(_, r)| *r > filter_row)
-                    {
-                        t.click(pc + 2, pr).expect("pick a choice");
-                    }
-                } else if let Some((col, _)) = screen.find("PULL REQUESTS") {
-                    t.click(col + 4, filter_row).expect("click the filter");
-                }
-            },
-            |s| {
-                pulls_ready_narrow(s)
-                    && !(s.contains("Merged / closed") && s.find_all("Merged / closed").len() >= 2)
-                    && s.line(filter_row).contains(want.split(' ').next().unwrap())
-            },
-        );
+        let popup = term
+            .wait_for("the filter's dropdown", STEP, |s| popup_row(s).is_some())
+            .unwrap_or_else(|e| panic!("round {round}: {e}"));
+        let (pc, _) = popup.find("Merged / closed").unwrap();
+        term.click(pc + 1, popup_row(&popup).unwrap())
+            .expect("pick a choice");
+        screen = term
+            .wait_for("the choice and its answer", STEP, |s| shown(s, label, mine))
+            .unwrap_or_else(|e| panic!("round {round}: {e}"));
     }
     assert!(mock.saw("GET", "state=opened"), "{:?}", mock.requests());
     assert!(mock.saw("GET", "state=all"), "{:?}", mock.requests());
@@ -153,17 +163,12 @@ fn the_pull_request_filter_is_still_there_after_many_presses() {
             .unwrap_or_else(|e| panic!("keyboard round {round}: {e}"));
         term.send_keys("Down").unwrap();
         term.send_keys("Enter").unwrap();
-        term.wait_for("the section intact", STEP, |s| {
-            pulls_ready_narrow(s) && s.find_all("Merged / closed").len() <= 1
+        term.wait_for("the section intact, its dropdown closed", STEP, |s| {
+            !s.contains("Merged / closed")
+                && my_count(s).is_some()
+                && filter_row(s).is_some_and(|row| s.line(row).contains('\u{25BE}'))
         })
         .unwrap_or_else(|e| panic!("keyboard round {round}: {e}"));
-        let screen = term.screen();
-        let (_, search_row) = screen.find("Search pull").unwrap();
-        assert!(
-            screen.line(search_row + 1).contains('\u{25BE}'),
-            "keyboard round {round}: {}",
-            screen.text()
-        );
     }
 }
 

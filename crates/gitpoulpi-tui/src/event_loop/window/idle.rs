@@ -15,6 +15,10 @@
 //! `next_deadline` (or to `animating` when it moves every frame).** Anything
 //! that changes state on the UI thread from a worker must `poke`.
 //!
+//! Input is read against the last painted frame: a frame that is due only
+//! because a worker delivered something waits for input already queued
+//! ([`WindowState::input_beats_the_frame`]).
+//!
 //! An iteration entered by a wake runs one more frame after it: the outcomes
 //! applied at its end are drawn by that one, never left for the next event.
 
@@ -52,6 +56,12 @@ pub(in crate::event_loop) struct RedrawState {
     input_wake: bool,
     /// Set by the input drain: a terminal event was read this iteration.
     pub(in crate::event_loop) input_handled: bool,
+    /// The screen is behind on something the user did: no frame was painted
+    /// yet, or input was handled since the last one. The next frame comes
+    /// before any more input (see [`RedrawState::take_input_first`]).
+    frame_owed: bool,
+    /// The hosting sections the last frame showed (`test_hold_sections`).
+    painted_sections: (bool, bool),
     last_timer_wake: Instant,
 }
 
@@ -63,8 +73,33 @@ impl Default for RedrawState {
             woke: false,
             input_wake: false,
             input_handled: false,
+            frame_owed: true,
+            painted_sections: (false, false),
             last_timer_wake: Instant::now(),
         }
+    }
+}
+
+impl RedrawState {
+    /// Whether input that is already waiting is handled before the frame that
+    /// is due. Yes when only a worker's news made that frame due: the user
+    /// pressed on what the last frame shows, and a frame painted first can
+    /// move every row (the pull request sections arriving in the Refs pane),
+    /// so the press would land on something else and the click or the drag
+    /// would be lost. Never twice in a row, so input cannot hold frames back.
+    fn take_input_first(&mut self, input_waits: bool) -> bool {
+        if self.frame_owed || !input_waits {
+            return false;
+        }
+        self.frame_owed = true;
+        // The frame put off is drawn by the next iteration.
+        self.woke = true;
+        true
+    }
+
+    /// A frame was painted: the hit areas are what the user now sees.
+    fn painted(&mut self) {
+        self.frame_owed = false;
     }
 }
 
@@ -184,7 +219,7 @@ impl WindowState {
                     input_wake = true;
                     break;
                 }
-                Ok(false) => {}
+                Ok(false) => crate::double_click::queue_empty(Instant::now()),
                 Err(err) => {
                     exit_log::tolerate_input_error(err, &mut self.input_errors)
                         .map_err(exit_log::io_context("waiting for terminal input"))?;
@@ -214,13 +249,73 @@ impl WindowState {
         !self.redraw.input_wake
     }
 
+    /// Whether the frame this iteration was about to draw waits for input
+    /// that is already queued ([`RedrawState::take_input_first`]). Asked as
+    /// late as possible, right before the draw.
+    pub(in crate::event_loop) fn input_beats_the_frame(&mut self) -> bool {
+        if self.redraw.frame_owed {
+            return false;
+        }
+        let waits = match event::poll(Duration::ZERO) {
+            Ok(false) => {
+                crate::double_click::queue_empty(Instant::now());
+                false
+            }
+            Ok(true) => true,
+            // The drain's to count: draw as usual.
+            Err(_) => false,
+        };
+        self.redraw.take_input_first(waits)
+    }
+
+    /// The draw pass is done: the screen shows the window's state.
+    pub(in crate::event_loop) fn frame_painted(&mut self) {
+        self.redraw.painted();
+        self.redraw.painted_sections = self.hosting.sections_visible();
+    }
+
+    /// `GITPOULPI_TEST_HOLD_SECTIONS_MS` (debug builds only): waits this long
+    /// before the frame in which the pull request and issue sections appear,
+    /// so a test can press while a frame that moves the rows is still due.
+    pub(in crate::event_loop) fn test_hold_sections(&self) {
+        if !cfg!(debug_assertions)
+            || self.redraw.frame_owed
+            || self.redraw.painted_sections == self.hosting.sections_visible()
+        {
+            return;
+        }
+        let hold = std::env::var("GITPOULPI_TEST_HOLD_SECTIONS_MS");
+        if let Some(ms) = hold.ok().and_then(|v| v.parse().ok()) {
+            std::thread::sleep(Duration::from_millis(ms));
+        }
+    }
+
     /// Decides whether the next iteration draws without waiting.
     pub(in crate::event_loop) fn end_iteration(&mut self) {
         let animating = self.animating();
         let redraw = &mut self.redraw;
+        redraw.frame_owed |= redraw.input_handled;
         redraw.needs_redraw = std::mem::take(&mut redraw.input_handled)
             || redraw.woke
             || crate::redraw::epoch() != redraw.seen_epoch
             || animating;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn waiting_input_goes_before_a_news_frame_but_never_twice_in_a_row() {
+        let mut r = RedrawState::default();
+        assert!(!r.take_input_first(true), "nothing painted yet");
+        r.painted();
+        assert!(!r.take_input_first(false), "no input: the frame is drawn");
+        assert!(r.take_input_first(true), "the user aimed at this frame");
+        assert!(r.woke, "the frame put off is still due");
+        assert!(!r.take_input_first(true), "a frame comes first now");
+        r.painted();
+        assert!(r.take_input_first(true));
     }
 }

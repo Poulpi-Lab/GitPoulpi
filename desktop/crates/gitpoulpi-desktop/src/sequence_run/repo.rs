@@ -5,8 +5,8 @@
 //! notice and the three palette commands (review, trust, ignore). The trust record is
 //! `RepoState::trusted_sequences`, written here and by the Sequences page for the user's own edits.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
 use gitpoulpi_config::sequences::SequenceDef;
 use gitpoulpi_i18n::msg::sequence_run as m;
@@ -21,11 +21,15 @@ pub fn state_file(root: &Path) -> PathBuf {
     gitpoulpi_link::repo_state_path::repo_state_path(root)
 }
 
-/// The watch of the active repository's file (the shared model; this window owns the one instance).
-static WATCH: Mutex<RepoSequenceWatch> = Mutex::new(RepoSequenceWatch::new(state_file));
+thread_local! {
+    /// The watch of the active repository's file (the shared model; the window owns the one instance). The UI
+    /// thread's own, as every function here is called from it: windows of parallel tests, one thread each,
+    /// would otherwise take the watch from each other, and each time rebuild their keymap and draw.
+    static WATCH: RefCell<RepoSequenceWatch> = const { RefCell::new(RepoSequenceWatch::new(state_file)) };
+}
 
 fn with<R>(f: impl FnOnce(&mut RepoSequenceWatch) -> R) -> R {
-    f(&mut WATCH.lock().unwrap_or_else(|e| e.into_inner()))
+    WATCH.with_borrow_mut(f)
 }
 
 /// The words of the notice.
@@ -205,5 +209,17 @@ mod tests {
         let lines = review_lines(&defs);
         assert!(lines.iter().any(|l| l.contains("stage_all")));
         assert!(lines.iter().any(|l| l.contains("Ship it")));
+    }
+
+    /// Falsified: with one watch for the process, the other thread's repository takes it and this one is
+    /// read again.
+    #[test]
+    fn a_window_of_another_thread_does_not_take_the_watch() {
+        let (mine, other) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+        assert!(sync(mine.path()), "read a first time");
+        std::thread::scope(|s| {
+            s.spawn(|| assert!(sync(other.path())));
+        });
+        assert!(!sync(mine.path()), "nothing moved here");
     }
 }

@@ -563,7 +563,7 @@ pub(super) fn diff_targets(
             // doubled, select the word under it.
             let now = Instant::now();
             let double = cx.last_click.is_some_and(|(t, c, r)| {
-                now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
             });
             *cx.last_click = Some((now, col, row));
             *cx.text_drag = None;
@@ -739,7 +739,7 @@ pub(super) fn diff_targets(
 fn detail_part_click(cx: &mut CommandCtx<'_>, scope: AmendScope, col: u16, row: u16) {
     let now = Instant::now();
     let double = cx.last_click.is_some_and(|(t, c, r)| {
-        now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+        crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
     });
     *cx.last_click = Some((now, col, row));
     if double {

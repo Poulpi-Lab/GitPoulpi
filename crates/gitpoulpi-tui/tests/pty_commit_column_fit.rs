@@ -85,8 +85,11 @@ fn widen(term: &mut Terminal) {
         .unwrap();
     term.drag((right + 1, tr + 6), (right + 31, tr + 6))
         .unwrap();
-    term.wait_for("the column and its Date part", STEP, |s| {
-        header(s, "Date").is_some()
+    // The border where the drag left it: the Date part can be on screen
+    // before the drag already, on a frame whose parts are elsewhere.
+    term.wait_for("the wider column and its Date part", STEP, |s| {
+        s.line(tr).chars().nth(right as usize + 30) == Some('\u{256e}')
+            && header(s, "Date").is_some()
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 }

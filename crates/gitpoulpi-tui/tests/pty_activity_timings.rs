@@ -350,12 +350,17 @@ fn a_long_application_line_scrolls_by_key_track_press_and_drag() {
     );
 
     // The keyboard: Right scrolls a step, Home comes back.
-    let before = settled(&term).text();
+    // Read off the column the line's text starts at: the rest of the window
+    // changes by itself (a line logged meanwhile, the commit-graph write).
+    let text_col = |s: &Screen| s.find("Push failed (").map(|(col, _)| col);
+    let start = text_col(&screen).unwrap();
     term.send_keys("Right").unwrap();
-    term.wait_for("the view moved sideways", STEP, |s| s.text() != before)
-        .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
+    term.wait_for("the view moved sideways", STEP, |s| {
+        text_col(s).is_some_and(|col| col < start)
+    })
+    .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
     term.send_keys("Home").unwrap();
-    term.wait_for("back at the start", STEP, |s| s.text() == before)
+    term.wait_for("back at the start", STEP, |s| text_col(s) == Some(start))
         .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
 
     // The bar: the left and right arrows sit at the ends of its row.

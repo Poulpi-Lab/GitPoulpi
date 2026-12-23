@@ -468,7 +468,9 @@ impl BoardView {
             Hit::Card(c, r) => {
                 let now = Instant::now();
                 let double = self.last_click.is_some_and(|(t, x, y)| {
-                    now.duration_since(t) < DOUBLE_CLICK && x == mouse.column && y == mouse.row
+                    crate::double_click::gap(t, now) < DOUBLE_CLICK
+                        && x == mouse.column
+                        && y == mouse.row
                 });
                 self.last_click = (!double).then_some((now, mouse.column, mouse.row));
                 self.select(c, Some(r));

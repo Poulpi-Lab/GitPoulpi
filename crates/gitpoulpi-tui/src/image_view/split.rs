@@ -1445,7 +1445,7 @@ impl State {
             let now = Instant::now();
             let double = self
                 .last_press
-                .is_some_and(|t| now.duration_since(t) < DOUBLE_CLICK);
+                .is_some_and(|t| crate::double_click::gap(t, now) < DOUBLE_CLICK);
             if double {
                 self.last_press = None;
                 self.weights = None;

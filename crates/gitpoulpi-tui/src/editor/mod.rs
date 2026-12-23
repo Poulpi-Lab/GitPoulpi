@@ -262,7 +262,7 @@ pub(crate) fn text_press(
 ) -> bool {
     let now = Instant::now();
     let double = last_click.is_some_and(|(t, c, r)| {
-        now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+        crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
     });
     *last_click = Some((now, col, row));
     if double {

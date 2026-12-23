@@ -411,7 +411,7 @@ impl Panes {
         let now = Instant::now();
         let double = self
             .last_press
-            .is_some_and(|(t, d)| d == which && now.duration_since(t) < DOUBLE_CLICK);
+            .is_some_and(|(t, d)| d == which && crate::double_click::gap(t, now) < DOUBLE_CLICK);
         self.last_press = (!double).then_some((now, which));
         if double {
             self.reset_divider(which);

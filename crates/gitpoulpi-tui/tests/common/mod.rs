@@ -1124,24 +1124,68 @@ fn scroll_settings_until(
     timeout: Duration,
     found: impl Fn(&Screen) -> bool,
 ) -> Screen {
-    term.act_until(
-        &format!("{what} scrolled into view"),
-        Duration::from_millis(400),
-        timeout,
-        |t| {
-            let s = t.screen();
-            if !found(&s) {
-                // One notch per attempt: under torn frames the predicate sees
-                // the target only on a settled frame, and two notches per
-                // 400 ms scroll it past before one is seen (the page never
-                // scrolls back up).
-                t.scroll(true, 100, s.rows() / 2)?;
-            }
-            Ok(())
-        },
-        |s| found(s),
-    )
-    .unwrap_or_else(|e| panic!("{e}"))
+    let row = term.screen().rows() / 2;
+    wheel_until(term, what, (100, row), true, timeout, found)
+}
+
+/// Turns the wheel at `at`, one notch at a time, until `found` holds, and
+/// returns that screen with no notch left on its way.
+///
+/// A notch is sent only once the last one was painted. Sent on a timer (or
+/// all at once), the notches a loaded app has not read yet move the page
+/// after the target was seen, and the click that follows lands on another
+/// row.
+pub fn wheel_until(
+    term: &mut Terminal,
+    what: &str,
+    at: (u16, u16),
+    down: bool,
+    timeout: Duration,
+    found: impl Fn(&Screen) -> bool,
+) -> Screen {
+    let deadline = std::time::Instant::now() + xtask::pty::scaled(timeout);
+    let mut screen = term.screen();
+    while !found(&screen) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{what} never scrolled into view\n{}",
+            screen.text()
+        );
+        term.scroll(down, at.0, at.1).expect("turn the wheel");
+        // A page that cannot scroll (its end, or not loaded yet) does not
+        // move: look again after a while.
+        screen = term
+            .wait_for("the notch painted", Duration::from_secs(5), |s| {
+                rows_moved(&screen, s)
+            })
+            .unwrap_or_else(|_| term.screen());
+    }
+    screen
+}
+
+/// Whether the text of `now` is that of `before` some rows up or down: more
+/// lines match shifted than in place. "The screen changed" is not enough to
+/// say a notch was painted, a value the last click set may show up just then.
+fn rows_moved(before: &Screen, now: &Screen) -> bool {
+    let lines = |s: &Screen| -> Vec<String> {
+        // Without the last cells: a scrollbar moves the other way.
+        (0..s.rows())
+            .map(|r| {
+                let line: Vec<char> = s.line(r).chars().skip(28).collect();
+                line[..line.len().saturating_sub(4)].iter().collect()
+            })
+            .collect()
+    };
+    let (old, new) = (lines(before), lines(now));
+    let matching = |shift: usize, from: &[String], to: &[String]| {
+        from.iter()
+            .skip(shift)
+            .zip(to)
+            .filter(|(a, b)| a == b && a.chars().any(char::is_alphanumeric))
+            .count()
+    };
+    let still = matching(0, &old, &new);
+    (1..=10).any(|k| matching(k, &old, &new) > still || matching(k, &new, &old) > still)
 }
 
 /// Confirms a removal dialog ("... This cannot be undone.", buttons

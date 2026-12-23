@@ -98,7 +98,7 @@ impl FileBrowse {
         let double = matches!(mouse.kind, MouseEventKind::Down(_)) && {
             let now = Instant::now();
             let again = self.last_click.is_some_and(|(at, x, y)| {
-                now.duration_since(at) < DOUBLE && (x, y) == (mouse.column, mouse.row)
+                crate::double_click::gap(at, now) < DOUBLE && (x, y) == (mouse.column, mouse.row)
             });
             self.last_click = (!again).then_some((now, mouse.column, mouse.row));
             again

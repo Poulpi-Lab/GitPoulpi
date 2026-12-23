@@ -414,12 +414,14 @@ fn down_and_up_cross_between_the_radar_filter_and_its_list() {
         .unwrap_or_else(|e| panic!("{e}"));
     s.term.send_keys("Down").unwrap();
     s.term.send_keys("Up").unwrap();
-    s.term.send_text("Add the").unwrap();
+    // By number: the filter is fuzzy over the folder's name too, a random one
+    // here, and "Add the" matched `.tmpDFW5AD ... Docs for the parser`.
+    s.term.send_text("!53").unwrap();
     s.term
         .wait_for("the filter replaced by the typing", STEP, |s| {
             s.contains("Add the parser")
                 && !s.contains("Docs for the parser")
-                && !s.contains("Docs forAdd")
+                && !s.contains("Docs for!53")
         })
         .unwrap_or_else(|e| panic!("{e}\n{}", s.term.text()));
 }

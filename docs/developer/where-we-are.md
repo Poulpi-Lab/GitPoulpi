@@ -1224,6 +1224,12 @@ every refresh that read nothing new, each holding the whole Log, and a window
 left open overnight on a repository of a few thousand commits grew by about
 1 MB a second (`client/outcome_queue.rs` keeps one such refresh at most).
 
+Input that is already waiting goes before a frame that is due only because a
+worker delivered something (`input_beats_the_frame`): the press was aimed at
+the frame on screen, and painting first moved the rows under it, so a click or
+a drag right after launch was lost. Never twice in a row, and never before the
+frame an earlier input asked for (`frame_owed`).
+
 ### Never block the render/input thread
 
 **Never block the input loop on a git subprocess call**, a credential helper,

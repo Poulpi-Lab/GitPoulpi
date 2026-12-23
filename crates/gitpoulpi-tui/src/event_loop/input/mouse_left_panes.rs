@@ -74,7 +74,9 @@ pub(super) fn handle(
                 if section == SidebarSection::Submodules {
                     let now = Instant::now();
                     let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                        now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                        crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW
+                            && c == col
+                            && r == row
                     });
                     *cx.last_click = Some((now, col, row));
                     if is_double_click {
@@ -113,7 +115,9 @@ pub(super) fn handle(
                 if section == SidebarSection::Worktrees {
                     let now = Instant::now();
                     let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                        now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                        crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW
+                            && c == col
+                            && r == row
                     });
                     *cx.last_click = Some((now, col, row));
                     if is_double_click {
@@ -145,7 +149,7 @@ pub(super) fn handle(
             if let Some(i) = row_to_index(area, offset, 1, row, rows_owned.len()) {
                 let now = Instant::now();
                 let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                    now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                    crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
                 });
                 *cx.last_click = Some((now, col, row));
                 cx.sidebar_states.select(*cx.active_ref_section, Some(i));
@@ -401,7 +405,7 @@ pub(super) fn handle(
         };
         let now = Instant::now();
         let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-            now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+            crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
         });
         *cx.last_click = Some((now, col, row));
         if is_double_click {
@@ -461,7 +465,7 @@ pub(super) fn handle(
             // what tells the two apart.
             let now = Instant::now();
             let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
             });
             *cx.last_click = Some((now, col, row));
             // Both numbered in the rows' own list
@@ -530,7 +534,7 @@ pub(super) fn handle(
             }
             let now = Instant::now();
             let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW && c == col && r == row
             });
             *cx.last_click = Some((now, col, row));
             let file_path = match cx.wip_all.rows.get(i) {
@@ -632,7 +636,9 @@ pub(super) fn handle(
                     Some(StatusPaneLine::File { section, path, .. }) => {
                         let now = Instant::now();
                         let is_double_click = cx.last_click.is_some_and(|(t, c, r)| {
-                            now.duration_since(t) < DOUBLE_CLICK_WINDOW && c == col && r == row
+                            crate::double_click::gap(t, now) < DOUBLE_CLICK_WINDOW
+                                && c == col
+                                && r == row
                         });
                         *cx.last_click = Some((now, col, row));
                         // A click on a conflicted row opens the merge editor

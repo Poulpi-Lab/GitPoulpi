@@ -412,7 +412,7 @@ impl<K: Copy + PartialEq> FieldEditor<K> {
         let at = self.offset_in(id, drawn, text, col, row);
         self.drag_rect = Some(drawn);
         let double = self.last_click.is_some_and(|(t, c, r)| {
-            now.duration_since(t) < crate::DOUBLE_CLICK_WINDOW && c == col && r == row
+            crate::double_click::gap(t, now) < crate::DOUBLE_CLICK_WINDOW && c == col && r == row
         });
         self.last_click = Some((now, col, row));
         let caret = self.caret_mut(id);

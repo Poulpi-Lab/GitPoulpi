@@ -184,11 +184,6 @@ pub fn pulls_ready(s: &Screen) -> bool {
         && s.contains("All Pull Requests")
 }
 
-/// [`pulls_ready`] for a narrow sidebar, where labels are ellipsised.
-pub fn pulls_ready_narrow(s: &Screen) -> bool {
-    s.contains("PULL REQUESTS") && s.contains("Search pull") && s.contains("Pull Req")
-}
-
 /// A repository's section header row and the combo rows under it: the
 /// title (`PULL REQUESTS` / `ISSUES`, which may carry a provider or a
 /// count) is on the header row, the provider combo right below it and the

@@ -14,6 +14,10 @@ IPC surfaces are stable within a major version).
 - **The libgit2 backend opens repositories that use the reftable format** (`extensions.refStorage = reftable`). It refused them before, so they needed the system git backend.
 - **Settings > Git backend gives the right reason for patch-id equivalence.** It said libgit2 has no patch-id; it has one, but not the one git compares, so system git keeps this job.
 
+### Fixed
+- **Terminal UI: a click or a drag is no longer lost to a refresh.** A press made just as new data arrived was applied to the next screen, whose rows could have moved, instead of the one you were looking at (dragging a branch right after opening a repository, for example).
+- **Terminal UI: a double click still counts when the screen was slow to redraw between the two clicks.**
+
 ## [1.8.1] - 2026-12-20
 
 ### GitPoulpi Desktop

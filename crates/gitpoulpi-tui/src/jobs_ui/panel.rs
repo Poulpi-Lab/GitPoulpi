@@ -167,9 +167,9 @@ fn press(at: ratatui::layout::Position, mouse: MouseEvent) {
         Some(PanelHit::Row(id)) => {
             let now = Instant::now();
             let double = with(|c| {
-                let double = c
-                    .last_click
-                    .is_some_and(|p| p.id == id && now.duration_since(p.at) <= DOUBLE_CLICK);
+                let double = c.last_click.is_some_and(|p| {
+                    p.id == id && crate::double_click::gap(p.at, now) <= DOUBLE_CLICK
+                });
                 c.selected = Some(id);
                 c.last_click = (!double).then_some(ClickPair { id, at: now });
                 double

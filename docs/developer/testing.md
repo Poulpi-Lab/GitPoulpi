@@ -102,6 +102,7 @@ The headless window tests (`desktop/crates/gitpoulpi-desktop/tests/`) run on gpu
 2. **One operation, several journal entries.** The interactive rebase of a drop journals a checkout, then the rebase; the window learns of each after git shows it. Before Undo, wait until the window's newest entry is the one to undo (`journal_state().undo`), or the daemon refuses it as no longer the latest.
 3. **A link's agent requests are the viewer's.** `DaemonLink::drain` does not carry them: the Home view drains the window's Home link, and when it did carry them it swallowed an agent's `ui state` now and then ("the window did not answer").
 4. **Settling on the test's clock does not wait for the daemon.** Fifteen seconds of the fake clock are a few real milliseconds, so under load the answer to what a view asked for came after them. A test that measures "nothing happens" compares the notifiers' `epoch()` too, and measures again when an answer came in (`idle_frames_window`).
+5. **Windows of one test binary share the process.** A process-wide static that follows "the active repository" is taken by each parallel test's window in turn: the repository's sequences watch made every window rebuild its keymap and draw a frame when another test's window looked (it is thread-local now, `sequence_run::repo`). State only the UI thread uses belongs in a `thread_local!`.
 
 ### Unit tests and process-wide settings
 

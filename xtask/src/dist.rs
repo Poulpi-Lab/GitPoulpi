@@ -187,6 +187,11 @@ pub fn info_plist(version: &str) -> String {
     )
 }
 
+/// Release builds compile AWS-LC (the TLS library under rustls) from the source `aws-lc-sys` carries. Without
+/// this, `aws-lc-sys` links an AWS-LC it finds on the builder (`OPENSSL_DIR`, pkg-config), and the archive would
+/// hold a library the lock file does not name. `custom_build` sets the same variable.
+pub const AWS_LC_FROM_SOURCE: (&str, &str) = ("AWS_LC_SYS_USE_SYSTEM", "0");
+
 /// The files of the GitPoulpi Desktop archive for `target`, in order:
 /// `programs` (named by file name, the window and every terminal program) and
 /// the marker in [`Product::payload_dir`], then the platform's extras (the
@@ -684,6 +689,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         let mut cmd = Command::new(&cargo);
         // A release archive shows no commit hash next to the version.
         cmd.env("GITPOULPI_DIST", "1");
+        cmd.env(AWS_LC_FROM_SOURCE.0, AWS_LC_FROM_SOURCE.1);
         cmd.current_dir(&root).args(["build", "--profile", "dist"]);
         for p in gitpoulpi_config::release::build_packages() {
             cmd.args(["-p", p]);
@@ -701,6 +707,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     if build && products.desktop {
         let mut cmd = Command::new(&cargo);
         cmd.env("GITPOULPI_DIST", "1")
+            .env(AWS_LC_FROM_SOURCE.0, AWS_LC_FROM_SOURCE.1)
             .env("CARGO_TARGET_DIR", &desktop_dir)
             .current_dir(root.join("desktop"))
             .args(["build", "--profile", "dist", "--locked", "-p"])

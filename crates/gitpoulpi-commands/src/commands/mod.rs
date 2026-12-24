@@ -66,9 +66,9 @@ use self::flow::flow;
 use self::lfs::lfs;
 use self::rebase::{read_plan_steps, rebase_command};
 use self::refs::{all_refs, find_ref, ref_name, refs};
-use self::remote::{
-    default_remote, default_remote_for, remote, repo_config, sparse_checkout, ssh_command,
-};
+#[cfg(feature = "lfs")]
+use self::remote::default_remote;
+use self::remote::{default_remote_for, remote, repo_config, sparse_checkout, ssh_command};
 use self::stash::stash;
 use self::tag::tag;
 use self::undo::{journal_listing, undo_or_redo};
@@ -105,6 +105,7 @@ pub async fn run(
     backend: gitpoulpi_config::DefaultBackend,
 ) -> Result<i32, String> {
     let json = cli.json;
+    install_network_settings();
     // Likewise `completions`: a script on stdout, no repository or daemon.
     if let Some(Commands::Completions { shell }) = &cli.command {
         use clap::CommandFactory;
@@ -187,6 +188,7 @@ pub async fn run(
 /// commands that need one (`repo recent/list/close` and most `hosting`
 /// actions answer from local files).
 pub async fn execute(ipc: &mut Session, cli: Cli, session: &str) -> Result<Emitted, String> {
+    install_network_settings();
     let command = cli.command.expect("callers handle the no-subcommand case");
 
     if is_local(&command) {
@@ -1830,6 +1832,16 @@ pub(crate) fn config_auto_prune() -> bool {
     gitpoulpi_config::Settings::resolve_ambient()
         .map(|s| s.config().general.auto_prune)
         .unwrap_or(true)
+}
+
+/// Publishes the settings of this program's own HTTPS connections from the
+/// ambient config: `general.post_quantum_tls`. Read again for every command,
+/// so a long-lived MCP server follows a change without a restart. A config
+/// that cannot be read leaves what is in force (on, by default).
+pub fn install_network_settings() {
+    if let Ok(settings) = gitpoulpi_config::Settings::resolve_ambient() {
+        gitpoulpi_hosting::set_post_quantum_tls(settings.config().general.post_quantum_tls);
+    }
 }
 
 #[cfg(test)]

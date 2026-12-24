@@ -312,6 +312,8 @@ pub const SYNC: &[Entry] = &[
     Heading(|| gitpoulpi_i18n::msg::updates::HEADING.get()),
     Key("updates.mode"),
     Key("updates.channel"),
+    Heading(|| msg::settings_general::HEADING_CONNECTIONS.get()),
+    Key("general.post_quantum_tls"),
 ];
 
 /// The History workbench's script limits, below [`SYNC`]'s rows; the page

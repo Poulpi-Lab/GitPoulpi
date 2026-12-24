@@ -306,6 +306,12 @@ På samma sida, under **Uppdateringar**:
 
 En rad som din administratör har satt i uppdateringspolicyn för hela datorn visar **Inställt av din administratör** och kan inte ändras här.
 
+På samma sida, under **Säkra anslutningar**:
+
+| Alternativ | Vad det gör |
+|---|---|
+| **Postkvantnyckelutbyte** | Erbjuder det hybrida postkvantnyckelutbytet X25519MLKEM768 på GitPoulpis egna säkra anslutningar: hosting och ärendehantering, AI-leverantörer, avatarer, typsnitt och uppdateringsnedladdningar. På som standard. Stäng av om en proxy eller en gammal server nekar anslutningen. Gits egen trafik (även SSH) påverkas inte. En ändring gäller från nästa anslutning. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 På samma sida, under **Omskrivning av historiken**, tidsgränserna för externa skript (se [Skriva om historiken](history-rewrite.md)):
 
 | Alternativ | Vad det gör |

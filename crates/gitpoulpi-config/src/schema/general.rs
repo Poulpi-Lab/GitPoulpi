@@ -150,6 +150,14 @@ pub struct GeneralConfig {
     /// tab), unless that repository was fetched within the last minute.
     /// On by default.
     pub fetch_on_tab_open: bool,
+    /// Live: whether GitPoulpi's own HTTPS connections (hosting and issue
+    /// trackers, AI providers, avatar, font and update downloads, the
+    /// updater's signature files) offer the hybrid post-quantum key exchange
+    /// X25519MLKEM768, first, before the classical groups. On by default.
+    /// Off, only the classical groups are offered; turn it off when a
+    /// proxy, firewall or old server refuses the larger first message.
+    /// Git's own traffic (`git`, libgit2, `ssh`) is not affected.
+    pub post_quantum_tls: bool,
     /// Live: minutes between background refreshes of the pull/merge
     /// requests and issues the sidebar lists, `0` to disable (they then
     /// refresh only on tab open, HEAD change, push/fetch, or on demand).
@@ -276,6 +284,7 @@ impl Default for GeneralConfig {
             auto_fetch_interval_minutes: DEFAULT_AUTO_FETCH_INTERVAL_MINUTES,
             auto_fetch_interval_unit: DisplayUnit::default(),
             fetch_on_tab_open: true,
+            post_quantum_tls: true,
             hosting_refresh_minutes: DEFAULT_HOSTING_REFRESH_MINUTES,
             hosting_refresh_unit: DisplayUnit::default(),
             hosting_post_as: String::new(),

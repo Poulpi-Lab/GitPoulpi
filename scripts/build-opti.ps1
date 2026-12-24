@@ -45,6 +45,8 @@ foreach ($bin in $bins) {
 . (Join-Path $PSScriptRoot 'wsl-helper-target.ps1')
 # sccache cannot cache LTO'd final links and gains little here: build without it.
 $env:RUSTC_WRAPPER = ''
+# AWS-LC (under rustls) is compiled from source, never an installed copy.
+$env:AWS_LC_SYS_USE_SYSTEM = '0'
 cargo build --profile dist --locked -p gitpoulpi-cli -p gitpoulpi-updater -p gitpoulpi-shim @args
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

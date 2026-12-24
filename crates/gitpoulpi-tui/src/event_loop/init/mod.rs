@@ -191,6 +191,7 @@ pub(super) fn init(
     live_settings::install_delete_orig_after_merge(
         settings.config().general.delete_orig_files_after_merge,
     );
+    live_settings::install_post_quantum_tls(settings.config().general.post_quantum_tls);
     live_settings::install_active_profile(settings.config());
     live_settings::install_commit_count(settings.config().log.commit_count);
     crate::updates::configure(settings.config(), crate::updates::state_path());

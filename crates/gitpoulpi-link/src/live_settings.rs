@@ -22,6 +22,14 @@ pub fn install_auto_prune(on: bool) {
     AUTO_PRUNE.store(on, Ordering::Relaxed);
 }
 
+/// `general.post_quantum_tls`: whether the HTTPS connections of this program
+/// offer the hybrid post-quantum key exchange group. The switch itself lives
+/// in `gitpoulpi-hosting`, where the transports read it; a kept transport
+/// follows a change before its next request.
+pub fn install_post_quantum_tls(on: bool) {
+    gitpoulpi_hosting::set_post_quantum_tls(on);
+}
+
 /// `general.auto_prune_tags`, published like `AUTO_PRUNE`.
 static AUTO_PRUNE_TAGS: AtomicBool = AtomicBool::new(false);
 

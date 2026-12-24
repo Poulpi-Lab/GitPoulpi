@@ -1278,6 +1278,10 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         .args(&cargo_args)
         .current_dir(&root)
         .env("RUSTC_WRAPPER", "")
+        .env(
+            crate::dist::AWS_LC_FROM_SOURCE.0,
+            crate::dist::AWS_LC_FROM_SOURCE.1,
+        )
         .envs(env)
         .status()
         .map_err(|e| format!("running cargo: {e}"))?;
@@ -1346,6 +1350,10 @@ fn run_desktop(root: &Path, o: &Options) -> Result<i32, String> {
         .args(&cargo_args)
         .current_dir(root.join("desktop"))
         .env("RUSTC_WRAPPER", "")
+        .env(
+            crate::dist::AWS_LC_FROM_SOURCE.0,
+            crate::dist::AWS_LC_FROM_SOURCE.1,
+        )
         .envs(env)
         .status()
         .map_err(|e| format!("running cargo: {e}"))?;

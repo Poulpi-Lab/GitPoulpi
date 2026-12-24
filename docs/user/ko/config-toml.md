@@ -21,6 +21,7 @@
 | `general.auto_fetch_interval_minutes` | `5` | N분마다 백그라운드 Fetch All, 0~60. `0` = 끔. **다시 시작.** |
 | `general.auto_fetch_interval_unit` | `"auto"` | 설정이 간격을 표시하는 단위: `minutes`, `hours`, `auto`. 표시 전용이며 간격은 항상 `auto_fetch_interval_minutes`분입니다. `auto`(와 이 키가 없는 설정)는 분을 나누어떨어지게 하는 가장 큰 단위를 고릅니다 (60은 "1시간", 45는 "45분"). 맞지 않는 단위는 무시됩니다. 설정은 두 키를 모두 쓰며, 이전 GitPoulpi는 단위를 무시하고 분만 읽습니다. |
 | `general.fetch_on_tab_open` | `true` | 탭이 열릴 때 Fetch All(GitPoulpi가 60초 이내에 그 저장소를 fetch했다면 건너뜀). |
+| `general.post_quantum_tls` | `true` | GitPoulpi가 직접 여는 보안 연결(호스팅과 이슈 트래커, AI 제공자, 아바타, 글꼴, 업데이트 다운로드)에서 하이브리드 양자 내성 키 교환 X25519MLKEM768을 제안합니다. 기본값은 켜짐입니다. 프록시나 오래된 서버가 연결을 거부하면 끄세요. git 자체의 트래픽(SSH 포함)에는 영향이 없습니다. 변경은 다음 연결부터 적용됩니다. 관리자 권한으로 실행되는 업데이트 단계는 이 파일을 읽지 않고 항상 하이브리드 그룹을 제안합니다. |
 | `general.auto_prune` | `true` | fetch가 사라진 remote-tracking 브랜치도 정리(prune)합니다. 실행 취소할 수 없습니다: 정리된 ref는 브랜치가 다시 나타나면 다음 fetch 때 돌아옵니다. 남겨 두려면 `false`로 설정하세요. |
 | `general.auto_prune_tags` | `false` | fetch가 리모트에서 삭제된 로컬 tag도 삭제합니다 (리모트에 있었던 tag만 대상이며, push한 적 없는 tag는 유지). Git 2.41 이상. |
 | `general.hosting_refresh_minutes` | `5` | pull request / 이슈 목록과 도구 모음 칩의 새로 고침 주기, 0~120. `0` = 요청 시와 이벤트 때만. |

@@ -356,6 +356,48 @@ fn a_live_lock_of_another_update_gives_3_and_a_stale_one_is_ignored() {
     assert!(!lock.exists());
 }
 
+// --- the TLS key exchange choice ----------------------------------------------
+
+/// The setting is process-wide: the two tests below take turns.
+static TLS_SETTING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// `general.post_quantum_tls = false` in the requesting user's `config.toml`.
+fn user_turns_the_hybrid_group_off(fx: &Fx) {
+    std::fs::write(
+        fx.config.join("config.toml"),
+        "[general]\npost_quantum_tls = false\n",
+    )
+    .unwrap();
+}
+
+#[test]
+fn the_user_level_run_follows_the_users_post_quantum_setting() {
+    let _turn = TLS_SETTING.lock().unwrap_or_else(|p| p.into_inner());
+    let fx = fx(Some(InstallChannel::InnoUser));
+    user_turns_the_hybrid_group_off(&fx);
+    gitpoulpi_hosting::set_post_quantum_tls(true);
+    let w = World::new(&fx);
+    run(&fx, &w, &job(&fx, Action::Apply, JobElevation::None));
+    let after = gitpoulpi_hosting::post_quantum_tls();
+    gitpoulpi_hosting::set_post_quantum_tls(true);
+    assert!(!after, "the run reads the user's config.toml");
+}
+
+/// What an elevated process does must not depend on a file the user can edit: the copy in Program Files keeps
+/// the built-in choice, the hybrid group offered first.
+#[test]
+fn the_elevated_worker_never_reads_the_users_post_quantum_setting() {
+    let _turn = TLS_SETTING.lock().unwrap_or_else(|p| p.into_inner());
+    let fx = fx(Some(InstallChannel::InnoMachine));
+    user_turns_the_hybrid_group_off(&fx);
+    gitpoulpi_hosting::set_post_quantum_tls(true);
+    let w = worker_world(&fx);
+    put(&fx, &archive_job(&fx, &archive_bytes(&fx)));
+    // Whatever the outcome (the fake network has no files), the setting was not read.
+    let _ = flow::elevated(&w.env(), &fx.job_path, 55);
+    assert!(gitpoulpi_hosting::post_quantum_tls());
+}
+
 // --- swapping, verifying, rolling back --------------------------------------
 
 #[test]

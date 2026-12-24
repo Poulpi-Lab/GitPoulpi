@@ -297,13 +297,14 @@ impl PrefsStore {
 
     /// Publishes the settings the daemon client reads without a `Config` in hand, as the terminal UI's
     /// `apply_live_settings` does: the fetches' prune switches, the `.orig` clean-up after a merge, the
-    /// image byte cap, worktree tab grouping and the pull/merge request wording.
+    /// image byte cap, the TLS key exchange choice, worktree tab grouping and the pull/merge request wording.
     fn publish_link_settings(&self) {
         use gitpoulpi_link::live_settings as live;
         let general = &self.common().general;
         live::install_auto_prune(general.auto_prune);
         live::install_auto_prune_tags(general.auto_prune_tags);
         live::install_delete_orig_after_merge(general.delete_orig_files_after_merge);
+        live::install_post_quantum_tls(general.post_quantum_tls);
         live::install_image_view_max_mib(self.ui().image_view_max_mib);
         crate::terminology::install(self.ui().pr_terminology);
         crate::panels::merge::install(&self.common().merge);

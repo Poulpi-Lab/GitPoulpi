@@ -317,6 +317,12 @@ Também nesta página, em **Atualizações**:
 
 Uma linha que o seu administrador definiu na política de atualização para toda a máquina mostra **Definido pelo seu administrador** e não pode ser alterada aqui.
 
+Também nesta página, em **Ligações seguras**:
+
+| Opção | O que faz |
+|---|---|
+| **Troca de chaves pós-quântica** | Oferece a troca de chaves híbrida pós-quântica X25519MLKEM768 nas ligações seguras do próprio GitPoulpi: alojamento e gestores de issues, fornecedores de IA, avatares, tipos de letra e transferências de atualizações. Ativado por predefinição. Desative se um proxy ou um servidor antigo recusar a ligação. O tráfego do próprio git (incluindo SSH) não é afetado. Uma alteração aplica-se a partir da ligação seguinte. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 Também nesta página, em **Reescrita do histórico**, os limites de tempo dos scripts externos (ver [Reescrita do histórico](history-rewrite.md)):
 
 | Opção | O que faz |

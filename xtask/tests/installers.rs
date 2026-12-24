@@ -1553,3 +1553,63 @@ fn the_release_workflow_builds_and_packs_the_desktop() {
     assert!(job(&yml, "homebrew").contains("Casks/gitpoulpi-desktop.rb"));
     assert!(job(&yml, "aur").contains("gitpoulpi-desktop-bin"));
 }
+
+/// aws-lc-sys links an AWS-LC it finds on the builder unless told not to: every place that produces a
+/// release or a custom build says so.
+#[test]
+fn release_and_custom_builds_compile_aws_lc_from_source() {
+    assert_eq!(
+        xtask::dist::AWS_LC_FROM_SOURCE,
+        ("AWS_LC_SYS_USE_SYSTEM", "0")
+    );
+    for (file, count) in [
+        (".github/workflows/release.yml", 1),
+        (".github/workflows/release-cache.yml", 2),
+    ] {
+        let yml = read(file);
+        assert_eq!(
+            yml.matches("AWS_LC_SYS_USE_SYSTEM: '0'").count(),
+            count,
+            "{file}"
+        );
+    }
+    // Windows x86_64 needs no NASM on the builder because the prebuilt objects are on (rustls turns the feature on).
+    let tree = std::process::Command::new("cargo")
+        .args([
+            "tree",
+            "-p",
+            "gitpoulpi-hosting",
+            "-e",
+            "features",
+            "-i",
+            "aws-lc-sys",
+        ])
+        .current_dir(root())
+        .output()
+        .expect("cargo tree");
+    assert!(
+        String::from_utf8_lossy(&tree.stdout).contains("aws-lc-sys feature \"prebuilt-nasm\""),
+        "aws-lc-sys without prebuilt-nasm: Windows builds would need NASM"
+    );
+    for script in [
+        "scripts/build-opti.sh",
+        "scripts/build-desktop-opti.sh",
+        "scripts/build-opti.ps1",
+        "scripts/build-desktop-opti.ps1",
+        "packaging/aur/gitpoulpi/PKGBUILD",
+    ] {
+        assert!(read(script).contains("AWS_LC_SYS_USE_SYSTEM"), "{script}");
+    }
+    assert_eq!(
+        read("xtask/src/dist.rs")
+            .matches("AWS_LC_FROM_SOURCE.0")
+            .count(),
+        2
+    );
+    assert_eq!(
+        read("xtask/src/custom_build.rs")
+            .matches("AWS_LC_FROM_SOURCE.0")
+            .count(),
+        2
+    );
+}

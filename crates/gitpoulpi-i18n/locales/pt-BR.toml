@@ -270,6 +270,8 @@ auto_fetch_interval_minutes = { git = "Intervalo do auto-fetch", local = "Interv
 auto_fetch_interval_minutes_help = "Padrão 5. 0 desativa totalmente o fetch em segundo plano."
 fetch_on_tab_open = { git = "Fetch ao abrir uma aba", local = "Buscar ao abrir uma aba" }
 fetch_on_tab_open_help = { git = "Fetch All em segundo plano; ignorado se houve fetch no último minuto.", local = "Buscar tudo em segundo plano; ignorado se houve busca no último minuto." }
+post_quantum_tls = "Troca de chaves pós-quântica"
+post_quantum_tls_help = "Oferece a troca de chaves híbrida pós-quântica X25519MLKEM768 nas conexões seguras do próprio GitPoulpi: hospedagem e rastreadores de issues, provedores de IA, avatares, fontes e downloads de atualizações. Ativado por padrão. Desative se um proxy ou um servidor antigo recusar a conexão. O tráfego do próprio git (inclusive SSH) não é afetado. Uma mudança vale a partir da próxima conexão."
 auto_prune = { git = "Auto-prune", local = "Poda automática" }
 auto_prune_help = { git = "Remove as branches de rastreamento remoto que não existem mais no remoto sempre que você faz fetch: o auto-fetch em segundo plano, o Fetch e o Fetch All (não a verificação de lease do diálogo de push divergente). Ativado por padrão, então uma branch excluída no servidor some da seção REMOTE após o próximo fetch. Desative para manter listadas as branches de rastreamento remoto obsoletas.", local = "Remove as branches de rastreamento remoto que não existem mais no remoto sempre que você faz uma busca: a busca automática em segundo plano, o Buscar e o Buscar tudo (não a verificação de lease do diálogo de envio divergente). Ativado por padrão, então uma branch excluída no servidor some da seção REMOTE após a próxima busca. Desative para manter listadas as branches de rastreamento remoto obsoletas." }
 keep_submodules_up_to_date = "Manter submódulos atualizados"
@@ -321,6 +323,7 @@ clone_start_last = "Último usado"
 browse_root = "Pasta de navegação padrão"
 browse_root_help = "Onde Procurar (o seletor de pastas, a partir da aba Início) abre por padrão. Vazio faz Procurar abrir na última pasta escolhida - ou na pasta pessoal, na primeira vez - em vez de uma fixa."
 heading_auto_stash = "Auto-{$stash}"
+heading_connections = "Conexões seguras"
 heading_log = "Registro do aplicativo"
 heading_undo = "Histórico de desfazer"
 log_level = "Nível do registro"

@@ -8,8 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/../desktop"
 
-# sccache cannot cache LTO'd final links and gains little here: build without it.
-RUSTC_WRAPPER= cargo build --profile dist --locked -p gitpoulpi-desktop "$@"
+# sccache cannot cache LTO'd final links and gains little here: build without it. AWS-LC (under rustls) is
+# compiled from source, never an installed copy.
+AWS_LC_SYS_USE_SYSTEM=0 RUSTC_WRAPPER= cargo build --profile dist --locked -p gitpoulpi-desktop "$@"
 
 out="${CARGO_TARGET_DIR:-target}/dist"
 echo

@@ -1097,9 +1097,33 @@ account and the certificate an integration was connected with are recorded
   who has seen the certificate can replay (a handshake test with a server holding
   the wrong key guards this). (3) A pin only excuses issuer, self-signature and
   name failures, never expiry. (4) `rustls` must stay the version reqwest links
-  (0.23, ring). (5) `send` follows redirects only within one origin: only
+  (0.23, aws-lc-rs: reqwest is built with `rustls-tls-webpki-roots-no-provider` and
+  gets its provider from `use_preconfigured_tls`). (5) `send` follows redirects only within one origin: only
   `Authorization` is stripped by the library on a cross-origin redirect, the other
   token headers are not.
+- **TLS provider and key exchange (`general.post_quantum_tls`).** Every outgoing HTTPS
+  connection of the programs (hosting, issue trackers, AI providers, avatar, font and
+  update downloads, the updater's signature files) is a `ReqwestTransport` and so builds its
+  `rustls::ClientConfig` in `trust::tls::client_config_with`; there is no other place. The
+  provider is aws-lc-rs (it replaced ring, which has no post-quantum group). Offered groups,
+  in order: X25519MLKEM768, X25519, secp256r1, secp384r1; with the setting off the hybrid
+  group is left out and the rest keeps today's order. The switch is a process-wide atomic in
+  `gitpoulpi-hosting` (`set_post_quantum_tls`), published by the TUI and the desktop at
+  start and on every change (`live_settings::install_post_quantum_tls`), by the command line
+  and the MCP server before every command (`commands::install_network_settings`) and by the
+  updater's user-level run from `job.config_dir`. A kept transport compares the switch with
+  the one it was built for before each request and rebuilds its client, so a change applies
+  to the next connection without a restart. **Not covered, on purpose:** the elevated
+  updater (the copy in Program Files) never reads `config.toml`, what an elevated process
+  does must not depend on a file the user edits, so it keeps the built-in default (hybrid
+  first); the MCP server's own TLS (`mcp.tls`) is a *server*, it accepts the hybrid group
+  whenever the client offers it and has no switch; git's own traffic (system git, libgit2,
+  ssh) never goes through this code. The first ClientHello grows from about 300 to about
+  1500 bytes with the hybrid group, which some old proxies handle badly: that is the reason
+  for the switch. Release builds set `AWS_LC_SYS_USE_SYSTEM=0` (`xtask::dist::AWS_LC_FROM_SOURCE`)
+  so the library is the one the lock file names, never one installed on the builder. Test:
+  `trust/kx_tests.rs` (a loopback server reads the groups the client offers and says what
+  was negotiated, with the switch on, off and flipped while the transport lives).
 - **Forgetting.** `trust::forget(paths, integration)` (logout and remove) deletes
   the record and what was cached from the host: the Clone dialog's lists, the Radar
   account answer, the remote review drafts keyed by the host. Per-repository Radar

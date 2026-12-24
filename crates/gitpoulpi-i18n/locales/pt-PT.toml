@@ -270,6 +270,8 @@ auto_fetch_interval_minutes = { git = "Intervalo do auto-fetch", local = "Interv
 auto_fetch_interval_minutes_help = "Predefinição: 5. 0 desativa totalmente o fetch em segundo plano."
 fetch_on_tab_open = { git = "Fetch ao abrir um separador", local = "Obter ao abrir um separador" }
 fetch_on_tab_open_help = { git = "Fetch All em segundo plano; ignorado se houve fetch no último minuto.", local = "Obter tudo em segundo plano; ignorado se houve uma obtenção no último minuto." }
+post_quantum_tls = "Troca de chaves pós-quântica"
+post_quantum_tls_help = "Oferece a troca de chaves híbrida pós-quântica X25519MLKEM768 nas ligações seguras do próprio GitPoulpi: alojamento e gestores de issues, fornecedores de IA, avatares, tipos de letra e transferências de atualizações. Ativado por predefinição. Desative se um proxy ou um servidor antigo recusar a ligação. O tráfego do próprio git (incluindo SSH) não é afetado. Uma alteração aplica-se a partir da ligação seguinte."
 auto_prune = { git = "Auto-prune", local = "Poda automática" }
 auto_prune_help = { git = "Remove as branches de acompanhamento remoto que já não existem no remoto sempre que faz {$fetch}: o auto-{$fetch} em segundo plano, o Fetch e o Fetch All (não a verificação de lease do diálogo de push divergente). Ativado por predefinição, por isso uma branch eliminada no servidor desaparece da secção REMOTE após o próximo {$fetch}. Desative-o para continuar a ver as branches de acompanhamento remoto obsoletas.", local = "Remove as branches de acompanhamento remoto que já não existem no remoto sempre que faz uma obtenção: a obtenção automática em segundo plano, o Obter e o Obter tudo (não a verificação de lease do diálogo de envio divergente). Ativado por predefinição, por isso uma branch eliminada no servidor desaparece da secção REMOTE após a próxima obtenção. Desative-o para continuar a ver as branches de acompanhamento remoto obsoletas." }
 keep_submodules_up_to_date = "Manter submódulos atualizados"
@@ -321,6 +323,7 @@ clone_start_last = "Última usada"
 browse_root = "Pasta de navegação predefinida"
 browse_root_help = "Onde Procurar (o seletor de pastas, a partir do separador Início) abre por predefinição. Vazio faz Procurar abrir na última pasta escolhida - ou na pasta pessoal, na primeira vez - em vez de uma fixa."
 heading_auto_stash = "Auto-{$stash}"
+heading_connections = "Ligações seguras"
 heading_log = "Registo da aplicação"
 heading_undo = "Histórico de desfazer"
 log_level = "Nível do registo"

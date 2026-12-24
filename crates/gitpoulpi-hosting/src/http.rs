@@ -493,11 +493,32 @@ fn send_error(error: &reqwest::Error, url: &str) -> Error {
     Error::Http(error.to_string())
 }
 
+/// `general.post_quantum_tls`: whether new HTTPS connections offer the hybrid
+/// key exchange group X25519MLKEM768. Published by every program that reads the
+/// config (the terminal and desktop frontends, the command line and the MCP
+/// server, the updater's user-level run); on until one says otherwise. Always
+/// compiled, so a build without the `network` feature still has the switch.
+static POST_QUANTUM_TLS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Publishes `general.post_quantum_tls`. Every connection opened afterwards
+/// follows it; a kept [`ReqwestTransport`] notices before its next request.
+pub fn set_post_quantum_tls(on: bool) {
+    POST_QUANTUM_TLS.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether new HTTPS connections offer the hybrid group.
+pub fn post_quantum_tls() -> bool {
+    POST_QUANTUM_TLS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The real transport. Built once per client, not per request:
 /// `reqwest::Client` owns the connection pool.
 #[cfg(feature = "network")]
 pub struct ReqwestTransport {
-    client: reqwest::Client,
+    /// The client with the key exchange choice it was built for; rebuilt
+    /// before a request when `general.post_quantum_tls` changed since.
+    client: std::sync::RwLock<(bool, reqwest::Client)>,
+    timeout: std::time::Duration,
     /// Extra hosts `download` may fetch from (the update policy's
     /// `download_base` mirror); empty unless the caller names one.
     download_hosts: std::sync::Arc<Vec<String>>,
@@ -513,11 +534,23 @@ impl ReqwestTransport {
     /// timeout - a language-model answer routinely outlasts the 30 s
     /// that is right for a hosting API.
     pub fn with_timeout(timeout: std::time::Duration) -> Result<Self> {
-        let client = reqwest::Client::builder()
+        let post_quantum = post_quantum_tls();
+        let client = Self::build(timeout, post_quantum)?;
+        Ok(Self {
+            client: std::sync::RwLock::new((post_quantum, client)),
+            timeout,
+            download_hosts: std::sync::Arc::default(),
+        })
+    }
+
+    fn build(timeout: std::time::Duration, post_quantum: bool) -> Result<reqwest::Client> {
+        reqwest::Client::builder()
             .user_agent(concat!("gitpoulpi/", env!("CARGO_PKG_VERSION")))
             // Certificates go through `trust::tls::GuardedVerifier`: webpki
             // as before, plus the recorded key pins.
-            .use_preconfigured_tls(crate::trust::tls::client_config().map_err(Error::Http)?)
+            .use_preconfigured_tls(
+                crate::trust::tls::client_config_with(post_quantum).map_err(Error::Http)?,
+            )
             // A redirect to another origin would carry the token headers
             // along (only `Authorization` is dropped by the library), so the
             // call fails with the redirect response instead.
@@ -531,11 +564,22 @@ impl ReqwestTransport {
             // request.
             .pool_max_idle_per_host(0)
             .build()
-            .map_err(|e| Error::Http(e.to_string()))?;
-        Ok(Self {
-            client,
-            download_hosts: std::sync::Arc::default(),
-        })
+            .map_err(|e| Error::Http(e.to_string()))
+    }
+
+    /// The client for the key exchange choice in force now: the setting is
+    /// live, so a transport kept for the whole session follows it.
+    fn current_client(&self) -> Result<reqwest::Client> {
+        let wanted = post_quantum_tls();
+        {
+            let held = self.client.read().unwrap_or_else(|p| p.into_inner());
+            if held.0 == wanted {
+                return Ok(held.1.clone());
+            }
+        }
+        let fresh = Self::build(self.timeout, wanted)?;
+        *self.client.write().unwrap_or_else(|p| p.into_inner()) = (wanted, fresh.clone());
+        Ok(fresh)
     }
 
     /// Lets [`HttpTransport::download`] fetch from `hosts` as well as the
@@ -563,7 +607,7 @@ impl HttpTransport for ReqwestTransport {
             return Err(Error::Http(why));
         }
         let request_url = request.url.clone();
-        let mut builder = self.client.request(method, &request.url);
+        let mut builder = self.current_client()?.request(method, &request.url);
         for (name, value) in &request.headers {
             builder = builder.header(name, value);
         }

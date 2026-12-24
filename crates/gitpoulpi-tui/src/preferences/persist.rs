@@ -200,6 +200,11 @@ impl PreferencesState {
                         self.config.general.delete_orig_files_after_merge,
                     );
                 }
+                if key == "general.post_quantum_tls" {
+                    crate::live_settings::install_post_quantum_tls(
+                        self.config.general.post_quantum_tls,
+                    );
+                }
                 if key == "log.commit_count" {
                     crate::live_settings::install_commit_count(self.config.log.commit_count);
                 }

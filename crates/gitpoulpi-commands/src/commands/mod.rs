@@ -66,9 +66,9 @@ use self::flow::flow;
 use self::lfs::lfs;
 use self::rebase::{read_plan_steps, rebase_command};
 use self::refs::{all_refs, find_ref, ref_name, refs};
-use self::remote::{
-    default_remote, default_remote_for, remote, repo_config, sparse_checkout, ssh_command,
-};
+#[cfg(feature = "lfs")]
+use self::remote::default_remote;
+use self::remote::{default_remote_for, remote, repo_config, sparse_checkout, ssh_command};
 use self::stash::stash;
 use self::tag::tag;
 use self::undo::{journal_listing, undo_or_redo};

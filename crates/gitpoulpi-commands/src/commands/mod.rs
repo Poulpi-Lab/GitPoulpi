@@ -1834,6 +1834,16 @@ pub(crate) fn config_auto_prune() -> bool {
         .unwrap_or(true)
 }
 
+/// Publishes the settings of this program's own HTTPS connections from the
+/// ambient config: `general.post_quantum_tls`. Read again for every command,
+/// so a long-lived MCP server follows a change without a restart. A config
+/// that cannot be read leaves what is in force (on, by default).
+pub fn install_network_settings() {
+    if let Ok(settings) = gitpoulpi_config::Settings::resolve_ambient() {
+        gitpoulpi_hosting::set_post_quantum_tls(settings.config().general.post_quantum_tls);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use clap::Parser;
@@ -1967,15 +1977,5 @@ mod tests {
             default_clone_dest("https://example.invalid/foo/bar/"),
             "bar"
         );
-    }
-}
-
-/// Publishes the settings of this program's own HTTPS connections from the
-/// ambient config: `general.post_quantum_tls`. Read again for every command,
-/// so a long-lived MCP server follows a change without a restart. A config
-/// that cannot be read leaves what is in force (on, by default).
-pub fn install_network_settings() {
-    if let Ok(settings) = gitpoulpi_config::Settings::resolve_ambient() {
-        gitpoulpi_hosting::set_post_quantum_tls(settings.config().general.post_quantum_tls);
     }
 }

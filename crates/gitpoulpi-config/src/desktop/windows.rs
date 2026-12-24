@@ -2246,7 +2246,8 @@ otepad.exe",
         std::fs::write(co.join("Cargo.toml"), "").unwrap();
         std::fs::write(co.join("desktop/Cargo.toml"), "").unwrap();
         let build = |p: &str| {
-            co.join("desktop/target")
+            co.join("desktop")
+                .join("target")
                 .join(p)
                 .join("gitpoulpi-desktop.exe")
         };

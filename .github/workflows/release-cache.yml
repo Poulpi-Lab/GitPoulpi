@@ -81,8 +81,11 @@ jobs:
             libwayland-dev libvulkan-dev libfontconfig-dev
       # The same packages and profile as `xtask dist` (gitpoulpi_config::release::build_packages). The dev-profile xtask build
       # is what release.yml runs to drive it.
+      # The same variable as release.yml: the cached build artifacts are the ones a release reuses.
       - name: Build the dist profile
         shell: bash
+        env:
+          AWS_LC_SYS_USE_SYSTEM: '0'
         run: |
           cargo build -q -p xtask
           cargo build --profile dist --target ${{ matrix.target }} -p gitpoulpi-cli -p gitpoulpi-updater -p gitpoulpi-shim
@@ -91,4 +94,6 @@ jobs:
         if: matrix.target != 'aarch64-unknown-linux-gnu'
         shell: bash
         working-directory: desktop
+        env:
+          AWS_LC_SYS_USE_SYSTEM: '0'
         run: cargo build --profile dist --locked --target ${{ matrix.target }} -p gitpoulpi-desktop

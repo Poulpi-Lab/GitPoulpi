@@ -270,6 +270,8 @@ auto_fetch_interval_minutes = { git = "Intervalo de auto-fetch", local = "Interv
 auto_fetch_interval_minutes_help = "Por defecto 5. 0 desactiva por completo la obtención en segundo plano."
 fetch_on_tab_open = { git = "Fetch al abrir una pestaña", local = "Obtener al abrir una pestaña" }
 fetch_on_tab_open_help = { git = "Fetch All en segundo plano; se omite si ya se hizo en el último minuto.", local = "Obtener todo en segundo plano; se omite si ya se hizo en el último minuto." }
+post_quantum_tls = "Intercambio de claves poscuántico"
+post_quantum_tls_help = "Ofrece el intercambio de claves híbrido poscuántico X25519MLKEM768 en las conexiones seguras propias de GitPoulpi: alojamiento e incidencias, proveedores de IA, avatares, fuentes y descargas de actualizaciones. Activado por defecto. Desactívalo si un proxy o un servidor antiguo rechaza la conexión. El tráfico del propio git (SSH incluido) no se ve afectado. Un cambio se aplica a partir de la conexión siguiente."
 auto_prune = { git = "Auto-prune", local = "Poda automática" }
 auto_prune_help = { git = "Elimina las ramas de seguimiento remoto que ya no existen en el remoto en cada {$fetch_noun}: el auto-{$fetch_noun} en segundo plano y el {$fetch_noun} manual, también el de todos los remotos (no la comprobación de lease del diálogo de push divergente). Activado por defecto, así que una rama borrada en el servidor desaparece de la sección REMOTE tras el siguiente {$fetch_noun}. Desactívalo para seguir viendo las ramas de seguimiento remoto obsoletas.", local = "Elimina las ramas de seguimiento remoto que ya no existen en el remoto en cada {$fetch_noun}: la obtención automática en segundo plano y la obtención manual, también la de todos los remotos (no la comprobación de lease del diálogo de envío divergente). Activado por defecto, así que una rama borrada en el servidor desaparece de la sección REMOTE tras la siguiente {$fetch_noun}. Desactívalo para seguir viendo las ramas de seguimiento remoto obsoletas." }
 keep_submodules_up_to_date = "Mantener los submódulos al día"
@@ -321,6 +323,7 @@ clone_start_last = "Última usada"
 browse_root = "Carpeta de exploración por defecto"
 browse_root_help = "Dónde se abre Explorar (el selector de carpetas, desde la pestaña Inicio) por defecto. Vacío hace que Explorar se abra en la última carpeta elegida (o en la carpeta personal, la primera vez) en vez de una fija."
 heading_auto_stash = { git = "Auto-stash", local = "Guardado rápido automático" }
+heading_connections = "Conexiones seguras"
 heading_log = "Registro de la aplicación"
 heading_undo = "Historial de deshacer"
 log_level = "Nivel del registro"

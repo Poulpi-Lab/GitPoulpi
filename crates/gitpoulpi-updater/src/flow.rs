@@ -164,6 +164,7 @@ pub fn coordinator(env: &Env, job_path: &Path) -> Outcome {
             return o;
         }
     };
+    install_user_network_settings(&job.config_dir);
     let status = Status {
         fs: env.fs,
         clock: env.clock,
@@ -185,6 +186,21 @@ pub fn coordinator(env: &Env, job_path: &Path) -> Outcome {
         eprintln!("gitpoulpi-updater: could not start GitPoulpi again: {e}");
     }
     outcome
+}
+
+/// `general.post_quantum_tls` from the requesting user's `config.toml`, for the
+/// downloads of this user-level run. The elevated worker (the copy in Program
+/// Files) never calls this: what an elevated process does must not depend on
+/// a file the user can edit, so it keeps the built-in default, the hybrid
+/// group offered first. A file that cannot be read leaves the default too.
+fn install_user_network_settings(config_dir: &Path) {
+    let file = gitpoulpi_config::ConfigPaths::for_dir(config_dir).config_file();
+    if !file.is_file() {
+        return;
+    }
+    if let Ok(config) = gitpoulpi_config::Config::load(&file) {
+        gitpoulpi_hosting::set_post_quantum_tls(config.general.post_quantum_tls);
+    }
 }
 
 fn run_locked(

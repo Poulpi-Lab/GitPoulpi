@@ -64,7 +64,7 @@ thiserror.workspace = true
 # rustls rather than native-tls: no OpenSSL to find on Linux, no
 # schannel quirks on Windows, and one TLS story on all three platforms
 # (architecture principle 4).
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "charset", "http2"], optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots-no-provider", "charset", "http2"], optional = true }
 # In-process ed25519 generation, so an SSH-key flow does not depend on an
 # `ssh-keygen` binary that Windows ships as an optional feature -- see
 # `ssh_key`'s module comment.

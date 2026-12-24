@@ -80,6 +80,12 @@ pub fn general_rows(cx: &PoolCtx) -> Vec<Row> {
         )
         .with_help(msg::settings_general::FETCH_ON_TAB_OPEN_HELP.get()),
         Row::global(
+            msg::settings_general::POST_QUANTUM_TLS.get(),
+            "general.post_quantum_tls",
+            Control::Toggle(g.post_quantum_tls),
+        )
+        .with_help(msg::settings_general::POST_QUANTUM_TLS_HELP.get()),
+        Row::global(
             msg::settings_general::AUTO_PRUNE.get(),
             "general.auto_prune",
             Control::Toggle(g.auto_prune),

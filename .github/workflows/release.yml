@@ -248,7 +248,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libwayland-dev libvulkan-dev libfontconfig-dev
+      # AWS_LC_SYS_USE_SYSTEM=0: aws-lc-sys compiles its own AWS-LC and never links one installed on the runner
+      # (xtask dist sets it for the cargo builds it starts, too).
       - name: Build and pack
+        env:
+          AWS_LC_SYS_USE_SYSTEM: '0'
         run: cargo run -q -p xtask -- dist --target ${{ matrix.target }}
       # Windows only: the Inno Setup installer is compiled from the zip that
       # `xtask dist` just wrote (packaging/windows/gitpoulpi.iss), so it

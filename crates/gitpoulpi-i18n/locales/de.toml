@@ -271,6 +271,8 @@ auto_fetch_interval_minutes = { git = "Intervall für Auto-Fetch", local = "Inte
 auto_fetch_interval_minutes_help = "Standard 5. 0 schaltet das Abrufen im Hintergrund ganz aus."
 fetch_on_tab_open = { git = "Fetch beim Öffnen eines Tabs", local = "Abruf beim Öffnen eines Tabs" }
 fetch_on_tab_open_help = { git = "Fetch All im Hintergrund; übersprungen, wenn in der letzten Minute schon abgerufen wurde.", local = "Alle abrufen im Hintergrund; übersprungen, wenn in der letzten Minute schon abgerufen wurde." }
+post_quantum_tls = "Post-Quanten-Schlüsselaustausch"
+post_quantum_tls_help = "Bietet auf den eigenen sicheren Verbindungen von GitPoulpi den hybriden Post-Quanten-Schlüsselaustausch X25519MLKEM768 an: Hosting und Issue-Tracker, KI-Anbieter, Avatare, Schriften und Update-Downloads. Standardmäßig an. Schalten Sie ihn aus, wenn ein Proxy oder ein alter Server die Verbindung ablehnt. Der Datenverkehr von git selbst (auch SSH) ist nicht betroffen. Eine Änderung gilt ab der nächsten Verbindung."
 auto_prune = "Auto-Prune"
 auto_prune_help = "Entfernt bei jedem {$fetch_noun} Remote-Tracking-Branches, die auf dem Remote nicht mehr existieren: Auto-{$fetch} im Hintergrund sowie die {$fetch}-Schaltflächen der Symbolleiste (nicht die Lease-Prüfung des Dialogs für abweichenden {$push_noun}). Standardmäßig an, sodass ein auf dem Server gelöschter Branch nach dem nächsten {$fetch_noun} aus dem Abschnitt REMOTE verschwindet. Schalten Sie es aus, damit veraltete Remote-Tracking-Branches aufgelistet bleiben."
 keep_submodules_up_to_date = "Submodule aktuell halten"
@@ -322,6 +324,7 @@ clone_start_last = "Zuletzt verwendet"
 browse_root = "Standardordner für Durchsuchen"
 browse_root_help = "Wo Durchsuchen (die Ordnerauswahl im Home-Tab) standardmäßig öffnet. Leer lässt Durchsuchen im zuletzt gewählten Ordner öffnen – beim allerersten Mal im Home-Ordner – statt in einem festen."
 heading_auto_stash = { git = "Auto-Stash", local = "Auto-Zwischenspeicher" }
+heading_connections = "Sichere Verbindungen"
 heading_log = "Anwendungsprotokoll"
 heading_undo = "Rückgängig-Verlauf"
 log_level = "Protokollstufe"

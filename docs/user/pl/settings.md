@@ -309,6 +309,12 @@ Na tej stronie, w grupie **Aktualizacje**:
 
 Wiersz ustawiony przez administratora w polityce aktualizacji obowiązującej na całym komputerze pokazuje **Ustawione przez administratora** i nie można go tu zmienić.
 
+Na tej stronie, w grupie **Bezpieczne połączenia**:
+
+| Opcja | Działanie |
+|---|---|
+| **Postkwantowa wymiana kluczy** | Proponuje hybrydową postkwantową wymianę kluczy X25519MLKEM768 w bezpiecznych połączeniach samego GitPoulpi: hosting i trackery zgłoszeń, dostawcy AI, awatary, czcionki i pobieranie aktualizacji. Domyślnie włączone. Wyłącz, jeśli serwer proxy lub stary serwer odrzuca połączenie. Ruch samego gita (także SSH) nie jest objęty. Zmiana obowiązuje od następnego połączenia. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 Na tej stronie, w grupie **Przepisywanie historii**, limity czasu skryptów zewnętrznych (zob. [Przepisywanie historii](history-rewrite.md)):
 
 | Opcja | Działanie |

@@ -224,6 +224,40 @@ fn the_daemon_client_settings_are_published(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_post_quantum_row_is_a_switch_on_the_sync_page_and_reaches_the_https_transports(
+    cx: &mut TestAppContext,
+) {
+    use gitpoulpi_app::settings::{Control, Page};
+    // The switch is process-wide: no other window may install its own meanwhile.
+    gitpoulpi_desktop::process_lock::exclusive();
+    let mut win = open_drawn(cx, small_repo(), 3);
+    let prefs = win.prefs.clone();
+    let row_on = |cx: &mut TestAppContext| {
+        let pages = cx.update(|cx| gitpoulpi_desktop::settings::model::pages(PrefsStore::get(cx)));
+        pages
+            .iter()
+            .find(|p| p.page == Page::Sync)
+            .and_then(|p| {
+                p.items
+                    .iter()
+                    .find(|i| i.key.as_deref() == Some("general.post_quantum_tls"))
+            })
+            .map(|i| matches!(i.row.control, Control::Toggle(true)))
+    };
+    assert_eq!(row_on(cx), Some(true), "on by default, on the Sync page");
+    assert!(gitpoulpi_hosting::post_quantum_tls());
+    set_common(cx, &prefs, "general.post_quantum_tls", "false");
+    redraw(cx, &mut win);
+    let (off, row_off) = (gitpoulpi_hosting::post_quantum_tls(), row_on(cx));
+    // Back to the default before asserting: other tests of this binary open connections too.
+    set_common(cx, &prefs, "general.post_quantum_tls", "true");
+    redraw(cx, &mut win);
+    assert!(!off, "general.post_quantum_tls reaches the transports");
+    assert_eq!(row_off, Some(false), "the row follows the file");
+    assert!(gitpoulpi_hosting::post_quantum_tls());
+}
+
+#[gpui_kit::test]
 fn push_behavior_ask_opens_the_push_dropdown_instead_of_pushing(cx: &mut TestAppContext) {
     let repo = small_repo();
     let remote = gitpoulpi_testkit::process_tempdir().unwrap();

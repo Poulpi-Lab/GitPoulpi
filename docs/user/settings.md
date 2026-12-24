@@ -314,6 +314,12 @@ Also on this page, under **Updates**:
 
 A row your administrator has set in the machine-wide update policy shows **Set by your administrator** and cannot be changed here.
 
+Also on this page, under **Secure connections**:
+
+| Option | What it does |
+|---|---|
+| **Post-quantum key exchange** | Offers the hybrid post-quantum key exchange X25519MLKEM768 on GitPoulpi's own secure connections: hosting and issue trackers, AI providers, avatars, fonts and update downloads. On by default. Turn it off if a proxy or an old server refuses the connection. The traffic of git itself (SSH included) is not affected. A change applies from the next connection. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 Also on this page, under **History rewrite**, the time limits of external scripts (see [History rewrite](history-rewrite.md)):
 
 | Option | What it does |

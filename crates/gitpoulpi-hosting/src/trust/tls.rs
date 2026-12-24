@@ -192,7 +192,7 @@ pub struct GuardedVerifier {
 impl GuardedVerifier {
     /// A verifier over `roots`.
     pub fn new(roots: RootCertStore) -> Result<Self, String> {
-        let provider = Arc::new(ring_provider());
+        let provider = Arc::new(crypto_provider());
         let inner = WebPkiServerVerifier::builder_with_provider(Arc::new(roots), provider)
             .build()
             .map_err(|e| e.to_string())?;
@@ -290,9 +290,15 @@ impl ServerCertVerifier for GuardedVerifier {
     }
 }
 
-/// The `rustls` client configuration every real transport uses.
+/// The `rustls` client configuration every real transport uses. The key
+/// exchange groups follow [`crate::http::post_quantum_tls`] as it is when this is called.
 pub fn client_config() -> Result<rustls::ClientConfig, String> {
-    let provider = Arc::new(ring_provider());
+    client_config_with(crate::http::post_quantum_tls())
+}
+
+/// [`client_config`] for an explicit choice of the hybrid group.
+pub fn client_config_with(post_quantum: bool) -> Result<rustls::ClientConfig, String> {
+    let provider = Arc::new(client_provider(post_quantum));
     let verifier = GuardedVerifier::system()?;
     Ok(rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -302,13 +308,32 @@ pub fn client_config() -> Result<rustls::ClientConfig, String> {
         .with_no_client_auth())
 }
 
-/// The *ring* crypto provider the TLS config and certificate checks run on:
-/// reqwest links the same one, and it needs no C toolchain on Windows. rustls
-/// deprecates it for lacking post-quantum key exchange; moving to another
-/// provider is its own change.
-#[allow(deprecated)]
-fn ring_provider() -> rustls::crypto::CryptoProvider {
-    rustls::crypto::ring::default_provider()
+/// The aws-lc-rs crypto provider the certificate checks run on (reqwest has no
+/// provider of its own).
+fn crypto_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::aws_lc_rs::default_provider()
+}
+
+/// The provider of a client connection. Key exchange groups, in the order they
+/// are offered: with `post_quantum`, the hybrid X25519MLKEM768 first and X25519
+/// second, then the classical P-256 and P-384; without it only the classical
+/// ones, X25519 first. A server without the hybrid group, or a TLS 1.2 one,
+/// still agrees on a classical group.
+fn client_provider(post_quantum: bool) -> rustls::crypto::CryptoProvider {
+    use rustls::crypto::aws_lc_rs::kx_group;
+    use rustls::crypto::SupportedKxGroup;
+    let mut provider = crypto_provider();
+    let classical: [&'static dyn SupportedKxGroup; 3] =
+        [kx_group::X25519, kx_group::SECP256R1, kx_group::SECP384R1];
+    provider.kx_groups = if post_quantum {
+        [kx_group::X25519MLKEM768 as &'static dyn SupportedKxGroup]
+            .into_iter()
+            .chain(classical)
+            .collect()
+    } else {
+        classical.to_vec()
+    };
+    provider
 }
 
 #[cfg(test)]
@@ -464,7 +489,7 @@ mod tests {
     ) -> Result<(), String> {
         use rustls::pki_types::PrivatePkcs8KeyDer;
         use rustls::sign::CertifiedKey;
-        let provider = Arc::new(ring_provider());
+        let provider = Arc::new(crypto_provider());
         let key_bytes: Vec<u8> = (0..key_hex.len())
             .step_by(2)
             .map(|i| u8::from_str_radix(&key_hex[i..i + 2], 16).unwrap())

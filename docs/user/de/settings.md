@@ -312,6 +312,12 @@ Ebenfalls auf dieser Seite, unter **Updates**:
 
 Eine Zeile, die Ihr Administrator in der computerweiten Update-Richtlinie gesetzt hat, zeigt **Vom Administrator festgelegt** und lässt sich hier nicht ändern.
 
+Ebenfalls auf dieser Seite, unter **Sichere Verbindungen**:
+
+| Option | Was sie tut |
+|---|---|
+| **Post-Quanten-Schlüsselaustausch** | Bietet auf den eigenen sicheren Verbindungen von GitPoulpi den hybriden Post-Quanten-Schlüsselaustausch X25519MLKEM768 an: Hosting und Issue-Tracker, KI-Anbieter, Avatare, Schriften und Update-Downloads. Standardmäßig an. Schalten Sie ihn aus, wenn ein Proxy oder ein alter Server die Verbindung ablehnt. Der Datenverkehr von git selbst (auch SSH) ist nicht betroffen. Eine Änderung gilt ab der nächsten Verbindung. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 
 Ebenfalls auf dieser Seite, unter **Verlauf umschreiben**, die Zeitlimits externer Skripte (siehe [Verlauf umschreiben](history-rewrite.md)):
 

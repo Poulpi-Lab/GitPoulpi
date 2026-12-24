@@ -75,6 +75,7 @@ pub const LIVE_KEYS: &[&str] = &[
     "general.auto_fetch_interval_minutes",
     "general.auto_fetch_interval_unit",
     "general.fetch_on_tab_open",
+    "general.post_quantum_tls",
     "general.hosting_refresh_minutes",
     "general.hosting_refresh_unit",
     "general.hosting_post_as",

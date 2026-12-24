@@ -649,5 +649,7 @@ fn apply_tls_policy(origin: &str, tls: Option<&TlsRecord>) {
 #[cfg(not(feature = "network"))]
 fn apply_tls_policy(_origin: &str, _tls: Option<&TlsRecord>) {}
 
+#[cfg(all(test, feature = "network"))]
+mod kx_tests;
 #[cfg(all(test, feature = "hosting"))]
 mod tests;

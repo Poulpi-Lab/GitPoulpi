@@ -143,6 +143,7 @@ pub use github::GitHubClient;
 pub use gitlab::GitLabClient;
 #[cfg(feature = "network")]
 pub use http::ReqwestTransport;
+pub use http::{post_quantum_tls, set_post_quantum_tls};
 pub use http::{HttpBytes, HttpRequest, HttpResponse, HttpTransport, Method, RecordedTransport};
 pub use integration::{
     resolve_local_folder, token_env_var, DefaultTokenSource, Integration, IntegrationKind,

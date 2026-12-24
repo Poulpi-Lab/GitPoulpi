@@ -325,7 +325,7 @@ pub fn load_server_config(
     }
     let key_der = PrivateKeyDer::from_pem_file(key)
         .map_err(|e| format!("cannot read the key {}: {e}", key.display()))?;
-    let provider = Arc::new(ring_provider());
+    let provider = Arc::new(crypto_provider());
     let config = rustls::ServerConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
         .map_err(|e| format!("TLS setup failed: {e}"))?
@@ -335,12 +335,10 @@ pub fn load_server_config(
     Ok((Arc::new(config), mcp_secrets::fingerprint_of_file(cert)))
 }
 
-/// The *ring* crypto provider the TLS server runs on, the one the rest of the
-/// workspace links. rustls deprecates it for lacking post-quantum key
-/// exchange; moving to another provider is its own change.
-#[allow(deprecated)]
-fn ring_provider() -> rustls::crypto::CryptoProvider {
-    rustls::crypto::ring::default_provider()
+/// The aws-lc-rs crypto provider the TLS server runs on, the one the rest of
+/// the workspace links: it accepts the post-quantum group X25519MLKEM768.
+fn crypto_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::aws_lc_rs::default_provider()
 }
 
 #[cfg(test)]
@@ -549,7 +547,7 @@ mod tests {
         for der in CertificateDer::pem_file_iter(&cert).unwrap() {
             roots.add(der.unwrap()).unwrap();
         }
-        let provider = Arc::new(ring_provider());
+        let provider = Arc::new(crypto_provider());
         let client_config = rustls::ClientConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()
             .unwrap()

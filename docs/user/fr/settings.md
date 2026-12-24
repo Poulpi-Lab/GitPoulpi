@@ -307,6 +307,12 @@ Aussi sur cette page, sous **Mises à jour** :
 
 Une ligne que votre administrateur a définie dans la politique de mise à jour valable pour toute la machine affiche **Défini par votre administrateur** et ne peut pas être modifiée ici.
 
+Aussi sur cette page, sous **Connexions sécurisées** :
+
+| Option | Ce qu'elle fait |
+|---|---|
+| **Échange de clés post-quantique** | Propose l'échange de clés hybride post-quantique X25519MLKEM768 sur les connexions sécurisées propres à GitPoulpi : hébergeurs et suivi de tickets, fournisseurs d'IA, avatars, polices et téléchargements de mises à jour. Activé par défaut. Désactivez-le si un proxy ou un ancien serveur refuse la connexion. Le trafic de git lui-même (SSH compris) n'est pas concerné. Un changement s'applique dès la connexion suivante. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 Aussi sur cette page, sous **Réécriture d'historique**, les limites de temps des scripts externes (voir [Réécriture d'historique](history-rewrite.md)) :
 
 | Option | Ce qu'elle fait |

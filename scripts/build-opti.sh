@@ -7,8 +7,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# sccache cannot cache LTO'd final links and gains little here: build without it.
-RUSTC_WRAPPER= cargo build --profile dist --locked \
+# sccache cannot cache LTO'd final links and gains little here: build without it. AWS-LC (under rustls) is
+# compiled from source, never an installed copy.
+AWS_LC_SYS_USE_SYSTEM=0 RUSTC_WRAPPER= cargo build --profile dist --locked \
     -p gitpoulpi-cli -p gitpoulpi-updater -p gitpoulpi-shim "$@"
 
 # gitpoulpi-tui and gitpoulpi-mcp are copies of the shim (as in the release archives).

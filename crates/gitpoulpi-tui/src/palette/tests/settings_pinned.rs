@@ -12,6 +12,7 @@ use gitpoulpi_app::palette::{PaletteCommand, SettingOp};
 const KEYS: &[&str] = &[
     "general.auto_fetch_interval_minutes",
     "general.fetch_on_tab_open",
+    "general.post_quantum_tls",
     "general.auto_prune",
     "general.auto_prune_tags",
     "general.keep_submodules_up_to_date",
@@ -208,7 +209,7 @@ fn the_palette_lists_one_entry_per_setting_and_one_per_choice() {
         let entries = gitpoulpi_app::settings::palette_rows::entries();
         // Some choices exist on one OS only (the Open in editors, for one).
         if cfg!(target_os = "linux") {
-            assert_eq!(entries.len(), 383);
+            assert_eq!(entries.len(), 384);
         }
         let chosen = entries
             .iter()

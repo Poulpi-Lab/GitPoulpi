@@ -376,6 +376,7 @@ pub(crate) fn apply_live_settings(
             live_settings::install_delete_orig_after_merge(
                 config.general.delete_orig_files_after_merge,
             );
+            live_settings::install_post_quantum_tls(config.general.post_quantum_tls);
             live_settings::install_active_profile(config);
             live_settings::install_commit_count(config.log.commit_count);
             crate::about::install(&crate::launcher_sync::effective_color(config));

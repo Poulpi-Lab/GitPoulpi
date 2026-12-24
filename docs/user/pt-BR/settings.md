@@ -320,6 +320,12 @@ Também nesta página, em **Atualizações**:
 
 Uma linha que o seu administrador definiu na política de atualização da máquina inteira mostra **Definido pelo seu administrador** e não pode ser alterada aqui.
 
+Também nesta página, em **Conexões seguras**:
+
+| Opção | O que faz |
+|---|---|
+| **Troca de chaves pós-quântica** | Oferece a troca de chaves híbrida pós-quântica X25519MLKEM768 nas conexões seguras do próprio GitPoulpi: hospedagem e rastreadores de issues, provedores de IA, avatares, fontes e downloads de atualizações. Ativada por padrão. Desative se um proxy ou um servidor antigo recusar a conexão. O tráfego do próprio git (inclusive SSH) não é afetado. Uma mudança vale a partir da próxima conexão. ([`general.post_quantum_tls`](config-toml.md#general)) |
+
 ### Perfis
 
 ![A página Perfis](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/pt-BR/settings-profiles.png)

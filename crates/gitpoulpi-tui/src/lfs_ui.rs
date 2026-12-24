@@ -119,28 +119,7 @@ pub(crate) fn banner_rows(text: &str, width: u16) -> Vec<String> {
     if width < 8 {
         return Vec::new();
     }
-    let mut rows: Vec<String> = Vec::new();
-    for word in text.split_whitespace() {
-        // A word longer than a row (the URL on a very narrow pane) is
-        // cut rather than overflowing.
-        let mut word = word.to_string();
-        while crate::ui_kit::display_width(&word) > width {
-            let cut = crate::ui_kit::take_width(&word, width);
-            let taken = cut.chars().count().max(1);
-            rows.push(cut);
-            word = word.chars().skip(taken).collect();
-        }
-        match rows.last_mut() {
-            Some(last)
-                if crate::ui_kit::display_width(last) + 1 + crate::ui_kit::display_width(&word)
-                    <= width =>
-            {
-                last.push(' ');
-                last.push_str(&word);
-            }
-            _ => rows.push(word),
-        }
-    }
+    let mut rows = crate::ui_kit::wrap_words(text, width);
     if rows.len() > BANNER_MAX_ROWS {
         // Keep the head's first row and the tail (with the link).
         let tail = rows.split_off(rows.len() - (BANNER_MAX_ROWS - 1));

@@ -670,7 +670,7 @@ impl OptionsDialog {
                 Style::default().fg(th().ui.disabled).bg(th().ui.panel),
             );
             y += 1;
-            let lines = crate::ui_kit::wrap_words(&why, usize::from(inner.width));
+            let lines = crate::ui_kit::wrap_at_most(&why, usize::from(inner.width), 1);
             if let Some(line) = lines.first() {
                 dialog_kit::put(
                     buf,

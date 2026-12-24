@@ -509,3 +509,71 @@ fn counted_phrases_are_real_plurals_in_every_language() {
         });
     }
 }
+
+/// The `Git:` rows of the palette stand in one list: a git word that starts an
+/// action has a capital, and none further on has one. Russian writes them in
+/// lower case after the colon, and ja, ko and zh-CN have words of their own.
+#[test]
+fn git_words_are_capitalised_alike_in_the_palettes_git_rows() {
+    let git_words = [
+        "stage",
+        "unstage",
+        "stash",
+        "commit",
+        "push",
+        "pull",
+        "fetch",
+        "merge",
+        "rebase",
+        "cherry-pick",
+        "revert",
+        "reset",
+        "checkout",
+        "pop",
+        "tag",
+        "tags",
+    ];
+    let mut wrong = Vec::new();
+    for &l in SHIPPED {
+        if matches!(l, Lang::Ru | Lang::Ja | Lang::Ko | Lang::ZhCn) {
+            continue;
+        }
+        let _g = override_lang(l);
+        for (key, m) in PLAIN_KEYS {
+            let Some(action) = key
+                .starts_with("palette.git_")
+                .then(|| m.get().split_once(": "))
+                .flatten()
+                .map(|(_, action)| action)
+            else {
+                continue;
+            };
+            let first = action.split([' ', '.']).next().unwrap_or_default();
+            if git_words.contains(&first) {
+                wrong.push(format!("{}: {}", l.code(), m.get()));
+            }
+            if matches!(l, Lang::PtBr | Lang::PtPt)
+                && action
+                    .split(' ')
+                    .skip(1)
+                    .any(|w| matches!(w, "Tag" | "Tags"))
+            {
+                wrong.push(format!("{}: {}", l.code(), m.get()));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Ukrainian names the Log's Changes column as its header does.
+#[test]
+fn ukrainian_names_the_changes_column_by_its_label() {
+    let _g = override_lang(Lang::Uk);
+    assert_eq!(
+        msg::palette::VIEW_TOGGLE_CHANGES_COLUMN.get(),
+        "Вигляд: стовпець «Зміни»"
+    );
+    for (key, m) in PLAIN_KEYS {
+        assert!(!m.get().contains("стовпець Changes"), "{key}: {}", m.get());
+    }
+}

@@ -450,34 +450,13 @@ impl MergeView {
             hits.push((rect, MergeHit::Close));
         }
         let text = tr::TOO_SMALL.get();
-        let wrap = area.width.max(1) as usize;
-        let mut line = String::new();
-        let mut row = 1u16;
-        for word in text.split(' ') {
-            let extra = usize::from(!line.is_empty());
-            if !line.is_empty() && display_width(&line) + extra + display_width(word) > wrap {
-                dialog_kit::put(
-                    buf,
-                    area.x,
-                    area.y + row,
-                    &line,
-                    area.width,
-                    Style::default().fg(th().ui.muted),
-                );
-                row += 1;
-                line.clear();
-            }
-            if !line.is_empty() {
-                line.push(' ');
-            }
-            line.push_str(word);
-        }
-        if !line.is_empty() && area.y + row < area.bottom() {
+        let lines = crate::ui_kit::wrap_words(text, area.width.max(1) as usize);
+        for (y, line) in (area.y + 1..area.bottom()).zip(&lines) {
             dialog_kit::put(
                 buf,
                 area.x,
-                area.y + row,
-                &line,
+                y,
+                line,
                 area.width,
                 Style::default().fg(th().ui.muted),
             );

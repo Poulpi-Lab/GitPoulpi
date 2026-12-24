@@ -1713,7 +1713,7 @@ impl RewriteView {
 /// The check line wrapped for `width`: one line for OK or checking, the
 /// problems (as many as fit) otherwise.
 fn check_text(check: &CheckView, width: usize) -> Vec<String> {
-    let one = |s: String| wrap(&s, width.max(8)).into_iter().take(1).collect();
+    let one = |s: String| vec![crate::ui_kit::fit(&s, width.max(8))];
     match check {
         CheckView::NotBuilt => one(t::SCRIPT_NOT_BUILT.get().to_string()),
         CheckView::Empty => Vec::new(),

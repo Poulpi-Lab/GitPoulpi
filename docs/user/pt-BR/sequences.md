@@ -188,7 +188,7 @@ outra ação de IA (e a mesma pergunta "O que é enviado"). A resposta é uma
 | ~ Nome: "Diária" -> "Diária 2"                                |
 | Passos (3)                                                    |
 | + 1. Git: fetch de todos os remotos                           |
-|   2. Git: stage de todas as alterações                        |
+|   2. Git: Stage de todas as alterações                        |
 | - Git: commit...                                              |
 | ~ 3. Git: push: padrões -> Pausa: Sempre                      |
 | Deixado de fora                                               |

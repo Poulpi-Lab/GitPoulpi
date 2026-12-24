@@ -453,7 +453,7 @@ const CLEAR_WIN: dialog_kit::Win = dialog_kit::Win::movable("activity_log_clear"
 /// The clear confirmation, centred over the window: what goes, that it
 /// cannot be undone, and Cancel (the default) / Clear. Returns its hits.
 fn paint_clear_confirm(buf: &mut Buffer, window: Rect) -> Vec<(Rect, Hit)> {
-    use ratatui::widgets::{Paragraph, Widget, Wrap};
+    use ratatui::widgets::{Paragraph, Widget};
     let w = window.width.saturating_sub(8).clamp(20, 64);
     let rect = CLEAR_WIN.place(buf.area, dialog_kit::centered(window, w, 9));
     dialog_kit::fill(buf, rect, Style::default().bg(th().ui.panel));
@@ -467,9 +467,9 @@ fn paint_clear_confirm(buf: &mut Buffer, window: Rect) -> Vec<(Rect, Hit)> {
     );
     CLEAR_WIN.decorate(buf, rect, cross, true);
     let inner_w = rect.width.saturating_sub(4);
-    Paragraph::new(msg::CLEAR_QUESTION.get())
+    let question = crate::ui_kit::wrapped_text(msg::CLEAR_QUESTION.get(), usize::from(inner_w));
+    Paragraph::new(question)
         .style(Style::default().fg(th().ui.text).bg(th().ui.panel))
-        .wrap(Wrap { trim: true })
         .render(Rect::new(rect.x + 2, rect.y + 2, inner_w, 3), buf);
     let y = rect.y + 5;
     let mut x = rect.x + 2;

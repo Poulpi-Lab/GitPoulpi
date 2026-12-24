@@ -636,7 +636,7 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Refs: excluir a branch selecionada localmente e no remoto... |  |
 | Refs: copiar link da branch selecionada no remoto |  |
 | Git: copiar link do commit selecionado no remoto |  |
-| Git: tag anotada no commit selecionado... |  |
+| Git: Tag anotada no commit selecionado... |  |
 | Refs: push da tag selecionada para o remoto padrão |  |
 | Refs: excluir a tag selecionada do seu remoto... |  |
 | Git: Fetch da tag selecionada |  |
@@ -665,9 +665,9 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Refs: seção anterior | `h` |
 | Refs: expandir ou recolher a seção ativa | `Enter` |
 | Refs: alternar a hierarquia de branches | `y` |
-| Git: stage do arquivo selecionado | `Ctrl+G s` |
-| Git: unstage do arquivo selecionado | `Ctrl+G u` |
-| Git: stage de todas as alterações | `Ctrl+G a` |
+| Git: Stage do arquivo selecionado | `Ctrl+G s` |
+| Git: Unstage do arquivo selecionado | `Ctrl+G u` |
+| Git: Stage de todas as alterações | `Ctrl+G a` |
 | Alterações: descartar o arquivo selecionado... |  |
 | Alterações: ignorar o arquivo selecionado |  |
 | Alterações: ignorar a extensão do arquivo selecionado |  |
@@ -744,11 +744,11 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Git: Push de todas as tags não enviadas | `Ctrl+G U` |
 | Git: Stash de todas as alterações | `Ctrl+G T` |
 | Git: Stash de todas as alterações com mensagem... | `Ctrl+G m` |
-| Git: pop do stash | `Ctrl+G o` |
+| Git: Pop do stash | `Ctrl+G o` |
 | Git: apply do stash |  |
 | Git: drop do stash... |  |
 | Git: Cherry-pick do commit selecionado em HEAD | `Ctrl+G y` |
-| Git: checkout do commit selecionado (HEAD desanexado) |  |
+| Git: Checkout do commit selecionado (HEAD desanexado) |  |
 | Git: criar branch no commit selecionado... |  |
 | Git: criar tag no commit selecionado... |  |
 | Commit: copiar mensagem |  |
@@ -765,7 +765,7 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Commit: alterar resumo... |  |
 | Commit: alterar descrição... |  |
 | Git: dividir o commit selecionado... |  |
-| Git: rebase interativo a partir do commit selecionado... |  |
+| Git: Rebase interativo a partir do commit selecionado... |  |
 | Rebase: continuar |  |
 | Rebase: pular |  |
 | Rebase: abortar |  |
@@ -781,9 +781,9 @@ As Configurações têm linhas próprias que não estão listadas aqui: uma linh
 | Conflitos: mostrar conflitos previstos |  |
 | Aviso: Apagar o auto-stash pendente... |  |
 | Aviso: Desfazer e reaplicar o auto-stash pendente... |  |
-| Git: reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho) |  |
-| Git: reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho) | `Ctrl+G R` |
-| Git: reset da branch para o commit selecionado (hard - descarta tudo)... |  |
+| Git: Reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho) |  |
+| Git: Reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho) | `Ctrl+G R` |
+| Git: Reset da branch para o commit selecionado (hard - descarta tudo)... |  |
 | Git: resolver conflito com Ours (esta branch) |  |
 | Git: resolver conflito com Theirs (recebido) |  |
 | Git: resolver conflito com Base (ancestral comum) |  |

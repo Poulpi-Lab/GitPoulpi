@@ -11,9 +11,11 @@ use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
 
 use crate::dialog_kit::{self, CloseHit};
-use crate::flow::hook_trust::{visible, wrap_hard, wrap_words};
+use crate::flow::hook_trust::{visible, wrap_hard};
 use crate::scrollbar::{self, BarDrag, Track};
 use crate::th;
+use crate::ui_kit::{wrap_at_most, QUESTION_LINES};
+use gitpoulpi_app::text_wrap::wrap_spaced;
 
 /// How many lines one wheel notch scrolls.
 const WHEEL_LINES: usize = 3;
@@ -135,7 +137,7 @@ impl TextPane {
             } else if text.is_empty() {
                 vec![String::new()]
             } else {
-                wrap_hard_words(text, text_w)
+                wrap_indented(text, text_w)
             };
             for piece in pieces {
                 wrapped.push((*kind, piece));
@@ -172,18 +174,16 @@ impl TextPane {
     }
 }
 
-/// Word wrap that still cuts a word longer than the line.
-fn wrap_hard_words(text: &str, width: usize) -> Vec<String> {
+/// Word wrap that keeps the line's indent and spacing.
+fn wrap_indented(text: &str, width: usize) -> Vec<String> {
     // Keep leading blanks (an indented line stays indented).
     let indent: String = text.chars().take_while(|c| *c == ' ').collect();
     let body = text.trim_start_matches(' ');
     let room = width.saturating_sub(indent.chars().count()).max(1);
-    let mut out = Vec::new();
-    for line in wrap_words(body, room) {
-        for piece in wrap_hard(&line, room) {
-            out.push(format!("{indent}{piece}"));
-        }
-    }
+    let mut out: Vec<String> = wrap_spaced(body, room)
+        .into_iter()
+        .map(|line| format!("{indent}{line}"))
+        .collect();
     if out.is_empty() {
         out.push(String::new());
     }
@@ -410,10 +410,11 @@ impl CommandConfirm {
         let normal = Style::default().fg(th().ui.text).bg(th().ui.panel);
         let muted = Style::default().fg(th().ui.muted).bg(th().ui.panel);
         let mut y = body.y;
-        for line in wrap_words(t::CONFIRM_QUESTION.get(), body.width as usize)
-            .into_iter()
-            .take(3)
-        {
+        for line in wrap_at_most(
+            t::CONFIRM_QUESTION.get(),
+            body.width as usize,
+            QUESTION_LINES,
+        ) {
             dialog_kit::put(buf, body.x, y, &line, body.width, normal);
             y += 1;
         }

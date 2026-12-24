@@ -455,7 +455,7 @@ impl PreferencesState {
                 )
             }
             None => (
-                screen::SEARCH_PLACEHOLDER.get().to_string(),
+                crate::ui_kit::fit(screen::SEARCH_PLACEHOLDER.get(), inner_w),
                 Style::default().fg(th().ui.muted).bg(bg),
             ),
         };

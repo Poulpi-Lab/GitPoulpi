@@ -48,7 +48,7 @@ use crate::dialog_kit;
 const WIN: dialog_kit::Win = dialog_kit::Win::movable("stage_guard");
 use crate::scrollbar::{self, BarDrag, Track};
 use crate::th;
-use crate::ui_kit::display_width;
+use crate::ui_kit::{display_width, wrap_at_most, QUESTION_LINES};
 
 /// The key of "Show in file" (a fixed key of this modal, like 1 and 2).
 const SHOW_KEY: char = 'S';
@@ -609,10 +609,7 @@ fn paint_body(open: &mut Open, buf: &mut Buffer, inner: Rect) {
     let normal = Style::default().fg(th().ui.text).bg(panel);
     let muted = Style::default().fg(th().ui.muted).bg(panel);
     let mut y = inner.y;
-    for line in wrap_words(msg::QUESTION.get(), inner.width as usize)
-        .into_iter()
-        .take(2)
-    {
+    for line in wrap_at_most(msg::QUESTION.get(), inner.width as usize, QUESTION_LINES) {
         dialog_kit::put(buf, inner.x, y, &line, inner.width, normal);
         y += 1;
     }
@@ -733,25 +730,6 @@ fn paint_pane(open: &mut Open, buf: &mut Buffer, pane: Rect) {
     if let Some(track) = open.track {
         scrollbar::render_buf(buf, track, true, open.drag.held());
     }
-}
-
-/// Greedy word wrap on spaces, by display width.
-fn wrap_words(text: &str, width: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        if !line.is_empty() && display_width(&line) + 1 + display_width(word) > width {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        out.push(line);
-    }
-    out
 }
 
 #[cfg(test)]

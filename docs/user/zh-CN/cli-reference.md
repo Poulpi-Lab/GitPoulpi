@@ -41,7 +41,7 @@
 | 命令 | 作用 |
 |---|---|
 | `status` | staged、unstaged、未跟踪和有冲突的文件。 |
-| `log [--graph] [--limit N] [--skip N] [--path P] [--count]` | 历史；`--skip` + `--limit` 用于分页，`--path` 为文件历史。`--count` 只打印 `{"total": N}`，即遍历所得的 commit 数（忽略 `--limit`/`--skip`），也就是 TUI 状态栏斜杠后面的数字（`500 / 2500 commits`）。 |
+| `log [--graph] [--limit N] [--skip N] [--path P] [--count]` | 历史；`--skip` + `--limit` 用于分页，`--path` 为文件历史。`--count` 只打印 `{"total": N}`，即遍历所得的 commit 数（忽略 `--limit`/`--skip`），也就是 TUI 状态栏斜杠后面的数字（`500 / 2500 个 commit`）。 |
 | `log --format mermaid [--detail structure\|refs\|subjects\|full] [--orientation lr\|tb] [--fence] [--range A..B] [--limit N] [--subject-width N]` | 把 commit 输出为 Mermaid `gitGraph` 脚本，与 Log 的[复制为 Mermaid gitGraph](log-and-history.md#将-commit-复制为-mermaid-gitgraph)弹窗生成的相同。`--range A..B` 即 `git log A..B`（单独的 `A` 表示 `A..HEAD`）；否则取前 `--limit` 个 commit（默认 30）。详细程度、方向和围栏默认取自 `ui.mermaid_*`。带 `--json` 时：`{format, detail, commits, text}`；普通输出就是脚本。 |
 | `diff [--staged] [--path P] [--name-only]` | 工作区（或 staged）的 diff，以 hunk 和行表示；`--name-only` 只列出有更改的文件及其状态。 |
 | `diff --from <rev> [--to <rev\|worktree>] [--name-only]` | 比较两个修订，或比较一个修订与工作区（`--to` 默认为 `worktree`：已跟踪文件的 staged 和 unstaged 更改）。与 Log 的[比较](log-and-history.md#比较-commit)是同一份列表。 |

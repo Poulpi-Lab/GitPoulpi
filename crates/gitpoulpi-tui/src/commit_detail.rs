@@ -170,57 +170,22 @@ pub(crate) fn wrap_text(text: &str, width: usize) -> Vec<String> {
         .collect()
 }
 
-/// [`wrap_text`] with, per line, whether a word broken at the line's end
-/// goes on in the next one (an address wider than the pane).
+/// [`wrap_text`] with, per line, whether the text goes on in the next one with
+/// no space between them (an address wider than the pane, a Chinese sentence).
 pub(crate) fn wrap_marked(text: &str, width: usize) -> Vec<(String, bool)> {
-    let width = width.max(1);
+    use gitpoulpi_app::text_wrap::{one_spaced, ranges};
     let mut out: Vec<(String, bool)> = Vec::new();
     for source in text.lines() {
-        if source.trim().is_empty() {
+        let source = one_spaced(source);
+        if source.is_empty() {
             out.push((String::new(), false));
             continue;
         }
-        let mut line = String::new();
-        let mut line_w = 0usize;
-        for word in source.split_whitespace() {
-            let mut word = word.to_string();
-            let mut word_w = display_width(&word);
-            // Break a word that cannot fit on a line of its own.
-            while word_w > width {
-                if line_w > 0 {
-                    out.push((std::mem::take(&mut line), false));
-                    line_w = 0;
-                }
-                let mut head = String::new();
-                let mut head_w = 0;
-                let mut rest = String::new();
-                for ch in word.chars() {
-                    let w = display_width(&ch.to_string());
-                    if rest.is_empty() && head_w + w <= width {
-                        head.push(ch);
-                        head_w += w;
-                    } else {
-                        rest.push(ch);
-                    }
-                }
-                out.push((head, true));
-                word = rest;
-                word_w = display_width(&word);
-            }
-            if line_w == 0 {
-                line = word;
-                line_w = word_w;
-            } else if line_w + 1 + word_w <= width {
-                line.push(' ');
-                line.push_str(&word);
-                line_w += 1 + word_w;
-            } else {
-                out.push((std::mem::take(&mut line), false));
-                line = word;
-                line_w = word_w;
-            }
+        let lines = ranges(&source, width, width);
+        for (i, line) in lines.iter().enumerate() {
+            let joined = lines.get(i + 1).is_some_and(|next| next.start == line.end);
+            out.push((source[line.clone()].to_string(), joined));
         }
-        out.push((line, false));
     }
     out
 }

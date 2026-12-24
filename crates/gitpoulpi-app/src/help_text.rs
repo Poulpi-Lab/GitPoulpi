@@ -605,58 +605,11 @@ pub fn resolve_keys(km: &keymap::Keymap, s: &str) -> String {
     out
 }
 
-/// Greedy word wrap on ASCII spaces (a no-break space stays inside its
-/// word), `first` cells on the first line and `rest` on the others. A word
-/// wider than the line is cut at the column.
+/// [`crate::text_wrap::wrap_hanging`] for a help row: always at least one line.
 pub fn wrap(text: &str, first: usize, rest: usize) -> Vec<String> {
-    let mut lines: Vec<String> = Vec::new();
-    let mut line = String::new();
-    let mut used = 0usize;
-    let mut limit = first.max(1);
-    for word in text.split(' ').filter(|w| !w.is_empty()) {
-        let mut word = word.to_string();
-        let mut w = display_width(&word);
-        loop {
-            let sep = usize::from(used > 0);
-            if used + sep + w <= limit {
-                if sep == 1 {
-                    line.push(' ');
-                }
-                line.push_str(&word);
-                used += sep + w;
-                break;
-            }
-            if used > 0 {
-                lines.push(std::mem::take(&mut line));
-                used = 0;
-                limit = rest.max(1);
-                continue;
-            }
-            // Alone on an empty line and still too wide: cut it.
-            let mut cut = String::new();
-            let mut cw = 0;
-            let mut chars = word.chars();
-            let mut taken = 0;
-            for c in chars.by_ref() {
-                let cwid = display_width(c.encode_utf8(&mut [0; 4]));
-                if cw + cwid > limit && !cut.is_empty() {
-                    break;
-                }
-                cut.push(c);
-                taken += c.len_utf8();
-                cw += cwid;
-            }
-            lines.push(cut);
-            limit = rest.max(1);
-            word = word[taken..].to_string();
-            w = display_width(&word);
-            if word.is_empty() {
-                break;
-            }
-        }
-    }
-    if !line.is_empty() || lines.is_empty() {
-        lines.push(line);
+    let mut lines = crate::text_wrap::wrap_hanging(text, first, rest);
+    if lines.is_empty() {
+        lines.push(String::new());
     }
     lines
 }

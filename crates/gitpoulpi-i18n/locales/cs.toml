@@ -4734,7 +4734,7 @@ confirm_hint = "  (Enter: potvrdit, Esc: zrušit)"
 search_hint = "Hledat: Enter/{down} další, Shift+Enter/{up} předchozí, Esc zavřít"
 commit_count = { one = "{n} commit", few = "{n} commity", other = "{n} commitů" }
 # context: status bar while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commits}"
+commit_total_pending = "{loaded} / … commitů"
 # context: status bar, {loaded} of the {n} commits of the whole history are held
 commit_total = { one = "{loaded} / {n} commit", few = "{loaded} / {n} commity", other = "{loaded} / {n} commitů" }
 dirty = " změněno "

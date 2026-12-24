@@ -41,7 +41,7 @@
 | 명령 | 동작 |
 |---|---|
 | `status` | 스테이징된 파일, 스테이징되지 않은 파일, 추적되지 않는 파일, 충돌한 파일. |
-| `log [--graph] [--limit N] [--skip N] [--path P] [--count]` | 기록. `--skip` + `--limit`로 페이지를 나누고, `--path`는 파일 기록입니다. `--count`는 `{"total": N}`만 출력합니다. 순회가 가진 commit 수이며(`--limit`/`--skip`은 무시), TUI 상태 표시줄의 슬래시 뒤 숫자(`500 / 2500 commits`)와 같습니다. |
+| `log [--graph] [--limit N] [--skip N] [--path P] [--count]` | 기록. `--skip` + `--limit`로 페이지를 나누고, `--path`는 파일 기록입니다. `--count`는 `{"total": N}`만 출력합니다. 순회가 가진 commit 수이며(`--limit`/`--skip`은 무시), TUI 상태 표시줄의 슬래시 뒤 숫자(`commit 500 / 2500개`)와 같습니다. |
 | `log --format mermaid [--detail structure\|refs\|subjects\|full] [--orientation lr\|tb] [--fence] [--range A..B] [--limit N] [--subject-width N]` | 커밋을 Mermaid `gitGraph` 스크립트로 출력합니다. Log의 [Mermaid gitGraph로 복사](log-and-history.md#commit을-mermaid-gitgraph로-복사하기) 팝업이 만드는 것과 같습니다. `--range A..B`는 `git log A..B`이며(`A`만 쓰면 `A..HEAD`), 없으면 처음 `--limit`개의 커밋(기본값 30)입니다. 상세 수준, 방향, 펜스의 기본값은 `ui.mermaid_*`입니다. `--json`과 함께 쓰면 `{format, detail, commits, text}`이고, 일반 출력은 스크립트 자체입니다. |
 | `diff [--staged] [--path P] [--name-only]` | 작업 트리(또는 스테이징된) diff를 hunk와 줄로 보여 줍니다. `--name-only`는 변경된 파일과 상태만 나열합니다. |
 | `diff --from <rev> [--to <rev\|worktree>] [--name-only]` | 두 리비전, 또는 리비전과 작업 트리를 비교합니다(`--to`의 기본값은 `worktree`: 추적 중인 파일의 스테이징된 변경과 스테이징되지 않은 변경). Log의 [비교](log-and-history.md#commit-비교하기)와 같은 목록입니다. |

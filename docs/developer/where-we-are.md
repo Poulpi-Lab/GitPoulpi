@@ -1309,6 +1309,12 @@ waiting call on a lost connection. Pinned by `tests/pty_loading.rs`.
   leaves the continuation as it was, e.g. the title bar's 🐙 over the border's
   `─`), and a "continuation is not blank" pass erased the octopus. Pinned by
   `wide_edge::tests` (CJK panels/menus and the octopus survival test).
+- **A wide glyph written over the first half of an older one leaves its second half.** The
+  terminal blanks that half but keeps its background; ratatui's `diff` sees a blank cell in
+  both frames and skips the one that would tell (the new glyph's continuation), so a grey
+  cell stayed after a zh-CN or ja label drawn over a coloured band at the other column
+  parity. `wide_edge::finish_frame` remembers the last frame's wide glyphs and marks that
+  cell `AlwaysUpdate`.
 - **A CJK popup is checked by `render_check_tests`, not by eye.** `render_check_tests.rs`
   (test-only) holds the buffer invariants: a wide glyph keeps its blank
   continuation (a `─` under a title glyph is the one tolerated leftover), a

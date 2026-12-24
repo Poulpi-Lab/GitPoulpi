@@ -661,9 +661,9 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Refs: попередній розділ | `h` |
 | Refs: згорнути/розгорнути активний розділ | `Enter` |
 | Refs: ієрархія гілок | `y` |
-| Git: stage вибраний файл | `Ctrl+G s` |
-| Git: unstage вибраний файл | `Ctrl+G u` |
-| Git: stage всі зміни | `Ctrl+G a` |
+| Git: Stage вибраний файл | `Ctrl+G s` |
+| Git: Unstage вибраний файл | `Ctrl+G u` |
+| Git: Stage всі зміни | `Ctrl+G a` |
 | Зміни: відкинути вибраний файл... |  |
 | Зміни: ігнорувати вибраний файл |  |
 | Зміни: ігнорувати розширення вибраного файлу |  |
@@ -737,14 +737,14 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Remote: показати remote у графі... |  |
 | Git: нова гілка на HEAD... | `Ctrl+G b` |
 | Git: новий tag на HEAD... | `Ctrl+G t` |
-| Git: push усіх ненадісланих tag'ів | `Ctrl+G U` |
-| Git: stash усіх змін | `Ctrl+G T` |
-| Git: stash усіх змін з повідомленням... | `Ctrl+G m` |
+| Git: Push усіх ненадісланих tag'ів | `Ctrl+G U` |
+| Git: Stash усіх змін | `Ctrl+G T` |
+| Git: Stash усіх змін з повідомленням... | `Ctrl+G m` |
 | Git: Stash pop | `Ctrl+G o` |
 | Git: Stash apply |  |
 | Git: Stash drop... |  |
-| Git: cherry-pick вибраного commit'у на HEAD | `Ctrl+G y` |
-| Git: checkout вибраного commit'у (detached HEAD) |  |
+| Git: Cherry-pick вибраного commit'у на HEAD | `Ctrl+G y` |
+| Git: Checkout вибраного commit'у (detached HEAD) |  |
 | Git: створити гілку на вибраному commit'і... |  |
 | Git: створити tag на вибраному commit'і... |  |
 | Commit: копіювати повідомлення |  |
@@ -754,7 +754,7 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Commit: копіювати короткий SHA |  |
 | Commit: перейти до батьківського |  |
 | Commit: копіювати повний SHA |  |
-| Git: revert вибраного commit'у... | `Ctrl+G v` |
+| Git: Revert вибраного commit'у... | `Ctrl+G v` |
 | Git: змінити повідомлення commit'у... | `Ctrl+G e` |
 | Commit: змінити... | `Ctrl+G E` |
 | Commit: змінити автора... | `Ctrl+G A` |
@@ -777,9 +777,9 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Конфлікти: показати передбачені конфлікти |  |
 | Банер: видалити очікуваний auto-stash... |  |
 | Банер: скасувати й знову застосувати очікуваний auto-stash... |  |
-| Git: reset гілки до вибраного commit'у (soft - залишити індекс і дерево) |  |
-| Git: reset гілки до вибраного commit'у (mixed - залишити дерево) | `Ctrl+G R` |
-| Git: reset гілки до вибраного commit'у (hard - відкинути все)... |  |
+| Git: Reset гілки до вибраного commit'у (soft - залишити індекс і дерево) |  |
+| Git: Reset гілки до вибраного commit'у (mixed - залишити дерево) | `Ctrl+G R` |
+| Git: Reset гілки до вибраного commit'у (hard - відкинути все)... |  |
 | Git: вирішити конфлікт через ours (ця гілка) |  |
 | Git: вирішити конфлікт через theirs (вхідне) |  |
 | Git: вирішити конфлікт через основу (спільний предок) |  |
@@ -1102,7 +1102,7 @@ kitty, WezTerm, Ghostty, foot, Alacritty 0.13 і новіші, а також zel
 | Вигляд: стовпець Message |  |
 | Вигляд: стовпець Author |  |
 | Вигляд: стовпець Date |  |
-| Вигляд: стовпець Changes |  |
+| Вигляд: стовпець «Зміни» |  |
 | Вигляд: стовпець SHA |  |
 | Вигляд: стовпець Log: Вибрати стовпець для пересування або зміни ширини | `C` |
 | Вигляд: стовпець Log: Вибрати наступний стовпець | `Tab` |

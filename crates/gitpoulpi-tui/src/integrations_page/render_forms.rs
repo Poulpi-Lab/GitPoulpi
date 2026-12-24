@@ -265,7 +265,7 @@ impl IntegrationsPage {
                 y,
                 tmsg::STRICT_HELP.get(),
                 Style::default().fg(th().ui.muted),
-                3,
+                WHOLE,
             );
             y += 1;
         }
@@ -290,7 +290,7 @@ impl IntegrationsPage {
                 y,
                 tmsg::PLAIN_WARNING.get(),
                 Style::default().fg(th().status.danger),
-                3,
+                WHOLE,
             );
             y += 1;
         }
@@ -370,7 +370,7 @@ impl IntegrationsPage {
                 y,
                 tmsg::PREFER_FINE_GRAINED.get(),
                 warn,
-                2,
+                WHOLE,
             );
         }
         y
@@ -409,7 +409,7 @@ impl IntegrationsPage {
             y,
             lmsg::FOLDER_EXAMPLE.get(),
             Style::default().fg(th().ui.muted),
-            2,
+            WHOLE,
         );
         y += 1;
         self.button(
@@ -431,7 +431,7 @@ impl IntegrationsPage {
             y,
             lmsg::LOCAL_NOTE.get(),
             Style::default().fg(th().ui.muted),
-            3,
+            WHOLE,
         );
         y += 1;
         if let Some(err) = &self.error {
@@ -642,7 +642,7 @@ impl IntegrationsPage {
             y,
             lmsg::LOCAL_NOTE.get(),
             Style::default().fg(th().ui.muted),
-            3,
+            WHOLE,
         );
         y += 1;
         let mut x = body.x;
@@ -775,17 +775,18 @@ impl IntegrationsPage {
                 focused,
                 self.ssh.job.is_some(),
             );
-            put_wrapped(
+            let note = put_wrapped(
                 frame,
                 body,
                 body.x,
                 y + 1,
                 msg::KEY_BUTTONS_NOTE.get(),
                 Style::default().fg(th().ui.muted),
-                2,
-            );
-            self.render_ssh_error(frame, body, y + 4);
-            return y + 6;
+                WHOLE,
+            )
+            .max(2);
+            self.render_ssh_error(frame, body, y + note + 2);
+            return y + note + 4;
         }
 
         // No key yet: the choice.
@@ -819,16 +820,16 @@ impl IntegrationsPage {
         y += 2;
         match self.ssh.mode {
             SshMode::Default => {
-                put_wrapped(
+                y += put_wrapped(
                     frame,
                     body,
                     body.x,
                     y,
                     msg::SSH_DEFAULT_NOTE.get(),
                     Style::default().fg(th().ui.muted),
-                    2,
-                );
-                y += 2;
+                    WHOLE,
+                )
+                .max(2);
             }
             SshMode::Generated => {
                 put(frame, body, body.x, y, label(msg::KEY_TITLE.get()));
@@ -1070,8 +1071,13 @@ impl IntegrationsPage {
     }
 }
 
+/// A help text of the page is shown whole, however many lines a narrow form
+/// makes of it (the form scrolls).
+pub(super) const WHOLE: u16 = u16::MAX;
+
 /// `text` word-wrapped to the area's width from `(x, y)`, at most
-/// `max_lines` lines; returns how many lines were drawn.
+/// `max_lines` lines (an ellipsis closes a text that needs more); returns how
+/// many lines were drawn.
 pub(super) fn put_wrapped(
     frame: &mut Canvas,
     area: Rect,
@@ -1082,19 +1088,13 @@ pub(super) fn put_wrapped(
     max_lines: u16,
 ) -> u16 {
     let width = area.right().saturating_sub(x).max(1) as usize;
-    let mut lines = wrap_words(text, width);
+    let mut lines = wrap_at_most(text, width, max_lines as usize);
     if lines.is_empty() {
         lines.push(String::new());
     }
     let mut drawn = 0;
-    for line in lines.into_iter().take(max_lines as usize) {
-        put(
-            frame,
-            area,
-            x,
-            y + drawn,
-            vec![Span::styled(fit(&line, width), style)],
-        );
+    for line in lines {
+        put(frame, area, x, y + drawn, vec![Span::styled(line, style)]);
         drawn += 1;
     }
     drawn
@@ -1111,24 +1111,22 @@ fn read_pin(gate: &gitpoulpi_hosting::TrustGate, id: &str) -> Option<(String, bo
     ))
 }
 
-/// Styled words wrapped to `width` columns: each piece keeps its style, a
-/// piece never splits inside a word.
-fn wrap_pieces(pieces: &[(String, Style)], width: usize) -> Vec<Vec<Span<'static>>> {
-    let width = width.max(1);
-    let mut lines: Vec<Vec<Span<'static>>> = vec![Vec::new()];
-    let mut used = 0;
-    for (text, style) in pieces {
-        for word in text.split_inclusive(' ') {
-            let w = display_width(word);
-            if used > 0 && used + display_width(word.trim_end()) > width {
-                lines.push(Vec::new());
-                used = 0;
+/// Styled pieces wrapped as one text to `width` columns, each keeping its style.
+pub(super) fn wrap_pieces(pieces: &[(String, Style)], width: usize) -> Vec<Vec<Span<'static>>> {
+    let text: String = pieces.iter().map(|(t, _)| t.as_str()).collect();
+    gitpoulpi_app::text_wrap::ranges(&text, width, width)
+        .into_iter()
+        .map(|line| {
+            let mut at = 0;
+            let mut spans = Vec::new();
+            for (piece, style) in pieces {
+                let (from, to) = (line.start.max(at), line.end.min(at + piece.len()));
+                if from < to {
+                    spans.push(Span::styled(text[from..to].to_string(), *style));
+                }
+                at += piece.len();
             }
-            if let Some(line) = lines.last_mut() {
-                line.push(Span::styled(word.to_string(), *style));
-            }
-            used += w;
-        }
-    }
-    lines
+            spans
+        })
+        .collect()
 }

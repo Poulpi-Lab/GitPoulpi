@@ -131,7 +131,8 @@ fn the_wheel_scrolls_the_card_both_ways() {
         s.contains("Personal access token")
     })
     .unwrap_or_else(|e| panic!("{e}\n{}", term.text()));
-    for _ in 0..12 {
+    // More than the narrow card needs, whose help texts are shown whole.
+    for _ in 0..24 {
         term.scroll(true, col + 2, row).unwrap();
     }
     term.wait_for("the end of the card", STEP, |s| s.contains(COMBO_LABEL))

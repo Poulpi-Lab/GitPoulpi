@@ -25,6 +25,11 @@ IPC surfaces are stable within a major version).
 - **A repository that uses SHA-256 object ids says so.** GitPoulpi cannot read these yet. With system git such a repository looked empty and a commit reported an error after it was made; with libgit2 it was "not found". Every operation is now refused before it changes anything, with one message that says why and that your files are fine. In JSON output the error has `"kind": "unsupported_object_format"`. A repository with `extensions.compatObjectFormat` is refused the same way.
 - **Terminal UI: a click or a drag is no longer lost to a refresh.** A press made just as new data arrived was applied to the next screen, whose rows could have moved, instead of the one you were looking at (dragging a branch right after opening a repository, for example).
 - **Terminal UI: a double click still counts when the screen was slow to redraw between the two clicks.**
+- **Terminal UI: long help texts, questions and notices lose no words.** Text was wrapped at spaces only, so a Chinese or Japanese sentence wider than the column was cut with `…` and the next line resumed further on; long paths and web addresses had the same fault in every language. Text now also breaks between Chinese and Japanese characters, keeps closing punctuation off the start of a line and an opening bracket off its end, and cuts a word only when it is wider than the line. A place that shows only a few lines ends with `…` when there is more.
+- **Terminal UI: no stray coloured cell after a Chinese or Japanese label**, for example after the profile name in the Settings sidebar.
+- **Terminal UI: a Settings sidebar heading too long for the column ends with `…`** (German and Brazilian Portuguese, for example) instead of being cut mid-word.
+- **The number of commits in the status line takes the plural of its language** in Japanese, Russian, Ukrainian and Turkish, and so does the text shown while the total is counted in Polish, Czech, Chinese and Korean. It said "19 commits" in some of them.
+- **Labels:** capitals in some European and Brazilian Portuguese and Ukrainian commands, and the Ukrainian name of the Changes column, now match the rest of the interface.
 
 ## [1.8.1] - 2026-12-20
 

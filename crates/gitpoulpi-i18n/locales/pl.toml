@@ -4733,7 +4733,7 @@ confirm_hint = "  (Enter: potwierdź, Esc: anuluj)"
 search_hint = "Szukaj: Enter/{down} dalej, Shift+Enter/{up} wstecz, Esc zamknij"
 commit_count = { one = { git = "{n} commit", local = "{n} zatwierdzenie" }, few = { git = "{n} commity", local = "{n} zatwierdzenia" }, many = { git = "{n} commitów", local = "{n} zatwierdzeń" }, other = { git = "{n} commita", local = "{n} zatwierdzenia" } }
 # context: status line while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commits}"
+commit_total_pending = { git = "{loaded} / … commitów", local = "{loaded} / … zatwierdzeń" }
 # context: status line, {loaded} of the {n} commits of the whole history are held
 commit_total = { one = { git = "{loaded} / {n} commit", local = "{loaded} / {n} zatwierdzenie" }, few = { git = "{loaded} / {n} commity", local = "{loaded} / {n} zatwierdzenia" }, many = { git = "{loaded} / {n} commitów", local = "{loaded} / {n} zatwierdzeń" }, other = { git = "{loaded} / {n} commita", local = "{loaded} / {n} zatwierdzenia" } }
 dirty = " zmiany "

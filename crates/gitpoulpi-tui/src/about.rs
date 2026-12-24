@@ -27,6 +27,7 @@ use crate::combo::{Combo, ComboOption, ComboOutcome};
 use crate::dialog_kit;
 use crate::logo_colors;
 use crate::{display_width, th};
+use gitpoulpi_app::text_wrap::wrap_spaced;
 use gitpoulpi_i18n::msg::about as msg;
 
 #[cfg(test)]
@@ -662,10 +663,18 @@ fn lines(width: usize) -> Vec<(String, Look)> {
         match row.look {
             Row::Title => out.push((row.text, Look::Title)),
             Row::Plain if row.text == features_row => {
-                out.extend(wrap(&row.text, width).into_iter().map(|t| (t, Look::Plain)));
+                out.extend(
+                    wrap_spaced(&row.text, width)
+                        .into_iter()
+                        .map(|t| (t, Look::Plain)),
+                );
             }
             Row::Plain => out.push((row.text, Look::Plain)),
-            Row::Muted => out.extend(wrap(&row.text, width).into_iter().map(|t| (t, Look::Muted))),
+            Row::Muted => out.extend(
+                wrap_spaced(&row.text, width)
+                    .into_iter()
+                    .map(|t| (t, Look::Muted)),
+            ),
             Row::Link(target @ Target::Url(url), key) if url != LICENSE_URL => {
                 for (n, piece) in wrap_hard(&row.text, width).into_iter().enumerate() {
                     out.push((piece, Look::Link(target, (n == 0).then_some(key))));
@@ -696,26 +705,6 @@ fn wrap_hard(text: &str, width: usize) -> Vec<String> {
             out.push(String::new());
         }
         out.last_mut().expect("never empty").push(ch);
-    }
-    out
-}
-
-/// Greedy word wrap on spaces, by display width.
-fn wrap(text: &str, width: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        let fits = line.is_empty() || display_width(&line) + 1 + display_width(word) <= width;
-        if !fits {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        out.push(line);
     }
     out
 }
@@ -1390,9 +1379,9 @@ mod tests {
 
     #[test]
     fn wrapping_breaks_on_spaces_within_the_width() {
-        let lines = wrap("aaa bbb ccc ddd", 7);
+        let lines = wrap_spaced("aaa bbb ccc ddd", 7);
         assert_eq!(lines, vec!["aaa bbb", "ccc ddd"]);
-        assert_eq!(wrap("", 7), Vec::<String>::new());
+        assert_eq!(wrap_spaced("", 7), Vec::<String>::new());
     }
 }
 

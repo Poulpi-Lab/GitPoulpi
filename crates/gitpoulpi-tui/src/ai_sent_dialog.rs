@@ -40,7 +40,7 @@ const WIN: crate::dialog_kit::Win = crate::dialog_kit::Win::resizable("ai_sent",
 use crate::dialog_kit::{self, ButtonState, CheckState};
 use crate::sent_pane::{wrap_width, SentPane, MAX_WIDTH};
 use crate::th;
-use crate::ui_kit::display_width;
+use crate::ui_kit::{display_width, wrap_words};
 
 /// The most rows the list of replaced secrets and of left-out files takes
 /// each; the rest is counted in the heading.
@@ -219,25 +219,6 @@ fn wrap_hard(text: &str, width: usize) -> Vec<String> {
             last.push(ch);
         }
         used += w;
-    }
-    out
-}
-
-/// Greedy word wrap on spaces, by display width.
-fn wrap_words(text: &str, width: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        if !line.is_empty() && display_width(&line) + 1 + display_width(word) > width {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        out.push(line);
     }
     out
 }

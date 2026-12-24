@@ -4733,11 +4733,11 @@ commit_hint = { git = "  (Enter: commit, Esc: iptal)", local = "  (Enter: commit
 filter_refs_hint = "Enter: uygula, Esc: iptal"
 confirm_hint = "  (Enter: onayla, Esc: iptal)"
 search_hint = "Ara: Enter/{down} sonraki, Shift+Enter/{up} önceki, Esc kapat"
-commit_count = { one = "{n} {$commit}", other = "{n} {$commits}" }
+commit_count = { one = "{n} {$commit}", other = "{n} {$commit}" }
 # context: status bar while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commits}"
+commit_total_pending = "{loaded} / … {$commit}"
 # context: status bar, {loaded} of the {n} commits of the whole history are held
-commit_total = { one = "{loaded} / {n} {$commit}", other = "{loaded} / {n} {$commits}" }
+commit_total = { one = "{loaded} / {n} {$commit}", other = "{loaded} / {n} {$commit}" }
 dirty = " kirli "
 clean = " temiz "
 session = "oturum: {session}"

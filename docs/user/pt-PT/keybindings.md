@@ -636,14 +636,14 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Refs: eliminar a branch selecionada localmente e no remoto... |  |
 | Refs: copiar a ligação da branch selecionada no remoto |  |
 | Git: copiar a ligação do commit selecionado no remoto |  |
-| Git: tag anotada no commit selecionado... |  |
+| Git: Tag anotada no commit selecionado... |  |
 | Refs: push da tag selecionada para o remoto predefinido |  |
 | Refs: eliminar a tag selecionada do seu remoto... |  |
-| Git: Fetch da Tag selecionada |  |
+| Git: Fetch da tag selecionada |  |
 | Git: Rever tags eliminadas no remoto... |  |
 | Git: Ocultar o aviso de tags eliminadas |  |
 | Git: usar a versão do remoto da tag selecionada |  |
-| Git: push forçado da tag selecionada para o seu remoto |  |
+| Git: Push forçado da tag selecionada para o seu remoto |  |
 | Refs: anotar a tag selecionada... |  |
 | Refs: mover a tag selecionada para o commit selecionado... |  |
 | Refs: alternar ocultar no grafo |  |
@@ -665,9 +665,9 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Refs: secção anterior | `h` |
 | Refs: expandir ou recolher a secção ativa | `Enter` |
 | Refs: alternar a hierarquia de branches | `y` |
-| Git: stage do ficheiro selecionado | `Ctrl+G s` |
-| Git: unstage do ficheiro selecionado | `Ctrl+G u` |
-| Git: stage de todas as alterações | `Ctrl+G a` |
+| Git: Stage do ficheiro selecionado | `Ctrl+G s` |
+| Git: Unstage do ficheiro selecionado | `Ctrl+G u` |
+| Git: Stage de todas as alterações | `Ctrl+G a` |
 | Alterações: descartar o ficheiro selecionado... |  |
 | Alterações: ignorar o ficheiro selecionado |  |
 | Alterações: ignorar a extensão do ficheiro selecionado |  |
@@ -744,11 +744,11 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Git: Push de todas as tags não enviadas | `Ctrl+G U` |
 | Git: Stash de todas as alterações | `Ctrl+G T` |
 | Git: Stash de todas as alterações com mensagem... | `Ctrl+G m` |
-| Git: pop do stash | `Ctrl+G o` |
+| Git: Pop do stash | `Ctrl+G o` |
 | Git: apply do stash |  |
 | Git: drop do stash... |  |
 | Git: Cherry-pick do commit selecionado em HEAD | `Ctrl+G y` |
-| Git: checkout do commit selecionado (HEAD desanexado) |  |
+| Git: Checkout do commit selecionado (HEAD desanexado) |  |
 | Git: criar branch no commit selecionado... |  |
 | Git: criar tag no commit selecionado... |  |
 | Commit: copiar mensagem |  |
@@ -765,7 +765,7 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Commit: alterar resumo... |  |
 | Commit: alterar descrição... |  |
 | Git: dividir o commit selecionado... |  |
-| Git: rebase interativo a partir do commit selecionado... |  |
+| Git: Rebase interativo a partir do commit selecionado... |  |
 | Rebase: continuar |  |
 | Rebase: saltar |  |
 | Rebase: abortar |  |
@@ -781,9 +781,9 @@ As Definições têm linhas próprias que não estão listadas aqui: uma linha `
 | Conflitos: mostrar os conflitos previstos |  |
 | Aviso: eliminar o auto-stash pendente... |  |
 | Aviso: anular e reaplicar o auto-stash pendente... |  |
-| Git: reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho) |  |
-| Git: reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho) | `Ctrl+G R` |
-| Git: reset da branch para o commit selecionado (hard - descarta tudo)... |  |
+| Git: Reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho) |  |
+| Git: Reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho) | `Ctrl+G R` |
+| Git: Reset da branch para o commit selecionado (hard - descarta tudo)... |  |
 | Git: resolver conflito com Ours (esta branch) |  |
 | Git: resolver conflito com Theirs (recebido) |  |
 | Git: resolver conflito com Base (ancestral comum) |  |

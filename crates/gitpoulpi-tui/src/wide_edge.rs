@@ -15,8 +15,12 @@
 //! legitimately over a non-blank cell (ratatui's `Span` leaves the
 //! continuation as it was, e.g. the title bar's octopus over the border's
 //! horizontal line), and guessing blanked the octopus.
+//!
+//! The same skip has a twin across two frames, which [`finish_frame`] covers.
 
-use ratatui::buffer::Buffer;
+use std::cell::RefCell;
+
+use ratatui::buffer::{Buffer, Cell, CellDiffOption};
 use ratatui::layout::Rect;
 use ratatui::widgets::Widget;
 
@@ -55,9 +59,45 @@ pub(crate) fn blank_cut_glyphs(buf: &mut Buffer, area: Rect) {
     }
 }
 
+thread_local! {
+    /// Where the last frame had a wide glyph.
+    static LAST_WIDE: RefCell<Vec<(u16, u16)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Called last on every frame of the event loop: rewrites the half a wide
+/// glyph leaves behind when another one, one column to its left, is written
+/// over its first half.
+///
+/// The terminal then blanks the second half and keeps its background, but the
+/// diff compares cells only: that one is blank in both frames, and the first
+/// half, which would tell, is skipped as the new glyph's continuation. It
+/// stayed on screen as a stray cell after a Chinese or Japanese label.
+pub(crate) fn finish_frame(buf: &mut Buffer) {
+    LAST_WIDE.with_borrow_mut(|last| rewrite_left_halves(last, buf));
+}
+
+fn rewrite_left_halves(last: &mut Vec<(u16, u16)>, buf: &mut Buffer) {
+    let area = buf.area;
+    let wide = |cell: &Cell| cell.symbol().len() > 1 && crate::display_width(cell.symbol()) == 2;
+    for (x, y) in last.drain(..) {
+        if x == area.x || !area.contains((x + 1, y).into()) || !wide(&buf[(x - 1, y)]) {
+            continue;
+        }
+        let half = &mut buf[(x + 1, y)];
+        if half.diff_option == CellDiffOption::None {
+            half.diff_option = CellDiffOption::AlwaysUpdate;
+        }
+    }
+    for (i, cell) in buf.content.iter().enumerate() {
+        if wide(cell) {
+            last.push(buf.pos_of(i));
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Clear;
+    use super::{rewrite_left_halves, Clear};
     use ratatui::backend::TestBackend;
     use ratatui::buffer::Buffer;
     use ratatui::layout::Rect;
@@ -119,6 +159,55 @@ mod tests {
         for y in r.y + 1..r.bottom() - 1 {
             for x in [r.x, r.right() - 1] {
                 assert_eq!(buf[(x, y)].symbol(), "\u{2502}", "{what}: side ({x},{y})");
+            }
+        }
+    }
+
+    /// What a terminal shows: a glyph written over half of a wide one blanks
+    /// the other half, which keeps its background.
+    fn write_to_screen(screen: &mut Buffer, updates: &[(u16, u16, &ratatui::buffer::Cell)]) {
+        let wide = |b: &Buffer, x: u16, y: u16| crate::display_width(b[(x, y)].symbol()) == 2;
+        for (x, y, cell) in updates {
+            let (x, y) = (*x, *y);
+            let end = x + crate::display_width(cell.symbol()).max(1) as u16;
+            if x > 0 && wide(screen, x - 1, y) {
+                screen[(x - 1, y)].set_symbol(" ");
+            }
+            if end < W && wide(screen, end - 1, y) {
+                let bg = screen[(end - 1, y)].bg;
+                screen[(end, y)].set_symbol(" ").set_bg(bg);
+            }
+            for k in x..end {
+                screen[(k, y)].set_symbol(" ").set_bg(cell.bg);
+            }
+            screen[(x, y)].set_symbol(cell.symbol());
+        }
+    }
+
+    #[test]
+    fn a_label_over_a_coloured_band_leaves_no_stray_cell_after_it() {
+        use ratatui::style::{Color, Style};
+        let area = Rect::new(0, 0, W, 1);
+        for (band_x, label_x) in [(0, 1), (1, 0), (1, 2), (2, 2), (3, 2)] {
+            let mut last = Vec::new();
+            let mut before = Buffer::empty(area);
+            let band = Style::default().bg(Color::Red);
+            before.set_string(band_x, 0, "\u{4e2d}".repeat(12), band);
+            rewrite_left_halves(&mut last, &mut before);
+            let mut after = Buffer::empty(area);
+            after.set_string(label_x, 0, "\u{6587}".repeat(4), Style::default());
+            rewrite_left_halves(&mut last, &mut after);
+
+            let mut screen = Buffer::empty(area);
+            let blank = Buffer::empty(area);
+            write_to_screen(&mut screen, &blank.diff(&before));
+            write_to_screen(&mut screen, &before.diff(&after));
+            for x in 0..W {
+                assert_eq!(
+                    screen[(x, 0)].bg,
+                    Color::Reset,
+                    "band at {band_x}, label at {label_x}: column {x} kept the band"
+                );
             }
         }
     }

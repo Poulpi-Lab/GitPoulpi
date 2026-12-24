@@ -13,7 +13,7 @@
 use crossterm::event::{KeyCode, KeyEvent, MouseButton, MouseEvent, MouseEventKind};
 pub(crate) use gitpoulpi_app::flow::hook_trust::Pick;
 pub(crate) use gitpoulpi_app::flow::hook_trust::{
-    hook_lines, visible, wrap_hard, wrap_words, LineKind as Kind,
+    hook_lines, visible, wrap_hard, LineKind as Kind,
 };
 use gitpoulpi_core::workflow::HookInfo;
 use gitpoulpi_i18n::msg::flow_hook_trust as msg;
@@ -24,6 +24,7 @@ use ratatui::style::{Modifier, Style};
 use crate::dialog_kit;
 use crate::scrollbar::{self, BarDrag, Track};
 use crate::th;
+use crate::ui_kit::{wrap_at_most, QUESTION_LINES};
 
 /// How many lines one wheel notch scrolls.
 const WHEEL_LINES: usize = 3;
@@ -216,10 +217,7 @@ impl HookTrust {
             );
             y += 1;
         }
-        for line in wrap_words(msg::QUESTION.get(), area.width as usize)
-            .into_iter()
-            .take(2)
-        {
+        for line in wrap_at_most(msg::QUESTION.get(), area.width as usize, QUESTION_LINES) {
             dialog_kit::put(buf, area.x, y, &line, area.width, normal);
             y += 1;
         }

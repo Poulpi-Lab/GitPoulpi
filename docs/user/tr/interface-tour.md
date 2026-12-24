@@ -57,7 +57,7 @@ düğmesi yoktur.
 ### Durum çubuğu
 
 Durum çubuğu varsayılan olarak pencerenin son satırıdır (**Ayarlar > Görünüm > Durum çubuğu konumu** onu depo sekmelerinin üstüne, en üste taşır). Geçerli dalı, yüklenen
-commit'leri (daha eski geçmişin yüklenmesi sürerken `500 / 48213 Commit'ler`, toplam
+commit'leri (daha eski geçmişin yüklenmesi sürerken `500 / 48213 Commit`, toplam
 sayılırken toplamın yerinde `…`; tüm geçmiş yüklenince yalnızca `2500 Commit'ler`),
 `dirty` veya `clean`, oturum adını, seyrek (sparse) bir checkout'ta bir `kısmi`
 rozetini ve en işe yarar tuşları gösterir: `?` yardım, `Ctrl+G` Git eylemleri,

@@ -501,27 +501,16 @@ pub(crate) fn fit_middle(text: &str, width: usize) -> String {
     format!("{head}\u{2026}{}", tail.into_iter().collect::<String>())
 }
 
-/// Greedy word wrap, in terminal columns.
-pub(crate) fn wrap_words(text: &str, width: usize) -> Vec<String> {
-    if width == 0 {
-        return vec![text.to_string()];
-    }
-    let mut lines = Vec::new();
-    let mut current = String::new();
-    for word in text.split_whitespace() {
-        let candidate_width = display_width(&current) + display_width(word) + 1;
-        if !current.is_empty() && candidate_width > width {
-            lines.push(std::mem::take(&mut current));
-        }
-        if !current.is_empty() {
-            current.push(' ');
-        }
-        current.push_str(word);
-    }
-    if !current.is_empty() {
-        lines.push(current);
-    }
-    lines
+pub(crate) use gitpoulpi_app::text_wrap::{wrap_at_most, wrap_words};
+
+/// The most lines the question above a dialog's list or pane takes.
+pub(crate) const QUESTION_LINES: usize = 4;
+
+/// `text`, wrapped line by line, for a `Paragraph` (whose own wrap cuts a
+/// Chinese sentence at the first space it finds, and spends a row on it).
+pub(crate) fn wrapped_text(text: &str, width: usize) -> ratatui::text::Text<'static> {
+    let lines = crate::commit_detail::wrap_text(text, width);
+    ratatui::text::Text::from(lines.into_iter().map(Line::from).collect::<Vec<_>>())
 }
 
 /// Per-section "does the offset still follow the selection on render"
@@ -727,7 +716,7 @@ mod tests {
         assert_eq!(wrap_words("aaa bbb ccc", 7), vec!["aaa bbb", "ccc"]);
         assert_eq!(wrap_words("", 5), Vec::<String>::new());
         assert_eq!(wrap_words("abc  def", 0), vec!["abc  def"]);
-        assert_eq!(wrap_words("abcdefgh", 3), vec!["abcdefgh"]);
+        assert_eq!(wrap_words("abcdefgh", 3), vec!["abc", "def", "gh"]);
         assert_eq!(wrap_words("日本 語テ キ", 5), vec!["日本", "語テ", "キ"]);
         assert_eq!(wrap_words("😀 😀 😀", 5), vec!["😀 😀", "😀"]);
     }

@@ -14,6 +14,7 @@ IPC surfaces are stable within a major version).
 - **The Settings search finds rows by their English words in Chinese, Japanese and Korean too**, as in the other languages.
 
 ### Security
+- **GitPoulpi's own HTTPS connections offer a post-quantum key exchange.** Connections to code hosts, issue trackers, AI providers and the downloads of avatars, fonts and updates now start with the hybrid group X25519MLKEM768 (then X25519 and the older groups), so a server that supports it agrees on a key that a future quantum computer cannot recover from a recording. Servers that do not support it keep working as before. The TLS library under it is now aws-lc-rs instead of ring, which adds about 0.5 MB (compressed) to each program. Git's own traffic (system git, libgit2, SSH) is not changed. Settings > Synchronization > Secure connections > **Post-quantum key exchange** (`general.post_quantum_tls`, on by default) turns it off, for a proxy, firewall or old server that refuses the larger first message; it applies from the next connection. The elevated step of an update on Windows always keeps it on. See [Settings](docs/user/settings.md) and the [config reference](docs/user/config-toml.md).
 - The `git2` dependency is updated to 0.22.0 (RUSTSEC-2026-0706), which brings libgit2 2.0.0. GitPoulpi never called the function the advisory is about.
 
 ### Changed

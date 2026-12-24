@@ -324,7 +324,7 @@ Também nesta página, em **Conexões seguras**:
 
 | Opção | O que faz |
 |---|---|
-| **Troca de chaves pós-quântica** | Oferece a troca de chaves híbrida pós-quântica X25519MLKEM768 nas conexões seguras do próprio GitPoulpi: hospedagem e rastreadores de issues, provedores de IA, avatares, fontes e downloads de atualizações. Ativada por padrão. Desative se um proxy ou um servidor antigo recusar a conexão. O tráfego do próprio git (inclusive SSH) não é afetado. Uma mudança vale a partir da próxima conexão. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Troca de chaves pós-quântica** | Oferece a troca de chaves híbrida pós-quântica X25519MLKEM768 nas conexões seguras do próprio GitPoulpi: hospedagem e rastreadores de issues, provedores de IA, avatares, fontes e downloads de atualizações. Ativado por padrão. Desative se um proxy ou um servidor antigo recusar a conexão. O tráfego do próprio git (inclusive SSH) não é afetado. Uma mudança vale a partir da próxima conexão. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 ### Perfis
 

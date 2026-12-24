@@ -303,7 +303,7 @@ Též na této stránce, ve skupině **Zabezpečená spojení**:
 
 | Volba | Co dělá |
 |---|---|
-| **Postkvantová výměna klíčů** | Nabízí hybridní postkvantovou výměnu klíčů X25519MLKEM768 v zabezpečených spojeních samotného GitPoulpi: hostingy a správci úkolů, poskytovatelé AI, avatary, písma a stahování aktualizací. Ve výchozím stavu zapnuto. Vypněte, pokud proxy nebo starý server spojení odmítá. Provoz samotného gitu (včetně SSH) se netýká. Změna platí od dalšího spojení. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Postkvantová výměna klíčů** | Nabízí hybridní postkvantovou výměnu klíčů X25519MLKEM768 v zabezpečených spojeních samotného GitPoulpi: hostingy a issue trackery, poskytovatelé AI, avatary, písma a stahování aktualizací. Ve výchozím stavu zapnuto. Vypněte, pokud proxy nebo starý server spojení odmítá. Provoz samotného gitu (včetně SSH) se netýká. Změna platí od dalšího spojení. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 Též na této stránce, ve skupině **Přepis historie**, časové limity externích skriptů (viz [Přepis historie](history-rewrite.md)):
 

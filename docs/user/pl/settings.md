@@ -313,7 +313,7 @@ Na tej stronie, w grupie **Bezpieczne połączenia**:
 
 | Opcja | Działanie |
 |---|---|
-| **Postkwantowa wymiana kluczy** | Proponuje hybrydową postkwantową wymianę kluczy X25519MLKEM768 w bezpiecznych połączeniach samego GitPoulpi: hosting i trackery zgłoszeń, dostawcy AI, awatary, czcionki i pobieranie aktualizacji. Domyślnie włączone. Wyłącz, jeśli serwer proxy lub stary serwer odrzuca połączenie. Ruch samego gita (także SSH) nie jest objęty. Zmiana obowiązuje od następnego połączenia. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Postkwantowa wymiana kluczy** | Proponuje hybrydową postkwantową wymianę kluczy X25519MLKEM768 w bezpiecznych połączeniach samego GitPoulpi: hosting i trackery zgłoszeń, dostawcy AI, awatary, czcionki i pobieranie aktualizacji. Domyślnie włączone. Wyłącz, jeśli proxy lub stary serwer odrzuca połączenie. Ruch samego gita (także SSH) nie jest objęty. Zmiana obowiązuje od następnego połączenia. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 Na tej stronie, w grupie **Przepisywanie historii**, limity czasu skryptów zewnętrznych (zob. [Przepisywanie historii](history-rewrite.md)):
 

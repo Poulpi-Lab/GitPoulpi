@@ -271,7 +271,7 @@ auto_fetch_interval_minutes_help = "Výchozí 5. 0 úplně vypne načítání na
 fetch_on_tab_open = { git = "Fetch při otevření karty", local = "Načíst při otevření karty" }
 fetch_on_tab_open_help = { git = "Fetch All na pozadí; přeskočí se, pokud proběhl v poslední minutě.", local = "Načíst vše na pozadí; přeskočí se, pokud proběhlo v poslední minutě." }
 post_quantum_tls = "Postkvantová výměna klíčů"
-post_quantum_tls_help = "Nabízí hybridní postkvantovou výměnu klíčů X25519MLKEM768 v zabezpečených spojeních samotného GitPoulpi: hostingy a správci úkolů, poskytovatelé AI, avatary, písma a stahování aktualizací. Ve výchozím stavu zapnuto. Vypněte, pokud proxy nebo starý server spojení odmítá. Provoz samotného gitu (včetně SSH) se netýká. Změna platí od dalšího spojení."
+post_quantum_tls_help = "Nabízí hybridní postkvantovou výměnu klíčů X25519MLKEM768 v zabezpečených spojeních samotného GitPoulpi: hostingy a issue trackery, poskytovatelé AI, avatary, písma a stahování aktualizací. Ve výchozím stavu zapnuto. Vypněte, pokud proxy nebo starý server spojení odmítá. Provoz samotného gitu (včetně SSH) se netýká. Změna platí od dalšího spojení."
 auto_prune = "Auto-Prune"
 auto_prune_help = "Odstraní vzdálené sledovací větve, které už na remote neexistují, při každém {$fetch}i: automatický {$fetch} na pozadí a tlačítka {$Fetch} a {$Fetch} All na panelu nástrojů (ne však kontrola lease v dialogu rozcházejícího se {$push}e). Ve výchozím stavu zapnuto, takže větev smazaná na serveru zmizí ze sekce VZDÁLENÉ po dalším {$fetch}i. Vypněte to, pokud chcete, aby zastaralé vzdálené sledovací větve zůstaly v seznamu."
 keep_submodules_up_to_date = "Udržovat submoduly aktuální"

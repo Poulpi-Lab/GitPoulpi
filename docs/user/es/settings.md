@@ -311,7 +311,7 @@ También en esta página, bajo **Conexiones seguras**:
 
 | Opción | Qué hace |
 |---|---|
-| **Intercambio de claves poscuántico** | Ofrece el intercambio de claves híbrido poscuántico X25519MLKEM768 en las conexiones seguras propias de GitPoulpi: alojamiento e incidencias, proveedores de IA, avatares, fuentes y descargas de actualizaciones. Activado por defecto. Desactívalo si un proxy o un servidor antiguo rechaza la conexión. El tráfico del propio git (SSH incluido) no se ve afectado. Un cambio se aplica a partir de la conexión siguiente. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Intercambio de claves poscuántico** | Ofrece el intercambio de claves híbrido poscuántico X25519MLKEM768 en las conexiones seguras propias de GitPoulpi: alojamiento y gestores de issues, proveedores de IA, avatares, fuentes y descargas de actualizaciones. Activado por defecto. Desactívalo si un proxy o un servidor antiguo rechaza la conexión. El tráfico del propio git (SSH incluido) no se ve afectado. Un cambio se aplica a partir de la conexión siguiente. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 También en esta página, bajo **Reescritura del historial**, los límites de tiempo de los scripts externos (véase [Reescritura del historial](history-rewrite.md)):
 

@@ -312,7 +312,7 @@ Bu sayfada ayrıca **Güvenli bağlantılar** altında şunlar vardır:
 
 | Seçenek | Ne yapar |
 |---|---|
-| **Kuantum sonrası anahtar değişimi** | GitPoulpi'nin kendi güvenli bağlantılarında (barındırma ve iş takipçileri, yapay zekâ sağlayıcıları, avatarlar, yazı tipleri ve güncelleme indirmeleri) hibrit kuantum sonrası anahtar değişimi X25519MLKEM768'i önerir. Varsayılan olarak açıktır. Bir vekil sunucu ya da eski bir sunucu bağlantıyı reddediyorsa kapatın. git'in kendi trafiği (SSH dahil) etkilenmez. Değişiklik bir sonraki bağlantıdan itibaren geçerli olur. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Kuantum sonrası anahtar değişimi** | GitPoulpi'nin kendi güvenli bağlantılarında (barındırma ve issue izleyiciler, yapay zekâ sağlayıcıları, avatarlar, yazı tipleri ve güncelleme indirmeleri) hibrit kuantum sonrası anahtar değişimi X25519MLKEM768'i önerir. Varsayılan olarak açıktır. Bir proxy ya da eski bir sunucu bağlantıyı reddediyorsa kapatın. git'in kendi trafiği (SSH dahil) etkilenmez. Değişiklik bir sonraki bağlantıdan itibaren geçerli olur. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 Bu sayfada ayrıca **Geçmişi yeniden yazma** altında harici betiklerin süre sınırları vardır (bkz. [Geçmişi yeniden yazma](history-rewrite.md)):
 

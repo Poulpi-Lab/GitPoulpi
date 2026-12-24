@@ -317,7 +317,7 @@ Sempre in questa pagina, sotto **Connessioni sicure**:
 
 | Opzione | Cosa fa |
 |---|---|
-| **Scambio di chiavi post-quantistico** | Propone lo scambio di chiavi ibrido post-quantistico X25519MLKEM768 nelle connessioni sicure di GitPoulpi: hosting e issue tracker, provider di IA, avatar, font e download degli aggiornamenti. Attivo per impostazione predefinita. Disattivalo se un proxy o un server vecchio rifiuta la connessione. Il traffico di git stesso (SSH incluso) non è interessato. Una modifica vale dalla connessione successiva. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Scambio di chiavi post-quantistico** | Propone lo scambio di chiavi ibrido post-quantistico X25519MLKEM768 nelle connessioni sicure di GitPoulpi: hosting e issue tracker, provider di IA, avatar, caratteri e download degli aggiornamenti. Attivo per impostazione predefinita. Disattivalo se un proxy o un vecchio server rifiuta la connessione. Il traffico di git stesso (SSH incluso) non è interessato. Una modifica si applica dalla connessione successiva. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 Sempre in questa pagina, sotto **Riscrittura della cronologia**, i limiti di tempo degli script esterni (vedi [Riscrittura della cronologia](history-rewrite.md)):
 

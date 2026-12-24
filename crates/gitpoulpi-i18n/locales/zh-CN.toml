@@ -271,7 +271,7 @@ auto_fetch_interval_minutes_help = { git = "默认 5。0 表示完全禁用后�
 fetch_on_tab_open = { git = "打开标签页时 {$Fetch}", local = "打开标签页时{$Fetch}" }
 fetch_on_tab_open_help = { git = "在后台执行全部 {$Fetch}；若最近一分钟内已 {$fetch} 过则跳过。", local = "在后台执行全部{$Fetch}；若最近一分钟内已获取过则跳过。" }
 post_quantum_tls = "后量子密钥交换"
-post_quantum_tls_help = "在 GitPoulpi 自身的安全连接（托管平台与问题跟踪器、AI 提供商、头像、字体和更新下载）上提供混合后量子密钥交换 X25519MLKEM768。默认开启。如果代理或旧服务器拒绝连接，请关闭。git 自身的流量（包括 SSH）不受影响。更改从下一次连接起生效。"
+post_quantum_tls_help = "在 GitPoulpi 自身的安全连接（托管平台与议题跟踪器、AI 提供商、头像、字体和更新下载）上提供混合后量子密钥交换 X25519MLKEM768。默认开启。如果代理或旧服务器拒绝连接，请关闭。git 自身的流量（包括 SSH）不受影响。更改从下一次连接起生效。"
 auto_prune = { git = "自动 Prune", local = "自动清理" }
 auto_prune_help = { git = "每次 {$fetch} 时都会移除远程上已不存在的远程跟踪分支：后台自动 {$fetch}、{$Fetch} 和全部 {$Fetch}（“分叉 {$push}”对话框的租约检查除外）。默认开启，因此在服务器上删除的分支会在下一次 {$fetch} 后从“远程”部分消失。关闭后，过期的远程跟踪分支会继续列出。", local = "每次{$fetch}时都会移除远程上已不存在的远程跟踪分支：后台自动{$fetch}、{$Fetch}和全部{$Fetch}（“分叉推送”对话框的租约检查除外）。默认开启，因此在服务器上删除的分支会在下一次{$fetch}后从“远程”部分消失。关闭后，过期的远程跟踪分支会继续列出。" }
 keep_submodules_up_to_date = "保持子模块最新"

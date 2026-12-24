@@ -303,7 +303,7 @@ Ook op deze pagina, onder **Beveiligde verbindingen**:
 
 | Optie | Wat ze doet |
 |---|---|
-| **Post-kwantum sleuteluitwisseling** | Biedt de hybride post-kwantum sleuteluitwisseling X25519MLKEM768 aan op de eigen beveiligde verbindingen van GitPoulpi: hosting en issuetrackers, AI-aanbieders, avatars, lettertypen en updatedownloads. Standaard aan. Zet uit als een proxy of oude server de verbinding weigert. Het verkeer van git zelf (ook SSH) blijft ongemoeid. Een wijziging geldt vanaf de volgende verbinding. ([`general.post_quantum_tls`](config-toml.md#general)) |
+| **Post-kwantumsleuteluitwisseling** | Biedt de hybride post-kwantumsleuteluitwisseling X25519MLKEM768 aan op de eigen beveiligde verbindingen van GitPoulpi: hosting en issuetrackers, AI-aanbieders, avatars, lettertypen en updatedownloads. Standaard aan. Zet uit als een proxy of oude server de verbinding weigert. Het verkeer van git zelf (ook SSH) blijft ongemoeid. Een wijziging geldt vanaf de volgende verbinding. ([`general.post_quantum_tls`](config-toml.md#general)) |
 
 Ook op deze pagina, onder **Geschiedenis herschrijven**, de tijdslimieten van externe scripts (zie [Geschiedenis herschrijven](history-rewrite.md)):
 

@@ -566,8 +566,8 @@ graph_show_stashes = { git = "Показувати stash'і в графі", loca
 graph_show_stashes_help = { git = "Кожен stash отримує власний рядок у Log за своєю датою: маленька коробка на доріжці поруч із commit'ом, на якому його створено, з'єднана з ним пунктирною лінією. Вибір показує, що він змінив; праве клацання (або .) пропонує Pop, Apply і Drop. Вимк. залишає stash'і лише в розділі STASHES. Не малюється в режимі solo.", local = "Кожна схованка отримує власний рядок у Log за своєю датою: маленька коробка на доріжці поруч із комітом, на якому її створено, з'єднана з ним пунктирною лінією. Вибір показує, що вона змінила; праве клацання (або .) пропонує «Повернути», «Застосувати» і «Видалити». Вимк. залишає схованки лише в розділі СХОВАНКИ. Не малюється в режимі solo." }
 ref_connector = { git = "З'єднувач ref-commit", local = "З'єднувач ref-коміт" }
 ref_connector_help = { git = "Тонка лінія від кожної мітки ref у стовпці Ref до кружечка її commit'у в графі. Заповнює лише порожнє місце: доріжки, які вона перетинає, залишаються зверху, і нічого не зсувається. Малюється, лише коли стовпець Ref одразу ліворуч від стовпця графа.", local = "Тонка лінія від кожної мітки ref у стовпці Ref до кружечка її коміту в графі. Заповнює лише порожнє місце: доріжки, які вона перетинає, залишаються зверху, і нічого не зсувається. Малюється, лише коли стовпець Ref одразу ліворуч від стовпця графа." }
-log_wip_counts_in_message = "Показувати кількість змін WIP у повідомленні, коли стовпець Changes сховано"
-log_wip_counts_in_message_help = { git = "Рядок WIP показує, скільки файлів змінено, додано й видалено. Коли стовпець Changes видимий (праве клацання на заголовку Log, щоб показати), лічильники завжди в ньому, як у кожного commit'у. Коли він схований, вони йдуть у повідомленні WIP, поки це ввімкнено; вимк. не показує лічильників узагалі.", local = "Рядок WIP показує, скільки файлів змінено, додано й видалено. Коли стовпець Changes видимий (праве клацання на заголовку Log, щоб показати), лічильники завжди в ньому, як у кожного коміту. Коли він схований, вони йдуть у повідомленні WIP, поки це ввімкнено; вимк. не показує лічильників узагалі." }
+log_wip_counts_in_message = "Показувати кількість змін WIP у повідомленні, коли стовпець «Зміни» сховано"
+log_wip_counts_in_message_help = { git = "Рядок WIP показує, скільки файлів змінено, додано й видалено. Коли стовпець «Зміни» видимий (праве клацання на заголовку Log, щоб показати), лічильники завжди в ньому, як у кожного commit'у. Коли він схований, вони йдуть у повідомленні WIP, поки це ввімкнено; вимк. не показує лічильників узагалі.", local = "Рядок WIP показує, скільки файлів змінено, додано й видалено. Коли стовпець «Зміни» видимий (праве клацання на заголовку Log, щоб показати), лічильники завжди в ньому, як у кожного коміту. Коли він схований, вони йдуть у повідомленні WIP, поки це ввімкнено; вимк. не показує лічильників узагалі." }
 avatars = "Аватари авторів"
 avatars_help = { git = "Зображення авторів. граф малює автора кожного commit'у всередині його кружечка в графі (лише графічний граф; у текстовому графі натомість у стовпці «Автор» з'являється кольоровий ініціал). автор ставить кругле зображення на початку стовпця «Автор». граф і автор ставить його в обидва місця. Усі ці режими також показують його в панелі подробиць commit'у. Типово вимкнено: увімкнення надсилає SHA-256-хеш email кожного автора на gravatar.com через HTTPS - хеш відомої чи вгадуваної адреси не анонімний - і, у репозиторії з віддаленим github.com, один раз на автора питає API GitHub, який обліковий запис зробив один з їхніх commit'ів (з токеном вашої інтеграції GitHub, якщо є). Доки зображення не прийшло, чи коли його немає, показуються ініціали або просте коло. вимк. нічого не надсилає мережею.", local = "Зображення авторів. граф малює автора кожного коміту всередині його кружечка в графі (лише графічний граф; у текстовому графі натомість у стовпці «Автор» з'являється кольоровий ініціал). автор ставить кругле зображення на початку стовпця «Автор». граф і автор ставить його в обидва місця. Усі ці режими також показують його в панелі подробиць коміту. Типово вимкнено: увімкнення надсилає SHA-256-хеш email кожного автора на gravatar.com через HTTPS - хеш відомої чи вгадуваної адреси не анонімний - і, у репозиторії з віддаленим github.com, один раз на автора питає API GitHub, який обліковий запис зробив один з їхніх комітів (з токеном вашої інтеграції GitHub, якщо є). Доки зображення не прийшло, чи коли його немає, показуються ініціали або просте коло. вимк. нічого не надсилає мережею." }
 avatar_sources = "Джерела аватарів"
@@ -3398,9 +3398,9 @@ refs_next_section = "Refs: наступний розділ"
 refs_previous_section = "Refs: попередній розділ"
 refs_expand_or_collapse_active_section = "Refs: згорнути/розгорнути активний розділ"
 refs_toggle_branch_hierarchy_view = "Refs: ієрархія гілок"
-git_stage_selected_file = { git = "Git: stage вибраний файл", local = "Git: додати вибраний файл в індекс" }
-git_unstage_selected_file = { git = "Git: unstage вибраний файл", local = "Git: прибрати вибраний файл з індексу" }
-git_stage_all_changes = { git = "Git: stage всі зміни", local = "Git: додати всі зміни в індекс" }
+git_stage_selected_file = { git = "Git: Stage вибраний файл", local = "Git: додати вибраний файл в індекс" }
+git_unstage_selected_file = { git = "Git: Unstage вибраний файл", local = "Git: прибрати вибраний файл з індексу" }
+git_stage_all_changes = { git = "Git: Stage всі зміни", local = "Git: додати всі зміни в індекс" }
 working_changes_discard_selected_file = "Зміни: відкинути вибраний файл..."
 working_changes_ignore_selected_file = "Зміни: ігнорувати вибраний файл"
 working_changes_ignore_selected_file_s_extension = "Зміни: ігнорувати розширення вибраного файлу"
@@ -3448,14 +3448,14 @@ remote_hide_remote_in_graph = "Remote: приховати remote у графі..
 remote_show_remote_in_graph = "Remote: показати remote у графі..."
 git_new_branch_at_head = "Git: нова гілка на HEAD..."
 git_new_tag_at_head = { git = "Git: новий tag на HEAD...", local = "Git: новий тег на HEAD..." }
-git_push_all_unpushed_tags = { git = "Git: push усіх ненадісланих tag'ів", local = "Git: надіслати всі ненадіслані теги" }
-git_stash_all_changes = { git = "Git: stash усіх змін", local = "Git: сховати всі зміни" }
-git_stash_all_changes_with_message = { git = "Git: stash усіх змін з повідомленням...", local = "Git: сховати всі зміни з повідомленням..." }
+git_push_all_unpushed_tags = { git = "Git: Push усіх ненадісланих tag'ів", local = "Git: надіслати всі ненадіслані теги" }
+git_stash_all_changes = { git = "Git: Stash усіх змін", local = "Git: сховати всі зміни" }
+git_stash_all_changes_with_message = { git = "Git: Stash усіх змін з повідомленням...", local = "Git: сховати всі зміни з повідомленням..." }
 git_stash_pop = { git = "Git: Stash pop", local = "Git: повернути схованку" }
 git_stash_apply = { git = "Git: Stash apply", local = "Git: застосувати схованку" }
 git_stash_drop = { git = "Git: Stash drop...", local = "Git: видалити схованку..." }
-git_cherry_pick_selected_commit_onto_head = { git = "Git: cherry-pick вибраного commit'у на HEAD", local = "Git: cherry-pick вибраного коміту на HEAD" }
-git_checkout_selected_commit_detached_head = { git = "Git: checkout вибраного commit'у (detached HEAD)", local = "Git: checkout вибраного коміту (detached HEAD)" }
+git_cherry_pick_selected_commit_onto_head = { git = "Git: Cherry-pick вибраного commit'у на HEAD", local = "Git: Cherry-pick вибраного коміту на HEAD" }
+git_checkout_selected_commit_detached_head = { git = "Git: Checkout вибраного commit'у (detached HEAD)", local = "Git: Checkout вибраного коміту (detached HEAD)" }
 git_create_branch_at_selected_commit = { git = "Git: створити гілку на вибраному commit'і...", local = "Git: створити гілку на вибраному коміті..." }
 git_create_tag_at_selected_commit = { git = "Git: створити tag на вибраному commit'і...", local = "Git: створити тег на вибраному коміті..." }
 commit_copy_message = { git = "Commit: копіювати повідомлення", local = "Коміт: копіювати повідомлення" }
@@ -3464,7 +3464,7 @@ commit_copy_author_email = { git = "Commit: копіювати email автор�
 commit_copy_date = { git = "Commit: копіювати дату", local = "Коміт: копіювати дату" }
 commit_copy_short_sha = { git = "Commit: копіювати короткий SHA", local = "Коміт: копіювати короткий SHA" }
 commit_copy_full_sha = { git = "Commit: копіювати повний SHA", local = "Коміт: копіювати повний SHA" }
-git_revert_selected_commit = { git = "Git: revert вибраного commit'у...", local = "Git: revert вибраного коміту..." }
+git_revert_selected_commit = { git = "Git: Revert вибраного commit'у...", local = "Git: Revert вибраного коміту..." }
 git_edit_commit_message = { git = "Git: змінити повідомлення commit'у...", local = "Git: змінити повідомлення коміту..." }
 git_split_selected_commit = "Git: розділити вибраний {$commit}..."
 ai_split_selected_commit = "ШІ: розділити вибраний {$commit}..."
@@ -3479,9 +3479,9 @@ banner_keep_pending_auto_stash = { git = "Банер: залишити очік�
 banner_show_pending_auto_stash = { git = "Банер: показати очікуваний auto-stash", local = "Банер: показати очікувану автосхованку" }
 banner_drop_pending_auto_stash = { git = "Банер: видалити очікуваний auto-stash...", local = "Банер: видалити очікувану автосхованку..." }
 banner_start_over_pending_auto_stash = { git = "Банер: скасувати й знову застосувати очікуваний auto-stash...", local = "Банер: скасувати й знову застосувати очікувану автосхованку..." }
-git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: reset гілки до вибраного commit'у (soft - залишити індекс і дерево)", local = "Git: reset гілки до вибраного коміту (soft - залишити індекс і дерево)" }
-git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: reset гілки до вибраного commit'у (mixed - залишити дерево)", local = "Git: reset гілки до вибраного коміту (mixed - залишити дерево)" }
-git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: reset гілки до вибраного commit'у (hard - відкинути все)...", local = "Git: reset гілки до вибраного коміту (hard - відкинути все)..." }
+git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: Reset гілки до вибраного commit'у (soft - залишити індекс і дерево)", local = "Git: Reset гілки до вибраного коміту (soft - залишити індекс і дерево)" }
+git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: Reset гілки до вибраного commit'у (mixed - залишити дерево)", local = "Git: Reset гілки до вибраного коміту (mixed - залишити дерево)" }
+git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: Reset гілки до вибраного commit'у (hard - відкинути все)...", local = "Git: Reset гілки до вибраного коміту (hard - відкинути все)..." }
 git_resolve_conflict_using_ours_this_branch = "Git: вирішити конфлікт через ours (ця гілка)"
 git_resolve_conflict_using_theirs_incoming = "Git: вирішити конфлікт через theirs (вхідне)"
 git_resolve_conflict_using_base_common_ancestor = "Git: вирішити конфлікт через основу (спільний предок)"
@@ -3588,7 +3588,7 @@ view_toggle_graph_column = "Вигляд: стовпець Graph"
 view_toggle_message_column = "Вигляд: стовпець Message"
 view_toggle_author_column = "Вигляд: стовпець Author"
 view_toggle_date_column = "Вигляд: стовпець Date"
-view_toggle_changes_column = "Вигляд: стовпець Changes"
+view_toggle_changes_column = "Вигляд: стовпець «Зміни»"
 view_toggle_sha_column = "Вигляд: стовпець SHA"
 diff_open_diff_for_selected_file = { git = "Diff: відкрити diff вибраного файлу", local = "Різниця: відкрити різницю вибраного файлу" }
 diff_close_diff_view = { git = "Diff: закрити diff", local = "Різниця: закрити різницю" }
@@ -4732,11 +4732,11 @@ commit_hint = { git = "  (Enter: commit, Esc: скасувати)", local = "  (
 filter_refs_hint = "Enter: застосувати, Esc: скасувати"
 confirm_hint = "  (Enter: підтвердити, Esc: скасувати)"
 search_hint = "Пошук: Enter/{down} далі, Shift+Enter/{up} назад, Esc закрити"
-commit_count = { one = "{n} {$commit}", few = "{n} {$commits}", many = { git = "{n} {$commits}", local = "{n} комітів" }, other = "{n} {$commits}" }
+commit_count = { one = { git = "{n} commit", local = "{n} коміт" }, few = { git = "{n} commit'и", local = "{n} коміти" }, many = { git = "{n} commit'ів", local = "{n} комітів" }, other = { git = "{n} commit'ів", local = "{n} комітів" } }
 # context: status bar while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commits}"
+commit_total_pending = { git = "{loaded} / … commit'ів", local = "{loaded} / … комітів" }
 # context: status bar, {loaded} of the {n} commits of the whole history are held
-commit_total = { one = "{loaded} / {n} {$commit}", few = "{loaded} / {n} {$commits}", many = { git = "{loaded} / {n} {$commits}", local = "{loaded} / {n} комітів" }, other = "{loaded} / {n} {$commits}" }
+commit_total = { one = { git = "{loaded} / {n} commit", local = "{loaded} / {n} коміт" }, few = { git = "{loaded} / {n} commit'и", local = "{loaded} / {n} коміти" }, many = { git = "{loaded} / {n} commit'ів", local = "{loaded} / {n} комітів" }, other = { git = "{loaded} / {n} commit'ів", local = "{loaded} / {n} комітів" } }
 dirty = " зміни "
 clean = " чисто "
 session = "сесія: {session}"

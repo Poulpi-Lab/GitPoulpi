@@ -188,7 +188,7 @@
 | ~ Назва: "Daily" -> "Daily 2"                                 |
 | Кроки (3)                                                     |
 | + 1. Git: Fetch усіх remote                                   |
-|   2. Git: stage всі зміни                                     |
+|   2. Git: Stage всі зміни                                     |
 | - Git: Commit...                                              |
 | ~ 3. Git: Push: типово -> Пауза: Завжди                       |
 | Пропущено                                                     |

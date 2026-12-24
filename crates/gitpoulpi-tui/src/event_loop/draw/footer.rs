@@ -281,21 +281,7 @@ pub(in crate::event_loop) fn draw_footer(
 /// The most rows the pending-prefix hint may take before the last one is clipped.
 const MAX_HINT_ROWS: usize = 4;
 
-/// `text` word-wrapped to `width` columns, so no key hint is cut off at the
-/// right edge: it carries on the next row instead.
-pub(in crate::event_loop) fn wrap_hint(text: &str, width: usize) -> Vec<String> {
-    let mut rows: Vec<String> = Vec::new();
-    for word in text.split_whitespace() {
-        match rows.last_mut() {
-            Some(row) if display_width(row) + 1 + display_width(word) <= width => {
-                row.push(' ');
-                row.push_str(word);
-            }
-            _ => rows.push(word.to_string()),
-        }
-    }
-    rows
-}
+pub(in crate::event_loop) use gitpoulpi_app::prefix_hint::wrap_hint;
 
 /// The commit message form, the rewrite page or any framed dialog or popup
 /// waits for the key after its `Ctrl+N` (a badge, or `m` to arrange the dialog).
@@ -595,5 +581,44 @@ mod commit_total_tests {
             "2500 commits"
         );
         assert_eq!(commit_count_text(1, graph::TotalShown::Whole), "1 commit");
+    }
+
+    /// The count is in the plural of its language, even where the catalog
+    /// keeps the English word.
+    #[test]
+    fn the_commit_count_takes_the_plural_of_every_language() {
+        use gitpoulpi_i18n::{override_lang, Lang};
+        for lang in gitpoulpi_i18n::SHIPPED {
+            let (one, three, nineteen) = match lang {
+                Lang::En | Lang::Fr | Lang::Es | Lang::PtBr | Lang::PtPt | Lang::Nl | Lang::Sv => {
+                    ("1 commit", "3 commits", "19 commits")
+                }
+                Lang::It => ("1 commit", "3 commit", "19 commit"),
+                Lang::De => ("1 Commit", "3 Commits", "19 Commits"),
+                Lang::Tr => ("1 Commit", "3 Commit", "19 Commit"),
+                Lang::Pl => ("1 commit", "3 commity", "19 commitów"),
+                Lang::Cs => ("1 commit", "3 commity", "19 commitů"),
+                Lang::Ru => ("1 commit", "3 commit'а", "19 commit'ов"),
+                Lang::Uk => ("1 commit", "3 commit'и", "19 commit'ів"),
+                Lang::ZhCn => ("1 个 commit", "3 个 commit", "19 个 commit"),
+                Lang::Ja => ("commit 1 件", "commit 3 件", "commit 19 件"),
+                Lang::Ko => ("commit 1개", "commit 3개", "commit 19개"),
+                Lang::Qps => continue,
+            };
+            let _l = override_lang(*lang);
+            for (n, want) in [(1, one), (3, three), (19, nineteen)] {
+                assert_eq!(commit_count_text(n, graph::TotalShown::Whole), want);
+                let of = commit_count_text(1, graph::TotalShown::Of(n as u64));
+                let (head, tail) = want.split_once(&n.to_string()).unwrap();
+                assert_eq!(of, format!("{head}1 / {n}{tail}"), "{lang:?}");
+            }
+            // While the total is counted: the form many take.
+            let (head, tail) = nineteen.split_once("19").unwrap();
+            assert_eq!(
+                commit_count_text(1, graph::TotalShown::Counting).replace(' ', ""),
+                format!("{head}1 / \u{2026}{tail}").replace(' ', ""),
+                "{lang:?}"
+            );
+        }
     }
 }

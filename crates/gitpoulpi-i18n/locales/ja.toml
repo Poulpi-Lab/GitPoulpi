@@ -4733,11 +4733,11 @@ commit_hint = { git = "  （Enter：{$commit}、Esc：キャンセル）", local
 filter_refs_hint = "Enter：適用、Esc：キャンセル"
 confirm_hint = "  （Enter：確定、Esc：キャンセル）"
 search_hint = "検索：Enter/{down} 次へ、Shift+Enter/{up} 前へ、Esc 閉じる"
-commit_count = { one = "{n} {$commit}", other = "{n} {$commits}" }
+commit_count = { one = "{$commit} {n} 件", other = "{$commit} {n} 件" }
 # context: status line while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commit}"
+commit_total_pending = "{$commit} {loaded} / … 件"
 # context: status line, {loaded} of the {n} commits of the whole history are held
-commit_total = { one = "{loaded} / {n} {$commit}", other = "{loaded} / {n} {$commits}" }
+commit_total = { one = "{$commit} {loaded} / {n} 件", other = "{$commit} {loaded} / {n} 件" }
 dirty = " 変更あり "
 clean = " クリーン "
 session = "セッション：{session}"

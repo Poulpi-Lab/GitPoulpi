@@ -3393,7 +3393,7 @@ refs_delete_selected_branch_from_its_remote = "Refs: excluir a branch selecionad
 refs_delete_selected_branch_locally_and_on_its_remote = "Refs: excluir a branch selecionada localmente e no remoto..."
 refs_copy_link_to_selected_branch_on_remote = "Refs: copiar link da branch selecionada no remoto"
 git_copy_link_to_selected_commit_on_remote = "Git: copiar link do commit selecionado no remoto"
-git_annotated_tag_at_selected_commit = "Git: {$tag} anotada no commit selecionado..."
+git_annotated_tag_at_selected_commit = "Git: {$Tag} anotada no commit selecionado..."
 refs_push_selected_tag_to_default_remote = { git = "Refs: {$push} da {$tag} selecionada para o remoto padrão", local = "Refs: {$push} a {$tag} selecionada para o remoto padrão" }
 refs_delete_selected_tag_from_its_remote = "Refs: excluir a {$tag} selecionada do seu remoto..."
 refs_annotate_selected_tag = "Refs: anotar a {$tag} selecionada..."
@@ -3414,9 +3414,9 @@ refs_next_section = "Refs: próxima seção"
 refs_previous_section = "Refs: seção anterior"
 refs_expand_or_collapse_active_section = "Refs: expandir ou recolher a seção ativa"
 refs_toggle_branch_hierarchy_view = "Refs: alternar a hierarquia de branches"
-git_stage_selected_file = { git = "Git: stage do arquivo selecionado", local = "Git: preparar o arquivo selecionado" }
-git_unstage_selected_file = { git = "Git: unstage do arquivo selecionado", local = "Git: remover da preparação o arquivo selecionado" }
-git_stage_all_changes = { git = "Git: stage de todas as alterações", local = "Git: preparar todas as alterações" }
+git_stage_selected_file = { git = "Git: Stage do arquivo selecionado", local = "Git: preparar o arquivo selecionado" }
+git_unstage_selected_file = { git = "Git: Unstage do arquivo selecionado", local = "Git: remover da preparação o arquivo selecionado" }
+git_stage_all_changes = { git = "Git: Stage de todas as alterações", local = "Git: preparar todas as alterações" }
 working_changes_discard_selected_file = "Alterações: descartar o arquivo selecionado..."
 working_changes_ignore_selected_file = "Alterações: ignorar o arquivo selecionado"
 working_changes_ignore_selected_file_s_extension = "Alterações: ignorar a extensão do arquivo selecionado"
@@ -3467,11 +3467,11 @@ git_new_tag_at_head = "Git: nova {$tag} em HEAD..."
 git_push_all_unpushed_tags = { git = "Git: {$Push} de todas as {$tags} não enviadas", local = "Git: {$Push} todas as {$tags} não enviadas" }
 git_stash_all_changes = "Git: {$Stash} de todas as alterações"
 git_stash_all_changes_with_message = "Git: {$Stash} de todas as alterações com mensagem..."
-git_stash_pop = { git = "Git: pop do {$stash}", local = "Git: retirar do {$stash}" }
+git_stash_pop = { git = "Git: Pop do {$stash}", local = "Git: retirar do {$stash}" }
 git_stash_apply = { git = "Git: apply do {$stash}", local = "Git: aplicar o {$stash}" }
 git_stash_drop = { git = "Git: drop do {$stash}...", local = "Git: descartar o {$stash}..." }
 git_cherry_pick_selected_commit_onto_head = "Git: {$Cherry_pick} do commit selecionado em HEAD"
-git_checkout_selected_commit_detached_head = "Git: checkout do commit selecionado (HEAD desanexado)"
+git_checkout_selected_commit_detached_head = "Git: Checkout do commit selecionado (HEAD desanexado)"
 git_create_branch_at_selected_commit = "Git: criar branch no commit selecionado..."
 git_create_tag_at_selected_commit = "Git: criar {$tag} no commit selecionado..."
 commit_copy_message = "Commit: copiar mensagem"
@@ -3484,7 +3484,7 @@ git_revert_selected_commit = "Git: reverter o commit selecionado..."
 git_edit_commit_message = "Git: editar mensagem do commit..."
 git_split_selected_commit = "Git: dividir o {$commit} selecionado..."
 ai_split_selected_commit = "IA: dividir o {$commit} selecionado..."
-git_interactively_rebase_from_selected_commit = "Git: rebase interativo a partir do commit selecionado..."
+git_interactively_rebase_from_selected_commit = "Git: Rebase interativo a partir do commit selecionado..."
 rebase_continue = "{$Rebase}: continuar"
 rebase_skip = "{$Rebase}: pular"
 rebase_abort = "{$Rebase}: abortar"
@@ -3495,9 +3495,9 @@ banner_keep_pending_auto_stash = "Aviso: Manter o auto-{$stash} pendente como {$
 banner_show_pending_auto_stash = "Aviso: Ver o auto-{$stash} pendente"
 banner_drop_pending_auto_stash = "Aviso: Apagar o auto-{$stash} pendente..."
 banner_start_over_pending_auto_stash = "Aviso: Desfazer e reaplicar o auto-{$stash} pendente..."
-git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho)", local = "Git: redefinir a branch para o commit selecionado (suave - mantém índice e árvore de trabalho)" }
-git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho)", local = "Git: redefinir a branch para o commit selecionado (misto - mantém a árvore de trabalho)" }
-git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: reset da branch para o commit selecionado (hard - descarta tudo)...", local = "Git: redefinir a branch para o commit selecionado (forte - descarta tudo)..." }
+git_reset_branch_to_selected_commit_soft_keep_index_and = { git = "Git: Reset da branch para o commit selecionado (soft - mantém índice e árvore de trabalho)", local = "Git: redefinir a branch para o commit selecionado (suave - mantém índice e árvore de trabalho)" }
+git_reset_branch_to_selected_commit_mixed_keep_working_tree = { git = "Git: Reset da branch para o commit selecionado (mixed - mantém a árvore de trabalho)", local = "Git: redefinir a branch para o commit selecionado (misto - mantém a árvore de trabalho)" }
+git_reset_branch_to_selected_commit_hard_discard_everything = { git = "Git: Reset da branch para o commit selecionado (hard - descarta tudo)...", local = "Git: redefinir a branch para o commit selecionado (forte - descarta tudo)..." }
 git_resolve_conflict_using_ours_this_branch = "Git: resolver conflito com Ours (esta branch)"
 git_resolve_conflict_using_theirs_incoming = "Git: resolver conflito com Theirs (recebido)"
 git_resolve_conflict_using_base_common_ancestor = "Git: resolver conflito com Base (ancestral comum)"

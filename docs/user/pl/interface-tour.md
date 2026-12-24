@@ -49,7 +49,7 @@ też komunikaty o stanie i postęp. Pokazywane klawisze są zawsze tymi
 obowiązującymi, także zmienionymi przez ciebie (zob.
 [Ustawienia](settings.md#klawiatura-i-mysz)).
 
-Liczba commitów wygląda jak `500 / 48213 commita`, dopóki zostaje starsza historia do wczytania (`500 / … commity`, gdy suma jest dopiero liczona), a po wczytaniu całości tylko `2500 commita`. W częściowym checkoutcie (sparse) po nazwie sesji pojawia się znaczek `częściowy`. Sposób liczenia sumy to ustawienie: **Metoda liczenia: commity** (zob. [Ustawienia](settings.md#log-i-graf)).
+Liczba commitów wygląda jak `500 / 48213 commitów`, dopóki zostaje starsza historia do wczytania (`500 / … commitów`, gdy suma jest dopiero liczona), a po wczytaniu całości tylko `2500 commitów`. W częściowym checkoutcie (sparse) po nazwie sesji pojawia się znaczek `częściowy`. Sposób liczenia sumy to ustawienie: **Metoda liczenia: commity** (zob. [Ustawienia](settings.md#log-i-graf)).
 
 Na jej prawym końcu przycisk **Aktywność** otwiera Dziennik aktywności: kartę Operacje git (operacje z czasem ich trwania, komunikaty i błędy), kartę Aplikacja (dziennik aplikacji z polem poziomu) oraz pole Zakres, które zawęża obie do tego repozytorium, obszaru roboczego albo wszystkich repozytoriów. Liczba na przycisku zlicza błędy, których jeszcze nie obejrzano. Gdy operacja się nie powiedzie, linia stanu na czerwono mówi dlaczego, niezależnie od tego, gdzie jesteś; kliknięcie jej (albo polecenie palety `Dziennik aktywności: Otwórz ostatni błąd`) otwiera wpis w Aktywności ze szczegółami, przyciskiem Kopiuj dla AI i proponowanym następnym krokiem. Oba opisano w [Gdy coś się nie powiedzie](troubleshooting.md#gdy-coś-się-nie-powiedzie).
 

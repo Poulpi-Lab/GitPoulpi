@@ -41,7 +41,7 @@
 | コマンド | 内容 |
 |---|---|
 | `status` | ステージ済み、未ステージ、未追跡、競合中のファイル。 |
-| `log [--graph] [--limit N] [--skip N] [--path P] [--count]` | 履歴。`--skip` と `--limit` でページ送りし、`--path` でファイルの履歴になります。`--count` は `{"total": N}` だけを出力します。走査が保持している commit の数で（`--limit` / `--skip` は無視）、TUI のステータスバーのスラッシュの後の数字（`500 / 2500 commits`）です。 |
+| `log [--graph] [--limit N] [--skip N] [--path P] [--count]` | 履歴。`--skip` と `--limit` でページ送りし、`--path` でファイルの履歴になります。`--count` は `{"total": N}` だけを出力します。走査が保持している commit の数で（`--limit` / `--skip` は無視）、TUI のステータスバーのスラッシュの後の数字（`commit 500 / 2500 件`）です。 |
 | `log --format mermaid [--detail structure\|refs\|subjects\|full] [--orientation lr\|tb] [--fence] [--range A..B] [--limit N] [--subject-width N]` | commit を Mermaid の `gitGraph` スクリプトとして出力します。ログの[Mermaid gitGraph としてコピー](log-and-history.md#commit-を-mermaid-gitgraph-としてコピーする)ポップアップが作るものと同じです。`--range A..B` は `git log A..B` と同じです（`A` だけなら `A..HEAD`）。指定しない場合は最初の `--limit` 件の commit（既定は 30）です。詳細度、方向、フェンスの既定は `ui.mermaid_*` です。`--json` を付けると `{format, detail, commits, text}`。通常の出力はスクリプトそのものです。 |
 | `diff [--staged] [--path P] [--name-only]` | 作業ツリー（またはステージ済み）の diff をハンクと行で返します。`--name-only` は変更されたファイルとその状態だけを一覧にします。 |
 | `diff --from <rev> [--to <rev\|worktree>] [--name-only]` | 2 つのリビジョン、またはリビジョンと作業ツリーを比較します（`--to` の既定は `worktree`：追跡対象ファイルのステージ済みと未ステージの変更）。ログの[比較](log-and-history.md#commit-を比較する)と同じ一覧です。 |

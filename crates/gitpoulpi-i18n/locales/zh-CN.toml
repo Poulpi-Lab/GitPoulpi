@@ -4736,7 +4736,7 @@ confirm_hint = "  （Enter：确认，Esc：取消）"
 search_hint = "搜索：Enter/{down} 下一个，Shift+Enter/{up} 上一个，Esc 关闭"
 commit_count = { one = { git = "{n} 个 {$commit}", local = "{n} 个{$commit}" }, other = { git = "{n} 个 {$commit}", local = "{n} 个{$commit}" } }
 # context: status bar while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commit}"
+commit_total_pending = { git = "{loaded} / … 个 {$commit}", local = "{loaded} / … 个{$commit}" }
 # context: status bar, {loaded} of the {n} commits of the whole history are held
 commit_total = { one = { git = "{loaded} / {n} 个 {$commit}", local = "{loaded} / {n} 个{$commit}" }, other = { git = "{loaded} / {n} 个 {$commit}", local = "{loaded} / {n} 个{$commit}" } }
 dirty = " 有改动 "

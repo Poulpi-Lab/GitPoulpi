@@ -4726,11 +4726,11 @@ commit_hint = { git = "  (Enter: commit, Esc: отмена)", local = "  (Enter:
 filter_refs_hint = "Enter: применить, Esc: отмена"
 confirm_hint = "  (Enter: подтвердить, Esc: отмена)"
 search_hint = "Поиск: Enter/{down} далее, Shift+Enter/{up} назад, Esc закрыть"
-commit_count = { one = "{n} {$commit}", few = { git = "{n} {$commits}", local = "{n} коммита" }, many = { git = "{n} {$commits}", local = "{n} коммитов" }, other = { git = "{n} {$commits}", local = "{n} коммита" } }
+commit_count = { one = { git = "{n} commit", local = "{n} коммит" }, few = { git = "{n} commit'а", local = "{n} коммита" }, many = { git = "{n} commit'ов", local = "{n} коммитов" }, other = { git = "{n} commit'ов", local = "{n} коммитов" } }
 # context: status bar while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commits}"
+commit_total_pending = { git = "{loaded} / … commit'ов", local = "{loaded} / … коммитов" }
 # context: status bar, {loaded} of the {n} commits of the whole history are held
-commit_total = { one = "{loaded} / {n} {$commit}", few = { git = "{loaded} / {n} {$commits}", local = "{loaded} / {n} коммита" }, many = { git = "{loaded} / {n} {$commits}", local = "{loaded} / {n} коммитов" }, other = { git = "{loaded} / {n} {$commits}", local = "{loaded} / {n} коммита" } }
+commit_total = { one = { git = "{loaded} / {n} commit", local = "{loaded} / {n} коммит" }, few = { git = "{loaded} / {n} commit'а", local = "{loaded} / {n} коммита" }, many = { git = "{loaded} / {n} commit'ов", local = "{loaded} / {n} коммитов" }, other = { git = "{loaded} / {n} commit'ов", local = "{loaded} / {n} коммитов" } }
 dirty = " изменено "
 clean = " чисто "
 session = "сеанс: {session}"

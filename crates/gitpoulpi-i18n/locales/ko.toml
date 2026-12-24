@@ -4733,7 +4733,7 @@ confirm_hint = "  (Enter: 확인, Esc: 취소)"
 search_hint = "검색: Enter/{down} 다음, Shift+Enter/{up} 이전, Esc 닫기"
 commit_count = { one = "{$commit} {n}개", other = "{$commit} {n}개" }
 # context: status bar while the total is not known yet; {loaded} commits are held
-commit_total_pending = "{loaded} / … {$commit}"
+commit_total_pending = "{$commit} {loaded} / …개"
 # context: status bar, {loaded} of the {n} commits of the whole history are held
 commit_total = { one = "{$commit} {loaded} / {n}개", other = "{$commit} {loaded} / {n}개" }
 dirty = " 변경됨 "

@@ -36,7 +36,7 @@ repo=$(cd "$here/.." && pwd)
 # shellcheck source=docs-screenshots/lib.sh
 source "$here/docs-screenshots/lib.sh"
 
-ALL_SHOTS=(desktop-main desktop-menu-bar desktop-palette desktop-settings desktop-diff)
+ALL_SHOTS=(desktop-main desktop-menu-bar desktop-palette desktop-settings desktop-settings-sync desktop-diff)
 
 keep=0; list=0; GPD_OUT="$repo/docs/user/images"; GPD_LANG=en; wanted=()
 while [ $# -gt 0 ]; do
@@ -179,6 +179,17 @@ shot_desktop-settings() {
   press Return; wait_state '"overlay":"settings"'; settle_anim
   press Escape; press Down; settle_anim   # close the list; the Zoom row below scrolls into view
   shot desktop-settings; esc_all
+}
+shot_desktop-settings-sync() {
+  # the palette's Settings row for GPD_SYNC_ROW (a choice row of the Synchronization page)
+  # opens Settings on that row; GPD_SYNC_DOWN more Down presses move the selection below it
+  open_palette
+  type_text "${GPD_SYNC_ROW:-Settings: Update channel}"; settle_anim
+  press Return; wait_state '"overlay":"settings"'; settle_anim
+  press Escape; settle_anim
+  local i; for i in $(seq 1 "${GPD_SYNC_DOWN:-0}"); do press Down; done
+  settle_anim
+  shot desktop-settings-sync; esc_all
 }
 shot_desktop-diff() {
   # a view change asked within 1.5 s of a key is deferred to the user (RECENT_INPUT)

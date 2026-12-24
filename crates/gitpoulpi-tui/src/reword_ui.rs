@@ -832,9 +832,11 @@ impl RewordForm {
         let mut y = inner.y;
         if let Some(upstream) = &self.pushed_to {
             frame.render_clipped(
-                Paragraph::new(msg::pushed_warning(upstream))
-                    .style(Style::default().fg(th().status.warning))
-                    .wrap(ratatui::widgets::Wrap { trim: true }),
+                Paragraph::new(crate::ui_kit::wrapped_text(
+                    &msg::pushed_warning(upstream),
+                    w,
+                ))
+                .style(Style::default().fg(th().status.warning)),
                 Rect::new(inner.x, y, inner.width, warning_rows),
             );
             y += warning_rows;

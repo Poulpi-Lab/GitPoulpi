@@ -330,7 +330,7 @@ impl IntegrationsPage {
                     y,
                     msg::CONNECT_HINT.get(),
                     Style::default().fg(th().ui.muted),
-                    3,
+                    WHOLE,
                 ) + 1;
                 self.button(
                     frame,
@@ -553,7 +553,7 @@ impl IntegrationsPage {
             body.y + 5,
             msg::COMING_NOTE.get(),
             Style::default().fg(th().ui.muted),
-            3,
+            WHOLE,
         );
     }
 }

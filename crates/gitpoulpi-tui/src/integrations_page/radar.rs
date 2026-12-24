@@ -392,7 +392,7 @@ impl IntegrationsPage {
             y,
             help,
             Style::default().fg(th().ui.muted),
-            3,
+            WHOLE,
         );
         let wide = body.width.saturating_sub(2).clamp(8, 80);
         self.namespaces_area(frame, body, y, wide, current, focused);

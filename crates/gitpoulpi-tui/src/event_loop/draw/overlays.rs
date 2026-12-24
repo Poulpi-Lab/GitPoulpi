@@ -650,7 +650,10 @@ pub(in crate::event_loop) fn draw_overlays(frame: &mut Frame, ctx: &mut Overlays
         let [message_area, buttons_area] =
             Layout::vertical([Constraint::Min(1), Constraint::Length(1)]).areas(inner);
         frame.render_clipped(
-            Paragraph::new(prompt.as_str()).wrap(ratatui::widgets::Wrap { trim: true }),
+            Paragraph::new(crate::ui_kit::wrapped_text(
+                prompt,
+                usize::from(message_area.width),
+            )),
             message_area,
         );
         let confirm_label = confirm_action_label;

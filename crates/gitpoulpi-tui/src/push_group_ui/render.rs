@@ -221,10 +221,7 @@ fn paint_select(
     hits: &mut Vec<(Rect, Part)>,
 ) {
     let mut y = inner.y;
-    for line in wrap_words(msg::SELECT_HINT.get(), inner.width as usize)
-        .into_iter()
-        .take(2)
-    {
+    for line in wrap_words(msg::SELECT_HINT.get(), inner.width as usize) {
         put(buf, inner.x, y, &line, inner.width, muted());
         y += 1;
     }

@@ -58,7 +58,7 @@ impl IntegrationsPage {
             y,
             rmsg::MARKUP_HELP.get(),
             Style::default().fg(th().ui.muted),
-            3,
+            WHOLE,
         );
         y + 1
     }

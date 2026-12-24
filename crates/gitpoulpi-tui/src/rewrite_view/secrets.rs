@@ -23,6 +23,7 @@ use super::render::{bad, bold, dim, plain, row_bg, warn, wrap, RewriteHit, Ui};
 use super::{DetailForm, Focus, Notice, PreviewTab, RewriteView};
 use crate::dialog_kit;
 use crate::th;
+use crate::ui_kit::wrap_at_most;
 
 pub(crate) use gitpoulpi_app::rewrite_analysis::secrets::{
     add_findings_rule, is_id_rule, rule_label, rule_text, ScanResult,
@@ -185,7 +186,7 @@ impl RewriteView {
         let lines =
             |ui: &mut Ui<'_>, y: &mut u16, text: &str, style: Style, max: usize, optional: bool| {
                 let stop = head::limit(cap, reserve, optional).min(bottom);
-                for line in wrap(text, width).into_iter().take(max) {
+                for line in wrap_at_most(text, width, max) {
                     if *y >= stop {
                         return;
                     }

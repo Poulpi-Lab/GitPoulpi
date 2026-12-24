@@ -52,7 +52,7 @@ fn the_connect_form_is_in_french() {
             "p. ex. gitlab.example.com ou http://nas:8080 (https:// par défaut)",
             "Jeton d'accès personnel",
             "collez votre jeton",
-            "Portées : api, read_user",
+            "Portées\u{a0}: api, read_user",
             "Générer un jeton (saisissez d'abord l'hôte)",
             " Se connecter ",
             " Annuler ",

@@ -223,11 +223,7 @@ impl PreferencesState {
             label_col.saturating_sub(2)
         }
         .max(1);
-        let mut label_lines = wrap_words(&full_label, label_w);
-        if label_lines.len() > LABEL_LINES {
-            let rest = label_lines.split_off(LABEL_LINES - 1).join(" ");
-            label_lines.push(crate::ui_kit::fit(&rest, label_w));
-        }
+        let label_lines = crate::ui_kit::wrap_at_most(&full_label, label_w, LABEL_LINES);
         let label_span = |text: String| -> Vec<Span<'static>> {
             match text.strip_prefix(crate::AI_SPARK) {
                 Some(rest) => vec![
@@ -353,12 +349,9 @@ impl PreferencesState {
                 let first = if wrapped.is_empty() {
                     String::new()
                 } else {
-                    crate::ui_kit::fit(&wrapped.remove(0), room)
+                    wrapped.remove(0)
                 };
-                info_rest = wrapped
-                    .into_iter()
-                    .map(|w| crate::ui_kit::fit(&w, room))
-                    .collect();
+                info_rest = wrapped;
                 vec![Span::styled(first, Style::default().fg(th().ui.muted))]
             } else {
                 vec![Span::styled(
@@ -448,7 +441,7 @@ impl PreferencesState {
         if let Some(help) = &field.help {
             for line in wrap_words(&crate::terminology::tr(help), text_w) {
                 lines.push(Line::from(Span::styled(
-                    format!("{indent}{}", crate::ui_kit::fit(&line, text_w)),
+                    format!("{indent}{line}"),
                     Style::default().fg(th().ui.muted),
                 )));
             }

@@ -151,24 +151,10 @@ pub fn assign_navigation_badges<T: Copy>(targets: &[T]) -> Vec<(char, T)> {
 /// The most rows the pending-prefix hint may take before the last one is clipped.
 pub const MAX_HINT_ROWS: usize = 4;
 
-fn display_width(s: &str) -> usize {
-    unicode_width::UnicodeWidthStr::width(s)
-}
-
 /// `text` word-wrapped to `width` columns, so no key hint is cut off at the right edge: it carries on the
 /// next row instead.
 pub fn wrap_hint(text: &str, width: usize) -> Vec<String> {
-    let mut rows: Vec<String> = Vec::new();
-    for word in text.split_whitespace() {
-        match rows.last_mut() {
-            Some(row) if display_width(row) + 1 + display_width(word) <= width => {
-                row.push(' ');
-                row.push_str(word);
-            }
-            _ => rows.push(word.to_string()),
-        }
-    }
-    rows
+    crate::text_wrap::wrap_words(text, width)
 }
 
 /// The rows of the `Ctrl+G` / `Ctrl+N` hint wrapped to `width` columns, at most [`MAX_HINT_ROWS`]: the

@@ -200,3 +200,85 @@ fn the_git_terms_setting_reaches_settings_labels() {
     assert_eq!(label(false), "Intervalle d'auto-fetch");
     assert_eq!(label(true), "Intervalle de récupération auto");
 }
+
+/// The help under a row wraps, it is never cut: in every language each help
+/// text can be read whole at the widths Settings opens at.
+#[test]
+fn every_help_text_is_shown_whole_in_every_language() {
+    let bare = |t: &str| t.replace([' ', '\n'], "");
+    for lang in gitpoulpi_i18n::SHIPPED {
+        let _l = override_lang(*lang);
+        for (at, section) in PrefSection::ALL.iter().enumerate() {
+            let dir = tempfile::tempdir().unwrap();
+            let mut state = super::state(dir.path());
+            state.section = at;
+            let fields = state.fields();
+            for width in [BODY_WIDTH, 98, 168] {
+                for (index, field) in fields.iter().enumerate() {
+                    let Some(help) = &field.help else { continue };
+                    let shown: String = state
+                        .field_lines(field, index, false, width)
+                        .iter()
+                        .flat_map(|l| l.spans.iter().map(|s| s.content.to_string()))
+                        .collect();
+                    assert!(
+                        bare(&shown).contains(&bare(&crate::terminology::tr(help))),
+                        "{lang:?} {section:?} {:?} at {width}: {help}\n{shown}",
+                        field.label
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// The sidebar's rows are 27 cells: a longer heading ends in the ellipsis.
+#[test]
+fn a_sidebar_heading_too_long_for_the_column_ends_in_an_ellipsis() {
+    use gitpoulpi_i18n::msg::settings_screen as screen;
+    let mut cut = Vec::new();
+    for lang in gitpoulpi_i18n::SHIPPED {
+        let _l = override_lang(*lang);
+        let dir = tempfile::tempdir().unwrap();
+        let mut state = super::state(dir.path());
+        state.repo_label = "a-repository-with-quite-a-long-name".into();
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(100, 60)).unwrap();
+        terminal.draw(|f| state.render(f, f.area())).unwrap();
+        let buf = terminal.backend().buffer().clone();
+        let area = state.sidebar_area;
+        let rows: Vec<String> = (area.y..area.bottom())
+            .map(|y| {
+                (area.x..area.right() - 1)
+                    .map(|x| buf[(x, y)].symbol())
+                    .collect::<String>()
+                    .replace(' ', "")
+            })
+            .collect();
+        for text in [
+            screen::SEARCH_PLACEHOLDER.get().to_string(),
+            screen::CURRENT_PROFILE.get().to_string(),
+            screen::PREFERENCES.get().to_string(),
+            screen::REPO_SPECIFIC.get().to_string(),
+            screen::repo_line(&state.repo_label),
+        ] {
+            let bare = text.replace(' ', "");
+            let whole = rows.contains(&bare);
+            let marked = rows.iter().any(|r| {
+                r.strip_suffix('\u{2026}')
+                    .is_some_and(|head| head.chars().count() > 8 && bare.starts_with(head))
+            });
+            assert!(whole || marked, "{lang:?} {text:?}: {rows:#?}");
+            if !whole {
+                cut.push((*lang, text));
+            }
+        }
+    }
+    for lang in [Lang::De, Lang::PtBr] {
+        let heading = screen::REPO_SPECIFIC.get_in(lang);
+        assert!(
+            cut.iter().any(|(l, t)| *l == lang && t == heading),
+            "{lang:?}: {heading:?} is the case this test is for"
+        );
+    }
+}

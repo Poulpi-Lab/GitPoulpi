@@ -355,7 +355,7 @@ impl RewriteView {
         let mut y = body.y;
         let bottom = body.bottom();
         if body.height >= 9 {
-            for line in wrap(m::INTRO.get(), width).into_iter().take(2) {
+            for line in crate::ui_kit::wrap_at_most(m::INTRO.get(), width, 2) {
                 ui.text(x, y, w, &line, dim());
                 y += 1;
             }

@@ -74,25 +74,6 @@ pub fn wrap_hard(text: &str, width: usize) -> Vec<String> {
     out
 }
 
-/// Greedy word wrap on spaces, by display width.
-pub fn wrap_words(text: &str, width: usize) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split(' ') {
-        if !line.is_empty() && display_width(&line) + 1 + display_width(word) > width {
-            out.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        out.push(line);
-    }
-    out
-}
-
 /// The pane's lines: what the repository wants to run now and, when the file
 /// changed since it was trusted, the list trusted before.
 pub fn hook_lines(
@@ -122,10 +103,9 @@ mod tests {
     }
 
     #[test]
-    fn hard_wrap_never_drops_a_character_and_words_wrap_on_spaces() {
+    fn hard_wrap_never_drops_a_character() {
         let cut = wrap_hard("abcdefghij", 4);
         assert_eq!(cut, ["abcd", "efgh", "ij"]);
-        assert_eq!(wrap_words("one two three", 7), ["one two", "three"]);
     }
 
     #[test]

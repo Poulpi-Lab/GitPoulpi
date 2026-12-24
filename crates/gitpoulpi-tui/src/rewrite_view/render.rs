@@ -479,25 +479,7 @@ pub(super) fn pane(buf: &mut Buffer, area: Rect, title: &str, focused: bool) -> 
     )
 }
 
-/// `text` cut into lines of at most `width` columns, at spaces.
-pub(super) fn wrap(text: &str, width: usize) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut line = String::new();
-    for word in text.split_whitespace() {
-        let need = display_width(&line) + display_width(word) + usize::from(!line.is_empty());
-        if need > width && !line.is_empty() {
-            lines.push(std::mem::take(&mut line));
-        }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
-    }
-    if !line.is_empty() {
-        lines.push(line);
-    }
-    lines
-}
+pub(super) use crate::ui_kit::wrap_words as wrap;
 
 impl RewriteView {
     /// Draws the workbench over `area` and returns its click targets, from

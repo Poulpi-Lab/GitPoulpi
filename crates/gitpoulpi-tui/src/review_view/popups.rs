@@ -978,10 +978,7 @@ impl FinishDialog {
             // above the buttons instead of cutting it with an ellipsis.
             let first = y.min(button_y.saturating_sub(1));
             let rows = usize::from(button_y.saturating_sub(first)).max(1);
-            let mut lines = crate::ui_kit::wrap_words(&text, usize::from(inner.width));
-            if lines.len() > rows {
-                lines.truncate(rows);
-            }
+            let lines = crate::ui_kit::wrap_at_most(&text, usize::from(inner.width), rows);
             for (i, line) in lines.iter().enumerate() {
                 dialog_kit::put(buf, inner.x, first + i as u16, line, inner.width, style);
             }
@@ -1160,22 +1157,8 @@ impl Confirm {
             rect.height.saturating_sub(2),
         );
         // The question wraps over up to three lines (a long one is not cut).
-        let mut lines: Vec<String> = vec![String::new()];
-        for word in self.prompt.split_whitespace() {
-            let last = lines.last_mut().expect("one line");
-            if !last.is_empty()
-                && crate::display_width(last) + 1 + crate::display_width(word)
-                    > inner.width as usize
-            {
-                lines.push(word.to_string());
-            } else {
-                if !last.is_empty() {
-                    last.push(' ');
-                }
-                last.push_str(word);
-            }
-        }
-        for (i, line) in lines.iter().take(3).enumerate() {
+        let lines = crate::ui_kit::wrap_at_most(&self.prompt, usize::from(inner.width), 3);
+        for (i, line) in lines.iter().enumerate() {
             dialog_kit::put(
                 buf,
                 inner.x,

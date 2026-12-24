@@ -70,7 +70,7 @@ impl IntegrationsPage {
             y,
             gmsg::HELP.get(),
             Style::default().fg(th().ui.muted),
-            3,
+            WHOLE,
         );
         if let Some(err) = &self.git_https_error {
             y += put_wrapped(

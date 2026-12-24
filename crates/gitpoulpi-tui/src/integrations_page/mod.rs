@@ -57,7 +57,7 @@ use crate::folder_listing::{Lister, ListerEvent};
 use crate::folder_picker::{picker_rect, FolderPicker, PickerOutcome};
 use crate::text_edit::FieldEditor;
 use crate::theme::plain_button_style;
-use crate::{display_width, fit, tail_fit, wrap_words};
+use crate::{display_width, fit, tail_fit, wrap_at_most};
 use gitpoulpi_link::integrations_ssh::{self as ssh_io, GenerateRequest, SshOutcome};
 
 /// Where a Trello user finds the API key the token link needs.
@@ -783,7 +783,7 @@ fn has_key(e: &Integration) -> bool {
 }
 
 use render::{kv, label, muted, put};
-use render_forms::put_wrapped;
+use render_forms::{put_wrapped, WHOLE};
 
 mod git_https;
 mod input;

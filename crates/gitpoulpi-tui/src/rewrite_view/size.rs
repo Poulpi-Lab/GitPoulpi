@@ -22,6 +22,7 @@ use super::render::{bad, bold, dim, plain, row_bg, warn, wrap, RewriteHit, Ui};
 use super::{DetailForm, Focus, Notice, PreviewTab, RewriteView};
 use crate::dialog_kit;
 use crate::th;
+use crate::ui_kit::wrap_at_most;
 
 pub(crate) use gitpoulpi_app::rewrite_analysis::size::{
     add_over_rule, PathsAdded, Row, SizeResult, SizeSort, SizeView,
@@ -233,7 +234,7 @@ impl RewriteView {
         let lines =
             |ui: &mut Ui<'_>, y: &mut u16, text: &str, style: Style, max: usize, optional: bool| {
                 let stop = head::limit(cap, reserve, optional).min(bottom);
-                for line in wrap(text, width).into_iter().take(max) {
+                for line in wrap_at_most(text, width, max) {
                     if *y >= stop {
                         return;
                     }
@@ -416,12 +417,12 @@ impl RewriteView {
         let n = self.ticked_rows();
         if estimate_h > 0 && n > 0 {
             let text = z::estimate(n as u64, human_size(self.ticked_bytes()));
-            let line = wrap(&text, width).into_iter().next().unwrap_or_default();
+            let line = crate::ui_kit::fit(&text, width);
             ui.text(x, list_end, w, &line, warn());
             if let (Some(limit), true) = (over, estimate_h > 1) {
                 let (count, bytes) = self.over_estimate(limit);
                 let text = z::estimate_over(count, human_size(bytes));
-                let line = wrap(&text, width).into_iter().next().unwrap_or_default();
+                let line = crate::ui_kit::fit(&text, width);
                 ui.text(x, list_end + 1, w, &line, dim());
             }
         }

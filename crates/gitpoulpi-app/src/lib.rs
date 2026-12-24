@@ -82,6 +82,7 @@ pub mod surface;
 pub mod tag_where;
 pub mod terminology;
 pub mod text;
+pub mod text_wrap;
 pub mod theme_picker;
 pub mod undo_note;
 pub mod workspace_switcher;

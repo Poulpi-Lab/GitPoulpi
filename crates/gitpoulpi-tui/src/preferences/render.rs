@@ -96,9 +96,11 @@ impl PreferencesState {
             lines.push(line);
         }
 
+        // The column's text, inside its right border.
+        let room = usize::from(area.width.saturating_sub(1));
         let group = |text: &str| {
             Line::from(Span::styled(
-                text.to_string(),
+                crate::ui_kit::fit(text, room),
                 Style::default()
                     .fg(th().ui.muted)
                     .add_modifier(Modifier::BOLD),
@@ -115,7 +117,7 @@ impl PreferencesState {
         push(
             &mut lines,
             Line::from(Span::styled(
-                format!("  {profile_name}"),
+                crate::ui_kit::fit(&format!("  {profile_name}"), room),
                 Style::default().fg(th().ui.text),
             )),
         );
@@ -137,7 +139,10 @@ impl PreferencesState {
                 push(
                     &mut lines,
                     Line::from(Span::styled(
-                        format!("  {}", screen::repo_line(&self.repo_label)),
+                        crate::ui_kit::fit(
+                            &format!("  {}", screen::repo_line(&self.repo_label)),
+                            room,
+                        ),
                         Style::default().fg(th().ui.text),
                     )),
                 );

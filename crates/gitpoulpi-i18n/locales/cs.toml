@@ -11549,7 +11549,7 @@ choice_fetch_push = "{$Fetch} z {remote}, pak znovu {$push}..."
 [cjk_font]
 in_use = "Písmo používané pro {language}"
 none_found = "nenalezeno"
-row_help = "Zobrazuje veškerý text a interpunkci v jazyce {language} jedním písmem, v tvarech správné oblasti. Je volitelné: bez něj GitPoulpi používá písmo nainstalované v tomto počítači. {name} ({mb} MB) pochází z {host} pod licencí SIL OFL 1.1 a před použitím se ověří. Používá ho jen GitPoulpi: zůstává v {folder}, neinstaluje se do systému a kdykoli ho zde lze odebrat. Bez pokynu se nic nestahuje. Písmo zvolené v části Vzhled má vždy přednost. Zobrazeno pro toto nastavení Jazyk. Projeví se okamžitě. Jen v desktopové aplikaci."
+row_help = "Zobrazuje veškerý text a interpunkci v jazyce {language} jedním písmem, ve tvarech správné oblasti. Je volitelné: bez něj GitPoulpi používá písmo nainstalované v tomto počítači. {name} ({mb} MB) pochází z {host} pod licencí SIL OFL 1.1 a před použitím se ověří. Používá ho jen GitPoulpi: zůstává v {folder}, neinstaluje se do systému a kdykoli ho zde lze odebrat. Bez pokynu se nic nestahuje. Písmo zvolené v části Vzhled má vždy přednost. Zobrazuje se, jen když je rozhraní v jazyce {language}. Projeví se okamžitě. Jen v desktopové aplikaci."
 row = "Písmo pro {language}"
 btn_download_size = "Stáhnout ({mb} MB)"
 cmd_download = "Písma: Stáhnout písmo pro {language}"

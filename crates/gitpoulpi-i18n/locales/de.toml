@@ -11557,7 +11557,7 @@ choice_fetch_push = "{$Fetch} von {remote}, dann erneut {$push}..."
 [cjk_font]
 in_use = "Verwendete Schrift für {language}"
 none_found = "keine gefunden"
-row_help = "Stellt alle Texte und Satzzeichen in {language} mit einer einzigen Schrift dar, in den Formen der richtigen Region. Sie ist optional: Ohne sie verwendet GitPoulpi eine auf diesem Computer installierte Schrift. {name} ({mb} MB) kommt von {host} unter der Lizenz SIL OFL 1.1 und wird vor der Verwendung geprüft. Nur GitPoulpi verwendet sie: Sie liegt in {folder}, wird nicht im System installiert und lässt sich hier jederzeit entfernen. Ohne Ihre Zustimmung wird nichts heruntergeladen. Eine unter Darstellung gewählte Schrift hat immer Vorrang. Wird für diese Einstellung der Sprache angezeigt. Wirkt sofort. Nur Desktop-App."
+row_help = "Stellt alle Texte und Satzzeichen in {language} mit einer einzigen Schrift dar, in den Formen der richtigen Region. Sie ist optional: Ohne sie verwendet GitPoulpi eine auf diesem Computer installierte Schrift. {name} ({mb} MB) kommt von {host} unter der Lizenz SIL OFL 1.1 und wird vor der Verwendung geprüft. Nur GitPoulpi verwendet sie: Sie liegt in {folder}, wird nicht im System installiert und lässt sich hier jederzeit entfernen. Ohne Ihre Zustimmung wird nichts heruntergeladen. Eine unter Darstellung gewählte Schrift hat immer Vorrang. Wird nur angezeigt, solange die Oberfläche auf {language} ist. Wirkt sofort. Nur Desktop-App."
 row = "Schrift für {language}"
 btn_download_size = "Herunterladen ({mb} MB)"
 cmd_download = "Schriften: Schrift für {language} herunterladen"

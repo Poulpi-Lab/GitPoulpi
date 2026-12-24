@@ -11357,7 +11357,7 @@ why_rewrite = "Eén engine voor beide backends, gebouwd op de plumbing-commando'
 why_lfs = "Voert het programma git-lfs uit."
 why_patches = "git apply en format-patch bepalen de exacte bytes van een patch."
 why_file_history = "libgit2 kan hernoemingen niet volgen (--follow)."
-why_patch_ids = "De patch-id van libgit2 is niet die welke git vergelijkt."
+why_patch_ids = "De patch-id van libgit2 is niet degene die git vergelijkt."
 why_remotes = "Eén implementatie houdt de kopie van de remote-{$tags} in GitPoulpi bij."
 why_conflict_resolution = "Eén implementatie schrijft de bestanden en zet de indexitems terug."
 why_sparse_checkout = "libgit2 heeft geen gedeeltelijke checkout."
@@ -11423,7 +11423,7 @@ choice_fetch_push = { git = "{$Fetch} van {remote}, daarna opnieuw pushen...", l
 [cjk_font]
 in_use = "Gebruikt lettertype voor {language}"
 none_found = "geen gevonden"
-row_help = "Toont alle tekst en leestekens in het {language} met één lettertype, in de vormen van de juiste regio. Het is optioneel: zonder dit gebruikt GitPoulpi een lettertype dat op deze computer is geïnstalleerd. {name} ({mb} MB) komt van {host} onder de SIL OFL 1.1-licentie en wordt voor gebruik gecontroleerd. Alleen GitPoulpi gebruikt het: het staat in {folder}, wordt niet op het systeem geïnstalleerd en kan hier altijd worden verwijderd. Er wordt niets gedownload totdat je erom vraagt. Een lettertype dat bij Weergave is gekozen, gaat altijd voor. Getoond voor deze instelling van Taal. Wordt direct toegepast. Alleen in de desktop-app."
+row_help = "Toont alle tekst en leestekens in het {language} met één lettertype, in de vormen van de juiste regio. Het is optioneel: zonder dit gebruikt GitPoulpi een lettertype dat op deze computer is geïnstalleerd. {name} ({mb} MB) komt van {host} onder de SIL OFL 1.1-licentie en wordt voor gebruik gecontroleerd. Alleen GitPoulpi gebruikt het: het staat in {folder}, wordt niet op het systeem geïnstalleerd en kan hier altijd worden verwijderd. Er wordt niets gedownload totdat je erom vraagt. Een lettertype dat bij Weergave is gekozen, gaat altijd voor. Alleen getoond zolang de interface in het {language} is. Wordt direct toegepast. Alleen in de desktop-app."
 row = "Lettertype voor {language}"
 btn_download_size = "Downloaden ({mb} MB)"
 cmd_download = "Lettertypen: Lettertype voor {language} downloaden"

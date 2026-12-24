@@ -280,7 +280,7 @@ muda o da UI de terminal, e vice-versa. A classificação de cada chave é
   Sans SC (8 MB), Noto Sans JP (5 MB) ou Noto Sans KR (5 MB), de
   `raw.githubusercontent.com` (projeto Noto CJK, SIL Open Font License). É
   opcional. O botão está em **Definições > Geral**, por baixo de **Idioma**, só
-  enquanto a interface está num destes idiomas, escolhido ou seguido do
+  enquanto a interface está num destes idiomas, escolhido ou herdado do
   sistema; aí também se vê o tipo de letra em uso, e nada é transferido sem um
   clique. Depois de transferido, vem antes dos tipos de letra do sistema. Só o
   GitPoulpi o usa: não é instalado no sistema. No Windows e no macOS desenha

@@ -272,7 +272,7 @@ terminal, e vice-versa. A classificação de cada chave é `KEY_HOME` em
   Sans KR (5 MB), de `raw.githubusercontent.com` (projeto Noto CJK, SIL Open
   Font License). Ela é opcional. O botão fica em **Configurações > Geral**,
   abaixo de **Idioma**, só enquanto a interface está em um desses idiomas,
-  escolhido ou seguido do sistema; ali também aparece a fonte em uso, e nada é
+  escolhido ou herdado do sistema; ali também aparece a fonte em uso, e nada é
   baixado sem o seu clique. Depois de baixada, ela vem antes das fontes do
   sistema. Só o GitPoulpi a usa: ela não é instalada no sistema. No Windows e
   no macOS ela também desenha as letras latinas da interface, e o código mantém

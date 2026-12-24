@@ -11429,7 +11429,7 @@ choice_fetch_push = { git = "Fetch från {remote}, sedan push igen...", local = 
 [cjk_font]
 in_use = "Typsnitt som används för {language}"
 none_found = "inget hittades"
-row_help = "Visar all text och alla skiljetecken på {language} med ett enda typsnitt, i rätt regionala former. Det är valfritt: utan det använder GitPoulpi ett typsnitt som är installerat på den här datorn. {name} ({mb} MB) kommer från {host} under licensen SIL OFL 1.1 och kontrolleras före användning. Bara GitPoulpi använder det: det sparas i {folder}, installeras inte i systemet och kan tas bort här när som helst. Inget laddas ned förrän du ber om det. Ett typsnitt som valts under Utseende går alltid först. Visas för den här inställningen av Språk. Gäller direkt. Endast skrivbordsappen."
+row_help = "Visar all text och alla skiljetecken på {language} med ett enda typsnitt, i rätt regionala former. Det är valfritt: utan det använder GitPoulpi ett typsnitt som är installerat på den här datorn. {name} ({mb} MB) kommer från {host} under licensen SIL OFL 1.1 och kontrolleras före användning. Bara GitPoulpi använder det: det sparas i {folder}, installeras inte i systemet och kan tas bort här när som helst. Inget laddas ned förrän du ber om det. Ett typsnitt som valts under Utseende går alltid först. Visas bara när gränssnittet är på {language}. Gäller direkt. Endast skrivbordsappen."
 row = "Typsnitt för {language}"
 btn_download_size = "Ladda ned ({mb} MB)"
 cmd_download = "Typsnitt: Ladda ned typsnittet för {language}"

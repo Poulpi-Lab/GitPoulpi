@@ -6,7 +6,7 @@ Worktree - це друга перевірена (checked-out) копія реп�
 іншій гілці зі спільною історією. Розділ WORKTREES панелі Refs перелічує їх;
 основний позначено `(main)`.
 
-![Панель Refs репозиторію з двома пов'язаними worktree: розділ WORKTREES перелічує main (main), hotfix/axis-labels і feature/legend, а під ним розділ SUBMODULES](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/worktrees.png)
+![Панель Refs репозиторію з двома пов'язаними worktree: розділ WORKTREES перелічує main (main), hotfix/axis-labels і feature/legend, а під ним розділ ПІДМОДУЛІ](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/uk/worktrees.png)
 
 ## Показ розділу
 

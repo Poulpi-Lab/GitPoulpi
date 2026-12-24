@@ -8,7 +8,7 @@
 
 | 标志 | 作用 |
 |---|---|
-| `--json` | 以 JSON 打印结果。错误也是 JSON：stdout 上的 `{"error": "..."}`，退出码为 1。失败的 git 操作会多出 `"detail": {"operation", "command", "exit_code", "stderr"}`（运行的 git 命令（已隐去机密信息）、它的退出码和 stderr 的末尾部分；对于内置 git 库则是 `"git2": {"class", "code", "message"}`），守护进程能指出名称的失败还会多出 `"context": {"operation", "label", "args", "repo", "frontend", "request", "job"}`（操作、面向用户的名称、隐去机密信息的主要参数、仓库、请求方、请求的 id，对于 fetch 或 push 还有其作业编号）；MCP 工具返回同样的对象。不带 `--json` 时这些行输出到 stderr。 |
+| `--json` | 以 JSON 打印结果。错误也是 JSON：stdout 上的 `{"error": "..."}`，退出码为 1。失败的 git 操作会多出 `"detail": {"operation", "command", "exit_code", "stderr"}`（运行的 git 命令（已隐去机密信息）、它的退出码和 stderr 的末尾部分；对于内置 git 库则是 `"git2": {"class", "code", "message"}`），守护进程能指出名称的失败还会多出 `"context": {"operation", "label", "args", "repo", "frontend", "request", "job"}`（操作、面向用户的名称、隐去机密信息的主要参数、仓库、请求方、请求的 id，对于 fetch 或 push 还有其作业编号）。使用 SHA-256 对象 ID 的仓库（GitPoulpi 目前还无法读取）会多出 `"kind": "unsupported_object_format"` 和 `"format"`（值为 `sha256`；同时保存两种 ID 的仓库则为 `compatobjectformat`）；MCP 工具返回同样的对象。不带 `--json` 时这些行输出到 stderr。 |
 | `--repo <path>` | 要操作的仓库（默认：当前目录所在的仓库，与 git 相同）。 |
 | `-s, --session <name>` | 要通信的会话（守护进程）。默认：由仓库根目录推导，因此在同一个仓库内打开的所有内容共用一个守护进程，两个仓库则有两个。 |
 | `--backend git2\|system` | 本命令所启动的守护进程使用的后端（已在运行的守护进程保持自己的后端）。 |

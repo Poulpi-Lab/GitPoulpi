@@ -11425,7 +11425,7 @@ choice_fetch_push = { git = "{$Fetch} {remote}，然后再次 {$push}…", local
 [cjk_font]
 in_use = "{language}当前使用的字体"
 none_found = "未找到"
-row_help = "用同一款字体显示所有{language}文字和标点，字形符合该地区的规范。这是可选的：不下载时，GitPoulpi 使用本机已安装的字体。{name}（{mb} MB）来自 {host}，采用 SIL OFL 1.1 许可证，使用前会经过校验。只有 GitPoulpi 使用它：它保存在 {folder} 中，不会安装到系统，随时可以在这里移除。未经你的操作不会下载任何内容。在“外观”中选择的字体始终优先。仅针对当前的“语言”设置显示。立即生效。仅限桌面应用。"
+row_help = "用同一款字体显示所有{language}文字和标点，字形符合该地区的规范。这是可选的：不下载时，GitPoulpi 使用本机已安装的字体。{name}（{mb} MB）来自 {host}，采用 SIL OFL 1.1 许可证，使用前会经过校验。只有 GitPoulpi 使用它：它保存在 {folder} 中，不会安装到系统，随时可以在这里移除。未经你的操作不会下载任何内容。在“外观”中选择的字体始终优先。仅当界面语言为{language}时显示。立即生效。仅限桌面应用。"
 row = "{language}字体"
 btn_download_size = "下载（{mb} MB）"
 cmd_download = "字体：下载{language}字体"

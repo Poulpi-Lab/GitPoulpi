@@ -8,7 +8,7 @@
 
 | 플래그 | 효과 |
 |---|---|
-| `--json` | 결과를 JSON으로 출력합니다. 오류도 JSON입니다. stdout에 `{"error": "..."}`를 출력하고 종료 코드는 1입니다. 실패한 git 작업에는 `"detail": {"operation", "command", "exit_code", "stderr"}`가 추가됩니다(실행된 git 명령(비밀 정보는 가려짐), 종료 코드, stderr의 끝부분. 내장 git 라이브러리는 `"git2": {"class", "code", "message"}`). 데몬이 이름을 붙일 수 있었던 실패에는 `"context": {"operation", "label", "args", "repo", "frontend", "request", "job"}`가 추가됩니다(작업, 사람이 부르는 이름, 비밀 정보를 가린 주요 인수, 저장소, 요청한 쪽, 요청 id, 그리고 fetch나 push라면 작업 번호). MCP 도구도 같은 객체를 반환합니다. `--json` 없이는 이 줄들이 stderr로 나갑니다. |
+| `--json` | 결과를 JSON으로 출력합니다. 오류도 JSON입니다. stdout에 `{"error": "..."}`를 출력하고 종료 코드는 1입니다. 실패한 git 작업에는 `"detail": {"operation", "command", "exit_code", "stderr"}`가 추가됩니다(실행된 git 명령(비밀 정보는 가려짐), 종료 코드, stderr의 끝부분. 내장 git 라이브러리는 `"git2": {"class", "code", "message"}`). 데몬이 이름을 붙일 수 있었던 실패에는 `"context": {"operation", "label", "args", "repo", "frontend", "request", "job"}`가 추가됩니다(작업, 사람이 부르는 이름, 비밀 정보를 가린 주요 인수, 저장소, 요청한 쪽, 요청 id, 그리고 fetch나 push라면 작업 번호). GitPoulpi가 아직 읽을 수 없는 SHA-256 객체 ID를 사용하는 저장소에는 `"kind": "unsupported_object_format"`과 `"format"`이 추가됩니다(값은 `sha256`이며, 두 종류의 ID를 함께 보관하는 저장소는 `compatobjectformat`). MCP 도구도 같은 객체를 반환합니다. `--json` 없이는 이 줄들이 stderr로 나갑니다. |
 | `--repo <path>` | 대상 저장소(기본값: git처럼 현재 디렉터리를 둘러싼 저장소). |
 | `-s, --session <name>` | 통신할 세션(데몬). 기본값: 저장소 루트에서 도출되므로, 한 저장소 안에서 연 모든 것이 하나의 데몬을 공유하고 저장소 두 개는 데몬 두 개를 갖습니다. |
 | `--backend git2\|system` | 이 명령이 시작하는 데몬의 백엔드(이미 실행 중인 데몬은 자기 백엔드를 유지합니다). |

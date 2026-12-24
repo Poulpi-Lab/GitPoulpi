@@ -12,7 +12,7 @@ GitPoulpi 可以连接以下产品：
 
 **接下来去哪里。**本页是设置：令牌、连接、关联仓库、SSH 密钥。账号连接之后：
 
-- 侧栏的 PULL REQUESTS 和 ISSUES 分区、议题看板、创建 pull request 或议题、工具栏标记，以及 commit 消息中的引用：**[Pull request 和议题](pull-requests-and-issues.md)**；
+- 侧栏的 PULL REQUESTS 和 议题 分区、议题看板、创建 pull request 或议题、工具栏标记，以及 commit 消息中的引用：**[Pull request 和议题](pull-requests-and-issues.md)**；
 - 在应用内查看某个议题或请求，包括它的评论、写作和发布身份：**[对话](conversations.md)**；
 - 用评论串和待提交评审来阅读和评审请求：**[评审 pull request](review.md)**；
 - 整个工作区的 pull request 和议题合在一个列表中：**[Radar](radar.md)**。
@@ -262,7 +262,7 @@ AI 代理通过 MCP 也有同样的两个命令（`hosting_radar`、`hosting_int
 
 1. 为组织创建一个 GitHub App，将 **Issues** 和 **Pull requests** 权限设为 *Read & write*（以及 *Contents: read*，以便列出和评审 pull request），并把它安装到该仓库。
 2. 写一个小脚本，在其标准输出上打印**安装令牌**（App 的私钥签发一个短期 JWT，再用它换取有效期一小时的令牌）。GitPoulpi 绝不会看到私钥。
-3. 在**设置 > 仓库专属设置 > SSH 与凭据**中，于 HTTPS 下选择**令牌命令**，把脚本填入**命令**，把主机（`github.com`）填入**主机**，并勾选**用于托管平台 API（议题、pull request）**。保存并确认该命令（始终由人确认，并附带其 SHA-256）。在命令行中：`gitpoulpi repo-auth set --https token-command --hosts github.com --use-for-hosting --yes --command ./app-token.sh`。
+3. 在**设置 > 仓库专属设置 > SSH 与凭据**中，于 HTTPS 下选择**令牌命令**，把脚本填入**命令**，把主机（`github.com`）填入**主机**，并勾选**用于托管平台 API（议题、pull requests）**。保存并确认该命令（始终由人确认，并附带其 SHA-256）。在命令行中：`gitpoulpi repo-auth set --https token-command --hosts github.com --use-for-hosting --yes --command ./app-token.sh`。
 
 该仓库会发生的变化：
 

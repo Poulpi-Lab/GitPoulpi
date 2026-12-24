@@ -52,7 +52,7 @@ Log 是 GitPoulpi 的中心：整个历史以图的形式呈现，每个分支�
 - **作者筛选**（**作者**表头中的漏斗、Log 中的 `Shift+A`，或命令面板的 *Log：按作者筛选…*）：按 commit 的作者预先筛选 Log。表头下方会弹出一个窗口，里面有搜索框、一个**清除筛选**行（✕），以及已加载历史中每位作者各一行：头像（`ui.avatars` 未关闭时：终端能绘制图像且图片已就绪时是作者的图片，在此之前以及在其他终端上是首字母徽标）、姓名，后面是淡色的邮箱，按 commit 数量从多到少，再按姓名排序。输入时用命令面板的模糊匹配缩小列表；`Enter` 或点击会切换高亮的作者（打勾；可选任意多位），`Esc` 或点击别处会关闭弹出窗口并保留筛选。该筛选的行为与搜索完全相同：所选作者的 commit 保持高亮，其他所有行变暗，图的形状保持不变，不会移除或重新获取任何内容。搜索栏同时打开时两者都生效（commit 必须由所选作者提交**并且**匹配文本），`Enter` / `Shift+Enter` 会在这些命中项之间跳转。筛选开启时，漏斗会变成填充的强调色 `▼`，其工具提示列出所选作者；当作者列被隐藏或窄得放不下漏斗时，Log 的上边框会改为显示 *作者：Alice Example +1*（按键和命令面板仍然有效）。要取消它：用**清除筛选**行、右键点击亮起的漏斗、命令面板的 *Log：清除作者筛选*，或在 Log 中按 `Esc`（若有选区，`Esc` 先取消选区；在弹出窗口内，`Esc` 先清空搜索框，再关闭弹出窗口并保留筛选）。筛选开启期间，Up/Down（以及 PageUp/PageDown、Home/End）只会在高亮的 commit 之间移动选择，跳过变暗的行；点击仍可选中任意一行。作者是 Log 已加载的 commit 的作者（应用了 mailmap，与列中一致），该筛选按仓库记住，切换标签页和重启后依然有效。文本搜索不会被记住，筛选会。
 - **引用过滤器**（侧栏中的 `/`）：按名称缩小分支、tag 和远程列表。
 - **单独显示**（`o` 键，或某个引用、文件夹或远程的菜单）：只显示被单独显示的引用的 commit；单独显示多个则看它们的并集。`Shift+O` 停止单独显示。
-- **隐藏**某个引用（通过它的菜单）可将其从图中移除：它的标签和只有它能到达的 commit 都会消失（已检出的 commit 始终保留，工作区行也是）。引用标题中的*已隐藏 n*会统计它们，**显示全部**（`Shift+H`）会把它们带回来。状态栏的总数统计的是可见的历史。
+- **隐藏**某个引用（通过它的菜单）可将其从图中移除：它的标签和只有它能到达的 commit 都会消失（已检出的 commit 始终保留，工作区行也是）。引用标题中的*已隐藏 n*会统计它们，**全部显示**（`Shift+H`）会把它们带回来。状态栏的总数统计的是可见的历史。
 
 ## 分支、tag 和 引用侧栏
 
@@ -63,7 +63,7 @@ Log 是 GitPoulpi 的中心：整个历史以图的形式呈现，每个分支�
 | 在图中定位 | 将 Log 滚动到该引用的 commit（必要时先加载更早的历史）并闪烁该行；选择保持不变。除非在设置中关闭了*点击引用时在图中定位*，否则点击引用的效果相同。被图隐藏（或被单独显示排除）的引用会改在状态栏中说明 |
 | 检出 | 切换到该分支，或在该 tag 处分离 |
 | Merge、Rebase 到 | 把它 merge 到已检出的分支，或把已检出的分支 rebase 到该引用上 |
-| Fast-forward `<branch>` 到 `<current>` / `<current>` 到 `<branch>` | 在可 fast-forward 时前移分支；否则为灰色并给出原因（`diverged, not a fast-forward`） |
+| Fast-forward `<branch>` 到 `<current>` / `<current>` 到 `<branch>` | 在可 fast-forward 时前移分支；否则为灰色并给出原因（`已分叉，无法快进`） |
 | 从…创建 worktree | 在它自己的标签页中打开一个关联的 worktree |
 | Pull、Push、Fetch、<分支> 的远程… | 针对该分支的网络操作（<分支> 的远程… 会设置 upstream，并为每个远程提供 Push 和 也 Pull 复选框） |
 | 在图中隐藏 / 显示、单独显示 | 仅限显示；它们隐藏或单独显示引用（隐藏还会去掉只有该引用能到达的 commit），而不触碰仓库 |
@@ -85,7 +85,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 
 **删除 tag。**当某个远程有该 tag 时，红色的**删除**会打开一个对话框，里面有三个带编号的行（`1`-`9`，或用上/下键和 `Enter`；`Esc` 取消），高亮的那一行会在下方自行说明：
 
-1. **在本地删除**：只从本仓库移除。它立即执行，并且消息会说明远程仍有它。**下一次 fetch 会把它带回来**（git 会跟随远程的 tag），除非你也在远程上删除它。
+1. **仅在本地删除**：只从本仓库移除。它立即执行，并且消息会说明远程仍有它。**下一次 fetch 会把它带回来**（git 会跟随远程的 tag），除非你也在远程上删除它。
 2. **在 `<remote>` 上删除**：对所有人移除它（`git push <remote> --delete`）。它会要求一次点名该远程的确认。你本地的 tag 保留。撤销会把同一个 tag 推回去（如果远程之后改过它则拒绝）。
 3. **在本地和 `<remote>` 上都删除**：经过同样的确认后两处都删，这样 fetch 就无法把它带回来。**撤销会在两处都恢复它**（同一个 tag 对象），一步完成。
 
@@ -118,7 +118,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 
 `Esc` 取消拖动。键盘上的等价操作是命令面板命令 *引用：将所选引用放到已检出分支上…*。
 
-**Merge 还是 fast-forward。**当目标没有自己的 commit（被拖动的分支只是领先于它）时，merge 本可以直接把目标向前移动。默认情况下（设置 > Git > **Merge fast-forward** = *never*，或仓库在其 Merge 选项页中的自有选择），菜单行显示 *将 x merge 到 y（merge commit）* 并生成真正的 merge commit，让历史保留该分支；想要单纯的移动时，请用单独的 *将 y fast-forward 到 x* 一行（想要一条直线时，请改用 *Rebase*）。选择 *allowed* 时，Merge 行显示 *（fast-forward）*，选择 *only* 时显示 *（仅 fast-forward）*，分支已分叉时会置灰并说明原因。分支自己的菜单中有同样的行和标签，`gitpoulpi merge --ff | --no-ff | --ff-only` 可按单次 merge 指定。
+**Merge 还是 fast-forward。**当目标没有自己的 commit（被拖动的分支只是领先于它）时，merge 本可以直接把目标向前移动。默认情况下（设置 > Git > **Merge 的 fast-forward 策略** = *never*，或仓库在其 Merge 选项页中的自有选择），菜单行显示 *将 x merge 到 y（merge commit）* 并生成真正的 merge commit，让历史保留该分支；想要单纯的移动时，请用单独的 *将 y fast-forward 到 x* 一行（想要一条直线时，请改用 *Rebase*）。选择 *allowed* 时，Merge 行显示 *（fast-forward）*，选择 *only* 时显示 *（仅 fast-forward）*，分支已分叉时会置灰并说明原因。分支自己的菜单中有同样的行和标签，`gitpoulpi merge --ff | --no-ff | --ff-only` 可按单次 merge 指定。
 
 ## commit 菜单
 
@@ -129,7 +129,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 | 条目 | 作用 |
 |---|---|
 | **Cherry-pick 到 `<branch>`** | 在已检出的分支上重放该 commit |
-| **Revert commit…** | 创建一个撤销它的 commit。对 merge commit，会先弹出一个下拉框询问哪个父 commit 是主线（保留的一侧；父 1 是创建该 merge 时所在的分支），然后是通常的确认。撤销会恢复到之前的状态 |
+| **Revert 此 commit…** | 创建一个撤销它的 commit。对 merge commit，会先弹出一个下拉框询问哪个父 commit 是主线（保留的一侧；父 1 是创建该 merge 时所在的分支），然后是通常的确认。撤销会恢复到之前的状态 |
 | **将 `<branch>` reset 到此 commit** | 一个用于选择 reset 类型的子菜单；hard reset 会要求确认 |
 | **编辑 commit 消息…** | 见下文 |
 | **修订…** | 在一个对话框中修改 commit 的消息、作者姓名、邮箱和日期；见[修订 commit](#修订-commit消息作者日期) |
@@ -140,7 +140,7 @@ git 不为 tag 保存远程跟踪引用，所以 GitPoulpi 是根据你上一次
 | **在此创建分支…**、**在此创建 tag…**、**在此创建附注 tag…** | 内联名称框 |
 | **Checkout 此 commit**、**在此创建 worktree…** | 分离 HEAD，或创建 worktree |
 | **从此 commit 创建补丁…**、**从此处到 `<branch>`…** | 写入 `.patch` 文件；*应用补丁*在引用的菜单中 |
-| **复制 commit 在远程上的链接**、**复制** > | 复制到剪贴板（哈希、消息等） |
+| **复制远程上的 commit 链接**、**复制** > | 复制到剪贴板（哈希、消息等） |
 
 ## 编辑 commit 消息（reword）
 
@@ -276,7 +276,7 @@ Log 上方的其他横幅：
 Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给出一列注释（`ui.blame_side = "left"` 将其移到左侧）。可从文件的栏（`Blame`）、文件菜单、命令面板或历史行（`b`）打开。从工作区打开时，尚未 commit 的行会单独显示（见色条）。
 
 - **Hunk。** 最后一次由同一个 commit 修改的连续若干行是一个 hunk。它的第一行显示作者头像（终端能绘制图像时为图片，否则为首字母徽标，*作者头像*（`ui.avatars`）关闭时不显示）、作者、距今多久和 commit 摘要；其余行只显示作者的颜色条。hunk 之间用细线分隔。当 hunk 的起点在屏幕上方时，它的注释会在第一个可见行重复出现。
-- **色条。** 注释旁是作者颜色条和**年龄热度条**：新的行偏暖，旧的行偏冷，以文件自身最旧和最新的一行为基准（图例在标题里）。尚未 commit 的行以点线显示，并标注“Not committed yet”。
+- **色条。** 注释旁是作者颜色条和**年龄热度条**：新的行偏暖，旧的行偏冷，以文件自身最旧和最新的一行为基准（图例在标题里）。尚未 commit 的行以点线显示，并标注“尚未 commit”。
 - **卡片。** 把指针在注释上停留片刻，或按 `i`，即可看到 hunk 的详情卡片：完整的 commit ID、作者和邮箱、日期、摘要及其操作。选中的 hunk 会着色。
 
   ![开启缩略图并在选中的 hunk 上打开卡片的 Blame](https://raw.githubusercontent.com/Poulpi-Lab/GitPoulpi-docs-images/main/zh-CN/blame-card.png)
@@ -306,9 +306,9 @@ Blame 显示整个文件，带行号和语法着色，并在代码**右侧**给�
 
 ## Fetch、pull 和 push
 
-- **Pull**（`Ctrl+G p`）按 *设置 > Git 与编码 > Pull 按钮* 所指定的方式 pull（`git.pull_mode`：merge、仅 fast-forward、rebase；按仓库的设置）。它的 `▾` 会一次性运行 *Fetch 全部*、*Pull（尽可能 fast-forward）*、*Pull（仅 fast-forward）* 或 *Pull（rebase）*，而不改变按钮。模式总是显式传给 git，所以你的 git 配置中的 `pull.rebase` 不会让你意外。
+- **Pull**（`Ctrl+G p`）按 *设置 > Git 与编码 > Pull 按钮* 所指定的方式 pull（`git.pull_mode`：merge、仅 fast-forward、rebase；按仓库的设置）。它的 `▾` 会一次性运行 *Fetch All*、*Pull（可能时 fast-forward）*、*Pull（仅 fast-forward）* 或 *Pull（rebase）*，而不改变按钮。模式总是显式传给 git，所以你的 git 配置中的 `pull.rebase` 不会让你意外。
 - **Pull 所有分支**（`Ctrl+G Ctrl+P`，Pull `▾` 的一行）会先从你的分支所跟踪的远程下载，然后一次性让每个本地分支都追上其 upstream。未检出的分支只会被 fast-forward（不触碰任何文件）；已分叉的分支保持原样并被报告。当前检出的分支按 Pull 按钮的设置来 pull，`▾` 中还有针对其他各模式的行（*Pull 所有分支（仅 fast-forward）*、*（rebase）*、*（可能时 fast-forward）*）。当某个落后的分支在另一个 worktree 中检出时，会先弹出对话框，询问是否也更新那些 worktree、跳过它们或取消。状态栏会汇总这次运行，活动日志每个分支一行；撤销会一步带回所有分支。`Ctrl+G p` 仍然是普通的 Pull。
-- **Push**（`Ctrl+G Shift+P`）把已检出的分支发送到默认远程，第一次时设置上游。它的 `▾` 会一次性 push 到你选择的另一个远程。如果远程有你没有的 commit，对话框会提供 **Pull（merge），然后 push**、**Force push（with lease）…**（绝不使用裸的 `--force`）或 **取消**。
+- **Push**（`Ctrl+G Shift+P`）把已检出的分支发送到默认远程，第一次时设置上游。它的 `▾` 会一次性 push 到你选择的另一个远程。如果远程有你没有的 commit，对话框会提供 **先 Pull（merge），再 push**、**强制 push（带 lease）…**（绝不使用裸的 `--force`）或 **取消**。
 - `Ctrl+G f` 会 fetch 所有远程。在 *设置 > 同步* 中，*自动 Prune*决定 fetch 是否 prune，*自动 Fetch 间隔（分钟）*则在后台 fetch。
 
 所有这些在 [CLI](cli-reference.md) 中也可用，即 `gitpoulpi fetch`、`pull` 和 `push`。

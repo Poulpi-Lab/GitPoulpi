@@ -897,6 +897,7 @@ impl WindowState {
                     frame.set_cursor_position(at);
                 }
                 crate::scrollbar::retain_visible_arrows(frame.buffer_mut());
+                crate::wide_edge::finish_frame(frame.buffer_mut());
             })
             .map_err(exit_log::io_context("drawing a frame"))?;
         name_slot.end_frame();

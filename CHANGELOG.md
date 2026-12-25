@@ -7,6 +7,8 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-25
+
 ### GitPoulpi Desktop
 - **On Windows the interface is drawn in the weight chosen.** Light, Regular and Medium were all drawn SemiBold there, so the whole window looked bold and Settings > Appearance > Fonts changed nothing below SemiBold. Regular, the default, is now regular, as on Linux.
 - **Chinese, Japanese and Korean text is drawn in one font of the right region.** In these three languages the window names the system's usual fonts of the language, in order, instead of letting the system pick one per piece of text, which mixed two fonts in one label or showed Japanese shapes in Chinese text. A font chosen in Settings still comes first.

@@ -492,7 +492,7 @@ jobs:
           echo "attestation subjects: $count files, $dirs other entries"
           [ "$dirs" -eq 0 ] || { echo "::error::dist holds entries that are not files"; exit 1; }
           [ "$count" -le 1024 ] || { echo "::error::$count subjects, the attestation accepts at most 1024"; exit 1; }
-      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         if: ${{ !inputs.dry_run }}
         with:
           tag_name: ${{ env.TAG }}

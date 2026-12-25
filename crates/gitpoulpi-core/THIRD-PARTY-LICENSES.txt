@@ -14,7 +14,7 @@ GitKraken is a trademark of its respective owner. GitPoulpi is an independent
 project, not affiliated with, endorsed or sponsored by it; the name is
 mentioned only to describe compatibility and inspiration.
 
-Cargo.lock sha256: 0d4825915742abad9fc0f72116e4456018960fa14ff05296ebb5adbff5222c8e
+Cargo.lock sha256: 53964012efa8c7640e47405149a7c41e40995b0267963210c24859153f91f0a1
 
 
 
@@ -1839,7 +1839,7 @@ minisign 0.11.0 (MIT)
 minisign-verify 0.3.2 (MIT)
 miniz_oxide 0.8.9 (MIT OR Zlib OR Apache-2.0)
 miniz_oxide 0.9.1 (MIT OR Zlib OR Apache-2.0)
-mio 1.2.3 (MIT)
+mio 1.2.6 (MIT)
 ml-dsa 0.1.3 (Apache-2.0 OR MIT)
 mlua 0.12.3 (MIT)
 mlua-sys 0.14.0 (MIT)
@@ -2023,7 +2023,7 @@ time-core 0.1.9 (MIT OR Apache-2.0)
 time-macros 0.2.32 (MIT OR Apache-2.0)
 tinystr 0.8.4 (Unicode-3.0)
 tinyvec 1.13.3 (Zlib OR Apache-2.0 OR MIT)
-tokio 1.54.2 (MIT)
+tokio 1.55.0 (MIT)
 tokio-macros 2.7.2 (MIT)
 tokio-rustls 0.26.6 (MIT OR Apache-2.0)
 tokio-stream 0.1.19 (MIT)
@@ -12649,7 +12649,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ============================================================================================
-Used by: mio 1.2.3
+Used by: mio 1.2.6
 --------------------------------------------------------------------------------------------
 Copyright (c) 2014 Carl Lerche and other MIO contributors
 
@@ -18086,7 +18086,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 DEALINGS IN THE SOFTWARE.
 
 ============================================================================================
-Used by: tokio 1.54.2, tokio-stream 0.1.19, tokio-util 0.7.20
+Used by: tokio 1.55.0, tokio-stream 0.1.19, tokio-util 0.7.20
 --------------------------------------------------------------------------------------------
 MIT License
 

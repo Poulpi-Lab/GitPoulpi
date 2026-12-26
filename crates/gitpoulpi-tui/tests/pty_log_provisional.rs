@@ -217,12 +217,19 @@ fn no_page_is_asked_for_until_the_exact_page_has_replaced_the_provisional_one() 
             held.selected_row() == Some(499) && s.contains("commit-0061")
         })
         .unwrap_or_else(|e| panic!("{e}"));
-    let screen = held
-        .term
+    // A page appended to the provisional one would put a row under the selection: the next `Down` would
+    // go to row 500. It stays on the last row of the page held. (The daemon answers a page request at
+    // once, so a page asked for is on screen well within the wait.)
+    held.term
         .wait_for_stable(Duration::from_millis(500), STEP)
         .unwrap_or_else(|e| panic!("{e}"));
-    assert!(
-        !screen.contains("commit-0060"),
+    held.term.send_keys("Down").unwrap();
+    held.term
+        .wait_for_stable(Duration::from_millis(500), STEP)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        held.selected_row(),
+        Some(499),
         "a page was appended to the provisional one"
     );
 

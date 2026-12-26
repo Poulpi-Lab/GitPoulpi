@@ -129,6 +129,8 @@ mod link_guard;
 #[cfg(test)]
 mod link_lifetime_tests;
 #[cfg(test)]
+mod log_first_tests;
+#[cfg(test)]
 mod outcome_tests;
 #[cfg(test)]
 mod park_tests;

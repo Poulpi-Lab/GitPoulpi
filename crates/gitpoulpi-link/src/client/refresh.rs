@@ -237,11 +237,8 @@ pub(super) async fn collect_refresh(
         ..LogOptions::default()
     };
     let log_args = serde_json::json!({ "opts": log_options });
-    // The first load of a repository with no commit-graph file may show a provisional page while the
-    // exact one is walked (`log_first`); every other refresh reads the exact page only.
-    let first_log = defer_lfs
-        && scope.intersects(ChangeScope::LOG)
-        && !super::log_first::commit_graph_present(&conn.repo.root);
+    // The first load may show a provisional page while a slow exact one is walked (`log_first`); every other refresh reads the exact page only.
+    let first_log = defer_lfs && scope.intersects(ChangeScope::LOG);
     let log_provisional = std::sync::atomic::AtomicBool::new(false);
     let log_inner = gated_hashed(scope.intersects(ChangeScope::LOG), async {
         if first_log {

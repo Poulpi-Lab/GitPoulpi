@@ -99,6 +99,14 @@ pub struct RefreshOutcome {
     pub(super) parts: PartHashes,
 }
 
+impl RefreshOutcome {
+    /// This refresh read the Log and what it read is the exact page: the one that ends a provisional
+    /// first page (`log_provisional`), whether or not its commits differ from it.
+    pub fn read_exact_log(&self) -> bool {
+        self.read_hashes.log.is_some() && !self.log_provisional && self.log_result.is_ok()
+    }
+}
+
 /// Content hashes of the Log, Refs, Stashes and LFS reads of one refresh, `None`
 /// for a read the scope left out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

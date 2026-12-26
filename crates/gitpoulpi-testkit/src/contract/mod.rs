@@ -149,6 +149,7 @@ macro_rules! for_each_contract_check {
             check_log_provisional_is_exact_when_it_cannot_be_quick,
             check_log_provisional_honours_hidden_refs,
             check_log_provisional_of_a_shallow_clone_is_the_exact_page,
+            check_log_provisional_with_grafts_is_the_exact_page,
             check_log_hidden_keeps_head_even_if_its_branch_is_hidden,
             check_log_hidden_remote_prefix_covers_nested_and_later_branches,
             check_log_hidden_ignores_a_remote_head_symref,

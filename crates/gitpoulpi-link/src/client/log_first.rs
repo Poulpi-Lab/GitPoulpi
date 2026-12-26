@@ -4,16 +4,16 @@
 //! git gives its exact topological order only after it has walked the whole history, unless a
 //! commit-graph file with generation numbers says otherwise. A repository just cloned has no such file,
 //! and for a few hundred thousand commits the exact first page takes seconds. So the first load asks for
-//! the exact page as it always did, and when that has not answered after [`provisional_after`] and there
-//! is no commit-graph file to hope for, it asks the daemon for the quick page beside it
+//! the exact page as it always did, and when that has not answered after [`provisional_after`] (short
+//! without a commit-graph file, longer with one), it asks the daemon for the quick page beside it
 //! (`LogOptions::provisional`: a walk by commit date that streams, in an order where no loaded parent
 //! comes before a loaded child). That page is shown, flagged `RefreshOutcome::log_provisional`, while the
 //! exact request goes on; when it lands ([`ExactLog::finish`]) the link reads the Log again, which is
 //! answered from the exact answer the request left in the memo, and the window swaps the pages.
 //!
-//! Nothing here runs for a repository whose exact page comes quickly (it answers before the deadline) nor
-//! for one with a commit-graph file (the exact page is fast there). A small repository therefore never
-//! sees a provisional page, and never a flicker.
+//! Nothing here runs for a repository whose exact page comes quickly (it answers before the deadline): a
+//! small repository never sees a provisional page, nor a flicker, and a normal open with a commit-graph
+//! file (the exact page in a quarter of a second) never asks for the second walk.
 //!
 //! While the exact page is pending the refreshes read everything but the Log ([`ExactLog::is_pending`]),
 //! or each poll would start another walk of the whole history beside the one running.
@@ -23,17 +23,40 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::*;
 
-/// How long the exact first page is waited for before the provisional one is asked for. Long enough that
-/// a page that is fast anyway (a small repository, a commit-graph file) never loses a race to it; short
-/// enough that the quick page is on screen well inside a second. `GITPOULPI_LOG_PROVISIONAL_AFTER_MS`
-/// sets it for a measurement or a test.
+/// How long the exact first page is waited for, with no commit-graph file, before the provisional one
+/// is asked for. Long enough that a page that is fast anyway (a small repository) never loses a race to
+/// it; short enough that the quick page is on screen well inside a second.
 const PROVISIONAL_AFTER: Duration = Duration::from_millis(200);
 
-pub(super) fn provisional_after() -> Duration {
+/// The same with a commit-graph file present. A normal open with a file reads the Log in about 250-300 ms
+/// on a 358,000-commit repository (more under load), and must never pay for the second walk. A file
+/// that covers little of the history (an old one, then a very large fetch; one our reader cannot use)
+/// leaves the exact walk slow all the same: the provisional page comes after this longer wait.
+const PROVISIONAL_AFTER_WITH_FILE: Duration = Duration::from_millis(1000);
+
+#[cfg(test)]
+tokio::task_local! {
+    /// A test's own deadline for the link it runs (tests run in parallel: the environment is shared).
+    pub(super) static TEST_PROVISIONAL_AFTER: Duration;
+}
+
+/// `GITPOULPI_LOG_PROVISIONAL_AFTER_MS` sets both for a measurement.
+pub(super) fn provisional_after(file_present: bool) -> Duration {
+    #[cfg(test)]
+    if let Ok(after) = TEST_PROVISIONAL_AFTER.try_with(|d| *d) {
+        return after;
+    }
     std::env::var("GITPOULPI_LOG_PROVISIONAL_AFTER_MS")
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
-        .map_or(PROVISIONAL_AFTER, Duration::from_millis)
+        .map_or(
+            if file_present {
+                PROVISIONAL_AFTER_WITH_FILE
+            } else {
+                PROVISIONAL_AFTER
+            },
+            Duration::from_millis,
+        )
 }
 
 /// Whether git has a commit-graph file to read in the repository at `root` (the single file, or a split
@@ -121,7 +144,7 @@ pub(super) async fn read_first(
             provisional: false,
         }
     };
-    let deadline = tokio::time::sleep(provisional_after());
+    let deadline = tokio::time::sleep(provisional_after(commit_graph_present(&conn.repo.root)));
     tokio::pin!(deadline);
     tokio::select! {
         landed = &mut rx => return exact(landed),

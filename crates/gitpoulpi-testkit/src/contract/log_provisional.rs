@@ -212,23 +212,58 @@ pub fn check_log_provisional_honours_hidden_refs(backend: &dyn GitBackend) {
     assert_eq!(a, b);
 }
 
+/// Two lines of two commits each, forked from `R` and merged by `M`, their dates interleaved: a walk by
+/// date gives `M b2 a2 b1 a1 R`, the exact order keeps each line together (`M a2 a1 b2 b1 R`). The
+/// shallow and grafted checks need this, since on a linear history both orders are the same and the
+/// check could not fail.
+fn interleaved() -> FixtureRepo {
+    let repo = TestRepoBuilder::new().with_initial().build();
+    let r = commit_at(&repo, "R", &[], 1000);
+    let a1 = commit_at(&repo, "a1", &[&r], 1010);
+    let b1 = commit_at(&repo, "b1", &[&r], 1011);
+    let a2 = commit_at(&repo, "a2", &[&a1], 1012);
+    let b2 = commit_at(&repo, "b2", &[&b1], 1013);
+    let m = commit_at(&repo, "M", &[&a2, &b2], 2000);
+    repo.git(&["update-ref", "refs/heads/main", &m]);
+    repo
+}
+
 /// A shallow clone has a boundary a walk by date does not know: its page is the exact one.
 pub fn check_log_provisional_of_a_shallow_clone_is_the_exact_page(backend: &dyn GitBackend) {
-    let repo = TestRepoBuilder::new()
-        .with_initial()
-        .commit("second")
-        .commit("third")
-        .build();
+    let source = interleaved();
+    let whole = RepoRef::from_root(source.root());
+    // Where the exact order is git's `--topo-order` (system git) the date walk differs from it on this
+    // history, so a shallow clone that still got the date walk would fail below. libgit2's exact order
+    // is itself a date order, the same as the quick page here: the check can only fail for system git.
+    if backend.name() == "system" {
+        assert_ne!(
+            ids(&read(backend, &whole, &provisional(100))),
+            ids(&read(backend, &whole, &opts(100))),
+            "the fixture's date walk differs from the exact order"
+        );
+    }
     let dir = tempfile::tempdir().unwrap();
     let dest = dir.path().join("shallow");
     let mut cmd = Command::new("git");
-    cmd.args(["clone", "-q", "--depth=2", "--no-local"])
-        .arg(format!("file://{}", repo.root().display()))
+    cmd.args(["clone", "-q", "--depth=3", "--no-local"])
+        .arg(format!("file://{}", source.root().display()))
         .arg(&dest);
     crate::fixture::isolate_from_user_config(&mut cmd);
     assert!(cmd.status().unwrap().success());
     let r = RepoRef::from_root(&dest);
     let exact = read(backend, &r, &opts(100));
-    assert_eq!(exact.len(), 2, "the clone is shallow");
+    assert!(dest.join(".git/shallow").exists(), "the clone is shallow");
+    assert!(exact.len() >= 5, "the clone holds both lines");
+    assert_eq!(ids(&read(backend, &r, &provisional(100))), ids(&exact));
+}
+
+/// Grafts rewrite parents the way a shallow boundary does: the page is the exact one.
+pub fn check_log_provisional_with_grafts_is_the_exact_page(backend: &dyn GitBackend) {
+    let source = interleaved();
+    // `a1` becomes a root: its line no longer reaches `R`.
+    let a1 = source.git(&["rev-parse", "main^1^"]);
+    std::fs::write(source.root().join(".git/info/grafts"), format!("{a1}\n")).unwrap();
+    let r = RepoRef::from_root(source.root());
+    let exact = read(backend, &r, &opts(100));
     assert_eq!(ids(&read(backend, &r, &provisional(100))), ids(&exact));
 }

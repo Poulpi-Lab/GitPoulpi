@@ -23,6 +23,7 @@ pub(super) struct TestLink {
     error_rx: std_mpsc::Receiver<String>,
     // Held so the loop's arms stay open.
     pub(super) _manual: tokio::sync::mpsc::UnboundedSender<()>,
+    pub(super) activity: Arc<crate::activity::Activity>,
     _keep: Vec<Box<dyn std::any::Any + Send>>,
 }
 
@@ -117,6 +118,7 @@ pub(super) fn start_link_with_deadline(
         action_tx,
         outcome_rx,
         error_rx,
+        activity,
         _manual: manual_refresh_tx,
         _keep: keep,
     }

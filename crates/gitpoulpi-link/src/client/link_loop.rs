@@ -322,6 +322,11 @@ pub(super) async fn link_loop_with_port(
             // The exact first page of the Log landed after the provisional one was shown: read the Log
             // (answered from what that request left in the memo) and let the window swap the pages.
             _ = conn.exact_log.landed() => {
+                // Parked since: the answer just left in the memo goes, resuming reads the Log.
+                if activity.park.is_parked() {
+                    activity.park.forget_log();
+                    continue;
+                }
                 scope = ChangeScope::LOG;
             }
             _ = ticker.tick() => {

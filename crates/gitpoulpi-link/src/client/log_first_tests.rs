@@ -269,3 +269,41 @@ async fn a_fast_exact_page_never_asks_for_the_provisional_one() {
     assert_eq!(fake.quick_logs.load(Ordering::SeqCst), 0);
     t.link.stop().await;
 }
+
+/// A link parked while its exact page is still walked (a tab left at once): the page that lands is not
+/// kept nor delivered, and resuming ends on the exact one. Falsified by taking the parked check out of
+/// the loop's landing arm (the copy of the Log stays for as long as the link is parked).
+#[tokio::test]
+async fn a_link_parked_before_the_exact_page_lands_keeps_no_copy_and_resumes_exact() {
+    let fake = Fake::new(false);
+    let (t, _fixture) = open(&fake, "log-first-parked", Duration::from_millis(40)).await;
+    let first = recv_within(&t.outcome_rx, Duration::from_secs(30))
+        .await
+        .expect("the first outcome");
+    assert!(first.log_provisional);
+    let park = &t.activity.park;
+    // The first load's second half goes by first: a refresh that ends while parked drops the copy too,
+    // and would hide a landing that does not.
+    while recv_within(&t.outcome_rx, Duration::from_millis(500))
+        .await
+        .is_some()
+    {}
+    assert!(park.set(true));
+    fake.released.send(true).unwrap();
+    while let Some(outcome) = recv_within(&t.outcome_rx, Duration::from_millis(500)).await {
+        assert!(!outcome.read_exact_log(), "no Log is read while parked");
+    }
+    assert!(!park.holds_log(), "no copy of the Log while parked");
+
+    assert!(park.set(false));
+    let exact = loop {
+        let outcome = recv_within(&t.outcome_rx, Duration::from_secs(30))
+            .await
+            .expect("the outcome of the exact page");
+        if outcome.read_exact_log() {
+            break outcome;
+        }
+    };
+    assert_eq!(summaries(&exact), ["exact one", "provisional one"]);
+    t.link.stop().await;
+}

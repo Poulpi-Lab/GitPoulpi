@@ -56,6 +56,9 @@ struct Landed {
     layout: crate::graph::GraphLayout,
     asked: usize,
     error: Option<String>,
+    /// `held` is the link's provisional first page (`FirstLoad::provisional`): not the exact order, and
+    /// no later page is asked for until the exact one replaces it.
+    provisional: bool,
 }
 
 /// The parts of the link's first refresh the Log is made of (`Workspace` takes them out of the outcome).
@@ -68,6 +71,8 @@ pub struct FirstLoad {
     pub stashes: Option<Vec<Stash>>,
     pub status: Option<gitpoulpi_core::domain::WorkingTree>,
     pub remotes: Option<Vec<gitpoulpi_core::domain::Remote>>,
+    /// `log` is the provisional first page (`RefreshOutcome::log_provisional`).
+    pub provisional: bool,
 }
 
 /// The commit total of the status line (`CommitTotal` decides when to count and what to show).
@@ -177,6 +182,7 @@ impl LogPanel {
                 layout,
                 asked,
                 error,
+                provisional: false,
             };
             let _ = this.update(cx, |this, cx| this.land(landed, cx));
         }));
@@ -209,6 +215,10 @@ impl LogPanel {
             return false;
         };
         self.counts.from_first_refresh += 1;
+        // Held from now, not from the landing: the exact page can reach the window before this one has
+        // laid its rows out, and must still find a provisional page to end.
+        let provisional = first.provisional;
+        self.lazy.set_provisional(provisional);
         self.take_stored_widths(cx);
         let (settings, method) = load_settings(cx);
         self.lazy.apply_settings(settings);
@@ -276,10 +286,25 @@ impl LogPanel {
                 layout,
                 asked,
                 error: None,
+                provisional,
             };
             let _ = this.update(cx, |this, cx| this.land(landed, cx));
         }));
         true
+    }
+
+    /// The first row in view, from the list's scroll offset and the height of its rows; `None` at the top
+    /// and before the list has been laid out.
+    pub(super) fn top_row(&self) -> Option<usize> {
+        let state = self.scroll.0.borrow();
+        let row = state.last_item_size?.item.height;
+        let scrolled = -state.base_handle.offset().y;
+        (row > gpui_kit::px(0.0) && scrolled > gpui_kit::px(0.0)).then(|| (scrolled / row) as usize)
+    }
+
+    /// The Log holds the link's provisional first page: the exact one is on its way and replaces it.
+    pub fn is_provisional(&self) -> bool {
+        self.lazy.is_provisional()
     }
 
     /// A load's answer reaches the panel: the rows, the layout and everything the panel keeps beside them.
@@ -302,6 +327,7 @@ impl LogPanel {
             layout,
             asked,
             error,
+            provisional,
             ..
         } = l;
         crate::open_trace::mark(crate::open_trace::Mark::LogLoaded);
@@ -323,6 +349,13 @@ impl LogPanel {
             None => self.data.key_at(self.selected),
         };
         let old_row = self.selected;
+        // The exact page replacing the provisional one: the commit at the top of the view stays on top,
+        // as the selection stays on its commit (the rows under a given offset are other commits now).
+        let top_key = if self.lazy.is_provisional() {
+            self.top_row().and_then(|ix| self.data.key_at(ix))
+        } else {
+            None
+        };
         self.data = LogData::new(
             held,
             shown,
@@ -338,12 +371,17 @@ impl LogPanel {
             .set_visibility(self.hidden.clone(), self.solo.clone());
         // Everything the old list had in flight (a page, the "end of history" latch) described it.
         self.lazy.restart();
+        self.lazy.set_provisional(provisional);
         self.lazy.on_refresh_asked(loaded, asked);
         self.last_ms = ms;
         // The selection follows its commit; when that is gone the nearest row stays selected.
         self.selected = kept
             .and_then(|k| self.data.position_of_key(&k))
             .unwrap_or_else(|| old_row.min(self.data.entry_count().saturating_sub(1)));
+        if let Some(ix) = top_key.and_then(|k| self.data.position_of_key(&k)) {
+            self.scroll
+                .scroll_to_item(ix, gpui_kit::ScrollStrategy::Top);
+        }
         self.recompute_matches(cx);
         self.tick_total(cx);
         self.emit_summary(cx);

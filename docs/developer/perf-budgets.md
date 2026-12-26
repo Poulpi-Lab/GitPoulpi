@@ -167,7 +167,7 @@ Enforced by the task (`--no-budget` prints only): the git2 first page with the f
 cargo run --release -p xtask -- perf --first-page --provisional    # 400,000 commits, off by default (a large fixture)
 ```
 
-A repository just cloned has no commit-graph file, and its exact first page (`--topo-order`, libgit2's date + topological sort) needs the whole history before its first row: 2.6 s for system git and 4.2 s for libgit2 on a 358,000-commit repository. So the Log is first asked for under a deadline. When the exact page has not answered after 200 ms (`GITPOULPI_LOG_PROVISIONAL_AFTER_MS`, tests only) and no commit-graph file exists, the link asks for a provisional page too (`LogOptions::provisional`): a walk by commit date that streams, so it reads only the commits it gives (system git: `git log` without `--topo-order`; libgit2: its own queue over the tips, because libgit2's revwalk parses every reachable commit before the first one whatever the sort). `provisional_order` then puts every loaded parent after its loaded children. About 99 % of the rows match the exact page, the first difference is far down (row 415 of 5,000 on the Rust repository), and the exact page replaces it when it lands (selection and the commit on top of the view kept by id).
+A repository just cloned has no commit-graph file, and its exact first page (`--topo-order`, libgit2's date + topological sort) needs the whole history before its first row: 2.6 s for system git and 4.2 s for libgit2 on a 358,000-commit repository. So the Log is first asked for under a deadline. When the exact page has not answered after 200 ms with no commit-graph file, or after 1 s with one (a file that covers little of the history, an old file then a very large fetch, a file our reader cannot use; `GITPOULPI_LOG_PROVISIONAL_AFTER_MS` sets both for a measurement), the link asks for a provisional page too (`LogOptions::provisional`): a walk by commit date that streams, so it reads only the commits it gives (system git: `git log` without `--topo-order`; libgit2: its own queue over the tips, because libgit2's revwalk parses every reachable commit before the first one whatever the sort). `provisional_order` then puts every loaded parent after its loaded children. About 99 % of the rows match the exact page, the first difference is far down (row 415 of 5,000 on the Rust repository), and the exact page replaces it when it lands (selection and the commit on top of the view kept by id).
 
 | generated repository, 400,000 commits, no file, first page (5,000) | first / median of 3 |
 |---|---|
@@ -573,3 +573,14 @@ What is left, and why:
 ## Trap: keep-alive pins in a packed repository (system backend)
 
 `update_refs` writes undo pins as loose ref files without a process, but only when it can tell the object exists without one. It used to check loose objects only, so in a repository whose objects are packed (a `gc`, a clone, the perf fixture's fast-import) an unstage's pin (the "after" tree is HEAD's own, packed) fell back to `git update-ref`: stage/unstage file 2 spawns instead of 1, stage all 3 instead of 2, unstage all 2 instead of 1. `journal_ops::in_a_pack` now looks the id up in the pack indexes (seek-based binary search, no process). Guard: `gitpoulpi-daemon/tests/spawn_budget.rs::staging_in_a_packed_repository_costs_one_spawn` (repacks the fixture first; falsified by disabling the lookup). The existing daemon spawn tests ran on loose-object fixtures and could not see it.
+
+### Desktop, first open of a 358,000-commit repository (graph drawn, ms)
+
+Measured on a headless compositor, commit-graph file removed before each sample, 5,000-row page.
+
+| Backend | Before | After | With a file (before / after) |
+|---|---|---|---|
+| libgit2 | 4714, 4564, 4570 | 729, 674, 641, 647 | 652, 680 / 622, 676, 687 |
+| system git | 2972, 2943, 2998 | 658, 616, 581, 568 | n/a / 621, 632, 691 |
+
+The exact page lands about 5.7 s later and replaces the provisional one; the selected commit stays selected.

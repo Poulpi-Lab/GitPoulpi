@@ -423,6 +423,11 @@ impl LogPanel {
         self.data.nodes.len()
     }
 
+    /// Whether the held list has the commit `oid`.
+    pub fn holds_commit(&self, oid: gitpoulpi_core::domain::Oid) -> bool {
+        self.data.nodes.iter().any(|n| n.id == oid)
+    }
+
     /// What the status line says about the total (`Whole`, `Counting` or `Of(total)`).
     pub fn commit_total(&self) -> TotalShown {
         self.total

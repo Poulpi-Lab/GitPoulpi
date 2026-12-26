@@ -86,6 +86,9 @@ pub(super) struct Drained {
             crate::panels::refs::FirstRefs,
         )>,
     >,
+    /// A refresh read the Log and what it read is the exact page (`RefreshOutcome::read_exact_log`): the
+    /// page that ends a provisional first page, whether or not its commits differ from it.
+    log_exact: bool,
     /// A refresh other than the open's own load landed: it ends a status message that has been showing a
     /// while (`status::clear_if_stale`).
     refreshed: bool,
@@ -115,6 +118,7 @@ impl Drained {
             && self.confirm_refs.is_none()
             && self.trace.is_none()
             && self.first.is_none()
+            && !self.log_exact
             && self.hosting.is_empty()
             && !self.refreshed
     }
@@ -151,6 +155,7 @@ impl Drained {
         self.confirm_refs = self.confirm_refs.max(newer.confirm_refs);
         self.trace = newer.trace.or(self.trace.take());
         self.first = newer.first.or(self.first.take());
+        self.log_exact |= newer.log_exact;
         self.hosting.extend(newer.hosting);
         self.refreshed |= newer.refreshed;
     }
@@ -198,6 +203,7 @@ fn first_load_of(
         stashes: stashes.clone(),
         status: take(&mut outcome.status_result),
         remotes: remotes.clone(),
+        provisional: outcome.log_provisional,
     };
     let pane = crate::panels::refs::FirstRefs {
         refs,
@@ -238,6 +244,10 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                 // message: anything on the status line then is the user's (the terminal UI's rule).
                 if !outcome.summary.first && outcome.scope != gitpoulpi_link::FIRST_LOAD_LATER {
                     d.refreshed = true;
+                }
+                // Noted before the first load takes the page out of the outcome.
+                if outcome.read_exact_log() {
+                    d.log_exact = true;
                 }
                 if outcome.summary.first {
                     d.first = Some(Box::new(first_load_of(&mut outcome)));
@@ -418,6 +428,12 @@ impl Workspace {
         if let Some(changed) = drained.changed {
             reloaded = self.apply_changes(changed, cx);
         }
+        // The exact page of a first load that began with a provisional one: it replaces it even when the
+        // refresh saw no change (the two pages equal) or was the first of a new link.
+        if drained.log_exact && !reloaded.0 && self.log.read(cx).is_provisional() {
+            self.log.update(cx, |l, cx| l.reload(cx));
+            reloaded.0 = true;
+        }
         if let Some(trace) = drained.trace.take() {
             self.live.refresh_trace = Some((trace, Instant::now(), reloaded.0));
             if !reloaded.0 {
@@ -492,6 +508,9 @@ impl Workspace {
             self.refs.update(cx, |r, cx| r.reload(cx));
         }
         if !self.log.read(cx).loaded() && !self.log.read(cx).loading() {
+            self.log.update(cx, |l, cx| l.reload(cx));
+        } else if self.log.read(cx).is_provisional() {
+            // The link stopped with the provisional page on screen: no exact page is coming from it.
             self.log.update(cx, |l, cx| l.reload(cx));
         }
     }
@@ -765,5 +784,98 @@ impl Workspace {
             });
         })
         .detach();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn first(
+        provisional: bool,
+    ) -> Option<
+        Box<(
+            crate::panels::log::FirstLoad,
+            crate::panels::refs::FirstRefs,
+        )>,
+    > {
+        Some(Box::new((
+            crate::panels::log::FirstLoad {
+                log: None,
+                log_limit: 5000,
+                refs: None,
+                merge_names: Default::default(),
+                stashes: None,
+                status: None,
+                remotes: None,
+                provisional,
+            },
+            crate::panels::refs::FirstRefs {
+                refs: None,
+                remotes: None,
+                stashes: None,
+                submodules: None,
+            },
+        )))
+    }
+
+    fn provisional_of(d: &Drained) -> Option<bool> {
+        d.first.as_ref().map(|f| f.0.provisional)
+    }
+
+    /// The provisional first page and the exact page, folded in a tab that is not on screen, whichever
+    /// order the wakes brought them in: the newest first load stands, and the news that the exact page
+    /// was read is not lost, so the tab ends on the exact page when it is shown again. Falsified by
+    /// leaving `log_exact` out of `absorb` (the swap is forgotten) and by keeping the oldest first load.
+    #[test]
+    fn a_provisional_and_an_exact_outcome_folded_together_end_exact() {
+        // Provisional first, then the exact page read by a later refresh.
+        let mut held = Drained {
+            first: first(true),
+            ..Drained::default()
+        };
+        held.absorb(Drained {
+            log_exact: true,
+            ..Drained::default()
+        });
+        assert_eq!(
+            provisional_of(&held),
+            Some(true),
+            "the first load applied is the one it was"
+        );
+        assert!(
+            held.log_exact,
+            "the exact page's news is kept for when the tab is shown"
+        );
+        assert!(!held.is_empty());
+
+        // A new link's first load with the exact page replaces an older provisional one.
+        let mut held = Drained {
+            first: first(true),
+            ..Drained::default()
+        };
+        held.absorb(Drained {
+            first: first(false),
+            log_exact: true,
+            ..Drained::default()
+        });
+        assert_eq!(
+            provisional_of(&held),
+            Some(false),
+            "the newest first load wins"
+        );
+        assert!(held.log_exact);
+
+        // The exact news first, then a provisional first load of a link started since: the page that
+        // is shown is provisional, and the news of the older exact page does not make it exact.
+        let mut held = Drained {
+            log_exact: true,
+            ..Drained::default()
+        };
+        held.absorb(Drained {
+            first: first(true),
+            ..Drained::default()
+        });
+        assert_eq!(provisional_of(&held), Some(true));
     }
 }

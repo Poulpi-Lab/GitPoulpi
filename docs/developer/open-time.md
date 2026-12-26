@@ -21,7 +21,9 @@ That refresh also runs every 2 s, and on every `RepoChanged` event.
 
 ### The first open of a huge repository without a commit-graph file
 
-The first refresh's Log read is the one that can take seconds: right after a clone there is no commit-graph file, and the exact order needs the whole history. `gitpoulpi-link`'s `client/log_first.rs` races it against a 200 ms deadline and, only on that first load and only without a file, shows a provisional page (a walk by date) until the exact one lands; refreshes in between skip the Log so no second walk starts. See "The first open with no commit-graph file" in [perf-budgets.md](perf-budgets.md). The desktop reads the Log through its own path and shows the exact page only.
+The first refresh's Log read is the one that can take seconds: right after a clone there is no commit-graph file, and the exact order needs the whole history. `gitpoulpi-link`'s `client/log_first.rs` races it against a deadline (200 ms without a commit-graph file, 1 s with one: a file that covers little of the history leaves the walk slow all the same, and a normal open with a file, about 250-300 ms on a 358,000-commit repository, never pays for the second walk) and, only on that first load, shows a provisional page (a walk by date) until the exact one lands; refreshes in between skip the Log so no second walk starts. See "The first open with no commit-graph file" in [perf-budgets.md](perf-budgets.md).
+
+The terminal UI and the desktop both take the page from the link's first outcome. The desktop's Log (`panels/log/load.rs`) holds the provisional flag from the moment it takes the first load (`LazyLog::set_provisional`, no later page is asked for), and ends it when an outcome that read the exact page arrives (`RefreshOutcome::read_exact_log`, kept in `Drained::log_exact` for a tab that is not on screen), by the ordinary reload, which the daemon answers from the exact walk it has just finished. A link that stops meanwhile ends it the same way (`read_unloaded_panels`). The commit at the top of the view stays on top, the selection stays on its commit.
 
 ## Measuring
 

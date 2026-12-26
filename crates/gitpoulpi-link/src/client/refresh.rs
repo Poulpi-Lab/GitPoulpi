@@ -195,6 +195,14 @@ pub(super) async fn collect_refresh(
     scope: ChangeScope,
     defer_lfs: bool,
 ) -> RefreshOutcome {
+    // The exact first page of the Log is still being read (the provisional one is on screen): another
+    // read of it now would start a second walk of the whole history beside the first. The refresh
+    // that follows its landing reads it (`log_first`).
+    let scope = if conn.exact_log.is_pending() {
+        super::park::without_log(scope)
+    } else {
+        scope
+    };
     // One snapshot for the whole refresh: the Log below is read under it and
     // the outcome says which generation that was.
     let (log_filter_gen, hidden) = log_filter.snapshot();
@@ -204,37 +212,50 @@ pub(super) async fn collect_refresh(
     );
     let log_limit = refresh_limit(log_depth);
     let log_ms = std::sync::atomic::AtomicU64::new(0);
-    let log_inner = gated_hashed(
-        scope.intersects(ChangeScope::LOG),
-        conn.call_cached::<CommitGraph>(
-            OperationKind::Log,
-            // `all_refs: true` -- the graph must show every branch's commits
-            // (like `git log --all --graph`), not just the checked-out
-            // branch's own ancestry.
-            serde_json::json!({
-                "opts": LogOptions {
-                                        // NOT a screenful: the count comes from
-                                        // `general.initial_commits_in_graph` via `LOG_PAGE_LIMIT`
-                                        // above (default 5000), far more than
-                                        // any terminal shows, so scrolling always has somewhere
-                                        // to go.
-                                        //
-                                        // `log_depth` is how much the client currently *holds*:
-                                        // pages appended since the last refresh count, or the
-                                        // next poll would truncate the log back to the initial
-                                        // page under a user who scrolled into page three. It
-                                        // never goes below the configured initial load, and
-                                        // `LazyLog` clamps it to the ceiling.
-                    limit: Some(log_limit),
-                    skip: 0,
-                    start_ref: None,
-                    all_refs: true,
-                    hidden,
-                    ..LogOptions::default()
-                }
-            }),
-        ),
-    );
+    // `all_refs: true` -- the graph must show every branch's commits
+    // (like `git log --all --graph`), not just the checked-out
+    // branch's own ancestry.
+    //
+    // NOT a screenful: the count comes from
+    // `general.initial_commits_in_graph` via `LOG_PAGE_LIMIT`
+    // above (default 5000), far more than
+    // any terminal shows, so scrolling always has somewhere
+    // to go.
+    //
+    // `log_depth` is how much the client currently *holds*:
+    // pages appended since the last refresh count, or the
+    // next poll would truncate the log back to the initial
+    // page under a user who scrolled into page three. It
+    // never goes below the configured initial load, and
+    // `LazyLog` clamps it to the ceiling.
+    let log_options = LogOptions {
+        limit: Some(log_limit),
+        skip: 0,
+        start_ref: None,
+        all_refs: true,
+        hidden,
+        ..LogOptions::default()
+    };
+    let log_args = serde_json::json!({ "opts": log_options });
+    // The first load of a repository with no commit-graph file may show a provisional page while the
+    // exact one is walked (`log_first`); every other refresh reads the exact page only.
+    let first_log = defer_lfs
+        && scope.intersects(ChangeScope::LOG)
+        && !super::log_first::commit_graph_present(&conn.repo.root);
+    let log_provisional = std::sync::atomic::AtomicBool::new(false);
+    let log_inner = gated_hashed(scope.intersects(ChangeScope::LOG), async {
+        if first_log {
+            let quick = serde_json::json!({
+                "opts": LogOptions { provisional: true, ..log_options.clone() }
+            });
+            let first = super::log_first::read_first(conn, log_args, quick).await;
+            log_provisional.store(first.provisional, std::sync::atomic::Ordering::Relaxed);
+            (first.result, first.hash)
+        } else {
+            conn.call_cached::<CommitGraph>(OperationKind::Log, log_args)
+                .await
+        }
+    });
     // The commit graph's own read, for the Activity Log's timing line.
     let log_fut = async {
         let began = std::time::Instant::now();
@@ -514,6 +535,7 @@ pub(super) async fn collect_refresh(
         summary: RefreshSummary::default(),
         parts,
         log_result,
+        log_provisional: log_provisional.load(std::sync::atomic::Ordering::Relaxed),
         log_limit: log_limit as usize,
         log_filter_gen,
         status_result,
@@ -605,7 +627,7 @@ fn fingerprint(scope: ChangeScope, parts: &PartHashes, reads: [Option<u64>; 4]) 
 
 /// Hashes a result by its serialized form (its error text when it is one),
 /// without building the string.
-fn json_hash<T: serde::Serialize>(result: &GitResult<T>) -> u64 {
+pub(super) fn json_hash<T: serde::Serialize>(result: &GitResult<T>) -> u64 {
     use std::hash::{Hash, Hasher};
     struct Sink(std::collections::hash_map::DefaultHasher);
     impl std::io::Write for Sink {

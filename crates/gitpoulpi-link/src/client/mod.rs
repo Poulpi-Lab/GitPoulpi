@@ -69,6 +69,7 @@ pub mod host;
 mod link_ctx;
 mod link_loop;
 mod log_filter;
+mod log_first;
 mod merge;
 mod messages;
 mod origin;

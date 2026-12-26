@@ -131,6 +131,7 @@ pub(super) async fn link_loop_with_port(
         repo,
         // Shared with the handle, which can drop the Log's copy (`park`).
         memo: Arc::clone(&activity.park.memo),
+        exact_log: Default::default(),
     };
     let pending = Arc::clone(&conn.pending);
 
@@ -316,6 +317,11 @@ pub(super) async fn link_loop_with_port(
             Some(request) = async { raw_rx.as_mut()?.recv().await } => {
                 spawn_raw(&conn, request);
                 continue;
+            }
+            // The exact first page of the Log landed after the provisional one was shown: read the Log
+            // (answered from what that request left in the memo) and let the window swap the pages.
+            _ = conn.exact_log.landed() => {
+                scope = ChangeScope::LOG;
             }
             _ = ticker.tick() => {
                 // A poll while a refresh is running or waiting adds nothing.

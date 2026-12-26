@@ -132,6 +132,18 @@ pub fn check_log_provisional_short_page_is_a_valid_part_of_history(backend: &dyn
     assert_eq!(quick[0].summary, "M");
 }
 
+/// Several refs on one commit count it once: a page with enough history behind it is a full page. A short
+/// one reads as the end of history (the status line then calls its length the total).
+pub fn check_log_provisional_page_is_full_when_refs_share_a_tip(backend: &dyn GitBackend) {
+    let repo = skewed();
+    let main = repo.git(&["rev-parse", "main"]);
+    for name in ["same-1", "same-2"] {
+        repo.git(&["update-ref", &format!("refs/heads/{name}"), &main]);
+    }
+    let page = read(backend, &repo.repo_ref(), &provisional(4));
+    assert_eq!(page.len(), 4, "a shared tip was counted more than once");
+}
+
 /// Only the first page of an all-refs walk is quick: any other read is the exact page.
 pub fn check_log_provisional_is_exact_when_it_cannot_be_quick(backend: &dyn GitBackend) {
     let repo = skewed();

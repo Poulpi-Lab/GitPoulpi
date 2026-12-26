@@ -422,7 +422,8 @@ fn provisional_page(
     let Some(tips) = graph_walk::pushes(git_repo, opts) else {
         return Ok(CommitGraph::default());
     };
-    let mut seen: std::collections::HashSet<git2::Oid> = tips.iter().copied().collect();
+    // Several refs often sit on one commit: queued once, or the page would hold it twice.
+    let mut seen = std::collections::HashSet::new();
     let mut queue = std::collections::BinaryHeap::new();
     let mut next = 0u64;
     let mut queue_up =
@@ -434,7 +435,9 @@ fn provisional_page(
             Ok(())
         };
     for tip in tips {
-        queue_up(&mut queue, tip)?;
+        if seen.insert(tip) {
+            queue_up(&mut queue, tip)?;
+        }
     }
     let mut nodes = Vec::new();
     while let Some((_, _, oid)) = queue.pop() {

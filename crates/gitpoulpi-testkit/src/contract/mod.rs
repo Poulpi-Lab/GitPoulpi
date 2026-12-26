@@ -146,6 +146,7 @@ macro_rules! for_each_contract_check {
             check_log_hidden_drops_commits_only_hidden_refs_reach,
             check_log_provisional_page_keeps_parents_below_children,
             check_log_provisional_short_page_is_a_valid_part_of_history,
+            check_log_provisional_page_is_full_when_refs_share_a_tip,
             check_log_provisional_is_exact_when_it_cannot_be_quick,
             check_log_provisional_honours_hidden_refs,
             check_log_provisional_of_a_shallow_clone_is_the_exact_page,

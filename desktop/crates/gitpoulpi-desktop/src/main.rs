@@ -8,6 +8,7 @@ use gitpoulpi_desktop::{app, cli};
 
 fn main() {
     // Before any thread: the allocator keeps two arenas, so the resident size stays flat over a long session.
+    gitpoulpi_desktop::open_trace::begin();
     gitpoulpi_desktop::memory::cap_arenas();
     // Dev mode, `ui.launcher_build = "newest"`: a start from a shortcut of an older build hands over to the
     // build made last (same arguments, once), before any console, window or daemon work.

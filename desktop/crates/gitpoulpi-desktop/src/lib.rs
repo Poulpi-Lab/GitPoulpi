@@ -69,6 +69,7 @@ pub mod meta;
 pub mod movable;
 pub mod namespace;
 pub mod newest_handoff;
+pub mod open_trace;
 pub mod open_with;
 pub mod package_icon;
 pub mod pane_menu;

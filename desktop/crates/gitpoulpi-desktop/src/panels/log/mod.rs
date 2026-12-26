@@ -25,6 +25,7 @@ mod history;
 pub mod inline_name;
 mod lit;
 mod load;
+pub use load::{FirstLoad, LoadCounts};
 pub mod menu;
 pub mod menu_items;
 mod mermaid;
@@ -252,6 +253,8 @@ pub struct LogPanel {
     /// identity; `None` while they are held.
     cold: Option<Option<data::RowKey>>,
     _layout: Option<Task<()>>,
+    /// How the loads that reached the panel were read (see [`LogPanel::load_counts`]).
+    counts: LoadCounts,
     /// The columns chooser, while it is open (`chooser.rs`).
     chooser: Option<chooser::Chooser>,
     /// The author filter popup, while it is open (`author_popup.rs`), and where its funnel was painted.
@@ -310,12 +313,28 @@ impl LogPanel {
     }
 
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut this = Self::unloaded(backend, window, cx);
+        this.reload(cx);
+        this
+    }
+
+    /// A Log that reads nothing yet: the window feeds it the link's first refresh (`LogPanel::load_first`),
+    /// or reads it the ordinary way (`LogPanel::reload`) when that cannot stand in.
+    pub fn new_awaiting_first_load(
+        backend: Shared,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::unloaded(backend, window, cx)
+    }
+
+    fn unloaded(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let (search, subs) = SearchState::new(window, cx);
         let columns = ColumnState::for_repo(&backend.repo_root().to_string_lossy(), cx);
         let root = backend.repo_root();
         let (hidden, solo) = gitpoulpi_app::refs_tree::load_ref_visibility(&root);
         let (settings, count_method) = load_settings(cx);
-        let mut this = Self {
+        let this = Self {
             backend,
             data: LogData::default(),
             refs_real: Arc::default(),
@@ -374,8 +393,8 @@ impl LogPanel {
             reloading: false,
             cold: None,
             _layout: None,
+            counts: LoadCounts::default(),
         };
-        this.reload(cx);
         this
     }
 

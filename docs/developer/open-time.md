@@ -131,6 +131,79 @@ trustworthy comparison. Under load (other builds running) everything scales
   `RefreshOutcome` per tab for an instant stale-while-revalidate paint is the
   next lever if 0.3 s is still too long.
 
+## The desktop: from the program's start to the graph
+
+The desktop opens a repository in several steps that the terminal UI does not have: the toolkit creates the
+window (platform surface and renderer), the window builds its panes, the link reads the repository, and each
+pane takes its data. Measured on a repository of 358,422 commits (181 refs, 65,738 files, with git's
+commit-graph file), 1.9.0.
+
+### How to measure
+
+`GITPOULPI_TIMING=1` makes the desktop write `desktop-open` lines to the timing log (`gitpoulpi-timing.log` in
+the temp folder, `open_trace.rs`), each once, in ms since `main` began: `process start`, `window opening`,
+`window constructor running` (the toolkit created the window), `session daemon ready`, `daemon link started`,
+`first frame drawn`, `window created`, `first refresh applied`, `refs loaded into the panel`, `log loaded into
+the panel`, `graph drawn` (the first graph row painted), plus a `log load landed` line per Log load that says
+how it was read. The daemon's own `Log ... read: ran` and the link's `all eight queries in` lines are in the
+same file. Run it in a private headless compositor (`scripts/docs-screenshots/lib.sh`: `sway_up`), with a
+temporary config, home and XDG folders and a private session, `TMPDIR` pointed at a folder of the run, never
+on the real screen or session. Write the commit-graph file first (`git commit-graph write --reachable`) and
+run `git status` once so the index is fresh: a stale `index.lock` or a stale index makes the status read take
+3.5 s and hides everything else. Take several samples and note the load average: a build running next to it
+doubles the window's own time.
+
+### What was found
+
+Timeline of 1.9.0 (ms, one sample; the others differ by 50-100 ms):
+
+| step | ms |
+|---|---|
+| window opening requested | 35 |
+| toolkit creates the window and renderer, then runs the window constructor | 300 |
+| link started (it only started inside the constructor) | 310 |
+| first window frame ("Loading repository") | 340 |
+| link's first refresh complete (status 350 ms, Log 260 ms, in parallel) | 640 |
+| Refs pane loaded | 800-890 |
+| Log loaded into the panel | 1050-1150 |
+| graph painted | 1100-1250 |
+
+Causes, by what they cost:
+
+1. **The panels read everything again (about 400 ms).** The Log and the Refs pane each sent their own queries
+   when they were built. The link serves those requests only after its first load is done, so they ran
+   after the first refresh (640 ms) and repeated what it had just read: the status of the working tree
+   (350-400 ms for 65,000 files, the slowest part), the Log's 5,000 commits and the refs. The graph waited
+   for the second status read. Since the link's first refresh carries the commits, refs, stashes, status,
+   remotes and the reflog's merge names (the terminal UI draws from it), the Log and the Refs pane now take
+   their first load from it (`LogPanel::load_first`, `RefsPanel::load_first`); the panels read for themselves
+   only when it cannot stand in (a part failed, the walk hides refs, another depth). The worktrees and
+   submodules follow in the link's second outcome as before.
+2. **The link started after the window (about 300 ms).** The link was started inside the window's constructor,
+   so the first read began once the toolkit had built the window. It now starts before the window is built
+   (`daemon::prestart`, handed to the tab that opens the same repository), so the two overlap. The window's
+   notification pump starts from the beginning when the link already woke it.
+3. **The Refs pane showed "LOCAL (0) (none)".** Something asked it to build its rows before its first read
+   landed, and an empty list built sections with zero counts. It now builds none until the refs are known
+   and shows a loading line.
+
+What remains, and whose it is: about 300 ms is the toolkit creating the window and its renderer on
+software Vulkan in the headless compositor (our code does not run in it: `window opening` to `window
+constructor running`); the link's first refresh is about 350 ms of status read (libgit2 on 65,000 files:
+the backend's, not touched here); the layout of 5,000 commits is 50-100 ms on a background thread; the
+first paint of the rows is 50-80 ms of rendering.
+
+### Before and after
+
+Interleaved samples on a loaded machine (load average 17-25, other builds), "base" the 1.9.0 code with the
+trace lines only, ms to the graph painted: 1225, 1198, 1132, 1254 against 644, 693, 595, 1198 (the last one a
+load spike: the window itself took 600 ms to appear). Earlier, with the machine quieter (load average about 3.5), 1.9.0 took 1108, 1406 and 1105 ms; the panels' own reads alone (before the window overlap, load average 4-15) gave 824, 1063, 944, 876 and 846, 821, 887.
+
+Guards: `tests/open_first_load_window.rs` (a held status read: the Refs pane keeps its loading look and builds
+no section even when asked to; then the graph and the Refs counts are the real ones, and the Log's loads are
+counted: one, from the first refresh, none read by the panel, which also catches the same data being laid out
+again and again).
+
 ## Regression guard
 
 `cargo run -p xtask -- perf` (see `scripts/perf/README.md`) measures every operation's time and `git` spawn count against budgets and fails on a regression. The spawn-count tests (`tests/spawn_budget.rs` in `gitpoulpi-git2-backend` and `gitpoulpi-daemon`) run in the normal suite.

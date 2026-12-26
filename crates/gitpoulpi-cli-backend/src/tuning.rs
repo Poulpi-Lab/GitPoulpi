@@ -17,7 +17,8 @@
 //! usually reachable from a branch anyway). The write is
 //! `git commit-graph write --reachable --changed-paths` at a low priority;
 //! git keeps the changed-path filters it already computed, so a rewrite after
-//! a few commits costs little.
+//! a few commits costs little. Where there is no file worth keeping, the
+//! plain file is written first and the filters follow (see [`maintain`]).
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -43,37 +44,93 @@ pub fn graph_file(root: &Path) -> Option<PathBuf> {
 
 /// The state of the repository's commit-graph file. Reads files only.
 pub fn graph_state(repo: &RepoRef) -> CommitGraphState {
+    graph_facts(repo).0
+}
+
+/// [`graph_state`], and whether the file holds the changed-path filters (the `BIDX` and `BDAT` chunks;
+/// `false` for a file that is missing or unreadable).
+fn graph_facts(repo: &RepoRef) -> (CommitGraphState, bool) {
     let Some(tips) = branch_tips(&repo.root) else {
-        return CommitGraphState::Unknown;
+        return (CommitGraphState::Unknown, false);
     };
     // An unborn repository has nothing to list: nothing to write either.
     if tips.is_empty() {
-        return CommitGraphState::Fresh;
+        return (CommitGraphState::Fresh, true);
     }
     let Some(file) = graph_file(&repo.root) else {
-        return CommitGraphState::Unknown;
+        return (CommitGraphState::Unknown, false);
     };
     let mut graph = match std::fs::File::open(&file) {
         Ok(f) => f,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return CommitGraphState::Missing,
-        Err(_) => return CommitGraphState::Unknown,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return (CommitGraphState::Missing, false)
+        }
+        Err(_) => return (CommitGraphState::Unknown, false),
     };
     let Some(index) = GraphIndex::read(&mut graph) else {
-        return CommitGraphState::Unknown;
+        return (CommitGraphState::Unknown, false);
     };
     for tip in &tips {
         match index.contains(&mut graph, tip) {
             Some(true) => {}
-            Some(false) => return CommitGraphState::Stale,
-            None => return CommitGraphState::Unknown,
+            Some(false) => return (CommitGraphState::Stale, index.changed_paths),
+            None => return (CommitGraphState::Unknown, index.changed_paths),
         }
     }
-    CommitGraphState::Fresh
+    (CommitGraphState::Fresh, index.changed_paths)
+}
+
+/// The commit-graph files a `--changed-paths` write already ran over and left without the filters
+/// (git writes none when it has nothing to filter, or is told not to by its own settings): asked again
+/// only once the file is another one, never in a loop. Keyed by the repository's common directory.
+static FILTERS_TRIED: std::sync::Mutex<Vec<(PathBuf, (std::time::SystemTime, u64))>> =
+    std::sync::Mutex::new(Vec::new());
+
+/// The modification time and length of the repository's commit-graph file.
+fn graph_stamp(root: &Path) -> Option<(std::time::SystemTime, u64)> {
+    let meta = std::fs::metadata(graph_file(root)?).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
+}
+
+fn filters_tried(root: &Path) -> bool {
+    let Some(stamp) = graph_stamp(root) else {
+        return false;
+    };
+    FILTERS_TRIED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .any(|(r, s)| r == root && *s == stamp)
+}
+
+fn note_filters_tried(root: &Path) {
+    let Some(stamp) = graph_stamp(root) else {
+        return;
+    };
+    let mut tried = FILTERS_TRIED.lock().unwrap_or_else(|e| e.into_inner());
+    tried.retain(|(r, _)| r != root);
+    if tried.len() >= 64 {
+        tried.remove(0);
+    }
+    tried.push((root.to_path_buf(), stamp));
 }
 
 /// See `GitBackend::maintain_commit_graph`.
+///
+/// The file is written in two steps where there is none worth keeping. Its changed-path filters (a
+/// diff of every commit, what makes `git log -- <path>` fast) cost ten times what the plain file costs
+/// on a large history (a clone of 358,000 commits: 3 s against 30 s), and the plain file is all the
+/// Log needs to stream its first page. So a missing file, or one that is behind the branches and has
+/// no filters yet, is written plain first and published at once; the filters follow in the same pass
+/// as a second write, which replaces the file when it is done. A program closed between the two
+/// leaves a current file without filters, which the next pass finds and completes (a file that holds
+/// the filters and is behind the branches is rewritten in one step: git reuses the filters it has).
+/// Neither step is repeated for a file that is current: [`filters_tried`] keeps a file git left
+/// without filters from being written again for ever.
 pub fn maintain(repo: &RepoRef) -> Result<CommitGraphOutcome> {
-    if graph_state(repo) == CommitGraphState::Fresh {
+    let (state, filtered) = graph_facts(repo);
+    let filters_due = state == CommitGraphState::Fresh && !filtered && !filters_tried(&repo.root);
+    if state == CommitGraphState::Fresh && !filters_due {
         return Ok(CommitGraphOutcome::Fresh);
     }
     let info = objects_info(&repo.root)
@@ -84,7 +141,32 @@ pub fn maintain(repo: &RepoRef) -> Result<CommitGraphOutcome> {
     {
         return Ok(CommitGraphOutcome::Busy);
     }
-    let args = ["commit-graph", "write", "--reachable", "--changed-paths"];
+    let plain_first =
+        matches!(state, CommitGraphState::Missing | CommitGraphState::Stale) && !filtered;
+    if plain_first {
+        if let Some(refused) = write_graph(repo, false)? {
+            return Ok(refused);
+        }
+    }
+    if let Some(refused) = write_graph(repo, true)? {
+        // The plain file stands, whatever stopped the second step.
+        return Ok(if plain_first {
+            CommitGraphOutcome::Written
+        } else {
+            refused
+        });
+    }
+    note_filters_tried(&repo.root);
+    Ok(CommitGraphOutcome::Written)
+}
+
+/// One `git commit-graph write --reachable` (with `--changed-paths` for `filters`) at a low priority.
+/// `Some(outcome)` when git declined to write (the setting is off, another writer holds the lock).
+fn write_graph(repo: &RepoRef, filters: bool) -> Result<Option<CommitGraphOutcome>> {
+    let mut args = vec!["commit-graph", "write", "--reachable"];
+    if filters {
+        args.push("--changed-paths");
+    }
     let mut cmd = crate::process::git(&repo.root, &args);
     // Under a runner (git in WSL) it runs at the distribution's priority.
     if let crate::exec::GitCommand::Local(local) = &mut cmd {
@@ -97,19 +179,19 @@ pub fn maintain(repo: &RepoRef) -> Result<CommitGraphOutcome> {
     // git warns (exit 0) and writes nothing when `core.commitGraph` is off;
     // the key's name is not translated, the rest of the message may be.
     if stderr.contains("core.commitGraph") {
-        return Ok(CommitGraphOutcome::Disabled);
+        return Ok(Some(CommitGraphOutcome::Disabled));
     }
     if !output.status.success() {
         // Another writer took the lock between the check and the write.
         if stderr.contains(".lock") {
-            return Ok(CommitGraphOutcome::Busy);
+            return Ok(Some(CommitGraphOutcome::Busy));
         }
         return Err(Error::Backend(format!(
             "git commit-graph write failed: {}",
             stderr.trim()
         )));
     }
-    Ok(CommitGraphOutcome::Written)
+    Ok(None)
 }
 
 /// Below normal priority: the write is background upkeep and must not slow
@@ -297,11 +379,15 @@ struct GraphIndex {
     hash_len: usize,
     fanout: [u32; 256],
     oid_lookup: u64,
+    /// The file holds the changed-path filters (`BIDX` and `BDAT`).
+    changed_paths: bool,
 }
 
 const SIGNATURE: &[u8; 4] = b"CGPH";
 const CHUNK_OID_FANOUT: u32 = 0x4f49_4446; // "OIDF"
 const CHUNK_OID_LOOKUP: u32 = 0x4f49_444c; // "OIDL"
+const CHUNK_BLOOM_INDEXES: u32 = 0x4249_4458; // "BIDX"
+const CHUNK_BLOOM_DATA: u32 = 0x4244_4154; // "BDAT"
 
 impl GraphIndex {
     fn read(file: &mut std::fs::File) -> Option<Self> {
@@ -320,12 +406,15 @@ impl GraphIndex {
         file.read_exact(&mut table).ok()?;
         let mut fanout_at = None;
         let mut lookup_at = None;
+        let (mut bloom_indexes, mut bloom_data) = (false, false);
         for entry in table.as_chunks::<12>().0.iter().take(chunks) {
             let id = u32::from_be_bytes(entry[..4].try_into().ok()?);
             let offset = u64::from_be_bytes(entry[4..].try_into().ok()?);
             match id {
                 CHUNK_OID_FANOUT => fanout_at = Some(offset),
                 CHUNK_OID_LOOKUP => lookup_at = Some(offset),
+                CHUNK_BLOOM_INDEXES => bloom_indexes = true,
+                CHUNK_BLOOM_DATA => bloom_data = true,
                 _ => {}
             }
         }
@@ -340,6 +429,7 @@ impl GraphIndex {
             hash_len,
             fanout,
             oid_lookup: lookup_at?,
+            changed_paths: bloom_indexes && bloom_data,
         })
     }
 
@@ -388,6 +478,100 @@ mod tests {
             "git version 2.56.0\ncpu: x86_64\nfeature: fsmonitor--daemon\ngettext: enabled\n";
         assert!(has_fsmonitor_feature(with));
         assert!(!has_fsmonitor_feature("git version 2.30.0\ncpu: x86_64\n"));
+    }
+
+    use crate::process::recording_spawns;
+    use gitpoulpi_testkit::TestRepoBuilder;
+
+    /// The `commit-graph write` commands a call made, as their arguments.
+    fn writes(calls: &[crate::process::RecordedSpawn]) -> Vec<String> {
+        calls
+            .iter()
+            .map(|c| c.args.clone())
+            .filter(|a| a.starts_with("commit-graph write"))
+            .collect()
+    }
+
+    fn has_filters(repo: &gitpoulpi_testkit::FixtureRepo) -> bool {
+        let mut file = std::fs::File::open(repo.root().join(".git/objects/info/commit-graph"))
+            .expect("a commit-graph file");
+        GraphIndex::read(&mut file).expect("readable").changed_paths
+    }
+
+    /// A missing file is written plain first and then with the filters, in this order, in one pass.
+    #[test]
+    fn a_missing_file_is_written_plain_then_with_its_filters() {
+        let repo = TestRepoBuilder::new().commit("c1").commit("c2").build();
+        let (outcome, calls) = recording_spawns(|| maintain(&repo.repo_ref()).unwrap());
+        assert_eq!(outcome, CommitGraphOutcome::Written);
+        assert_eq!(
+            writes(&calls),
+            [
+                "commit-graph write --reachable",
+                "commit-graph write --reachable --changed-paths"
+            ]
+        );
+        assert!(has_filters(&repo));
+        // Current and complete: nothing more, not even a process.
+        let (outcome, calls) = recording_spawns(|| maintain(&repo.repo_ref()).unwrap());
+        assert_eq!(outcome, CommitGraphOutcome::Fresh);
+        assert!(writes(&calls).is_empty());
+    }
+
+    /// What a program closed between the two steps leaves: a current file with no filters. It is current
+    /// for the Log (nothing to write for the tips) and the next pass completes it, once.
+    #[test]
+    fn a_current_file_without_filters_gets_them_in_one_write() {
+        let repo = TestRepoBuilder::new().commit("c1").commit("c2").build();
+        repo.git(&["commit-graph", "write", "--reachable"]);
+        let r = repo.repo_ref();
+        assert_eq!(graph_state(&r), CommitGraphState::Fresh, "usable as it is");
+        assert!(!has_filters(&repo));
+        let (outcome, calls) = recording_spawns(|| maintain(&r).unwrap());
+        assert_eq!(outcome, CommitGraphOutcome::Written);
+        assert_eq!(
+            writes(&calls),
+            ["commit-graph write --reachable --changed-paths"]
+        );
+        assert!(has_filters(&repo));
+        assert_eq!(maintain(&r).unwrap(), CommitGraphOutcome::Fresh);
+    }
+
+    /// A file that holds the filters and is behind the branches is rewritten in one step (git reuses the
+    /// filters it has): the plain-first step is for a file that has none.
+    #[test]
+    fn a_stale_file_with_filters_is_rewritten_in_one_step() {
+        let repo = TestRepoBuilder::new().commit("c1").commit("c2").build();
+        let r = repo.repo_ref();
+        maintain(&r).unwrap();
+        repo.git(&["commit", "-q", "--allow-empty", "-m", "c3"]);
+        assert_eq!(graph_state(&r), CommitGraphState::Stale);
+        let (outcome, calls) = recording_spawns(|| maintain(&r).unwrap());
+        assert_eq!(outcome, CommitGraphOutcome::Written);
+        assert_eq!(
+            writes(&calls),
+            ["commit-graph write --reachable --changed-paths"]
+        );
+        assert_eq!(graph_state(&r), CommitGraphState::Fresh);
+        assert!(has_filters(&repo));
+    }
+
+    /// A file a `--changed-paths` write left without filters is not written for ever: asked again only
+    /// once it is another file. Falsified by dropping the `filters_tried` test in `maintain`.
+    #[test]
+    fn a_file_left_without_filters_is_not_written_again() {
+        let repo = TestRepoBuilder::new().commit("c1").commit("c2").build();
+        repo.git(&["commit-graph", "write", "--reachable"]);
+        let r = repo.repo_ref();
+        note_filters_tried(&r.root);
+        let (outcome, calls) = recording_spawns(|| maintain(&r).unwrap());
+        assert_eq!(outcome, CommitGraphOutcome::Fresh);
+        assert!(writes(&calls).is_empty());
+        // A different file (a later write) is asked again.
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        repo.git(&["commit", "-q", "--allow-empty", "-m", "c3"]);
+        repo.git(&["commit-graph", "write", "--reachable"]);
+        assert_eq!(maintain(&r).unwrap(), CommitGraphOutcome::Written);
     }
 
     #[test]

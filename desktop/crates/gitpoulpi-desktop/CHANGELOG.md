@@ -7,6 +7,9 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
+### GitPoulpi Desktop
+- **A big repository shows its commit graph much sooner.** The window now reads the repository while it is being built, and the Log and the Refs pane take their first load from that read instead of asking the daemon again. On a repository of 358,000 commits the graph appeared 0.5 s sooner on the test machine. The Refs pane keeps its loading look until the refs are known instead of showing empty sections with "(0)".
+
 ## [1.9.0] - 2026-12-26
 
 ### GitPoulpi Desktop

@@ -151,3 +151,44 @@ pub(super) async fn read_first(
         _ => exact(rx.await),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn repo_with(files: &[&str]) -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        let info = dir.path().join(".git/objects/info");
+        std::fs::create_dir_all(&info).unwrap();
+        std::fs::write(dir.path().join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
+        for file in files {
+            let path = info.join(file);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, b"").unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn a_repository_with_no_graph_file_is_one_that_may_show_a_provisional_page() {
+        assert!(!commit_graph_present(repo_with(&[]).path()));
+    }
+
+    #[test]
+    fn a_single_file_or_a_chain_is_a_graph_file() {
+        assert!(commit_graph_present(repo_with(&["commit-graph"]).path()));
+        assert!(commit_graph_present(
+            repo_with(&["commit-graphs/commit-graph-chain"]).path()
+        ));
+    }
+
+    #[test]
+    fn the_exact_page_pending_flag_follows_begin_and_finish() {
+        let exact = ExactLog::default();
+        assert!(!exact.is_pending());
+        exact.begin();
+        assert!(exact.is_pending());
+        exact.finish();
+        assert!(!exact.is_pending());
+    }
+}

@@ -161,6 +161,33 @@ What it says:
 
 Enforced by the task (`--no-budget` prints only): the git2 first page with the file at most 0.4x libgit2's walk measured in the same run (measured 0.13 on Linux, 0.15-0.19 on Windows; a ratio because the absolute values moved 2-3x with the host's load and the ratio did not), and the reader's order equal to libgit2's over the whole fixture. Deterministic guard: `crates/gitpoulpi-git2-backend/tests/graph_walk_order.rs` (random histories full of equal dates and older-than-parent dates, octopus merges, several roots, tags of tags, trees and blobs, a symbolic remote HEAD, a detached HEAD, a stale file and a two-layer split chain: the same order as libgit2's walk for every walk shape the Log asks, the reader counted as answering; a truncated file falls back).
 
+### The first open with no commit-graph file (`perf --first-page --provisional`)
+
+```
+cargo run --release -p xtask -- perf --first-page --provisional    # 400,000 commits, off by default (a large fixture)
+```
+
+A repository just cloned has no commit-graph file, and its exact first page (`--topo-order`, libgit2's date + topological sort) needs the whole history before its first row: 2.6 s for system git and 4.2 s for libgit2 on a 358,000-commit repository. So the Log is first asked for under a deadline. When the exact page has not answered after 200 ms (`GITPOULPI_LOG_PROVISIONAL_AFTER_MS`, tests only) and no commit-graph file exists, the link asks for a provisional page too (`LogOptions::provisional`): a walk by commit date that streams, so it reads only the commits it gives (system git: `git log` without `--topo-order`; libgit2: its own queue over the tips, because libgit2's revwalk parses every reachable commit before the first one whatever the sort). `provisional_order` then puts every loaded parent after its loaded children. About 99 % of the rows match the exact page, the first difference is far down (row 415 of 5,000 on the Rust repository), and the exact page replaces it when it lands (selection and the commit on top of the view kept by id).
+
+| generated repository, 400,000 commits, no file, first page (5,000) | first / median of 3 |
+|---|---|
+| git2, provisional | 37 / 36.9 ms |
+| git2, exact | 2553 / 2517 ms |
+| system git, provisional | 37 / 36.3 ms |
+| system git, exact | 1629 / 1637 ms |
+
+Enforced (`--no-budget` prints only): both provisional pages in at most 1 s, and no parent above its child in them.
+
+Start to first refresh applied in the terminal UI, release, Linux, 358,422 commits, 181 refs, 65,738 files (the machine was loaded, load average 8-30; the file removed before every sample):
+
+| | libgit2 | system git |
+|---|---|---|
+| before, no file | 4.30, 4.31, 4.64, 4.73 s | 2.75 s |
+| after, no file | 394, 364, 357, 390 ms | 373, 372, 354, 382 ms |
+| with the file (unchanged) | 354, 351, 353 ms | 0.47 s |
+
+What stays true: the provisional page is never cached by the daemon (a request that asks for it bypasses the read cache and the kept walk), no later page is asked for while it is held (a page of the exact walk would mix two orders), shallow clones and grafts (parents rewritten) get the exact page, and the CLI, the MCP server and an older client never ask for it, so they always get the exact one. The commit-graph file is written in two steps by the daemon, in the background: the plain file first (about 3 s), the changed-path filters after (about 30 s), so the next open is fast sooner; a file left without filters is not written again.
+
 ## Stale stat cache (`xtask perf --stale-index`, `xtask/src/perf_stale_index.rs`)
 
 A checkout copied with `cp -a` (or restored, or `touch`ed) keeps its content but not the stat data the index recorded (inode, ctime, sometimes mtime), so a status must read and hash every tracked file to learn that nothing changed. `git status` then writes the refreshed stat data back (when it can take `index.lock`), so only its first run pays. libgit2's status did not: every 2 s poll re-read the whole working tree (measured on a real copy: 70-90 MB/s and half a core, for as long as the window stayed open).

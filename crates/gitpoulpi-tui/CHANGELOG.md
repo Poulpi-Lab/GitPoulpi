@@ -8,7 +8,7 @@ IPC surfaces are stable within a major version).
 ## [Unreleased]
 
 ### Changed
-- **The first open of a very large repository shows its history at once.** Right after a clone, with no commit-graph file yet, the Log used to wait several seconds for the exact order. When that takes more than a moment, a first page ordered by date is shown, and replaced by the exact one as soon as it is ready, keeping your selection and your place in the list. The commit-graph file is now written in two steps in the background, the plain file first and the changed-path filters after, so the next open is fast sooner.
+- **Terminal UI: the first open of a very large repository shows its history at once.** Right after a clone, with no commit-graph file yet, the Log used to wait several seconds for the exact order. When that takes more than a moment, a first page ordered by date is shown, and replaced by the exact one as soon as it is ready, keeping your selection and your place in the list. The commit-graph file is now written in two steps in the background, the plain file first and the changed-path filters after, so the next open is fast sooner.
 
 ## [1.9.0] - 2026-12-26
 

@@ -19,6 +19,10 @@ So the perceived wait is: link connect + `Hello` + **the first refresh**
 (status, log, refs, stashes, worktrees, conflicts, remotes, rebase_state).
 That refresh also runs every 2 s, and on every `RepoChanged` event.
 
+### The first open of a huge repository without a commit-graph file
+
+The first refresh's Log read is the one that can take seconds: right after a clone there is no commit-graph file, and the exact order needs the whole history. `gitpoulpi-link`'s `client/log_first.rs` races it against a 200 ms deadline and, only on that first load and only without a file, shows a provisional page (a walk by date) until the exact one lands; refreshes in between skip the Log so no second walk starts. See "The first open with no commit-graph file" in [perf-budgets.md](perf-budgets.md). The desktop reads the Log through its own path and shows the exact page only.
+
 ## Measuring
 
 ```text

@@ -33,6 +33,8 @@ use serde_json::Value;
 pub mod idle;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod provisional_tests;
 
 /// Files modified more recently than this are not trusted as a cache key.
 pub const RACY_WINDOW: Duration = Duration::from_secs(1);

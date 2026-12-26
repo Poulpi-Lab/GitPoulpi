@@ -29,14 +29,14 @@ pub(super) async fn run_action(
     let ((result, payload), failed_op) =
         super::failed_op::capture(super::tickets::capture_payload(super::origin::scope(
             super::tickets::origin_of(ticket),
-            dispatch(
+            Box::pin(dispatch(
                 conn,
                 action,
                 action_error_tx,
                 action_message_tx,
                 push_rejected_tx,
                 activity,
-            ),
+            )),
         )))
         .await;
     match result {

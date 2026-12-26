@@ -221,14 +221,15 @@ pub(super) async fn link_loop_with_port(
     let mut summary = SummaryTracker::default();
     if has_repo {
         let opened = std::time::Instant::now();
-        let mut first = collect_refresh(
+        // On the heap, as the actions below: the loop's own future (and each poll's stack) stays small.
+        let mut first = Box::pin(collect_refresh(
             &conn,
             &log_depth,
             &log_filter,
             &lfs_gate,
             FIRST_LOAD_NOW,
             true,
-        )
+        ))
         .await;
         super::host::timing(
             super::host::TimingKind::Foreground,
@@ -409,7 +410,7 @@ pub(super) async fn link_loop_with_port(
                     let action_done_tx = action_done_tx.clone();
                     let transfer = crate::activity::TransferKind::of(&action).map(|_| action.clone());
                     shared_rt::spawn(async move {
-                        let ok = for_operation(op, label, conn.repo.root.clone(), run_action(
+                        let ok = for_operation(op, label, conn.repo.root.clone(), Box::pin(run_action(
                             &conn,
                             action,
                             ticket,
@@ -418,7 +419,7 @@ pub(super) async fn link_loop_with_port(
                             &push_rejected_tx,
                             &autostash_tx,
                             &net_activity,
-                        ))
+                        )))
                         .await;
                         if let Some(remote) = lock_remote {
                             gate.want_locks(remote);
@@ -430,7 +431,7 @@ pub(super) async fn link_loop_with_port(
                         let _ = action_done_tx.send((op, ok));
                     });
                 } else {
-                    let ok = for_operation(op, label, conn.repo.root.clone(), run_action(
+                    let ok = for_operation(op, label, conn.repo.root.clone(), Box::pin(run_action(
                         &conn,
                         action,
                         ticket,
@@ -439,7 +440,7 @@ pub(super) async fn link_loop_with_port(
                         &push_rejected_tx,
                         &autostash_tx,
                         &activity,
-                    ))
+                    )))
                     .await;
                     refresher.action_finished(op, ok);
                 }

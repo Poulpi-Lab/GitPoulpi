@@ -94,8 +94,14 @@ impl Refresher {
         shared_rt::spawn(async move {
             let began = std::time::Instant::now();
             let (mut outcome, trace) = super::refresh_trace::traced(after, async {
-                let reads =
-                    collect_refresh(&conn, &log_depth, &log_filter, &lfs_gate, scope, false);
+                let reads = Box::pin(collect_refresh(
+                    &conn,
+                    &log_depth,
+                    &log_filter,
+                    &lfs_gate,
+                    scope,
+                    false,
+                ));
                 match journal {
                     Some(journal) => tokio::join!(reads, journal).0,
                     None => reads.await,

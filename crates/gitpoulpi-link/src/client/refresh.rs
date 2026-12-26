@@ -245,7 +245,7 @@ pub(super) async fn collect_refresh(
             let quick = serde_json::json!({
                 "opts": LogOptions { provisional: true, ..log_options.clone() }
             });
-            let first = super::log_first::read_first(conn, log_args, quick).await;
+            let first = Box::pin(super::log_first::read_first(conn, log_args, quick)).await;
             log_provisional.store(first.provisional, std::sync::atomic::Ordering::Relaxed);
             (first.result, first.hash)
         } else {

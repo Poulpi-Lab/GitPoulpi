@@ -763,6 +763,11 @@ mod tests {
         }
     }
 
+    /// `exe` as the entry's `Exec=` line writes it: a Windows path is quoted.
+    fn exec_line_path(exe: &std::path::Path) -> String {
+        desktop::exec_quote(&exe.display().to_string())
+    }
+
     /// `<root>` as a GitPoulpi checkout with its desktop workspace, and the
     /// desktop program's `dist` and `release` builds (`release` newer).
     fn desktop_builds(root: &std::path::Path) -> (PathBuf, PathBuf) {
@@ -857,7 +862,7 @@ mod tests {
         let entry = tmp.path().join("applications/gitpoulpi-desktop.desktop");
         let text = std::fs::read_to_string(&entry).unwrap();
         assert!(
-            text.contains(&format!("\nExec={} --launcher\n", release.display())),
+            text.contains(&format!("\nExec={} --launcher\n", exec_line_path(&release))),
             "{text}"
         );
         // Either build starting reads it as up to date: no rewrite.
@@ -892,7 +897,7 @@ mod tests {
             std::fs::read_to_string(tmp.path().join("applications/gitpoulpi-desktop.desktop"))
                 .unwrap();
         assert!(
-            text.contains(&format!("\nExec={} --launcher\n", gui.display())),
+            text.contains(&format!("\nExec={} --launcher\n", exec_line_path(&gui))),
             "{text}"
         );
         assert!(

@@ -74,6 +74,7 @@ fn opts(all_refs: bool, skip: u32, limit: Option<u32>) -> LogOptions {
         paths: Vec::new(),
         use_mailmap: false,
         hidden: RefFilter::default(),
+        provisional: false,
     }
 }
 

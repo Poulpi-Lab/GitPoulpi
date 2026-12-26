@@ -415,15 +415,39 @@ fn provisional_page(
     opts: &LogOptions,
     mailmap: Option<&gitpoulpi_core::domain::rewrite::Mailmap>,
 ) -> Result<CommitGraph> {
-    let Some(revwalk) = prepared_walk(git_repo, opts, git2::Sort::TIME)? else {
+    // libgit2's own revwalk parses every commit the tips reach before it gives the first one, whatever
+    // the sort (measured: no faster than the exact walk on 400,000 commits), so the walk by date is
+    // done here: a queue of the commits reached, newest first, each one's parents queued when it is
+    // taken, which is what `git log` does and reads only the commits it gives.
+    let Some(tips) = graph_walk::pushes(git_repo, opts) else {
         return Ok(CommitGraph::default());
     };
+    let mut seen: std::collections::HashSet<git2::Oid> = tips.iter().copied().collect();
+    let mut queue = std::collections::BinaryHeap::new();
+    let mut next = 0u64;
+    let mut queue_up =
+        |queue: &mut std::collections::BinaryHeap<_>, oid: git2::Oid| -> Result<()> {
+            let time = git_repo.find_commit(oid).map_err(map_err)?.time().seconds();
+            // Newest first; of equal dates, the one reached first.
+            queue.push((time, std::cmp::Reverse(next), oid));
+            next += 1;
+            Ok(())
+        };
+    for tip in tips {
+        queue_up(&mut queue, tip)?;
+    }
     let mut nodes = Vec::new();
-    for oid in revwalk {
+    while let Some((_, _, oid)) = queue.pop() {
         if opts.limit.is_some_and(|limit| nodes.len() as u32 >= limit) {
             break;
         }
-        nodes.push(commit_node(git_repo, oid.map_err(map_err)?, mailmap)?);
+        let commit = git_repo.find_commit(oid).map_err(map_err)?;
+        for parent in commit.parent_ids() {
+            if seen.insert(parent) {
+                queue_up(&mut queue, parent)?;
+            }
+        }
+        nodes.push(commit_node(git_repo, oid, mailmap)?);
     }
     Ok(CommitGraph {
         nodes: gitpoulpi_core::domain::provisional_order(nodes),

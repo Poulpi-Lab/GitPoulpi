@@ -176,6 +176,14 @@ pub enum RefsEvent {
     WorktreesListed(Vec<Worktree>),
 }
 
+/// The parts of the link's first refresh the Refs pane is made of; `None` where a read failed.
+pub struct FirstRefs {
+    pub refs: Option<Vec<Ref>>,
+    pub remotes: Option<Vec<gitpoulpi_core::domain::Remote>>,
+    pub stashes: Option<Vec<Stash>>,
+    pub submodules: Option<Vec<Submodule>>,
+}
+
 pub struct RefsPanel {
     backend: Shared,
     refs: Vec<Ref>,
@@ -190,6 +198,9 @@ pub struct RefsPanel {
     remotes: Vec<gitpoulpi_core::domain::Remote>,
     /// The remote list has been read: before that every remote namespace would look like a leftover.
     remotes_loaded: bool,
+    /// The first load has landed. Before it the pane holds nothing to count: it keeps its loading look
+    /// instead of sections that say "(0)" and "(none)" (`rebuild` builds none until then).
+    loaded: bool,
     submodules: Vec<Submodule>,
     /// Where each tag lives, for the place marker and its tooltip.
     tags: Arc<HashMap<String, TagInfo>>,
@@ -343,6 +354,22 @@ impl RefsPanel {
     }
 
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut this = Self::unloaded(backend, window, cx);
+        this.reload(cx);
+        this
+    }
+
+    /// A pane that reads nothing yet: the window feeds it the link's first refresh ([`Self::load_first`]), or
+    /// reads it the ordinary way ([`Self::reload`]) when that cannot stand in.
+    pub fn new_awaiting_first_load(
+        backend: Shared,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        Self::unloaded(backend, window, cx)
+    }
+
+    fn unloaded(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let filter = cx.new(|cx| {
             InputState::new(window, cx).placeholder(msg::sidebar::DESKTOP_FILTER_HINT.get())
         });
@@ -380,6 +407,7 @@ impl RefsPanel {
             has_remotes: false,
             remotes: Vec::new(),
             remotes_loaded: false,
+            loaded: false,
             submodules: Vec::new(),
             tags: Arc::default(),
             hidden_sections: HashSet::new(),
@@ -428,8 +456,12 @@ impl RefsPanel {
         let hosting = this.hosting.clone();
         this._subs
             .push(cx.observe(&hosting, |_, _, cx| cx.notify()));
-        this.reload(cx);
         this
+    }
+
+    /// The first load has landed (before it the pane shows its loading look, no counts).
+    pub fn loaded(&self) -> bool {
+        self.loaded
     }
 
     /// How many stashes the repository has (the toolbar's Pop is dimmed at zero).
@@ -450,27 +482,69 @@ impl RefsPanel {
             let worktrees = worktrees.await.unwrap_or_default();
             let submodules = submodules.await.unwrap_or_default();
             let _ = this.update(cx, |this, cx| {
-                let ui = crate::prefs::PrefsStore::get(cx).ui();
-                this.hierarchical = ui.ref_tree;
-                this.hidden_sections =
-                    crate::prefs::sidebar::effective(cx, &this.backend.repo_root());
-                let shown = this.hidden_sections.clone();
-                this.hosting.update(cx, |h, cx| h.set_hidden(shown, cx));
-                this.tags = Arc::new(snapshot_of(&refs));
-                this.hosting
-                    .update(cx, |h, cx| h.on_repo_refresh(&remotes, &refs, cx));
-                this.has_remotes = !remotes.is_empty();
-                this.remotes = remotes;
-                this.remotes_loaded = true;
-                this.refs = crate::pending_refs::shown(&this.backend, &refs);
-                this.refs_real = refs;
-                this.stashes = stashes;
-                this.worktrees = worktrees.clone();
-                this.submodules = submodules;
-                this.rebuild(cx);
-                cx.emit(RefsEvent::WorktreesListed(worktrees));
+                this.land(refs, remotes, stashes, worktrees, submodules, true, cx)
             });
         }));
+    }
+
+    /// Takes the first load from the link's first refresh (it carries the refs, remotes and stashes; the
+    /// worktrees and submodules follow in its second outcome, which reloads this pane). Does nothing once
+    /// the pane has loaded; `false` when a part of the refresh failed (the caller reads it the ordinary way).
+    pub fn load_first(&mut self, first: FirstRefs, cx: &mut Context<Self>) -> bool {
+        if self.loaded {
+            return true;
+        }
+        let (Some(refs), Some(remotes), Some(stashes)) = (first.refs, first.remotes, first.stashes)
+        else {
+            return false;
+        };
+        self.land(
+            refs,
+            remotes,
+            stashes,
+            Vec::new(),
+            first.submodules.unwrap_or_default(),
+            false,
+            cx,
+        );
+        true
+    }
+
+    /// A load's answer reaches the pane. The worktrees are announced only when they were read: a first
+    /// load without them must not look like every linked worktree was removed.
+    #[allow(clippy::too_many_arguments)]
+    fn land(
+        &mut self,
+        refs: Vec<Ref>,
+        remotes: Vec<gitpoulpi_core::domain::Remote>,
+        stashes: Vec<Stash>,
+        worktrees: Vec<Worktree>,
+        submodules: Vec<Submodule>,
+        worktrees_read: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let ui = crate::prefs::PrefsStore::get(cx).ui();
+        self.hierarchical = ui.ref_tree;
+        self.hidden_sections = crate::prefs::sidebar::effective(cx, &self.backend.repo_root());
+        let shown = self.hidden_sections.clone();
+        self.hosting.update(cx, |h, cx| h.set_hidden(shown, cx));
+        self.tags = Arc::new(snapshot_of(&refs));
+        self.hosting
+            .update(cx, |h, cx| h.on_repo_refresh(&remotes, &refs, cx));
+        self.has_remotes = !remotes.is_empty();
+        self.remotes = remotes;
+        self.remotes_loaded = true;
+        self.loaded = true;
+        crate::open_trace::mark(crate::open_trace::Mark::RefsLoaded);
+        self.refs = crate::pending_refs::shown(&self.backend, &refs);
+        self.refs_real = refs;
+        self.stashes = stashes;
+        self.worktrees = worktrees.clone();
+        self.submodules = submodules;
+        self.rebuild(cx);
+        if worktrees_read {
+            cx.emit(RefsEvent::WorktreesListed(worktrees));
+        }
     }
 
     /// The ref actions shown in advance changed: the shown refs are built again from the real ones.
@@ -481,6 +555,10 @@ impl RefsPanel {
 
     /// Builds the rows again from what is held (the workflow's grouping changed).
     pub fn rebuild(&mut self, cx: &mut Context<Self>) {
+        if !self.loaded {
+            cx.notify();
+            return;
+        }
         let filter = self.query.clone();
         self.sections = model::build_sections(&Inputs {
             refs: &self.refs,
@@ -676,7 +754,11 @@ impl Render for RefsPanel {
                 cx.listener(|this, _: &order::DraggedSection, _, cx| this.end_section_drop(cx)),
             );
         // Every section of the stack in the user's order, the hosting lists among them (`order.rs`).
-        let entries = self.stack(cx);
+        let entries = if self.loaded {
+            self.stack(cx)
+        } else {
+            Vec::new()
+        };
         let n = entries.len();
         let pane = cx.entity().downgrade();
         for (pos, (section, entry)) in entries.into_iter().enumerate() {
@@ -701,6 +783,21 @@ impl Render for RefsPanel {
             };
             stack = stack.child(item);
             stack = stack.child(self.section_splitter(pos, cx));
+        }
+        if !self.loaded {
+            stack = stack.child(
+                div()
+                    .id("refs-loading")
+                    .debug_selector(|| "refs-loading".into())
+                    .flex_none()
+                    .h(gpui_kit::px(row_h()))
+                    .px(zpx(8.0))
+                    .flex()
+                    .items_center()
+                    .text_xs()
+                    .text_color(skin.muted)
+                    .child(msg::central::LOADING.get().to_string()),
+            );
         }
         let sections = div()
             .relative()

@@ -79,6 +79,13 @@ pub(super) struct Drained {
     trace: Option<Box<gitpoulpi_link::RefreshTrace>>,
     /// Issues and requests another window or session wrote to (`take_hosting_changes`).
     hosting: Vec<gitpoulpi_ipc::HostingChangeArgs>,
+    /// The link's first refresh, as the Log and the Refs pane take their first load from it.
+    first: Option<
+        Box<(
+            crate::panels::log::FirstLoad,
+            crate::panels::refs::FirstRefs,
+        )>,
+    >,
     /// A refresh other than the open's own load landed: it ends a status message that has been showing a
     /// while (`status::clear_if_stale`).
     refreshed: bool,
@@ -107,6 +114,7 @@ impl Drained {
             && self.history_diffs.is_empty()
             && self.confirm_refs.is_none()
             && self.trace.is_none()
+            && self.first.is_none()
             && self.hosting.is_empty()
             && !self.refreshed
     }
@@ -142,6 +150,7 @@ impl Drained {
         self.history_diffs.drain(..extra);
         self.confirm_refs = self.confirm_refs.max(newer.confirm_refs);
         self.trace = newer.trace.or(self.trace.take());
+        self.first = newer.first.or(self.first.take());
         self.hosting.extend(newer.hosting);
         self.refreshed |= newer.refreshed;
     }
@@ -163,6 +172,40 @@ fn both(a: RefreshSummary, b: RefreshSummary) -> RefreshSummary {
         config: a.config || b.config,
         lfs: a.lfs || b.lfs,
     }
+}
+
+/// What the Log and the Refs pane are made of, taken out of the link's first refresh (the commits are moved,
+/// not copied: nothing else reads them).
+fn first_load_of(
+    outcome: &mut gitpoulpi_link::RefreshOutcome,
+) -> (
+    crate::panels::log::FirstLoad,
+    crate::panels::refs::FirstRefs,
+) {
+    let refs = outcome.refs_result.as_ref().ok().cloned();
+    let remotes = outcome.remotes_result.as_ref().ok().cloned();
+    let stashes = outcome.stashes_result.as_ref().ok().cloned();
+    fn take<T>(r: &mut gitpoulpi_core::Result<T>) -> Option<T> {
+        std::mem::replace(r, Err(gitpoulpi_core::Error::Backend(String::new()))).ok()
+    }
+    let submodules = outcome.submodules_result.as_ref().ok().cloned();
+    let merge_names = std::sync::Arc::new(std::mem::take(&mut outcome.merge_names));
+    let log = crate::panels::log::FirstLoad {
+        log: take(&mut outcome.log_result),
+        log_limit: outcome.log_limit,
+        refs: refs.clone(),
+        merge_names,
+        stashes: stashes.clone(),
+        status: take(&mut outcome.status_result),
+        remotes: remotes.clone(),
+    };
+    let pane = crate::panels::refs::FirstRefs {
+        refs,
+        remotes,
+        stashes,
+        submodules,
+    };
+    (log, pane)
 }
 
 fn sort(events: Vec<LinkEvent>) -> Drained {
@@ -195,6 +238,9 @@ fn sort(events: Vec<LinkEvent>) -> Drained {
                 // message: anything on the status line then is the user's (the terminal UI's rule).
                 if !outcome.summary.first && outcome.scope != gitpoulpi_link::FIRST_LOAD_LATER {
                     d.refreshed = true;
+                }
+                if outcome.summary.first {
+                    d.first = Some(Box::new(first_load_of(&mut outcome)));
                 }
                 // The first outcome only says what the panels loaded themselves just now.
                 if !outcome.summary.first {
@@ -230,7 +276,12 @@ impl Workspace {
     /// Starts the task that applies what the link queues. Call once from `Workspace::new`.
     pub(super) fn start_pump(&mut self, cx: &mut Context<Self>) {
         let notifier = self.backend.notifier().clone();
-        let mut seen = notifier.epoch();
+        // From the start when the link already woke (it can be started before the window: `daemon::prestart`).
+        let mut seen = if notifier.epoch() > 0 {
+            0
+        } else {
+            notifier.epoch()
+        };
         self._pump = Some(cx.spawn(async move |this, cx| loop {
             notifier.changed(&mut seen).await;
             if this.update(cx, |this, cx| this.on_link_wake(cx)).is_err() {
@@ -259,6 +310,13 @@ impl Workspace {
         if let Some(generation) = drained.confirm_refs.take() {
             self.backend
                 .with_link(|link| link.confirm_pending_refs(generation));
+        }
+        // The first load is cheap to apply and the panels hold it either way, so a tab not on screen takes it too.
+        let failed = drained.failure.is_some();
+        if let Some(first) = drained.first.take() {
+            self.apply_first_load(*first, cx);
+        } else if failed {
+            self.read_unloaded_panels(cx);
         }
         if !self.active {
             // Not on screen: take what the link queued (so it does not pile up) and keep it folded into
@@ -406,6 +464,36 @@ impl Workspace {
         self.tick_conflict_badge(cx);
         self.tick_group_strip(cx);
         cx.notify();
+    }
+
+    /// The link's first refresh reaches the panels that wait for it: each takes its first load from it, or reads
+    /// it the ordinary way when it cannot (a part failed, the Log's walk or depth differs).
+    fn apply_first_load(
+        &mut self,
+        (log, pane): (
+            crate::panels::log::FirstLoad,
+            crate::panels::refs::FirstRefs,
+        ),
+        cx: &mut Context<Self>,
+    ) {
+        crate::open_trace::mark(crate::open_trace::Mark::FirstRefreshApplied);
+        if !self.refs.read(cx).loaded() && !self.refs.update(cx, |r, cx| r.load_first(pane, cx)) {
+            self.refs.update(cx, |r, cx| r.reload(cx));
+        }
+        if !self.log.read(cx).loaded() && !self.log.update(cx, |l, cx| l.load_first(log, cx)) {
+            self.log.update(cx, |l, cx| l.reload(cx));
+        }
+    }
+
+    /// The link stopped before its first refresh: the panels that wait for it read the ordinary way, so
+    /// the failure shows where it always did.
+    fn read_unloaded_panels(&mut self, cx: &mut Context<Self>) {
+        if !self.refs.read(cx).loaded() {
+            self.refs.update(cx, |r, cx| r.reload(cx));
+        }
+        if !self.log.read(cx).loaded() && !self.log.read(cx).loading() {
+            self.log.update(cx, |l, cx| l.reload(cx));
+        }
     }
 
     /// A refresh landed with nothing to say: the status message ends when it has been showing a while, as in

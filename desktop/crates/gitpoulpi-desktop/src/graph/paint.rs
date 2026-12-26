@@ -1147,6 +1147,7 @@ pub(super) fn paint_row(
     look: impl Into<NodeLook>,
     pal: &Palette,
 ) {
+    crate::open_trace::mark(crate::open_trace::Mark::GraphDrawn);
     let look = look.into();
     let mut ctx = Ctx {
         ox: bounds.origin.x.as_f32() + pad_x(),

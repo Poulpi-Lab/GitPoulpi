@@ -50,6 +50,11 @@ impl LogPanel {
         self.loaded_once
     }
 
+    /// A load is on its way.
+    pub fn loading(&self) -> bool {
+        self.reloading
+    }
+
     /// What the Log says now instead of rows, if anything.
     pub fn notice(&self) -> Option<Notice> {
         if let Some(e) = &self.load_error {

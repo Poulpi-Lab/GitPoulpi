@@ -54,6 +54,36 @@ pub struct Backend {
 
 pub type Shared = Arc<Backend>;
 
+/// The link started before the window existed, waiting for the tab that takes it ([`prestart`]).
+static PRESTARTED: Mutex<Option<(String, PathBuf, Shared)>> = Mutex::new(None);
+
+/// Starts the link of the repository the window will open on, before the window is built: the link reads
+/// the repository on its own thread while the toolkit creates the window (about 0.3 s on a software
+/// renderer), instead of starting only once the window's constructor runs. [`Backend::start_in`] hands the
+/// started link to the tab that asks for the same repository in the same session; a start that does not
+/// open it leaves it to end with the process.
+pub fn prestart(session: &str, repo_path: &Path) {
+    let Some(root) = find_root(repo_path) else {
+        return;
+    };
+    let Ok(started) = Backend::start_in(session.to_string(), &root) else {
+        return;
+    };
+    *PRESTARTED.lock().unwrap_or_else(|e| e.into_inner()) =
+        Some((session.to_string(), root, started));
+}
+
+fn take_prestarted(session: &str, root: &Path) -> Option<Shared> {
+    let mut slot = PRESTARTED.lock().unwrap_or_else(|e| e.into_inner());
+    if !slot
+        .as_ref()
+        .is_some_and(|(s, r, _)| s == session && r == root)
+    {
+        return None;
+    }
+    slot.take().map(|(_, _, started)| started)
+}
+
 impl Backend {
     /// Opens the repository enclosing `repo_path` in the daemon of its default session (the session the
     /// terminal UI and the CLI use for it).
@@ -66,6 +96,9 @@ impl Backend {
     /// [`Backend::start`] in a named session (`--session`).
     pub fn start_in(session: String, repo_path: &Path) -> anyhow::Result<Shared> {
         let root = find_root(repo_path).ok_or_else(|| anyhow::anyhow!("not a git repository"))?;
+        if let Some(started) = take_prestarted(&session, &root) {
+            return Ok(started);
+        }
         let notifier = Arc::new(Notifier::default());
         let open = open_link(&session, &root, &notifier);
         Ok(Arc::new(Self {
@@ -283,12 +316,14 @@ fn ensure_session_daemon(session: &str) {
     if matches!(started, Ok(Ok(_))) {
         ensured.push(session.to_string());
     }
+    crate::open_trace::mark(crate::open_trace::Mark::DaemonReady);
 }
 
 fn open_repo_link(session: &str, repo: RepoRef, notifier: &Arc<Notifier>) -> Open {
     ensure_session_daemon(session);
     let host = DesktopHost::new(notifier.clone());
     let link = gitpoulpi_link::start(session.to_string(), repo.clone(), host.clone());
+    crate::open_trace::mark(crate::open_trace::Mark::LinkStarted);
     let requester = link.activity_handle().raw.requester();
     // A write to a host (a comment, a task tick) tells the other windows and sessions through it.
     gitpoulpi_link::hosting_notify::set_requester(requester.clone());

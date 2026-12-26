@@ -18,6 +18,7 @@ mod lfs;
 mod locked_folder;
 mod log_continue;
 mod log_hidden;
+mod log_provisional;
 mod log_refs;
 mod mailmap;
 mod network_auth;
@@ -71,6 +72,7 @@ pub use lfs::*;
 pub use locked_folder::*;
 pub use log_continue::*;
 pub use log_hidden::*;
+pub use log_provisional::*;
 pub use log_refs::*;
 pub use mailmap::*;
 pub use network_auth::*;
@@ -142,6 +144,11 @@ macro_rules! for_each_contract_check {
             check_log_pages_after_a_commit_amend_branch_and_fetch,
             check_log_all_refs_includes_a_detached_head_no_ref_reaches,
             check_log_hidden_drops_commits_only_hidden_refs_reach,
+            check_log_provisional_page_keeps_parents_below_children,
+            check_log_provisional_short_page_is_a_valid_part_of_history,
+            check_log_provisional_is_exact_when_it_cannot_be_quick,
+            check_log_provisional_honours_hidden_refs,
+            check_log_provisional_of_a_shallow_clone_is_the_exact_page,
             check_log_hidden_keeps_head_even_if_its_branch_is_hidden,
             check_log_hidden_remote_prefix_covers_nested_and_later_branches,
             check_log_hidden_ignores_a_remote_head_symref,
@@ -808,6 +815,7 @@ mod meta_tests {
             include_str!("log_refs.rs"),
             include_str!("log_continue.rs"),
             include_str!("log_hidden.rs"),
+            include_str!("log_provisional.rs"),
             include_str!("staging.rs"),
             include_str!("stat_cache.rs"),
             include_str!("repo_formats.rs"),

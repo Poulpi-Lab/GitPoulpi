@@ -99,18 +99,33 @@ pub(crate) fn run_with_head_fallback(
     go(&with_head(args)).or_else(|_| go(args))
 }
 
+/// Whether `opts` asks for a provisional page and this read can give one: the first page of an
+/// all-refs walk with no path filter, where parents are not rewritten (`LogOptions::provisional`).
+fn quick_page(repo: &RepoRef, opts: &LogOptions) -> bool {
+    opts.provisional
+        && opts.all_refs
+        && opts.skip == 0
+        && opts.paths.is_empty()
+        && !gitpoulpi_core::paths::parents_rewritten(&repo.root)
+}
+
 pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     let format = log_format(opts.use_mailmap);
+    let quick = quick_page(repo, opts);
 
     // `--topo-order`: `git log` alone only guarantees reverse-chronological
     // order, so on diverged branches a parent could surface before its
     // child and break the TUI's lane bookkeeping (parents must come later
     // in `nodes`). Matches the git2 backend's `TIME | TOPOLOGICAL` sort.
-    let mut args = vec![
-        "log".to_string(),
-        "--topo-order".to_string(),
-        format!("--format={format}"),
-    ];
+    // Without a commit-graph file git cannot give that order before it has
+    // walked the whole history, so a provisional page leaves it out: git's
+    // default walk by commit date streams, and `provisional_order` puts
+    // the few parents it gives early below their children.
+    let mut args = vec!["log".to_string()];
+    if !quick {
+        args.push("--topo-order".to_string());
+    }
+    args.push(format!("--format={format}"));
     // `--skip` before `-n`: git applies skip first and then counts `-n`
     // regardless of command-line order, which is the paging semantics
     // `check_log_skip_pages_history` pins and the git2 revwalk mirrors.
@@ -174,8 +189,13 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
         Err(_) => return Ok(CommitGraph::default()),
     };
 
+    let nodes = parse_nodes(&raw);
     Ok(CommitGraph {
-        nodes: parse_nodes(&raw),
+        nodes: if quick {
+            gitpoulpi_core::domain::provisional_order(nodes)
+        } else {
+            nodes
+        },
     })
 }
 

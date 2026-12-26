@@ -7,7 +7,7 @@ IPC surfaces are stable within a major version).
 
 ## [Unreleased]
 
-## [1.9.0] - 2026-12-25
+## [1.9.0] - 2026-12-26
 
 ### GitPoulpi Desktop
 - **On Windows the interface is drawn in the weight chosen.** Light, Regular and Medium were all drawn SemiBold there, so the whole window looked bold and Settings > Appearance > Fonts changed nothing below SemiBold. Regular, the default, is now regular, as on Linux.

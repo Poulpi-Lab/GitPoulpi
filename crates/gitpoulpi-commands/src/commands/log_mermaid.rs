@@ -79,6 +79,7 @@ pub(super) async fn log_mermaid(session: &mut Session, args: Args) -> Result<Emi
                     paths: args.path.iter().map(Into::into).collect(),
                     use_mailmap: false,
                     hidden: Default::default(),
+                    provisional: false,
                 },
             )
             .await?

@@ -513,6 +513,7 @@ async fn dispatch(session: &mut Session, command: Commands) -> Result<Emitted, S
                 paths: path.into_iter().map(Into::into).collect(),
                 use_mailmap: false,
                 hidden: Default::default(),
+                provisional: false,
             };
             let log: CommitGraph = session
                 .call(OperationKind::Log, json!({ "opts": opts }))

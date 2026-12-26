@@ -7,6 +7,10 @@ pub struct RefreshOutcome {
     /// `refresh_trace`); the frontend finishes it once it has drawn it.
     pub trace: Option<Box<RefreshTrace>>,
     pub log_result: GitResult<CommitGraph>,
+    /// `log_result` is the provisional first page (`LogOptions::provisional`), shown while the exact one
+    /// is still being walked: not the exact order, and no later page may be asked for until the exact
+    /// page replaces it (the outcome that follows, `scope` the Log alone, carries it).
+    pub log_provisional: bool,
     /// How many commits `log_result` was asked for: the depth when the
     /// refresh was sent, which pages landing meanwhile do not change.
     pub log_limit: usize,
@@ -93,6 +97,14 @@ pub struct RefreshOutcome {
     pub summary: RefreshSummary,
     /// The hashes `summary` compares.
     pub(super) parts: PartHashes,
+}
+
+impl RefreshOutcome {
+    /// This refresh read the Log and what it read is the exact page: the one that ends a provisional
+    /// first page (`log_provisional`), whether or not its commits differ from it.
+    pub fn read_exact_log(&self) -> bool {
+        self.read_hashes.log.is_some() && !self.log_provisional && self.log_result.is_ok()
+    }
 }
 
 /// Content hashes of the Log, Refs, Stashes and LFS reads of one refresh, `None`

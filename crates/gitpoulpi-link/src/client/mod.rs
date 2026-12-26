@@ -69,6 +69,7 @@ pub mod host;
 mod link_ctx;
 mod link_loop;
 mod log_filter;
+mod log_first;
 mod merge;
 mod messages;
 mod origin;
@@ -127,6 +128,8 @@ mod host_tests;
 mod link_guard;
 #[cfg(test)]
 mod link_lifetime_tests;
+#[cfg(test)]
+mod log_first_tests;
 #[cfg(test)]
 mod outcome_tests;
 #[cfg(test)]

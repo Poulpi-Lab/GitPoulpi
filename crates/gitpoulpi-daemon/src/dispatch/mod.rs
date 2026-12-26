@@ -706,6 +706,11 @@ pub fn dispatch_cached_reply(
             cache, backend, request, repo,
         )));
     }
+    // A provisional Log page (`LogOptions::provisional`) is a quick look, not the Log: it is never put
+    // in the read cache (nor held for `log_carry`), where a later exact read would be answered with it.
+    if is_provisional_log(request) {
+        return CachedReply::Dispatched(Box::new(dispatch(backend, request)));
+    }
     let idle = crate::cache::idle::is_idle_read(request.command);
     let (Some(repo), true) = (
         &request.repo,
@@ -816,6 +821,17 @@ pub fn dispatch_cached_reply(
     }
 }
 
+/// Whether `request` is a `Log` read that asks for the provisional page (`LogOptions::provisional`).
+fn is_provisional_log(request: &Request) -> bool {
+    request.command == OperationKind::Log
+        && request
+            .args
+            .get("opts")
+            .and_then(|opts| opts.get("provisional"))
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false)
+}
+
 /// A `Log` read through the targeted Log (`log_carry`), with what
 /// [`dispatch`] does around a read: the undo housekeeping, the fallback
 /// encoding scope.
@@ -842,6 +858,9 @@ fn log_carried(
     };
     // `log.use_mailmap` is the daemon's to say, not the client's.
     opts.use_mailmap = crate::mailmap::enabled();
+    if opts.all_refs && opts.skip == 0 {
+        crate::test_hook::hold_exact_log();
+    }
     let run = || cache.log_carry.answer(backend, &repo, &opts, key);
     let result = match crate::encoding::for_request(request) {
         Some(label) => gitpoulpi_core::domain::with_fallback_encoding(Some(&label), run),

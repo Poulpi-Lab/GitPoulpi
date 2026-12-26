@@ -141,6 +141,10 @@ pub fn open_launch_window(
     let general = PrefsStore::get(cx).common().general.clone();
     let plan = tabs::startup::plan(paths, &general, launch);
     let session = plan.session.clone();
+    // The repository the window opens on is read while the window is being built (`daemon::prestart`).
+    if let Some(start) = &plan.start {
+        crate::daemon::prestart(&session, start);
+    }
     open_shell(cx, session, move |shell, window, cx| {
         shell.restore(plan.tabs, plan.start, window, cx);
     })
@@ -169,7 +173,9 @@ fn open_shell(
     let store =
         tabs::store::SessionStore::new(PrefsStore::get(cx).paths().cloned(), session.clone());
     crate::folder_picker::install_session(store.clone());
+    crate::open_trace::mark(crate::open_trace::Mark::WindowOpening);
     let opened = gpui_kit::open_window(window_options(cx), cx, move |window, cx| {
+        crate::open_trace::mark(crate::open_trace::Mark::WindowBuilding);
         window.set_window_title("GitPoulpi");
         // A `system` theme is GitPoulpi Dark or Light as the desktop's appearance is, and follows it live.
         PrefsStore::set_system_dark(cx, crate::theme::is_dark(window.appearance()));
@@ -185,6 +191,7 @@ fn open_shell(
             shell
         })
     })?;
+    crate::open_trace::mark(crate::open_trace::Mark::WindowCreated);
     cx.activate(true);
     Ok(opened)
 }

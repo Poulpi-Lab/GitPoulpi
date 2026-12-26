@@ -276,6 +276,45 @@ pub(crate) fn wip_row(
     Row::new(cells)
 }
 
+/// The commit on the Log's first visible row, `None` at the top of the list (nothing to keep there) and
+/// on a WIP or stash row. What a swap of the provisional page for the exact one scrolls back to
+/// ([`scroll_log_to_commit`]): the offset is a row index, and the rows under it change with the page.
+pub(crate) fn top_log_commit(
+    log_result: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    log_state: &TableState,
+    rows: &graph::LogRows,
+) -> Option<Oid> {
+    if log_state.offset() == 0 {
+        return None;
+    }
+    let g = log_result.as_ref().ok()?;
+    match rows.entry(log_state.offset()) {
+        graph::LogEntry::Commit(i) => g.nodes.get(i).map(|c| c.id),
+        graph::LogEntry::Wip | graph::LogEntry::Stash(_) => None,
+    }
+}
+
+/// Scrolls the Log so that `commit` is on its first visible row (through [`graph::LogRows`], like
+/// [`select_log_commit`]); reports whether it could. The selection is left alone.
+pub(crate) fn scroll_log_to_commit(
+    log_result: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    rows: &graph::LogRows,
+    log_state: &mut TableState,
+    commit: Oid,
+) -> bool {
+    let Ok(graph) = log_result.as_ref() else {
+        return false;
+    };
+    let Some(index) = graph.nodes.iter().position(|n| n.id == commit) else {
+        return false;
+    };
+    if !rows.is_shown(index) {
+        return false;
+    }
+    *log_state.offset_mut() = rows.commit_display_index(index);
+    true
+}
+
 /// Puts the Log's selection on `commit` and reports whether it could.
 ///
 /// A node's index in `CommitGraph` is not its index in the table: the

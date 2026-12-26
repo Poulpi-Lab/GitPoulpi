@@ -90,6 +90,9 @@ pub(super) struct LinkConn {
     pub(super) repo: RepoRef,
     /// The last answer to each conditional read (see `refresh::call_cached`).
     pub(super) memo: Arc<std::sync::Mutex<refresh::ReadMemo>>,
+    /// Whether the exact first page of the Log is still being read after the provisional one was shown
+    /// (`log_first`).
+    pub(super) exact_log: Arc<super::log_first::ExactLog>,
 }
 
 impl LinkConn {

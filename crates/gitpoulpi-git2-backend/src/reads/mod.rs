@@ -341,6 +341,11 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     let git_repo = open(repo)?;
     // `log.use_mailmap`: the same files `git log --format=%aN` reads.
     let mailmap = opts.use_mailmap.then(|| load_mailmap(&git_repo));
+    // The quick first page a client shows while it waits for this walk (`LogOptions::provisional`):
+    // a walk by date, which streams, and nothing of it is kept.
+    if quick_page(repo, &git_repo, opts) {
+        return provisional_page(&git_repo, opts, mailmap.as_ref());
+    }
     // The same walk asked before (another page, another limit): its kept order (`walk_cache`), keyed
     // on the commits the walk starts from.
     let pushes = walk_cache::cacheable(opts)
@@ -388,11 +393,76 @@ pub fn log(repo: &RepoRef, opts: &LogOptions) -> Result<CommitGraph> {
     walk_page(&git_repo, opts, mailmap.as_ref())
 }
 
-/// The revwalk [`log`] runs, its tips pushed and its order set; `None` for the valid, empty walks (no
-/// revwalk, an unborn branch).
+/// The order of the exact walk: libgit2's date + topological sort.
+const EXACT_SORT: git2::Sort = git2::Sort::TIME.union(git2::Sort::TOPOLOGICAL);
+
+/// Whether `opts` asks for a provisional page and this read can give one: the first page of an all-refs
+/// walk with no path filter, where parents are not rewritten (`LogOptions::provisional`).
+fn quick_page(repo: &RepoRef, git_repo: &git2::Repository, opts: &LogOptions) -> bool {
+    opts.provisional
+        && opts.all_refs
+        && opts.skip == 0
+        && opts.paths.is_empty()
+        && !git_repo.is_shallow()
+        && !gitpoulpi_core::paths::parents_rewritten(&repo.root)
+}
+
+/// The provisional page: libgit2's walk by commit date alone, which hands out a commit as soon as it
+/// is the newest of those reached (no commit-graph file, no whole-history sort), then put in an order
+/// where no loaded parent comes before a loaded child (`provisional_order`). Not the exact order.
+fn provisional_page(
+    git_repo: &git2::Repository,
+    opts: &LogOptions,
+    mailmap: Option<&gitpoulpi_core::domain::rewrite::Mailmap>,
+) -> Result<CommitGraph> {
+    // libgit2's own revwalk parses every commit the tips reach before it gives the first one, whatever
+    // the sort (measured: no faster than the exact walk on 400,000 commits), so the walk by date is
+    // done here: a queue of the commits reached, newest first, each one's parents queued when it is
+    // taken, which is what `git log` does and reads only the commits it gives.
+    let Some(tips) = graph_walk::pushes(git_repo, opts) else {
+        return Ok(CommitGraph::default());
+    };
+    // Several refs often sit on one commit: queued once, or the page would hold it twice.
+    let mut seen = std::collections::HashSet::new();
+    let mut queue = std::collections::BinaryHeap::new();
+    let mut next = 0u64;
+    let mut queue_up =
+        |queue: &mut std::collections::BinaryHeap<_>, oid: git2::Oid| -> Result<()> {
+            let time = git_repo.find_commit(oid).map_err(map_err)?.time().seconds();
+            // Newest first; of equal dates, the one reached first.
+            queue.push((time, std::cmp::Reverse(next), oid));
+            next += 1;
+            Ok(())
+        };
+    for tip in tips {
+        if seen.insert(tip) {
+            queue_up(&mut queue, tip)?;
+        }
+    }
+    let mut nodes = Vec::new();
+    while let Some((_, _, oid)) = queue.pop() {
+        if opts.limit.is_some_and(|limit| nodes.len() as u32 >= limit) {
+            break;
+        }
+        let commit = git_repo.find_commit(oid).map_err(map_err)?;
+        for parent in commit.parent_ids() {
+            if seen.insert(parent) {
+                queue_up(&mut queue, parent)?;
+            }
+        }
+        nodes.push(commit_node(git_repo, oid, mailmap)?);
+    }
+    Ok(CommitGraph {
+        nodes: gitpoulpi_core::domain::provisional_order(nodes),
+    })
+}
+
+/// The revwalk [`log`] runs, its tips pushed and its order set (`sorting`); `None` for the valid, empty
+/// walks (no revwalk, an unborn branch).
 fn prepared_walk<'r>(
     git_repo: &'r git2::Repository,
     opts: &LogOptions,
+    sorting: git2::Sort,
 ) -> Result<Option<git2::Revwalk<'r>>> {
     let mut revwalk = match git_repo.revwalk() {
         Ok(w) => w,
@@ -427,9 +497,7 @@ fn prepared_walk<'r>(
     // lane bookkeeping in `build_graph_lines` (it assumes parents appear
     // later in `nodes`). TOPOLOGICAL enforces "children before parents";
     // with TIME it is the git2 equivalent of `git log --graph --date-order`.
-    revwalk
-        .set_sorting(git2::Sort::TIME | git2::Sort::TOPOLOGICAL)
-        .map_err(map_err)?;
+    revwalk.set_sorting(sorting).map_err(map_err)?;
     Ok(Some(revwalk))
 }
 
@@ -446,7 +514,7 @@ fn full_order(
     if let Some(walked) = graph_walk::walk(git_repo, pushes, true) {
         return Some(walked);
     }
-    let revwalk = prepared_walk(git_repo, opts).ok()??;
+    let revwalk = prepared_walk(git_repo, opts, EXACT_SORT).ok()??;
     let order = revwalk.collect::<std::result::Result<Vec<_>, _>>().ok()?;
     Some(graph_walk::Walked { order, graph: None })
 }
@@ -458,7 +526,7 @@ fn walk_page(
     mailmap: Option<&gitpoulpi_core::domain::rewrite::Mailmap>,
 ) -> Result<CommitGraph> {
     walk_cache::note_full_walk();
-    let Some(revwalk) = prepared_walk(git_repo, opts)? else {
+    let Some(revwalk) = prepared_walk(git_repo, opts, EXACT_SORT)? else {
         // No revwalk, or an unborn branch (no commits yet): a valid, empty state.
         return Ok(CommitGraph::default());
     };

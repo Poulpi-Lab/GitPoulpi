@@ -44,6 +44,16 @@ pub struct LogOptions {
     /// to it), even when its branch is hidden. Ignored without `all_refs`.
     #[serde(default, skip_serializing_if = "RefFilter::is_empty")]
     pub hidden: RefFilter,
+    /// Ask for a quick first page instead of the exact one: the commits a walk by commit date
+    /// reaches first (it streams, so it needs no generation numbers), put in an order where no
+    /// loaded commit comes before a loaded child of it (`provisional_order`). It is not the exact
+    /// order and a few of its commits differ from the exact page's, so the caller shows it only until
+    /// the exact page it asked for at the same time arrives. Honoured for the first page of an
+    /// all-refs walk with no path filter, in a repository with no shallow file or grafts; for any
+    /// other read the answer is the exact page. Never cached by the daemon. Absent from the wire
+    /// when false, so every other client (and the CLI and MCP) reads exactly as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub provisional: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

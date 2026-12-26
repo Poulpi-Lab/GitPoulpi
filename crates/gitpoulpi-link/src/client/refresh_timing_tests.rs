@@ -16,13 +16,13 @@ use std::process::Command;
 use std::time::Instant;
 
 /// Everything a link under test needs, with the ends a test reads.
-struct TestLink {
-    link: LinkGuard,
-    action_tx: tokio::sync::mpsc::UnboundedSender<(Option<Ticket>, Action)>,
-    outcome_rx: OutcomeReceiver,
+pub(super) struct TestLink {
+    pub(super) link: LinkGuard,
+    pub(super) action_tx: tokio::sync::mpsc::UnboundedSender<(Option<Ticket>, Action)>,
+    pub(super) outcome_rx: OutcomeReceiver,
     error_rx: std_mpsc::Receiver<String>,
     // Held so the loop's arms stay open.
-    _manual: tokio::sync::mpsc::UnboundedSender<()>,
+    pub(super) _manual: tokio::sync::mpsc::UnboundedSender<()>,
     _keep: Vec<Box<dyn std::any::Any + Send>>,
 }
 
@@ -30,11 +30,23 @@ fn start_link(endpoint: gitpoulpi_ipc::Endpoint, session: &str, repo: RepoRef) -
     start_link_polling(endpoint, session, repo, AUTO_REFRESH_INTERVAL)
 }
 
-fn start_link_polling(
+pub(super) fn start_link_polling(
     endpoint: gitpoulpi_ipc::Endpoint,
     session: &str,
     repo: RepoRef,
     poll: Duration,
+) -> TestLink {
+    start_link_with_deadline(endpoint, session, repo, poll, None)
+}
+
+/// [`start_link_polling`] with the deadline of the first load's provisional Log page set (`None`: the
+/// link's own).
+pub(super) fn start_link_with_deadline(
+    endpoint: gitpoulpi_ipc::Endpoint,
+    session: &str,
+    repo: RepoRef,
+    poll: Duration,
+    provisional_after: Option<Duration>,
 ) -> TestLink {
     let (manual_refresh_tx, manual_refresh_rx) = tokio::sync::mpsc::unbounded_channel();
     let (action_tx, action_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -56,7 +68,7 @@ fn start_link_polling(
         Box::new(merge_tx),
         Box::new(log_page_tx),
     ];
-    let link = LinkGuard::spawn(TEST_POLL_INTERVAL.scope(
+    let looped = TEST_POLL_INTERVAL.scope(
         poll,
         link_loop_with_port(
             endpoint,
@@ -89,7 +101,17 @@ fn start_link_polling(
             },
             Default::default(),
         ),
-    ));
+    );
+    let link = LinkGuard::spawn(async move {
+        match provisional_after {
+            Some(after) => {
+                super::log_first::TEST_PROVISIONAL_AFTER
+                    .scope(after, looped)
+                    .await
+            }
+            None => looped.await,
+        }
+    });
     TestLink {
         link,
         action_tx,
@@ -100,7 +122,7 @@ fn start_link_polling(
     }
 }
 
-async fn recv_within(rx: &OutcomeReceiver, limit: Duration) -> Option<RefreshOutcome> {
+pub(super) async fn recv_within(rx: &OutcomeReceiver, limit: Duration) -> Option<RefreshOutcome> {
     let started = Instant::now();
     loop {
         match rx.try_recv() {

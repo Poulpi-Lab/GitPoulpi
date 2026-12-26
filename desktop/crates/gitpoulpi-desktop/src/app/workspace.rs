@@ -287,8 +287,8 @@ impl gpui_kit::EventEmitter<TabNote> for Workspace {}
 impl Workspace {
     pub fn new(backend: Shared, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let layout = PrefsStore::get(cx).layout();
-        let refs = cx.new(|cx| RefsPanel::new(backend.clone(), window, cx));
-        let log = cx.new(|cx| LogPanel::new(backend.clone(), window, cx));
+        let refs = cx.new(|cx| RefsPanel::new_awaiting_first_load(backend.clone(), window, cx));
+        let log = cx.new(|cx| LogPanel::new_awaiting_first_load(backend.clone(), window, cx));
         let right = cx.new(|cx| RightPanel::new(backend.clone(), window, cx));
         right.update(cx, |r, _| r.set_log(log.clone()));
         let diff = cx.new(|cx| DiffPane::new(window, cx));
@@ -1356,6 +1356,7 @@ impl Render for Workspace {
         // The focus light starts over (`util::focus_mark`): nothing is laid out yet this frame.
         crate::util::focus_mark::new_frame(window);
         self.renders.set(self.renders.get() + 1);
+        crate::open_trace::mark(crate::open_trace::Mark::FirstFrame);
         // Git timings: a traced refresh is shown by this frame.
         self.finish_refresh_trace();
         self.sync_left_auto();

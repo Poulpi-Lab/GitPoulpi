@@ -427,6 +427,13 @@ impl WindowState {
             let kept_commit =
                 selected_log_commit(&self.log_result, &self.log_state, &self.log_order);
             let wip_before = self.log_order.has_wip();
+            // The provisional first page is about to be replaced by the exact one, whose rows differ
+            // from row to row: the commit at the top of the view is kept on top, like the selection.
+            let top_commit = self
+                .lazy_log
+                .is_provisional()
+                .then(|| top_log_commit(&self.log_result, &self.log_state, &self.log_order))
+                .flatten();
             // A scoped refresh (a stage, say) re-read only what its
             // `ChangeScope` names; the other results are placeholders and
             // the previous ones stay. Status is always re-read.
@@ -459,12 +466,16 @@ impl WindowState {
             // A Log read under another hidden-refs filter than the one in
             // use is a walk of other tips: not taken, nor its hash recorded
             // (the refresh the filter change asked for brings the right one).
-            let changed =
-                self.read_hashes
-                    .apply(outcome.read_hashes.for_filter_generation(
-                        outcome.log_filter_gen,
-                        self.link.log_filter_generation(),
-                    ));
+            let read_hashes = outcome
+                .read_hashes
+                .for_filter_generation(outcome.log_filter_gen, self.link.log_filter_generation());
+            // Whether the Log this outcome read is the provisional page (no later page is asked for
+            // while it is held), even when it equals what is held.
+            let log_read = read_hashes.log.is_some();
+            let changed = self.read_hashes.apply(read_hashes);
+            if log_read {
+                self.lazy_log.set_provisional(outcome.log_provisional);
+            }
             if changed.log {
                 self.log_result = outcome.log_result;
                 self.log_gen += 1;
@@ -601,6 +612,14 @@ impl WindowState {
                 &self.refs_result,
                 &self.log_order,
             );
+            if let Some(commit) = top_commit.filter(|_| changed.log) {
+                scroll_log_to_commit(
+                    &self.log_result,
+                    &self.log_order,
+                    &mut self.log_state,
+                    commit,
+                );
+            }
             // (The WIP row appearing or going is left to the index: the
             // selection then lands on it, or on the top commit, as before.)
             if let Some(commit) = kept_commit.filter(|_| self.log_order.has_wip() == wip_before) {

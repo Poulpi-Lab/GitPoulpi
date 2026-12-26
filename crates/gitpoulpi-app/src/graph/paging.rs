@@ -94,6 +94,10 @@ pub struct LazyLog {
     in_flight: Option<usize>,
     /// Latched once history has been walked to its root.
     exhausted: bool,
+    /// The held first page is the provisional one (`LogOptions::provisional`), not the exact order: a
+    /// page asked for now would be a slice of the exact walk laid after commits of another order, so
+    /// none is asked for until the exact page replaces it.
+    provisional: bool,
 }
 
 impl LazyLog {
@@ -104,7 +108,18 @@ impl LazyLog {
             front: 0,
             in_flight: None,
             exhausted: false,
+            provisional: false,
         }
+    }
+
+    /// Whether the held first page is the provisional one (set from the refresh that carried it,
+    /// cleared by the one that brings the exact page): no later page is asked for meanwhile.
+    pub fn set_provisional(&mut self, provisional: bool) {
+        self.provisional = provisional;
+    }
+
+    pub fn is_provisional(&self) -> bool {
+        self.provisional
     }
 
     /// Declares that the first `front` held commits are outside the paged
@@ -164,6 +179,7 @@ impl LazyLog {
         self.front = 0;
         self.in_flight = None;
         self.exhausted = false;
+        self.provisional = false;
     }
 
     pub fn is_loading(&self) -> bool {
@@ -230,6 +246,7 @@ impl LazyLog {
     pub fn next_page(&self, rows_below_view: usize, visible_rows: usize) -> Option<LogPageRequest> {
         if !self.settings.lazy_load
             || self.exhausted
+            || self.provisional
             || self.in_flight.is_some()
             || self.walk_loaded() == 0
         {
@@ -332,6 +349,25 @@ mod tests {
     fn loaded(lazy: &mut LazyLog, n: usize) -> Vec<CommitNode> {
         lazy.on_refresh(n);
         (0..n).map(|i| node(i as u8)).collect()
+    }
+
+    /// A page asked while the held first page is provisional would be a slice of the exact walk laid
+    /// after commits of another order: none is asked for until the exact page replaces it.
+    #[test]
+    fn no_page_is_asked_for_while_the_first_page_is_provisional() {
+        let mut lazy = LazyLog::new(settings(10, 5));
+        loaded(&mut lazy, 10);
+        let page = LogPageRequest { skip: 10, limit: 5 };
+        assert_eq!(lazy.next_page(0, 20), Some(page));
+        lazy.set_provisional(true);
+        assert!(lazy.is_provisional());
+        assert_eq!(lazy.next_page(0, 20), None);
+        lazy.set_provisional(false);
+        assert_eq!(lazy.next_page(0, 20), Some(page));
+        // A walk that changed under the loader forgets it too.
+        lazy.set_provisional(true);
+        lazy.restart();
+        assert!(!lazy.is_provisional());
     }
 
     #[test]

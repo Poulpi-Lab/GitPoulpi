@@ -31,6 +31,9 @@ Usage: cargo run --release -p xtask -- perf --first-page [options]
   --runs <n>       samples per measurement (median), default 7
   --rebuild        regenerate the fixture
   --no-budget      print only
+  --provisional    instead: the first open of a repository with no commit-graph file, provisional
+                   page against exact page, both backends, 1 s budget; commits default 400000,
+                   files 500, runs 3 (off by default: a large fixture)
 Fixture under $GITPOULPI_PERF_DIR (default target/perf)/tuning-<commits>-<files>.";
 
 /// The git2 first page with the commit-graph file over libgit2's own walk, both medians of the same
@@ -82,6 +85,9 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         println!("{USAGE}");
         return Ok(0);
+    }
+    if args.iter().any(|a| a == "--provisional") {
+        return run_provisional(args);
     }
     let num = |flag: &str, default: usize| -> Result<usize, String> {
         match args.iter().position(|a| a == flag) {
@@ -244,4 +250,119 @@ pub fn run(args: &[String]) -> Result<i32, String> {
         if over { "OVER" } else { "ok" }
     );
     Ok(if enforce && (over || !same) { 1 } else { 0 })
+}
+
+/// Budget for the provisional first page of a repository with no commit-graph file: what the window
+/// waits for on a first open after a clone, per backend.
+const PROVISIONAL_BUDGET_MS: f64 = 1000.0;
+
+/// `perf --first-page --provisional`: the first open of a very large repository with no commit-graph
+/// file. Both backends give the provisional page (a walk by date) and the exact one for comparison;
+/// the provisional page must come in under [`PROVISIONAL_BUDGET_MS`] and have no parent above its
+/// child. Off by default: the fixture is `--commits` (default 400,000) commits, a few hundred MiB
+/// and a minute or two to generate.
+fn run_provisional(args: &[String]) -> Result<i32, String> {
+    let num = |flag: &str, default: usize| -> Result<usize, String> {
+        match args.iter().position(|a| a == flag) {
+            Some(i) => args
+                .get(i + 1)
+                .and_then(|v| v.parse().ok())
+                .ok_or(format!("bad {flag}")),
+            None => Ok(default),
+        }
+    };
+    let commits = num("--commits", 400_000)?;
+    let files = num("--files", 500)?;
+    let runs = num("--runs", 3)?.max(1);
+    let enforce = !args.iter().any(|a| a == "--no-budget");
+    let root = std::env::var_os("GITPOULPI_PERF_DIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| crate::perf::workspace_root().join("target/perf"));
+    std::env::set_var("GITPOULPI_CONFIG_DIR", root.join("cfg"));
+    std::env::set_var("GITPOULPI_GIT_COMMIT_GRAPH_MAINTENANCE", "false");
+    let dir = root.join(format!("first-open-{commits}-{files}"));
+    if args.iter().any(|a| a == "--rebuild") || !dir.join(".git").exists() {
+        eprintln!(
+            "building {commits} commits x {files} files in {} ...",
+            dir.display()
+        );
+        crate::perf_tuning::build(&dir, commits, files)?;
+    }
+    let repo = RepoRef::from_root(&dir);
+    let info = dir.join(".git/objects/info");
+    let first = gitpoulpi_config::DEFAULT_INITIAL_COMMITS_IN_GRAPH;
+    let log = |provisional: bool| LogOptions {
+        limit: Some(first),
+        all_refs: true,
+        provisional,
+        ..Default::default()
+    };
+    let git2 = Git2Backend::new();
+    let system = SystemGitBackend::new();
+    // A repository just cloned: no commit-graph file.
+    let reset = || {
+        let _ = std::fs::remove_file(info.join("commit-graph"));
+        let _ = std::fs::remove_dir_all(info.join("commit-graphs"));
+        gitpoulpi_git2_backend::forget_kept_log_walks();
+    };
+    let mut rows: Vec<Row> = (0..4).map(|_| Row::default()).collect();
+    let mut ordered = true;
+    for _ in 0..=runs {
+        reset();
+        let page = git2.log(&repo, &log(true)).map_err(|e| e.to_string())?;
+        reset();
+        rows[0].0.push(ms(|| {
+            git2.log(&repo, &log(true)).unwrap();
+        }));
+        reset();
+        rows[1].0.push(ms(|| {
+            git2.log(&repo, &log(false)).unwrap();
+        }));
+        reset();
+        rows[2].0.push(ms(|| {
+            system.log(&repo, &log(true)).unwrap();
+        }));
+        reset();
+        rows[3].0.push(ms(|| {
+            system.log(&repo, &log(false)).unwrap();
+        }));
+        let at: std::collections::HashMap<_, _> = page
+            .nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.id, i))
+            .collect();
+        ordered &= page
+            .nodes
+            .iter()
+            .enumerate()
+            .all(|(i, n)| n.parents.iter().all(|p| at.get(p).is_none_or(|&j| j > i)));
+    }
+    println!(
+        "{commits} commits, {files} files, no commit-graph file, ms: first / median of {runs}"
+    );
+    println!("| first page ({first}), all refs | ms |");
+    println!("|---|---|");
+    for (label, row) in [
+        "git2, provisional",
+        "git2, exact",
+        "system git, provisional",
+        "system git, exact",
+    ]
+    .iter()
+    .zip(&rows)
+    {
+        println!("| {label} | {} |", row.cell());
+    }
+    println!(
+        "no parent above its child in the provisional page: {}",
+        if ordered { "yes" } else { "NO" }
+    );
+    let worst = rows[0].median().max(rows[2].median());
+    let over = worst > PROVISIONAL_BUDGET_MS;
+    println!(
+        "budget: provisional first page {worst:.0} ms <= {PROVISIONAL_BUDGET_MS:.0} ms: {}",
+        if over { "OVER" } else { "ok" }
+    );
+    Ok(if enforce && (over || !ordered) { 1 } else { 0 })
 }

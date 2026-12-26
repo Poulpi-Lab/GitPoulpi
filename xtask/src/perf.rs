@@ -47,7 +47,7 @@ Usage: cargo run -p xtask -- perf [options]
                      the untracked cache on a 50k-commit repository; see --tuning --help
   --first-page       time the Log's first page on a 50k-commit repository:
                      libgit2's walk, the commit-graph reader, system git;
-                     see --first-page --help
+                     see --first-page --help (--provisional: first open, no commit-graph file)
   --stale-index      time status when every file's stat data is stale (a copied
                      checkout) and the statuses after it; see --stale-index --help
   --tui              measure the real TUI binary instead (idle CPU, terminal

@@ -611,6 +611,7 @@ async fn every_action_sends_the_requests_the_golden_file_records() {
         session: s("characterize"),
         repo,
         memo: Default::default(),
+        exact_log: Default::default(),
     };
     let (action_error_tx, action_error_rx) = std_mpsc::channel();
     let (action_message_tx, action_message_rx) = std_mpsc::channel();

@@ -79,6 +79,18 @@ pub fn common_dir(git_dir: &Path) -> PathBuf {
     }
 }
 
+/// Whether the repository at `root` has its parents rewritten behind a walk's back: a shallow
+/// boundary (`shallow`) or grafts (`info/grafts`). A walk that does not go through the tool that
+/// applies them must leave such a repository alone (the provisional Log page does). A bare
+/// repository (`root` is the git directory) is read too.
+pub fn parents_rewritten(root: &Path) -> bool {
+    let dir = git_dir(root).unwrap_or_else(|| root.to_path_buf());
+    let common = common_dir(&dir);
+    dir.join("shallow").exists()
+        || common.join("shallow").exists()
+        || common.join("info").join("grafts").exists()
+}
+
 /// Whether the repository at `root` stores its refs in the reftable format
 /// (`extensions.refStorage = reftable`): no loose ref files, no `logs/`
 /// directory, so everything that would read those files itself goes through

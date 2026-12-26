@@ -32,6 +32,8 @@ use serde_json::Value;
 
 pub mod idle;
 #[cfg(test)]
+mod provisional_tests;
+#[cfg(test)]
 mod tests;
 
 /// Files modified more recently than this are not trusted as a cache key.

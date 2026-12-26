@@ -92,6 +92,19 @@ pub(crate) fn maybe_panic(command: OperationKind) {
     }
 }
 
+/// `GITPOULPI_TEST_HOLD_EXACT_LOG=<file>`: the exact first page of the Log (all refs, from the top) waits
+/// until `<file>` exists before it is walked, so a test can look at what the window shows while the exact
+/// walk is slow (the provisional page) and then let it finish by creating the file. The provisional
+/// page is never held. Unset in production.
+pub(crate) fn hold_exact_log() {
+    let Some(file) = std::env::var_os("GITPOULPI_TEST_HOLD_EXACT_LOG") else {
+        return;
+    };
+    while !std::path::Path::new(&file).exists() {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
 /// `GITPOULPI_TEST_TRANSFER_DELAY_MS`: every network job sleeps this long
 /// *after* it has its lock and before it calls the backend, so a test can find
 /// a job `Running` (or others queued behind it) without a real slow network.

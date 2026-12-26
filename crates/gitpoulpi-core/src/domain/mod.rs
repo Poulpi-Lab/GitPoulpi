@@ -16,6 +16,7 @@ mod mermaid;
 mod network_auth;
 mod operation;
 mod ops;
+mod provisional_order;
 mod ref_filter;
 mod reflog;
 mod refs;
@@ -102,6 +103,7 @@ pub use ops::{
     SparseState, TagSelection, WorktreeAddOptions, WorktreeChange, WorktreeCommit,
     WorktreeRemoveOptions, WorktreeRemoved, WorktreeStart, FETCH_REFSPEC_NAMESPACE,
 };
+pub use provisional_order::provisional_order;
 pub use ref_filter::{visible_tips, RefFilter};
 pub use reflog::{
     reflog_refname, LostCommit, LostCommitOptions, LostCommitsPage, LostSource, ReflogEntry,

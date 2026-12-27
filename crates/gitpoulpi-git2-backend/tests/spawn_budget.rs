@@ -192,3 +192,26 @@ fn libgit2_commit_count_spawns_no_git() {
         SystemGitBackend::new().count_commits(&r, &all).unwrap()
     });
 }
+
+/// Blame is `git blame` in one process on both backends: libgit2's
+/// `blame_file` walks the history in one thread with no commit-graph
+/// help (12-30 s on a repository of several hundred thousand commits,
+/// against 0.1-1.7 s for git), and the contract pins one behavior.
+#[test]
+fn git2_blame_is_the_system_git_blame() {
+    let sb = budget();
+    let repo = dirty_repo(3);
+    let r = repo.repo_ref();
+    let head =
+        gitpoulpi_core::domain::Oid::from_hex(repo.git(&["rev-parse", "HEAD"]).trim()).unwrap();
+    let path = std::path::Path::new("src/f00.txt");
+    let (via_system, system_spawns) =
+        sb.measure(|| SystemGitBackend::new().blame(&r, path, head).unwrap());
+    assert!(system_spawns >= 1, "the system blame spawns git");
+    let (via_git2, git2_spawns) = sb.measure(|| Git2Backend::new().blame(&r, path, head).unwrap());
+    assert_eq!(
+        git2_spawns, system_spawns,
+        "git2 blame must be answered by the same git process as the system backend"
+    );
+    assert_eq!(via_git2, via_system);
+}

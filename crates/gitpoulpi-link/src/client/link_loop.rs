@@ -208,7 +208,7 @@ pub(super) async fn link_loop_with_port(
     // The first load is awaited here: nothing else can be on screen yet.
     // It is only what the first paint needs (the graph, the refs and what
     // shapes them: status, stash rows, remotes, rebase/conflict state).
-    // The worktree list and the LFS probes (processes to spawn) follow as a
+    // The worktree list, the submodule list and the LFS probes (processes to spawn) follow as a
     // second outcome, off the critical path (`FIRST_LOAD_LATER`).
     //
     // A window with no repository (Home) has nothing to read: every

@@ -137,6 +137,8 @@ mod park_tests;
 #[cfg(test)]
 mod refresh_timing_tests;
 #[cfg(test)]
+mod submodules_after_graph_tests;
+#[cfg(test)]
 mod takeover_tests;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_host;

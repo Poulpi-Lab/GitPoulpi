@@ -180,7 +180,9 @@ Causes, by what they cost:
    remotes and the reflog's merge names (the terminal UI draws from it), the Log and the Refs pane now take
    their first load from it (`LogPanel::load_first`, `RefsPanel::load_first`); the panels read for themselves
    only when it cannot stand in (a part failed, the walk hides refs, another depth). The worktrees and
-   submodules follow in the link's second outcome as before.
+   submodules follow in the link's second outcome: the first outcome does not read the submodule list of a
+   repository that has a `.gitmodules` (with the system git engine that is a `git submodule status`, 1.0-1.2 s on a
+   358,000-commit repository with 13 submodules), and its part carries no hash, so "not read yet" is not "none".
 2. **The link started after the window (about 300 ms).** The link was started inside the window's constructor,
    so the first read began once the toolkit had built the window. It now starts before the window is built
    (`daemon::prestart`, handed to the tab that opens the same repository), so the two overlap. The window's

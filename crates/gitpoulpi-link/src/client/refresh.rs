@@ -51,7 +51,7 @@ pub(super) fn refresh_limit(log_depth: &Arc<AtomicUsize>) -> u32 {
 }
 
 /// What the first load reads before the first paint: everything but the
-/// linked-worktree list and the LFS state.
+/// linked-worktree list, the submodule list (`collect_refresh`) and the LFS state.
 pub(super) const FIRST_LOAD_NOW: ChangeScope = ChangeScope::INDEX
     .union(ChangeScope::WORKTREE)
     .union(ChangeScope::REFS)
@@ -292,17 +292,26 @@ pub(super) async fn collect_refresh(
     );
     // No `.gitmodules`, no request: most repositories have none, and the
     // poll runs every two seconds.
-    let submodules_fut = gated(
-        crate::build_features::SUBMODULE && scope.intersects(SUBMODULES_SCOPE),
-        async {
-            if conn.repo.root.join(".gitmodules").is_file() {
-                conn.call::<Vec<Submodule>>(OperationKind::Submodules, serde_json::json!({}))
-                    .await
-            } else {
-                Ok(Vec::new())
-            }
-        },
-    );
+    //
+    // The first load's first half (`defer_lfs`) does not read the list of a
+    // repository that has one: with the system git engine that is a
+    // `git submodule status` (about a second on a large repository with a
+    // dozen of them) the graph would wait for, and nothing in the first
+    // paint needs it. The second half (`FIRST_LOAD_LATER`, which has the
+    // `WORKTREES` scope) reads it once, and the part's hash stays out of
+    // this outcome so the summary does not call it "unchanged" or "empty".
+    let has_gitmodules = conn.repo.root.join(".gitmodules").is_file();
+    let read_submodules = crate::build_features::SUBMODULE
+        && scope.intersects(SUBMODULES_SCOPE)
+        && !(defer_lfs && has_gitmodules);
+    let submodules_fut = gated(read_submodules, async {
+        if has_gitmodules {
+            conn.call::<Vec<Submodule>>(OperationKind::Submodules, serde_json::json!({}))
+                .await
+        } else {
+            Ok(Vec::new())
+        }
+    });
     let conflicts_fut = gated(
         scope.intersects(ChangeScope::CONFLICTS),
         conn.call::<Vec<ConflictEntry>>(OperationKind::ConflictEntries, serde_json::json!({})),
@@ -498,9 +507,7 @@ pub(super) async fn collect_refresh(
         worktrees: scope
             .intersects(ChangeScope::WORKTREES)
             .then(|| json_hash(&worktrees_result)),
-        submodules: scope
-            .intersects(SUBMODULES_SCOPE)
-            .then(|| json_hash(&submodules_result)),
+        submodules: read_submodules.then(|| json_hash(&submodules_result)),
         conflicts: scope.intersects(ChangeScope::CONFLICTS).then(|| {
             combine(&[
                 json_hash(&conflicts_result),

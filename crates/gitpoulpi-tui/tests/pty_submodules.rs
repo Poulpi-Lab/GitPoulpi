@@ -148,3 +148,68 @@ fn the_keyboard_twins_update_all_and_open_the_submodule() {
     })
     .unwrap_or_else(|e| panic!("{e}"));
 }
+
+/// The submodule list is read after the graph is on screen: the system `git submodule status` is held (a
+/// shim first on `PATH`, released by a marker file the test creates), the Log shows, the SUBMODULES section
+/// is not there (and no error), and its row appears once the list lands. Falsified by reading the list in
+/// the first half of the first load again (the graph then waits and the first wait never sees it).
+#[cfg(unix)]
+#[test]
+fn the_graph_shows_before_the_submodule_list_lands() {
+    use std::os::unix::fs::PermissionsExt;
+    let config = tempfile::tempdir().unwrap();
+    let gc = gitconfig(config.path());
+    let (_holder, clone) = clone_with_uncloned_submodule(&gc);
+    let real_git = String::from_utf8(
+        std::process::Command::new("sh")
+            .args(["-c", "command -v git"])
+            .output()
+            .unwrap()
+            .stdout,
+    )
+    .unwrap()
+    .trim()
+    .to_string();
+    let shim_dir = config.path().join("shim");
+    std::fs::create_dir_all(&shim_dir).unwrap();
+    let marker = config.path().join("release");
+    let shim = shim_dir.join("git");
+    std::fs::write(
+        &shim,
+        format!(
+            "#!/bin/sh\ncase \"$*\" in\n  *submodule*status*) while [ ! -e '{}' ]; do sleep 0.1; done ;;\nesac\nexec '{real_git}' \"$@\"\n",
+            marker.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let path = format!(
+        "{}:{}",
+        shim_dir.display(),
+        std::env::var("PATH").unwrap_or_default()
+    );
+    let (term, _cfg) = common::launch(&clone)
+        .session("pty-submodules-after-graph")
+        .config("[general]\ndefault_backend = \"system\"\n")
+        .env("GIT_CONFIG_GLOBAL", &gc)
+        .env("PATH", &path)
+        .size(200, 50)
+        .start();
+
+    let screen = term
+        .wait_for("the graph, with the list still held", STEP, |s| {
+            s.contains("initial")
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        !marker.exists() && !screen.contains("SUBMODULES") && !screen.contains("error"),
+        "the list is not read yet and nothing says so:\n{}",
+        screen.text()
+    );
+
+    std::fs::write(&marker, "").unwrap();
+    term.wait_for("the submodule row, once the list lands", STEP, |s| {
+        sidebar_row(s, "libs/lib").is_some()
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+}

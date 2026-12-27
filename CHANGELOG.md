@@ -11,6 +11,7 @@ IPC surfaces are stable within a major version).
 - **A big repository shows its commit graph much sooner.** The window now reads the repository while it is being built, and the Log and the Refs pane take their first load from that read instead of asking the daemon again. On a repository of 358,000 commits the graph appeared 0.5 s sooner on the test machine. The Refs pane keeps its loading look until the refs are known instead of showing empty sections with "(0)".
 
 ### Changed
+- **Blame is fast on a very large repository with the libgit2 backend.** It now runs `git blame`, as the system git backend does, instead of libgit2's own blame, which could not use the commit-graph file: on a repository of 358,000 commits the blame of one file went from 12-30 s to 0.1-1.7 s. The lines and their commits are the same.
 - **The first open of a very large repository shows its history at once**, in the terminal UI and in GitPoulpi Desktop. Right after a clone, with no commit-graph file yet, the Log used to wait several seconds for the exact order. When that takes more than a moment (a fifth of a second without a commit-graph file, a second with one that covers little of the history), a first page ordered by date is shown, and replaced by the exact one as soon as it is ready, keeping your selection and your place in the list. The commit-graph file is now written in two steps in the background, the plain file first and the changed-path filters after, so the next open is fast sooner.
 
 ## [1.9.0] - 2026-12-26

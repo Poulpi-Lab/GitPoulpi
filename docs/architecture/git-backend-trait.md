@@ -125,10 +125,11 @@ its typed errors exist once.
 | status, diff, diff_files, diff_paths | Native; system git in an LFS repo for working-tree/index diffs | libgit2 has no LFS clean filter (see below) |
 | log | Native; system git when `LogOptions::paths` is non-empty | git's history simplification for a pathspec has no libgit2 equivalent; a hand-rolled revwalk filter returns a different commit list on merges |
 | count_commits | Delegated | Always system git: `rev-list --count` uses the commit-graph file (generation numbers, no object read), a libgit2 revwalk does not gain from it (50,000 commits with the file: 20 ms vs 240 ms; measured with libgit2 1.9, whose reader refused git's file; see perf-budgets.md "Repository tuning"). |
-| refs, remotes, stashes, resolve, read_blob, read_blob_bytes, list_tree, blame, commit_stats, worktrees, submodules, discover, init | Native | |
+| refs, remotes, stashes, resolve, read_blob, read_blob_bytes, list_tree, commit_stats, worktrees, submodules, discover, init | Native | |
 | journal plumbing: ref_snapshot, update_refs, index_tree/index_restore, snapshot_create/restore, path_hashes, config_section | Native | the undo journal calls them around every operation; they must cost no process |
 | reflog, blob_bytes | Native (`Repository::reflog`, `find_blob`) | the system backend reads `logs/<ref>` (found with `git rev-parse --git-path`, so linked worktrees work) and `git cat-file blob`; both parse the same file, so `old`, `new`, committer, time and message are identical. A ref without a reflog (a deleted branch) is an empty page. A reftable repository has no such file (libgit2 opens it since 2.0): both backends read it with `git log -g` (`reflog_via_git`, `old` taken from the next older entry), pinned by `check_reflog_and_lost_commits_in_a_reftable_repository`. The outside-operations and read-cache fingerprints stat `reftable/` too |
 | cherry_counts | system git | `git rev-list --cherry-pick --left-right --count`, one process. libgit2 has a patch-id (`git_diff_patchid`), but not the one git compares: it hashes every change of a binary file alike (git takes the two blob ids), drops a form feed as whitespace and obeys `diff.*` settings `rev-list` never reads. An implementation with git's own bytes was written, equal to git everywhere it was checked, and left out: the count is asked once per diverged remote when a grouped push or pull is planned, next to a network request, so the process it saves (about 45 ms on Windows, nothing on Linux) is not noticed |
+| blame, file_history | system git | `git blame --line-porcelain` (and the `--follow` log): libgit2's `blame_file` reads no commit-graph file and walks on one thread, 12-30 s on a 358,000-commit repository for a file git blames in 0.1-1.7 s. Blame lines still come from `read_blob`; only the attribution comes from git |
 | lost_commits | system git (one implementation) | `rev-list --reflog --not --exclude=refs/gitpoulpi/* --all` and the same over the undo pins give the reflog- and pin-kept commits; `deep` adds every commit of `cat-file --batch-all-objects` (fed to `git log --stdin`, so dangling ones show). Streamed and killed at `budget_ms`, the page then says `partial`; the daemon runs it like any read, off the render thread |
 | stage/unstage File, Folder, All | Native; system git for Hunk/Line, in an LFS repo, or above `NATIVE_ADD_LIMIT` dirty paths | libgit2 applies whole hunks only; above the limit one `git add` beats libgit2's per-file filter/attribute checks (~10 ms a file on Windows with endpoint scanning) |
 | commit (incl. amend) | Native; system git when MERGE_HEAD/CHERRY_PICK_HEAD/REVERT_HEAD is pending | git reads and clears the sequencer state |
@@ -230,14 +231,17 @@ spawn. `FixtureRepoBuilder::new()` is one spawn and must stay so.
     feature), copies are not detected, `--literal-pathspecs` keeps a file
     named `*.rs` literal, `--no-show-signature` keeps `log.showSignature`
     out of the parsed stream.
-- **Blame follows whole-file renames on both backends** (git's default,
-  libgit2's too; pinned by the contract suite). `BlameLine::orig_path` is the
-  path in the blamed commit and `previous` is `(first parent, path there)`
-  for "blame previous revision": system git reads it from the porcelain
-  `previous` header, libgit2 computes it per `(commit, path)` (cached) from
-  the first parent's tree, falling back to 50% rename detection when the
-  parent lacks the path. They agree except where git blames through a merge's
-  second parent, which the contract does not cover.
+- **Blame follows whole-file renames** (git's default; pinned by the contract
+  suite). `BlameLine::orig_path` is the path in the blamed commit and
+  `previous` is `(first parent, path there)` for "blame previous revision",
+  read from the porcelain `previous` header. Both backends run the same
+  `git blame --line-porcelain` (`Git2Backend` delegates to its system-git
+  fallback, like `file_history`; guard:
+  `gitpoulpi-git2-backend/tests/spawn_budget.rs::git2_blame_is_the_system_git_blame`).
+  It was libgit2's `blame_file` plus a per-commit rename lookup until
+  2026-12-27: a different answer where git blames through a merge's second
+  parent, and 10-100 times slower on a repository of several hundred
+  thousand commits, because libgit2 cannot use the commit-graph file.
 - **`read_blob` takes an explicit `BlobSource`** (`Commit`, `Index`,
   `WorkingTree`): a path has three contents at once. `Index` is stage 0
   only; an unmerged path is an error, not an arbitrary side.

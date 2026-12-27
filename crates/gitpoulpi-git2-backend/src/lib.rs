@@ -407,8 +407,13 @@ impl GitBackend for Git2Backend {
     ) -> Result<Vec<gitpoulpi_core::domain::rewrite::Ident>> {
         reads::mailmap_resolve(repo, idents)
     }
+    /// One `git blame --line-porcelain` process, like `file_history`: libgit2's
+    /// `blame_file` cannot read the commit-graph file, walks on one thread and
+    /// took 12-30 s on a repository of several hundred thousand commits where
+    /// git needs 0.1-1.7 s. The contract suite pins that both backends answer
+    /// the same.
     fn blame(&self, repo: &RepoRef, path: &Path, at: Oid) -> Result<Blame> {
-        reads::blame(repo, path, at)
+        self.fallback.blame(repo, path, at)
     }
     /// libgit2 has no `--follow`; re-implementing git's rename-chasing walk
     /// would make the backends disagree exactly where this feature matters,

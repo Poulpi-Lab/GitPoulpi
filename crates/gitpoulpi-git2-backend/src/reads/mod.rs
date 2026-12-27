@@ -11,7 +11,7 @@ mod walk_extend;
 #[cfg(feature = "submodule")]
 pub use files::submodules;
 pub use files::{
-    blame, conflict_entries, grep_tree, list_tree, merge_document, provably_no_conflicts,
+    conflict_entries, grep_tree, list_tree, merge_document, provably_no_conflicts,
     provably_no_rebase, read_blob, read_blob_bytes, worktrees,
 };
 pub use messages::commit_messages;

@@ -244,10 +244,6 @@ pub(crate) struct ColumnWindow {
     pub selected: Option<usize>,
 }
 
-/// The rows of the Graph column that are on screen, as the rasteriser wants
-/// them. `wip` is the WIP row ([`layout::GraphGrid::wip`]) and `stashes` the
-/// stash rows ([`layout::GraphGrid::stashes`]); `order` is the Log's own
-/// [`LogRows`], so a display index here is exactly the one the table drew.
 /// Where [`visible_raster_rows`] reads the commit rows from: a slice, or
 /// the Log's rows that resolve on demand.
 pub(crate) trait CommitRows {
@@ -272,6 +268,10 @@ impl CommitRows for LazyRows {
     }
 }
 
+/// The rows of the Graph column that are on screen, as the rasteriser wants
+/// them. `wip` is the WIP row ([`layout::GraphGrid::wip`]) and `stashes` the
+/// stash rows ([`layout::GraphGrid::stashes`]); `order` is the Log's own
+/// [`LogRows`], so a display index here is exactly the one the table drew.
 pub(crate) fn visible_raster_rows(
     grid: &(impl CommitRows + ?Sized),
     wip: Option<&GraphRow>,

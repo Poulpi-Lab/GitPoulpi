@@ -198,6 +198,29 @@ Start to first refresh applied in the terminal UI, release, Linux, 358,422 commi
 
 What stays true: the provisional page is never cached by the daemon (a request that asks for it bypasses the read cache and the kept walk), no later page is asked for while it is held (a page of the exact walk would mix two orders), shallow clones and grafts (parents rewritten) get the exact page, and the CLI, the MCP server and an older client never ask for it, so they always get the exact one. The commit-graph file is written in two steps by the daemon, in the background: the plain file first (about 3 s), the changed-path filters after (about 30 s), so the next open is fast sooner; a file left without filters is not written again.
 
+## Idle cost of a window on a big repository (`cache/idle.rs`, `cache/idle/submodule_tests.rs`)
+
+An open window polls every 2 s. On a repository with a submodule list the daemon read the status and the submodule list on every poll: the idle stamp (file times of the git directory and of every folder of the working tree) refused such a repository, and `Submodules` was not an idle read at all. On the Rust repository (65,738 files, 358,000 commits, 13 submodules, none checked out) that was 220-250 ms of status plus 90-110 ms of submodule list every 2 s with the libgit2 engine; with the system git engine one `git status` and one `git submodule status` process every 2 s (their CPU is in the children's time, which the first measurement left out).
+
+Release, Linux, no key pressed, a private copy of the repository, load average 5-11 (other work running; old and new back to back), CPU of the process plus its children over 40 s after a 20 s settle, RSS at 20 / 40 / 60 s (the two small repositories: the process alone, children not counted, from a first run under load 5-11; no difference between before and after is claimed there):
+
+| repository, engine | CPU before | CPU after | RSS before (MB) | RSS after (MB) |
+|---|---|---|---|---|
+| Rust (65,738 files), libgit2 | 23 % of a core | 7 % | 689 / 731 / 764 | 592 / 595 / 595 |
+| Rust, system git | 16 % | 6 % | 261 / 261 / 261 | 267 / 267 / 267 |
+| 21,500 commits, libgit2 | 3.0 % | 2.3 % | 144 / 146 / 156 | 131 / 131 / 131 |
+| 21,500 commits, system git | 1.8 % | 2.1 % | 109 / 109 / 110 | 108 / 109 / 109 |
+| 100 commits, libgit2 | 1.7 % | 1.6 % | 76 / 75 / 75 | 75 / 75 / 75 |
+| 100 commits, system git | 1.6 % | 1.6 % | 69 / 69 / 69 | 68 / 68 / 68 |
+
+What the 7 % left is: the walk that tells whether anything in the working tree changed (a `stat` of each of the 65,000 files, about 85 ms, once per poll: the status and the submodule list share it), the same cost `find` has on that tree. It grows with the number of files and cannot go lower without a file-system watcher. The small repositories do not have this cause: their daemon work is under 0.1 s per 30 s, what is left there is the terminal UI thread's wake-ups.
+
+Memory: the growth was allocator retention, not a leak. Calling `malloc_trim(0)` in the running process (gdb) gave back 170-230 MB every time, and what stayed in use after the trim was flat (498-542 MB over 85 s) while the untrimmed size oscillated between 700 and 754 MB. Each libgit2 status allocates and frees its walk of 65,000 entries on a different thread; glibc's per-thread arenas keep the freed pages. With the status read once and then answered from memory the churn is gone and the size stays flat. The allocator is not touched.
+
+Detection is unchanged: an edit, a new or deleted file, a commit, a branch switch, a stage by another program, and now the same inside a checked-out submodule, are read at the next poll (`an_outside_change_inside_a_submodule_is_read_at_the_next_poll` and the working-tree tests of `cache/idle/tests.rs`). The desktop shares the link and the daemon, so it gets the same: the same polls, the same answers from memory.
+
+Guards (counted work, no clock): `an_idle_poll_of_a_repository_with_submodules_runs_no_backend_read` (hits and misses), `the_status_and_the_submodule_list_of_a_poll_share_one_walk` (walks of the tree), `checking_out_a_submodule_is_read_at_the_next_poll`. Each was falsified: returning `None` for a repository with a submodule list, leaving `Submodules` out of `is_idle_read`, not stamping the checked-out submodules, and stamping once per read each turned its test red.
+
 ## Stale stat cache (`xtask perf --stale-index`, `xtask/src/perf_stale_index.rs`)
 
 A checkout copied with `cp -a` (or restored, or `touch`ed) keeps its content but not the stat data the index recorded (inode, ctime, sometimes mtime), so a status must read and hash every tracked file to learn that nothing changed. `git status` then writes the refreshed stat data back (when it can take `index.lock`), so only its first run pays. libgit2's status did not: every 2 s poll re-read the whole working tree (measured on a real copy: 70-90 MB/s and half a core, for as long as the window stayed open).

@@ -28,9 +28,10 @@
 //! An edit, a new or deleted file, a commit, a checkout, a stash, a merge
 //! stopping on conflicts, made by anyone, changes one of these, and the next
 //! poll reads again: as soon as today. Like the ref fingerprint, a stamp is
-//! not trusted while any file in it changed within the racy window, and a
-//! repository with submodules always reads its status (a submodule's own
-//! changes are not in the listing).
+//! not trusted while any file in it changed within the racy window. A
+//! submodule that is checked out is stamped the same way (its git directory
+//! and its working tree, `ReadCache::tree_stamp`), since its own changes are
+//! not in the parent's listing; the submodule list is keyed like the status.
 //!
 //! Not covered (shown at the next change of anything above): edits to the
 //! system-wide git config and to files a config `include` names.
@@ -43,6 +44,8 @@ use std::time::{Duration, SystemTime};
 use gitpoulpi_core::domain::OperationKind;
 
 #[cfg(test)]
+mod submodule_tests;
+#[cfg(test)]
 mod tests;
 
 /// The reads answered from memory while their stamp holds.
@@ -51,6 +54,7 @@ pub fn is_idle_read(command: OperationKind) -> bool {
         command,
         OperationKind::Status
             | OperationKind::Stashes
+            | OperationKind::Submodules
             | OperationKind::Remotes
             | OperationKind::SshCommand
             | OperationKind::RepoConfig
@@ -58,6 +62,46 @@ pub fn is_idle_read(command: OperationKind) -> bool {
             | OperationKind::ConflictEntries
             | OperationKind::OperationState
     )
+}
+
+/// The reads that also depend on the working tree (and on the checked-out
+/// submodules'): the status and the submodule list, which is each
+/// submodule's own status.
+pub fn reads_working_tree(command: OperationKind) -> bool {
+    matches!(command, OperationKind::Status | OperationKind::Submodules)
+}
+
+/// The paths the repository's submodule list names; empty without the list.
+/// `None` when the list is there but cannot be read, or writes a path in a way
+/// this simple reader does not follow (an escape, a comment, an open quote):
+/// a submodule left out of the stamp would hide its changes, so the read runs.
+pub fn submodule_paths(root: &Path) -> Option<Vec<String>> {
+    let text = match std::fs::read_to_string(root.join(".gitmodules")) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+        Err(_) => return None,
+    };
+    let mut paths = Vec::new();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        // A key may follow its section's header on the same line.
+        let key = key.rsplit(']').next().unwrap_or(key).trim();
+        if !key.eq_ignore_ascii_case("path") {
+            continue;
+        }
+        let value = value.trim();
+        let path = value
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .unwrap_or(value);
+        if path.is_empty() || path.contains(['\\', '"', '#', ';']) {
+            return None;
+        }
+        paths.push(path.to_string());
+    }
+    Some(paths)
 }
 
 /// Hashes file stamps, refusing (`None`) one that is too fresh to trust.
@@ -119,10 +163,12 @@ impl Stamper {
             let name = entry.file_name();
             // Deleted between listing and stat: the next poll sees it gone,
             // and this one must not be trusted.
-            let meta = entry.metadata().ok()?;
-            let stamp = if meta.is_dir() {
+            // A folder is known from the listing itself (no `stat`): only its
+            // name counts here, and about one entry in ten is one.
+            let stamp = if entry.file_type().ok()?.is_dir() {
                 None
             } else {
+                let meta = entry.metadata().ok()?;
                 Some((meta.len(), meta.modified().ok()?))
             };
             entries.push((name, stamp));

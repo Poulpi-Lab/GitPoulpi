@@ -26,7 +26,7 @@ const POLL: [OperationKind; 8] = [
     OperationKind::OperationState,
 ];
 
-fn read(
+pub(super) fn read(
     cache: &ReadCache,
     backend: &dyn GitBackend,
     repo: &RepoRef,
@@ -46,7 +46,7 @@ fn read(
 }
 
 /// File times tick coarsely on some file systems.
-fn tick() {
+pub(super) fn tick() {
     std::thread::sleep(Duration::from_millis(60));
 }
 

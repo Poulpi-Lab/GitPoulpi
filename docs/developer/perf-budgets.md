@@ -223,7 +223,7 @@ Guards (counted work, no clock): `an_idle_poll_of_a_repository_with_submodules_r
 
 ## Memory after use (`gitpoulpi-daemon/src/memory.rs`)
 
-glibc keeps the pages a big read frees: each thread that allocates gets its own arena, and a status or a log page of a large repository allocates and frees tens of megabytes on whichever thread runs it. The resident size stayed at the peak of the work. The daemon now asks glibc to return its free pages (`malloc_trim(0)`) one second after a read, a transfer or a mutation that took 40 ms or more, and the terminal UI asks after leaving a tab's window. Requests made inside that second make one trim, on a thread of its own: never the render thread, never the thread that ran the read. Nothing else changes (no arena cap, no new allocator, no setting). On other platforms than Linux with glibc (Windows, macOS, musl) the code is compiled out and nothing changes; their allocators were not measured.
+glibc keeps the pages a big read frees: each thread that allocates gets its own arena, and a status or a log page of a large repository allocates and frees tens of megabytes on whichever thread runs it. The resident size stayed at the peak of the work. The daemon now asks glibc to return its free pages (`malloc_trim(0)`) one second after a read, a transfer or a mutation that took 40 ms or more (an answer from the read cache never asks: an idle poll of a big tree would trim every 2 s), and the terminal UI asks after leaving a tab's window. Requests made inside that second make one trim, on a thread of its own: never the render thread, never the thread that ran the read. Nothing else changes (no arena cap, no new allocator, no setting). On other platforms than Linux with glibc (Windows, macOS, musl) the code is compiled out and nothing changes; their allocators were not measured.
 
 Release build, Linux, libgit2 engine, 60 F5 then 200 PageDown (21,500 commits; 12 s settle) or 10 F5 then 200 PageDown (Rust, 65,738 files, 358,000 commits; 20 s settle), process and children, load average 2-12, old and new back to back, 3 runs each:
 
@@ -233,7 +233,7 @@ Release build, Linux, libgit2 engine, 60 F5 then 200 PageDown (21,500 commits; 1
 | 21,500 commits, after the page-downs | 208 / 212 / 204 | 160 / 160 / 161 | 14.6-14.8 s | 14.8-15.7 s |
 | Rust, after the page-downs | 883 / 862 / 858 | 427 / 433 / 420 | 22.7 / 21.7 / 24.0 s | 25.2 / 23.0 / 22.0 s |
 
-The CPU of the two builds overlaps (the spread of one build, 2 s on Rust, is larger than the difference). Compared with the other ways of reaching it, same repositories, same driver:
+On Rust the CPU of the two builds overlaps (one build alone varies by 2 s); on 21,500 commits the new one used 0.2 to 1 s more over the whole run. One trim took 1 to 5 ms there and 10 to 40 ms on Rust. Compared with the other ways of reaching it, same repositories, same driver:
 
 | way | 21,500 commits | Rust | CPU of the F5 burst |
 |---|---|---|---|
@@ -245,7 +245,7 @@ The CPU of the two builds overlaps (the spread of one build, 2 s on Rust, is lar
 
 What stays resident after the trim is live data plus the file-backed pages (the binary, the memory-mapped packs and commit-graph file of the repository, which the system can reclaim): on Rust about 220 MB of anonymous memory at 20 s, 360 after the page-downs. A jemalloc built into the program would take about 80 MB more off Rust than the trim, at the price of a C toolchain on every release target (it does not build for MSVC); not done.
 
-Guards (counted trims, not megabytes): `memory::tests::requests_made_close_together_run_the_action_once`, `a_request_after_the_run_makes_another`, `the_request_returns_before_the_action_runs`, `only_a_long_work_is_worth_a_trim`. The first was falsified: letting every request start its own wait turned it red.
+Guards (counted trims, not megabytes): `memory::tests::requests_made_close_together_run_the_action_once`, `a_request_after_the_run_makes_another`, `the_request_returns_before_the_action_runs`, `only_a_long_work_is_worth_a_trim`, and `cache::idle::tests::a_poll_answered_from_memory_did_not_run`. The first was falsified: letting every request start its own wait turned it red.
 
 ## Stale stat cache (`xtask perf --stale-index`, `xtask/src/perf_stale_index.rs`)
 

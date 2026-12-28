@@ -71,6 +71,33 @@ fn paths(status: &Value) -> Vec<String> {
     out
 }
 
+/// The reply says whether the backend ran: an idle poll answered from memory
+/// asks for no trim of the allocator (`crate::memory`), however long the
+/// stamp of a big tree took.
+#[test]
+fn a_poll_answered_from_memory_did_not_run() {
+    let fixture = fixture();
+    let backend = Git2Backend::new();
+    let cache = ReadCache::with_racy_window(Duration::ZERO);
+    tick();
+    let ran = |command| {
+        let request = Request {
+            id: 1,
+            session: "idle-cache-test".into(),
+            repo: Some(fixture.repo_ref().id.clone()),
+            command,
+            args: serde_json::json!({}),
+        };
+        crate::dispatch::dispatch_cached_reply(&cache, &backend, &request).ran()
+    };
+    assert!(ran(OperationKind::Status), "the first read runs");
+    ran(OperationKind::Status);
+    assert!(!ran(OperationKind::Status), "nothing changed");
+    std::fs::write(fixture.root().join("a.txt"), "two\n").unwrap();
+    tick();
+    assert!(ran(OperationKind::Status), "an edit is read");
+}
+
 /// A poll with nothing changed runs no backend read: every one of the poll's
 /// reads is a hit, poll after poll. Falsified by keying nothing
 /// (`idle_fingerprint` returning `None`): every read misses.

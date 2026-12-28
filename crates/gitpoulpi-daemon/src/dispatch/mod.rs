@@ -690,6 +690,19 @@ pub enum CachedReply {
     Dispatched(Box<Dispatched>),
 }
 
+impl CachedReply {
+    /// Whether the backend ran for this reply (false: answered from the cache).
+    pub fn ran(&self) -> bool {
+        !matches!(
+            self,
+            Self::Json {
+                computed: false,
+                ..
+            }
+        )
+    }
+}
+
 /// [`dispatch`], answering `Log`, `Refs`, `Reflog` and `Workflow` from `cache` while the
 /// refs are unchanged (see `cache.rs`), and the idle poll's other reads while nothing they
 /// depend on changed (`cache/idle.rs`). Everything else goes straight through.

@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// How long after the last request for a trim the pages are returned: the read's result is dropped
+/// How long after the first request for a trim the pages are returned: the read's result is dropped
 /// over the next moments (answer sent, caches replaced), and a second big read right behind the
 /// first shares the trim.
 pub const TRIM_AFTER: Duration = Duration::from_secs(1);

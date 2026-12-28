@@ -88,6 +88,13 @@ pub struct ReadCache {
     /// The last [`idle::state_stamp`] per repository root and when it was
     /// taken (see [`STAMP_REUSE`]).
     stamps: Mutex<HashMap<PathBuf, (std::time::Instant, u64)>>,
+    /// The same for [`Self::tree_stamp`] (a walk of every directory of the
+    /// working tree, the one cost of an idle poll that grows with the tree):
+    /// the status and the submodule list of one poll share it.
+    tree_stamps: Mutex<HashMap<PathBuf, (std::time::Instant, u64)>>,
+    /// How many times the working tree was walked for a stamp (tests count work).
+    #[cfg(test)]
+    tree_walks: AtomicU64,
     stamp_reuse: Duration,
     /// The working-tree directories a status walks, per repository root
     /// (`gitpoulpi_git2_backend::status_dirs`), as of the last status read.
@@ -114,6 +121,9 @@ impl ReadCache {
             search: crate::search::SearchIndexes::default(),
             log_carry: crate::log_carry::LogCarry::default(),
             stamps: Mutex::new(HashMap::new()),
+            tree_stamps: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            tree_walks: AtomicU64::new(0),
             // A test that turns the racy rule off sees every change at once.
             stamp_reuse: if racy_window.is_zero() {
                 Duration::ZERO
@@ -128,6 +138,12 @@ impl ReadCache {
     #[cfg(test)]
     pub fn hits(&self) -> u64 {
         self.hits.load(Ordering::Relaxed)
+    }
+
+    /// Walks of the working tree made for a stamp so far.
+    #[cfg(test)]
+    pub fn tree_walks(&self) -> u64 {
+        self.tree_walks.load(Ordering::Relaxed)
     }
 
     /// Cacheable reads that had to run the backend.
@@ -184,6 +200,7 @@ impl ReadCache {
     fn forget_stamps(&self, repo: &RepoId) {
         let root = Path::new(&repo.0);
         self.stamps.lock().unwrap().remove(root);
+        self.tree_stamps.lock().unwrap().remove(root);
         self.status_dirs.lock().unwrap().remove(root);
     }
 
@@ -217,12 +234,51 @@ impl ReadCache {
         fresh_dirs: bool,
     ) -> Option<u64> {
         let state = self.state_stamp(root)?;
-        if command != OperationKind::Status {
+        if !idle::reads_working_tree(command) {
             return Some(state);
         }
-        // A submodule's own edits are not in the listing.
-        if root.join(".gitmodules").exists() {
+        let tree = self.shared_tree_stamp(root, fresh_dirs)?;
+        let mut hasher = DefaultHasher::new();
+        (state, tree).hash(&mut hasher);
+        Some(hasher.finish())
+    }
+
+    /// [`Self::tree_stamp`], reused for [`STAMP_REUSE`] unless the directories
+    /// are listed afresh. The lock is held while the walk runs: the reads of
+    /// one poll arrive together, and the first one does it for all of them.
+    fn shared_tree_stamp(&self, root: &Path, fresh_dirs: bool) -> Option<u64> {
+        if self.stamp_reuse.is_zero() {
+            return self.tree_stamp(root, fresh_dirs, 0);
+        }
+        let mut stamps = self.tree_stamps.lock().unwrap();
+        if !fresh_dirs {
+            if let Some((at, stamp)) = stamps.get(root) {
+                if at.elapsed() < self.stamp_reuse {
+                    return Some(*stamp);
+                }
+            }
+        }
+        let stamp = self.tree_stamp(root, fresh_dirs, 0)?;
+        stamps.insert(root.to_path_buf(), (std::time::Instant::now(), stamp));
+        Some(stamp)
+    }
+
+    /// The working tree's part of the stamp of `root`: its directory
+    /// listings and, for each submodule that is checked out, that
+    /// submodule's own stamp (its git directory and its working tree), since
+    /// a submodule's edits, commits and new files change the parent's status
+    /// and the submodule list without touching the parent's listings. A
+    /// submodule that is not checked out is an empty folder of the parent's
+    /// listing: checking it out changes that.
+    fn tree_stamp(&self, root: &Path, fresh_dirs: bool, depth: usize) -> Option<u64> {
+        /// Submodules inside submodules this deep are not stamped: the read runs.
+        const MAX_DEPTH: usize = 4;
+        if depth > MAX_DEPTH {
             return None;
+        }
+        #[cfg(test)]
+        if depth == 0 {
+            self.tree_walks.fetch_add(1, Ordering::Relaxed);
         }
         let held = if fresh_dirs {
             None
@@ -240,9 +296,18 @@ impl ReadCache {
                 dirs
             }
         };
-        let tree = idle::worktree_stamp(root, &dirs, self.racy_window)?;
         let mut hasher = DefaultHasher::new();
-        (state, tree).hash(&mut hasher);
+        idle::worktree_stamp(root, &dirs, self.racy_window)?.hash(&mut hasher);
+        for path in idle::submodule_paths(root) {
+            let sub = root.join(&path);
+            if !sub.join(".git").exists() {
+                continue;
+            }
+            path.hash(&mut hasher);
+            idle::state_stamp(&sub, self.racy_window)?.hash(&mut hasher);
+            self.tree_stamp(&sub, fresh_dirs, depth + 1)?
+                .hash(&mut hasher);
+        }
         Some(hasher.finish())
     }
 
@@ -265,7 +330,9 @@ impl ReadCache {
             if_none_match,
             held,
             || match command {
-                OperationKind::Status => self.idle_fingerprint(root, command, true),
+                _ if idle::reads_working_tree(command) => {
+                    self.idle_fingerprint(root, command, true)
+                }
                 _ => held,
             },
             || {

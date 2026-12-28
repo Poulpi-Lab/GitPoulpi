@@ -477,9 +477,12 @@ impl WindowState {
                 self.lazy_log.set_provisional(outcome.log_provisional);
             }
             if changed.log {
-                self.log_result = outcome.log_result;
-                self.log_gen += 1;
-                self.log_replaced_gen = self.log_gen;
+                replace_log(
+                    &mut self.log_result,
+                    outcome.log_result,
+                    &mut self.log_gen,
+                    &mut self.log_replaced_gen,
+                );
             }
             if changed.refs {
                 match super::refs_update::refs_update(&self.refs_result, outcome.refs_result) {
@@ -750,5 +753,98 @@ impl WindowState {
         }
 
         refreshed
+    }
+}
+
+/// Takes a Log read that differs from the last one (another depth, say) as
+/// the held Log. When it brought the very commits already held the
+/// generations stay where they are: the Log layout is a function of the
+/// commits alone, and a bump would lay out thousands of rows again for the
+/// same picture.
+pub(super) fn replace_log(
+    held: &mut gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    read: gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    log_gen: &mut u64,
+    log_replaced_gen: &mut u64,
+) {
+    let same = same_commits(held, &read);
+    *held = read;
+    if !same {
+        *log_gen += 1;
+        *log_replaced_gen = *log_gen;
+    }
+}
+
+/// Whether two Log reads hold the same commits, in the same order, field for
+/// field (an error is never the same as anything).
+pub(super) fn same_commits(
+    held: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+    read: &gitpoulpi_core::Result<gitpoulpi_core::domain::CommitGraph>,
+) -> bool {
+    matches!((held, read), (Ok(a), Ok(b)) if a.nodes == b.nodes)
+}
+
+#[cfg(test)]
+mod same_commits_tests {
+    use super::{replace_log, same_commits};
+    use gitpoulpi_core::domain::{CommitGraph, CommitNode, Oid};
+
+    fn node(n: u8, summary: &str) -> CommitNode {
+        CommitNode {
+            id: Oid([n; 20]),
+            parents: Vec::new(),
+            summary: summary.into(),
+            message: summary.into(),
+            author_name: String::new(),
+            author_email: String::new(),
+            timestamp: i64::from(n),
+            refs: Vec::new(),
+        }
+    }
+
+    fn log(nodes: Vec<CommitNode>) -> gitpoulpi_core::Result<CommitGraph> {
+        Ok(CommitGraph { nodes })
+    }
+
+    fn failed() -> gitpoulpi_core::Result<CommitGraph> {
+        Err(gitpoulpi_core::Error::Unsupported { operation: "log" })
+    }
+
+    #[test]
+    fn the_same_commits_read_again_are_the_same() {
+        let held = log(vec![node(2, "b"), node(1, "a")]);
+        assert!(same_commits(&held, &log(vec![node(2, "b"), node(1, "a")])));
+    }
+
+    #[test]
+    fn another_commit_a_shorter_page_or_another_field_is_not() {
+        let held = log(vec![node(2, "b"), node(1, "a")]);
+        assert!(!same_commits(&held, &log(vec![node(3, "c"), node(2, "b")])));
+        assert!(!same_commits(&held, &log(vec![node(2, "b")])));
+        assert!(!same_commits(&held, &log(vec![node(2, "b"), node(1, "A")])));
+    }
+
+    #[test]
+    fn an_error_is_never_the_same() {
+        assert!(!same_commits(&failed(), &failed()));
+        assert!(!same_commits(&log(Vec::new()), &failed()));
+    }
+
+    /// What an F5 whose read differs only in depth must not do: lay the
+    /// Log out again for the commits it already shows.
+    #[test]
+    fn a_read_of_the_held_commits_leaves_the_generations_and_so_the_layout() {
+        let mut held = log(vec![node(2, "b"), node(1, "a")]);
+        let (mut gen, mut replaced) = (4, 3);
+        replace_log(
+            &mut held,
+            log(vec![node(2, "b"), node(1, "a")]),
+            &mut gen,
+            &mut replaced,
+        );
+        assert_eq!((gen, replaced), (4, 3));
+        replace_log(&mut held, log(vec![node(3, "c")]), &mut gen, &mut replaced);
+        assert_eq!((gen, replaced), (5, 5));
+        assert_eq!(held.unwrap().nodes.len(), 1);
     }
 }

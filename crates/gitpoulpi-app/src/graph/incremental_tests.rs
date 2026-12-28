@@ -295,3 +295,23 @@ fn other_held_commits_or_refs_lay_everything_out_again() {
     let (_, continued) = updated(&mut walk, grid, &moved[..n - 1], fewer_refs, None, &[]);
     assert!(!continued, "a shorter list is not a continuation");
 }
+
+/// The common row (no transition on it) takes a shortcut through the cell
+/// loop; it must give, cell for cell, what the general walk gives. Generated
+/// histories with merges, octopus merges, stashes and the WIP row, so the
+/// pending (dashed) lanes and reserved lanes are in play.
+#[test]
+fn the_shortcut_for_a_row_without_transitions_gives_the_cells_of_the_general_walk() {
+    let mut rows = 0usize;
+    for seed in 0..300u64 {
+        let w = world(seed);
+        let wip = w.head.map(|head| WipAnchor { head: Some(head) });
+        super::layout::FORCE_GENERAL_WALK.with(|f| f.set(true));
+        let general = build_graph_grid_themed(&w.nodes, &w.refs, wip, &w.stashes, PALETTE_LEN);
+        super::layout::FORCE_GENERAL_WALK.with(|f| f.set(false));
+        let shortcut = build_graph_grid_themed(&w.nodes, &w.refs, wip, &w.stashes, PALETTE_LEN);
+        assert_eq!(shortcut, general, "seed {seed}");
+        rows += general.rows.len();
+    }
+    assert!(rows > 10_000, "{rows} rows compared");
+}

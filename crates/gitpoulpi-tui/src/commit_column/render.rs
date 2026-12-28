@@ -276,11 +276,11 @@ pub(crate) fn render(
                 .is_some_and(|h| *h == HitTarget::CommitColumn(ColumnHit::Row(node.id)));
             let line = row_line(
                 node,
-                paint.layout.grid.get(i),
+                paint.layout.rows.get(i),
                 RowFacts {
                     pills: paint.layout.pills_by_oid.get(&node.id).map(Vec::as_slice),
-                    lane_color: paint.layout.rows.get(i).map(|(_, c)| *c),
-                    tinted: paint.layout.rows.get(i).map(|(l, _)| l),
+                    lane_color: paint.layout.rows.line(i).map(|(_, c)| c),
+                    tinted: paint.layout.rows.line(i).map(|(l, _)| l),
                     node_set: paint.node_set,
                     changes: paint.changes.get(&node.id),
                 },

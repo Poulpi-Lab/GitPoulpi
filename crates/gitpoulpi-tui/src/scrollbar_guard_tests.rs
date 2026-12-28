@@ -12,7 +12,6 @@ use std::path::Path;
 /// byte windows of text, image cells), each with why.
 const PENDING: &[&str] = &[
     // Not a list the user scrolls: pixel / text-cell windows.
-    "commit_column/picture.rs",
     "text_select.rs",
 ];
 

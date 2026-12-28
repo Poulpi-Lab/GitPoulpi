@@ -15,12 +15,11 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use gitpoulpi_core::domain::{CommitGraph, CommitNode, Oid, Ref, Stash};
-use ratatui::style::Color;
 use ratatui::text::Line;
 
 use gitpoulpi_app::graph::{LaneLayout, Relaid};
 
-use super::layout::{graph_lines, tail_lines};
+use super::layout::{lazy_graph, tail_lines, LazyRows};
 use super::{
     build_graph_lines_with, GraphRender, GraphRow, GraphSettings, GraphStash, LaneBackground,
     LogRows, WipAnchor,
@@ -123,9 +122,9 @@ pub(crate) struct LogLayout {
     /// `ref_pills_for_commit` for every commit that has a ref, computed
     /// once with the layout instead of a scan of all refs per drawn row.
     pub pills_by_oid: HashMap<Oid, Vec<RefPill>>,
-    /// One Graph cell (and lane color) per commit.
-    pub rows: Vec<(Line<'static>, Color)>,
-    pub grid: Vec<GraphRow>,
+    /// The commit rows (Graph cell, lane color, parts), resolved the first
+    /// time each is read.
+    pub rows: LazyRows,
     pub wip_line: Option<Line<'static>>,
     pub wip_row: Option<GraphRow>,
     pub stash_rows: Vec<GraphRow>,
@@ -310,7 +309,6 @@ impl LogLayout {
         nodes.extend_from_slice(&log.nodes[nodes.len()..]);
         let tail = tail_lines(tail, i.settings);
         self.rows.extend(tail.rows);
-        self.grid.extend(tail.grid);
         self.stash_rows.extend(tail.stash_rows);
         self.stash_lines.extend(tail.stash_lines);
         self.order = LogRows::new(self.wip_row.is_some(), tail.stash_slots);
@@ -376,33 +374,31 @@ pub(super) fn build(i: &LayoutInputs<'_>) -> LogLayout {
             palette_len(i),
         );
         walk = Some(lanes);
-        graph_lines(grid, i.settings)
+        lazy_graph(grid, i.settings)
     });
     let order = graph
         .as_ref()
-        .map(|g| g.grid.log_rows())
+        .map(|g| LogRows::new(g.grid_wip.is_some(), g.stash_slots.clone()))
         .unwrap_or_else(|| LogRows::new(i.has_wip, Vec::new()));
     let (wip_line, wip_row) = match (graph.as_mut(), wip_anchor) {
-        (Some(g), _) => (g.wip.take(), g.grid.wip.take()),
+        (Some(g), _) => (g.wip.take(), g.grid_wip.take()),
         (None, Some(anchor)) => {
             let mut g = build_graph_lines_with(&[], &[], Some(anchor), &[], i.settings);
             (g.wip.take(), g.grid.wip.take())
         }
         (None, None) => (None, None),
     };
-    let grid = graph
-        .as_mut()
-        .map(|g| std::mem::take(&mut g.grid.rows))
-        .unwrap_or_default();
     let stash_rows = graph
         .as_mut()
-        .map(|g| std::mem::take(&mut g.grid.stashes))
+        .map(|g| std::mem::take(&mut g.grid_stashes))
         .unwrap_or_default();
     let stash_lines = graph
         .as_mut()
         .map(|g| std::mem::take(&mut g.stashes))
         .unwrap_or_default();
-    let rows = graph.map(|g| g.rows).unwrap_or_default();
+    let rows = graph
+        .map(|g| g.rows)
+        .unwrap_or_else(|| LazyRows::new(Vec::new(), i.settings));
     let stash_row_stashes = stash_row_stashes(i, &order);
     let pills_by_oid = pills_by_oid(&refs_for_pills);
     let (ghost_refs, ghost_owner) = match nodes.as_deref() {
@@ -414,7 +410,6 @@ pub(super) fn build(i: &LayoutInputs<'_>) -> LogLayout {
         refs_for_pills,
         pills_by_oid,
         rows,
-        grid,
         wip_line,
         wip_row,
         stash_rows,

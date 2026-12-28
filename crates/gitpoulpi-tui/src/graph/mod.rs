@@ -54,7 +54,7 @@ pub(crate) use gitpoulpi_app::graph::{place_stashes, GraphStash, LogEntry, LogRo
 pub(crate) use inline_image::GraphImage;
 #[cfg(test)]
 pub(crate) use layout::build_graph_lines;
-pub(crate) use layout::{build_graph_lines_with, text_line, GraphRow, WipAnchor};
+pub(crate) use layout::{build_graph_lines_with, text_line, GraphRow, LazyRows, WipAnchor};
 pub(crate) use part::ref_connector_span;
 pub use part::{LaneBackground, NodeSet};
 #[cfg(test)]
@@ -248,8 +248,32 @@ pub(crate) struct ColumnWindow {
 /// them. `wip` is the WIP row ([`layout::GraphGrid::wip`]) and `stashes` the
 /// stash rows ([`layout::GraphGrid::stashes`]); `order` is the Log's own
 /// [`LogRows`], so a display index here is exactly the one the table drew.
+/// Where [`visible_raster_rows`] reads the commit rows from: a slice, or
+/// the Log's rows that resolve on demand.
+pub(crate) trait CommitRows {
+    fn commit_row(&self, i: usize) -> Option<&GraphRow>;
+}
+
+impl CommitRows for [GraphRow] {
+    fn commit_row(&self, i: usize) -> Option<&GraphRow> {
+        self.get(i)
+    }
+}
+
+impl CommitRows for Vec<GraphRow> {
+    fn commit_row(&self, i: usize) -> Option<&GraphRow> {
+        self.get(i)
+    }
+}
+
+impl CommitRows for LazyRows {
+    fn commit_row(&self, i: usize) -> Option<&GraphRow> {
+        self.get(i)
+    }
+}
+
 pub(crate) fn visible_raster_rows(
-    grid: &[GraphRow],
+    grid: &(impl CommitRows + ?Sized),
     wip: Option<&GraphRow>,
     stashes: &[GraphRow],
     order: &LogRows,
@@ -263,7 +287,7 @@ pub(crate) fn visible_raster_rows(
                 Some(wip) => wip,
                 None => break,
             },
-            LogEntry::Commit(i) => match grid.get(i) {
+            LogEntry::Commit(i) => match grid.commit_row(i) {
                 Some(row) => row,
                 None => break,
             },

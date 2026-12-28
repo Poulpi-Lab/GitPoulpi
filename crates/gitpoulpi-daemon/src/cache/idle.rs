@@ -71,19 +71,37 @@ pub fn reads_working_tree(command: OperationKind) -> bool {
     matches!(command, OperationKind::Status | OperationKind::Submodules)
 }
 
-/// The paths the repository's submodule list names, as written there (empty
-/// without the list or when it cannot be read).
-pub fn submodule_paths(root: &Path) -> Vec<String> {
-    let Ok(text) = std::fs::read_to_string(root.join(concat!(".git", "modules"))) else {
-        return Vec::new();
+/// The paths the repository's submodule list names; empty without the list.
+/// `None` when the list is there but cannot be read, or writes a path in a way
+/// this simple reader does not follow (an escape, a comment, an open quote):
+/// a submodule left out of the stamp would hide its changes, so the read runs.
+pub fn submodule_paths(root: &Path) -> Option<Vec<String>> {
+    let text = match std::fs::read_to_string(root.join(".gitmodules")) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Some(Vec::new()),
+        Err(_) => return None,
     };
-    text.lines()
-        .filter_map(|line| {
-            let (key, value) = line.split_once('=')?;
-            (key.trim() == "path").then(|| value.trim().trim_matches('"').to_string())
-        })
-        .filter(|path| !path.is_empty())
-        .collect()
+    let mut paths = Vec::new();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        // A key may follow its section's header on the same line.
+        let key = key.rsplit(']').next().unwrap_or(key).trim();
+        if !key.eq_ignore_ascii_case("path") {
+            continue;
+        }
+        let value = value.trim();
+        let path = value
+            .strip_prefix('"')
+            .and_then(|v| v.strip_suffix('"'))
+            .unwrap_or(value);
+        if path.is_empty() || path.contains(['\\', '"', '#', ';']) {
+            return None;
+        }
+        paths.push(path.to_string());
+    }
+    Some(paths)
 }
 
 /// Hashes file stamps, refusing (`None`) one that is too fresh to trust.

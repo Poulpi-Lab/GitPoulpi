@@ -298,7 +298,7 @@ impl ReadCache {
         };
         let mut hasher = DefaultHasher::new();
         idle::worktree_stamp(root, &dirs, self.racy_window)?.hash(&mut hasher);
-        for path in idle::submodule_paths(root) {
+        for path in idle::submodule_paths(root)? {
             let sub = root.join(&path);
             if !sub.join(".git").exists() {
                 continue;

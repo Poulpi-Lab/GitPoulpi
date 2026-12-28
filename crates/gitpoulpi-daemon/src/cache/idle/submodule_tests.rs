@@ -183,3 +183,32 @@ fn the_status_and_the_submodule_list_of_a_poll_share_one_walk() {
     assert_eq!(cache.hits(), hits + 2, "both answered from memory");
     assert_eq!(cache.tree_walks(), walks + 1, "one walk for the two reads");
 }
+
+/// A list this reader does not follow is never taken for "no submodule": the
+/// stamp is refused and the reads run.
+#[test]
+fn a_submodule_list_that_is_not_plain_refuses_the_stamp() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = |text: &[u8]| {
+        std::fs::write(dir.path().join(".gitmodules"), text).unwrap();
+        super::submodule_paths(dir.path())
+    };
+    let one = |path: &str| Some(vec![path.to_string()]);
+    assert_eq!(
+        paths(b"[submodule \"a\"]\n\tpath = libs/a\n"),
+        one("libs/a")
+    );
+    assert_eq!(
+        paths(b"[submodule \"a\"]\r\n\tPath=libs/a\r\n"),
+        one("libs/a")
+    );
+    assert_eq!(
+        paths(b"[submodule \"a\"] path = \"my lib\"\n"),
+        one("my lib")
+    );
+    assert_eq!(paths(b"path = libs/a # note\n"), None);
+    assert_eq!(paths(b"path = \"libs/\\303\\251\"\n"), None);
+    assert_eq!(paths(b"path = libs/\xff\n"), None, "not UTF-8");
+    std::fs::remove_file(dir.path().join(".gitmodules")).unwrap();
+    assert_eq!(super::submodule_paths(dir.path()), Some(Vec::new()));
+}

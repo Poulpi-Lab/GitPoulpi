@@ -40,6 +40,10 @@ tracing.workspace = true
 tokio.workspace = true
 sha2 = { workspace = true, features = ["std"] }
 
+# `malloc_trim` (src/memory.rs): only glibc keeps freed pages in per-thread arenas.
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+libc.workspace = true
+
 # Test support: a stand-in for a GitPoulpi binary playing git's credential
 # helper (see `tests/account_source.rs`). Not shipped: packaging builds the
 # named binaries only.

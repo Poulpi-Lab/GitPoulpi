@@ -27,6 +27,7 @@ mod journal_store;
 mod lfs_preflight;
 mod log_carry;
 mod mailmap;
+pub mod memory;
 mod merge_policy;
 #[cfg(test)]
 mod op_classification;

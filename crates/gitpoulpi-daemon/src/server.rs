@@ -728,6 +728,7 @@ async fn handle_connection(
                 })
                 .await
             };
+            crate::memory::trim_after(started);
             gitpoulpi_ipc::timing::record("daemon", || {
                 format!(
                     "{} exclusive: waited {} ran {}",
@@ -1037,6 +1038,8 @@ fn run_admitted(
             }
         };
         let waited = started - received;
+        // A big read or transfer freed a lot: the allocator gives the pages back shortly.
+        crate::memory::trim_after(started);
         gitpoulpi_ipc::timing::record("daemon", || {
             format!(
                 "{}{} {label}: waited {} ran {}",

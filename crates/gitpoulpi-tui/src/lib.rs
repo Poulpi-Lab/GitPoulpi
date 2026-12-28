@@ -732,7 +732,13 @@ fn run_windows(
     // Radar) as it arrives (the second half of "clone" asked from a
     // repository tab).
     loop {
-        match run_in_repo(session, repo.clone(), &cwd, entry)? {
+        let next_window = run_in_repo(session, repo.clone(), &cwd, entry)?;
+        // The window of the tab just left gave its data back: the allocator returns the free pages
+        // a moment from now, off this thread.
+        if !matches!(next_window, NextWindow::Quit) {
+            gitpoulpi_daemon::memory::trim_soon();
+        }
+        match next_window {
             NextWindow::Quit => {
                 // "Quit and cd here": leave the active tab's folder for the
                 // shell wrapper. A failure is shown, not swallowed.

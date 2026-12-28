@@ -221,6 +221,32 @@ Detection is unchanged: an edit, a new or deleted file, a commit, a branch switc
 
 Guards (counted work, no clock): `an_idle_poll_of_a_repository_with_submodules_runs_no_backend_read` (hits and misses), `the_status_and_the_submodule_list_of_a_poll_share_one_walk` (walks of the tree), `checking_out_a_submodule_is_read_at_the_next_poll`. Each was falsified: returning `None` for a repository with a submodule list, leaving `Submodules` out of `is_idle_read`, not stamping the checked-out submodules, and stamping once per read each turned its test red.
 
+## Memory after use (`gitpoulpi-daemon/src/memory.rs`)
+
+glibc keeps the pages a big read frees: each thread that allocates gets its own arena, and a status or a log page of a large repository allocates and frees tens of megabytes on whichever thread runs it. The resident size stayed at the peak of the work. The daemon now asks glibc to return its free pages (`malloc_trim(0)`) one second after a read, a transfer or a mutation that took 40 ms or more, and the terminal UI asks after leaving a tab's window. Requests made inside that second make one trim, on a thread of its own: never the render thread, never the thread that ran the read. Nothing else changes (no arena cap, no new allocator, no setting). On other platforms than Linux with glibc (Windows, macOS, musl) the code is compiled out and nothing changes; their allocators were not measured.
+
+Release build, Linux, libgit2 engine, 60 F5 then 200 PageDown (21,500 commits; 12 s settle) or 10 F5 then 200 PageDown (Rust, 65,738 files, 358,000 commits; 20 s settle), process and children, load average 2-12, old and new back to back, 3 runs each:
+
+| repository | before RSS (MB) | after RSS (MB) | CPU before | CPU after |
+|---|---|---|---|---|
+| 21,500 commits, after the F5 burst | 169 / 170 / 161 | 159 / 152 / 149 | 14.2-14.3 s | 14.4-15.3 s |
+| 21,500 commits, after the page-downs | 208 / 212 / 204 | 160 / 160 / 161 | 14.6-14.8 s | 14.8-15.7 s |
+| Rust, after the page-downs | 883 / 862 / 858 | 427 / 433 / 420 | 22.7 / 21.7 / 24.0 s | 25.2 / 23.0 / 22.0 s |
+
+The CPU of the two builds overlaps (the spread of one build, 2 s on Rust, is larger than the difference). Compared with the other ways of reaching it, same repositories, same driver:
+
+| way | 21,500 commits | Rust | CPU of the F5 burst |
+|---|---|---|---|
+| glibc as it was | 204-212 | 858-883 | 14.2-14.8 s |
+| trim after a big read (this) | 160 | 420-433 | same |
+| trim blind, every second | 146-165 | not measured | same |
+| `MALLOC_ARENA_MAX=2` | 140-146 | not measured | about twice |
+| jemalloc preloaded (`background_thread`, 1 s decay) | 163 | 343-354 | same |
+
+What stays resident after the trim is live data plus the file-backed pages (the binary, the memory-mapped packs and commit-graph file of the repository, which the system can reclaim): on Rust about 220 MB of anonymous memory at 20 s, 360 after the page-downs. A jemalloc built into the program would take about 80 MB more off Rust than the trim, at the price of a C toolchain on every release target (it does not build for MSVC); not done.
+
+Guards (counted trims, not megabytes): `memory::tests::requests_made_close_together_run_the_action_once`, `a_request_after_the_run_makes_another`, `the_request_returns_before_the_action_runs`, `only_a_long_work_is_worth_a_trim`. The first was falsified: letting every request start its own wait turned it red.
+
 ## Stale stat cache (`xtask perf --stale-index`, `xtask/src/perf_stale_index.rs`)
 
 A checkout copied with `cp -a` (or restored, or `touch`ed) keeps its content but not the stat data the index recorded (inode, ctime, sometimes mtime), so a status must read and hash every tracked file to learn that nothing changed. `git status` then writes the refreshed stat data back (when it can take `index.lock`), so only its first run pays. libgit2's status did not: every 2 s poll re-read the whole working tree (measured on a real copy: 70-90 MB/s and half a core, for as long as the window stayed open).

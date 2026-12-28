@@ -46,6 +46,7 @@ pub(crate) struct GraphGrid {
     /// `stash_slots[k]` says. Kept apart from `rows` for the same reason
     /// the WIP row is.
     pub stashes: Vec<GraphRow>,
+    #[cfg_attr(not(test), allow(dead_code))]
     pub stash_slots: Vec<StashSlot>,
 }
 
@@ -65,6 +66,7 @@ fn wip_color() -> Color {
 impl GraphGrid {
     /// The Log's rows in display order - WIP, then commits with the stash
     /// rows between them - as [`LogRows`] orders them.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) fn log_rows(&self) -> LogRows {
         LogRows::new(self.wip.is_some(), self.stash_slots.clone())
     }
@@ -98,20 +100,162 @@ impl GraphGrid {
 /// One neutral row with its [`ColorRef`]s resolved against `palette` and
 /// the theme's WIP and stash colors.
 fn resolve_row(r: neutral::GraphRow, palette: &[Color]) -> GraphRow {
+    resolve_row_with(&r, palette, wip_color(), stash_color())
+}
+
+/// [`resolve_row`] with the theme's two fixed colors given, and the row
+/// borrowed: a row resolved later, when it is first drawn (`LazyRows`).
+fn resolve_row_with(
+    r: &neutral::GraphRow,
+    palette: &[Color],
+    wip: Color,
+    stash: Color,
+) -> GraphRow {
     let color_of = |c: ColorRef| match c {
         ColorRef::None => Color::Reset,
-        ColorRef::Lane(n) => palette[n],
-        ColorRef::Wip => wip_color(),
-        ColorRef::Stash => stash_color(),
+        ColorRef::Lane(n) => palette[n as usize],
+        ColorRef::Wip => wip,
+        ColorRef::Stash => stash,
     };
     GraphRow {
         cells: r
             .cells
-            .into_iter()
-            .map(|c| TreeCell::resolve(c, color_of))
+            .iter()
+            .map(|c| TreeCell::resolve(*c, color_of))
             .collect(),
         lane: r.lane,
         color: color_of(r.color),
+    }
+}
+
+/// The Log's commit rows, resolved and drawn only when a row is asked for.
+///
+/// A big repository has hundreds of lanes, so the 5,000 rows of a first page
+/// are over a million cells; the window shows a few dozen rows. The lane walk
+/// has to run over every row (a row depends on the ones above it), but
+/// resolving the colours and building the `Line` of a row nobody draws is
+/// work for nothing, and it was most of what a new page cost the draw. A row
+/// is resolved the first time it is read and kept, so every later frame
+/// reads the same row it would have read had the whole column been resolved
+/// up front.
+pub(crate) struct LazyRows {
+    raw: Vec<neutral::GraphRow>,
+    cells: Vec<std::sync::OnceLock<GraphRow>>,
+    lines: Vec<std::sync::OnceLock<Line<'static>>>,
+    palette: &'static [Color],
+    wip: Color,
+    stash: Color,
+    settings: GraphSettings,
+    /// Rows resolved so far (read by the tests that prove the laziness).
+    #[cfg(test)]
+    pub(crate) resolved: std::cell::Cell<usize>,
+}
+
+impl LazyRows {
+    pub(crate) fn new(raw: Vec<neutral::GraphRow>, settings: GraphSettings) -> LazyRows {
+        let mut rows = LazyRows {
+            raw: Vec::new(),
+            cells: Vec::new(),
+            lines: Vec::new(),
+            palette: super::lane_palette(settings.theme),
+            wip: wip_color(),
+            stash: stash_color(),
+            settings,
+            #[cfg(test)]
+            resolved: std::cell::Cell::new(0),
+        };
+        rows.extend(raw);
+        rows
+    }
+
+    /// Rows appended by a continued lane walk.
+    pub(crate) fn extend(&mut self, tail: Vec<neutral::GraphRow>) {
+        self.cells
+            .extend(std::iter::repeat_with(Default::default).take(tail.len()));
+        self.lines
+            .extend(std::iter::repeat_with(Default::default).take(tail.len()));
+        self.raw.extend(tail);
+    }
+
+    /// Commit row `i`, resolved.
+    pub(crate) fn get(&self, i: usize) -> Option<&GraphRow> {
+        let raw = self.raw.get(i)?;
+        Some(self.cells[i].get_or_init(|| {
+            #[cfg(test)]
+            self.resolved.set(self.resolved.get() + 1);
+            resolve_row_with(raw, self.palette, self.wip, self.stash)
+        }))
+    }
+
+    /// Commit row `i`'s Graph cell as the Log draws it, and its lane color.
+    pub(crate) fn line(&self, i: usize) -> Option<(&Line<'static>, Color)> {
+        let row = self.get(i)?;
+        let line = self.lines[i].get_or_init(|| line_of(row, self.settings));
+        Some((line, row.color))
+    }
+
+    /// How many commit rows there are.
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.raw.len()
+    }
+
+    /// Every row's Graph cell and lane color, all resolved (tests compare
+    /// whole layouts).
+    #[cfg(test)]
+    pub(crate) fn all_lines(&self) -> Vec<(Line<'static>, Color)> {
+        (0..self.raw.len())
+            .filter_map(|i| self.line(i).map(|(l, c)| (l.clone(), c)))
+            .collect()
+    }
+
+    /// Every row's parts, all resolved.
+    #[cfg(test)]
+    pub(crate) fn all_rows(&self) -> Vec<GraphRow> {
+        (0..self.raw.len())
+            .filter_map(|i| self.get(i).cloned())
+            .collect()
+    }
+
+    /// The widest of `count` rows from `from`.
+    pub(crate) fn widest(&self, from: usize, count: usize) -> usize {
+        let end = from.saturating_add(count).min(self.raw.len());
+        self.raw
+            .get(from..end)
+            .unwrap_or_default()
+            .iter()
+            .map(|r| r.cells.len())
+            .max()
+            .unwrap_or(0)
+    }
+}
+
+/// What a lazily resolved layout is made of (the cache's build).
+pub(crate) struct LazyGraph {
+    pub rows: LazyRows,
+    pub wip: Option<Line<'static>>,
+    pub stashes: Vec<Line<'static>>,
+    pub grid_wip: Option<GraphRow>,
+    pub grid_stashes: Vec<GraphRow>,
+    pub stash_slots: Vec<StashSlot>,
+}
+
+/// [`graph_lines`] for the Log's cache: the commit rows stay unresolved
+/// until drawn; the WIP and stash rows, a handful, are resolved here.
+pub(crate) fn lazy_graph(grid: neutral::GraphGrid, settings: GraphSettings) -> LazyGraph {
+    let palette = super::lane_palette(settings.theme);
+    let grid_wip = grid.wip.map(|r| resolve_row(r, palette));
+    let grid_stashes = resolve_rows(grid.stashes, palette);
+    LazyGraph {
+        wip: grid_wip.as_ref().map(|row| line_of(row, settings)),
+        stashes: grid_stashes
+            .iter()
+            .map(|row| line_of(row, settings))
+            .collect(),
+        rows: LazyRows::new(grid.rows, settings),
+        grid_wip,
+        grid_stashes,
+        stash_slots: grid.stash_slots,
     }
 }
 
@@ -123,6 +267,7 @@ fn resolve_rows(rows: Vec<neutral::GraphRow>, palette: &[Color]) -> Vec<GraphRow
 /// that commit's lane color), and the WIP row's own Graph cell when one
 /// was asked for.
 pub(crate) struct GraphLines {
+    #[cfg_attr(not(test), allow(dead_code))]
     pub rows: Vec<(Line<'static>, Color)>,
     /// The WIP row's Graph cell: the dotted marker on its own lane. The
     /// connector down to HEAD is in `rows`, on the cells it passes
@@ -130,6 +275,7 @@ pub(crate) struct GraphLines {
     pub wip: Option<Line<'static>>,
     /// Each placed stash row's Graph cell, in display order
     /// (`grid.stash_slots` says where each goes).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub stashes: Vec<Line<'static>>,
     /// The parts behind `rows`, kept so the image renderer rasterises exactly
     /// what the text renderer would have drawn. Handed back rather than
@@ -180,11 +326,11 @@ pub(crate) fn graph_lines(grid: neutral::GraphGrid, settings: GraphSettings) -> 
     }
 }
 
-/// The rows a continued layout added ([`neutral::GraphTail`]), resolved and
-/// drawn as [`graph_lines`] draws a whole grid.
+/// The rows a continued layout added ([`neutral::GraphTail`]): the commit
+/// rows stay neutral for [`LazyRows::extend`], the stash rows are resolved
+/// and drawn as [`lazy_graph`] does.
 pub(crate) struct TailLines {
-    pub rows: Vec<(Line<'static>, Color)>,
-    pub grid: Vec<GraphRow>,
+    pub rows: Vec<neutral::GraphRow>,
     pub stash_lines: Vec<Line<'static>>,
     pub stash_rows: Vec<GraphRow>,
     pub stash_slots: Vec<StashSlot>,
@@ -192,18 +338,13 @@ pub(crate) struct TailLines {
 
 pub(crate) fn tail_lines(tail: neutral::GraphTail, settings: GraphSettings) -> TailLines {
     let palette = super::lane_palette(settings.theme);
-    let grid = resolve_rows(tail.rows, palette);
     let stash_rows = resolve_rows(tail.stashes, palette);
     TailLines {
-        rows: grid
-            .iter()
-            .map(|row| (line_of(row, settings), row.color))
-            .collect(),
+        rows: tail.rows,
         stash_lines: stash_rows
             .iter()
             .map(|row| line_of(row, settings))
             .collect(),
-        grid,
         stash_rows,
         stash_slots: tail.stash_slots,
     }

@@ -26,7 +26,7 @@ impl Palette {
     pub(super) fn color(&self, c: ColorRef) -> Hsla {
         match c {
             ColorRef::None => self.color(ColorRef::Lane(0)),
-            ColorRef::Lane(n) => self.lanes[n % self.lanes.len().max(1)],
+            ColorRef::Lane(n) => self.lanes[n as usize % self.lanes.len().max(1)],
             ColorRef::Wip => self.wip,
             ColorRef::Stash => self.stash,
         }

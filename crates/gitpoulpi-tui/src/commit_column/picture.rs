@@ -272,14 +272,7 @@ pub(super) fn plan_custom(
 
 /// The widest lane row among the `shown` commits from `offset`.
 pub(super) fn lanes_needed(layout: &LogLayout, offset: usize, shown: usize) -> usize {
-    let widest = layout
-        .grid
-        .iter()
-        .skip(offset)
-        .take(shown)
-        .map(|r| r.cells.len())
-        .max()
-        .unwrap_or(0);
+    let widest = layout.rows.widest(offset, shown);
     // The automatic width is never the compact one (`graph::COMPACT_W`):
     // that is the user's to pick, by sizing the part down to its least.
     if widest > 0 {
@@ -305,7 +298,7 @@ pub(crate) fn raster_rows(
         selected,
     };
     graph::visible_raster_rows(
-        &layout.grid,
+        &layout.rows,
         None,
         &[],
         &graph::LogRows::new(false, Vec::new()),

@@ -127,7 +127,7 @@ pub(in crate::event_loop) fn draw_log(frame: &mut Frame, ctx: &mut LogDrawCtx<'_
     let graph_order = &layout.order;
     let wip_graph_line = &layout.wip_line;
     let wip_graph_row = &layout.wip_row;
-    let graph_grid = &layout.grid;
+    let graph_grid = &layout.rows;
     let stash_graph_rows = &layout.stash_rows;
     let stash_row_stashes = &layout.stash_row_stashes;
 
@@ -265,8 +265,8 @@ pub(in crate::event_loop) fn draw_log(frame: &mut Frame, ctx: &mut LogDrawCtx<'_
             // popup's commit, wherever it is.
             if let Some(popup) = ref_popup.as_ref() {
                 if let Some(i) = solo_nodes.iter().position(|c| c.id == popup.commit_id) {
-                    if let Some((_, lane_color)) = layout.rows.get(i) {
-                        commit_lane_colors.insert(popup.commit_id, *lane_color);
+                    if let Some((_, lane_color)) = layout.rows.line(i) {
+                        commit_lane_colors.insert(popup.commit_id, lane_color);
                     }
                 }
             }
@@ -321,11 +321,10 @@ pub(in crate::event_loop) fn draw_log(frame: &mut Frame, ctx: &mut LogDrawCtx<'_
                         }
                         graph::LogEntry::Commit(i) => {
                             let (Some(c), Some((line, lane_color))) =
-                                (solo_nodes.get(i), layout.rows.get(i))
+                                (solo_nodes.get(i), layout.rows.line(i))
                             else {
                                 return Row::default();
                             };
-                            let lane_color = *lane_color;
                             let row_selected = (log_state.selected() == Some(display)
                                 || log_multi.contains_id(&c.id))
                                 && reveal_flash != Some(display);

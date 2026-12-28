@@ -170,7 +170,7 @@ fn row_text(buf: &Buffer, y: u16) -> String {
 }
 
 fn lanes_text(layout: &LogLayout, commit: usize) -> String {
-    graph::text_line(&layout.grid[commit], NodeSet::default())
+    graph::text_line(layout.rows.get(commit).unwrap(), NodeSet::default())
         .spans
         .iter()
         .map(|s| s.content.to_string())
@@ -251,7 +251,7 @@ fn the_pictures_rows_are_the_logs_rows_for_the_same_commits() {
     // The Log's own rows, from its top: WIP, stash rows and commits.
     let log_len = layout.order.len(commits) as u16;
     let log_rows = graph::visible_raster_rows(
-        &layout.grid,
+        &layout.rows,
         layout.wip_row.as_ref(),
         &layout.stash_rows,
         &layout.order,
@@ -772,13 +772,13 @@ fn the_row_tint_runs_to_the_boundary_cell_in_the_log_and_in_the_commit_column() 
         .unwrap();
     let rows: Vec<_> = nodes
         .iter()
-        .zip(&layout.rows)
+        .zip(layout.rows.all_lines())
         .map(|(c, (line, color))| {
             commit_row(
                 c,
                 &[],
                 line.clone(),
-                *color,
+                color,
                 &widths,
                 &order,
                 false,

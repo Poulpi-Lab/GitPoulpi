@@ -506,6 +506,21 @@ Linux, release, 2026-12-18, load average 8-15, median of 7, `perf --log-end`, ms
 
 Budgets: no full walk, every sample continued, and the continued page at most 0.25x the same page walked without the file in the same run (measured 0.05-0.07; a ratio, because the absolute values move with the host's load).
 
+## The Log's first frame on a big repository (terminal UI, `tui-stall draw`)
+
+Measured on a repository of 358,000 commits with 181 refs (first Log page 5,000 rows), release build, Linux, libgit2 and system git engines, `GITPOULPI_TIMING=1`, old and new binaries run back to back (load average 4-9). The draw that took the first page held the input thread 113-156 ms, and again for every page and refresh that replaced the Log.
+
+Where it went (instrumented, 5,000 rows, about 1.6 million cells because a row has two cells per lane ever opened, about 160 lanes here): the lane walk about 60-75 ms, resolving every row's colours about 23 ms, building every row's `Line` about 30 ms. The window shows a few dozen rows. The pills, ghost refs, solo filter and the draw itself were under 5 ms.
+
+What changed: rows are resolved and turned into `Line`s the first time they are drawn (`graph::LazyRows`, one screen instead of 5,000 rows); the lane walk handles a row with no transition on it without per-cell map lookups and keeps its per-row maps as vectors indexed by lane (`ByLane`; 51 ms to 18-28 ms on the same 5,000 commits, cell for cell the same grid: a digest of every cell was equal before and after); a lane colour is a `u32` (a cell is 20 bytes instead of 32); and a Log read that brings the commits already held (another depth after a page or an F5) no longer bumps the layout's generation, so nothing is laid out again for the same rows.
+
+| `tui-stall draw`, ms | before | after |
+|---|---|---|
+| first load, libgit2 / system git | 113-150 / 144-155 | 42-70 / 45-81 |
+| a page or F5 read that brings the held rows | 124-170 each, up to 3 | none, or one 42-52 |
+
+The remaining first-draw time is the lane walk itself (a row depends on the one above it) and first touch of its memory. Guards: `graph/cache_tests.rs` `only_the_rows_that_are_drawn_are_resolved` (resolved-row count, not time), `window/apply.rs` `a_read_of_the_held_commits_leaves_the_generations_and_so_the_layout`, and `graph/incremental_tests.rs` `the_shortcut_for_a_row_without_transitions_gives_the_cells_of_the_general_walk`. The desktop shares the lane walk and gets its speedup (not measured there).
+
 ## Merge conflict editor budgets (`perf --tui`, `xtask/src/perf_merge.rs`, slice SP)
 
 `perf --tui` also opens the merge editor, in the real release TUI at 200x60, on two generated fixtures (`target/perf/merge-10000-50`, `target/perf/merge-100000-3`; built by `merge_fixture::build_big`, the same generator as `xtask merge-fixture --kind big --lines N --conflicts K`): a 10,000-line Rust file with about 50 conflicts and a 100,000-line one with 3. `--merge-only` runs just these, `--no-merge` skips them. Held keys run at 100 Hz (typing at 50 Hz); the figure is UI-thread CPU per key, so it is the frame cost, whatever the machine's key rate.

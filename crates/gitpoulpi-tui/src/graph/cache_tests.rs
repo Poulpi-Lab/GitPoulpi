@@ -279,9 +279,9 @@ fn each_graph_color_theme_yields_its_own_palette() {
         };
         cache.update(&w.inputs(settings), None, &Default::default());
         let palette = super::lane_palette(theme);
-        for (_, color) in &cache.layout().rows {
+        for (_, color) in cache.layout().rows.all_lines() {
             assert!(
-                palette.contains(color),
+                palette.contains(&color),
                 "{slug}: {color:?} not in its palette"
             );
         }
@@ -313,14 +313,14 @@ fn changing_the_graph_color_theme_rebuilds_the_layout() {
     let mut cache = LogLayoutCache::default();
     let base = GraphSettings::default();
     cache.update(&w.inputs(base), None, &Default::default());
-    let before = cache.layout().rows[0].1;
+    let before = cache.layout().rows.line(0).unwrap().1;
     let inspired = GraphSettings {
         theme: named("material"),
         ..base
     };
     cache.update(&w.inputs(inspired), None, &Default::default());
     assert_eq!(cache.layout_builds, 2);
-    assert_ne!(cache.layout().rows[0].1, before);
+    assert_ne!(cache.layout().rows.line(0).unwrap().1, before);
     cache.update(&w.inputs(inspired), None, &Default::default());
     assert_eq!(cache.layout_builds, 2);
 }
@@ -495,8 +495,11 @@ fn an_appended_page_continues_the_layout_and_draws_what_a_full_build_draws() {
 
     let full = build(&w.inputs(s));
     let got = cache.layout();
-    assert_eq!(got.rows, full.rows);
-    assert_eq!(format!("{:?}", got.grid), format!("{:?}", full.grid));
+    assert_eq!(got.rows.all_lines(), full.rows.all_lines());
+    assert_eq!(
+        format!("{:?}", got.rows.all_rows()),
+        format!("{:?}", full.rows.all_rows())
+    );
     assert_eq!(got.wip_line, full.wip_line);
     assert_eq!(got.stash_lines, full.stash_lines);
     assert_eq!(
@@ -529,4 +532,62 @@ fn an_appended_page_continues_the_layout_and_draws_what_a_full_build_draws() {
     cache.update(&w.inputs(s), None, &Default::default());
     assert_eq!(cache.layout_continued, 1);
     assert_eq!(cache.layout_builds, 3);
+}
+
+/// A first page of thousands of rows is laid out, but only the rows drawn
+/// are resolved and turned into cells: the rest cost nothing until a scroll
+/// reaches them, and then they are the rows an eager build gives.
+#[test]
+fn only_the_rows_that_are_drawn_are_resolved() {
+    let whole = history(800).nodes;
+    let mut w = World::new(0);
+    w.log = Ok(CommitGraph {
+        nodes: whole[..600].to_vec(),
+    });
+    let mut cache = LogLayoutCache::default();
+    let s = GraphSettings::default();
+    cache.update(&w.inputs(s), None, &Default::default());
+    let layout = cache.layout();
+    assert_eq!(layout.rows.len(), 600);
+    assert_eq!(
+        layout.rows.resolved.get(),
+        0,
+        "nothing drawn, nothing resolved"
+    );
+
+    // One screen of rows, drawn on every frame of a poll tick.
+    for _ in 0..5 {
+        for i in 100..140 {
+            layout.rows.line(i).unwrap();
+        }
+    }
+    assert_eq!(layout.rows.resolved.get(), 40);
+    // Sizing the Graph column reads lengths, not rows.
+    assert!(layout.rows.widest(100, 40) > 0);
+
+    // A page appended later continues the layout and resolves nothing.
+    if let Ok(g) = w.log.as_mut() {
+        g.nodes.extend_from_slice(&whole[600..]);
+    }
+    w.log_gen += 1;
+    cache.update(&w.inputs(s), None, &Default::default());
+    assert_eq!(cache.layout_continued, 1);
+    assert_eq!(cache.layout().rows.len(), 800);
+    assert_eq!(cache.layout().rows.resolved.get(), 40);
+
+    // Late or early, a row is the one an eager build gives.
+    let eager = build(&w.inputs(s));
+    let lazy = cache.layout();
+    for i in [0, 139, 500, 799] {
+        assert_eq!(
+            format!("{:?}", lazy.rows.line(i)),
+            format!("{:?}", eager.rows.line(i)),
+            "row {i}"
+        );
+        assert_eq!(
+            format!("{:?}", lazy.rows.get(i)),
+            format!("{:?}", eager.rows.get(i)),
+            "row {i}"
+        );
+    }
 }

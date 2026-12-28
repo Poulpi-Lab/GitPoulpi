@@ -157,7 +157,7 @@ impl std::fmt::Display for Oid {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CommitNode {
     pub id: Oid,
     pub parents: Vec<Oid>,

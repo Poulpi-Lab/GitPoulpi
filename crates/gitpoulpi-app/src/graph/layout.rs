@@ -524,7 +524,7 @@ impl Fold {
                 if lane_colors.len() <= i {
                     lane_colors.resize(i + 1, ColorRef::Lane(0));
                 }
-                lane_colors[i] = ColorRef::Lane(*next_color % palette_len);
+                lane_colors[i] = ColorRef::Lane((*next_color % palette_len) as u32);
                 *next_color += 1;
                 i
             }
@@ -566,7 +566,7 @@ impl Fold {
             if lane_colors.len() <= lane_idx {
                 lane_colors.resize(lane_idx + 1, ColorRef::Lane(0));
             }
-            lane_colors[lane_idx] = ColorRef::Lane(*next_color % palette_len);
+            lane_colors[lane_idx] = ColorRef::Lane((*next_color % palette_len) as u32);
             *next_color += 1;
         }
         let is_merge = !new_parent_lanes.is_empty();
@@ -576,16 +576,16 @@ impl Fold {
         // Fan-out elbow + fill, mirrored for a new parent lane landing on either
         // side of `my_lane`: a freed lower-index slot can be reused by a later
         // merge, so "the new lane is always to the right" does not hold.
-        let mut fan_out: HashMap<usize, (TreePart, ColorRef)> = HashMap::new();
+        let mut fan_out: ByLane<(TreePart, ColorRef)> = ByLane::default();
         // Connector cell `2*k+1`, between lane `k` and lane `k+1`.
-        let mut h_connector: HashMap<usize, ColorRef> = HashMap::new();
+        let mut h_connector: ByLane<ColorRef> = ByLane::default();
         // Glyph cell `2*k` of an intermediate lane the run passes over.
-        let mut h_crossing: HashMap<usize, ColorRef> = HashMap::new();
+        let mut h_crossing: ByLane<ColorRef> = ByLane::default();
         // The same two families of cells, for runs that are *history* --
         // everything but a stash's connector. A cell only a stash's run
         // passes is dashed; one history shares stays solid.
-        let mut solid_connector: HashSet<usize> = HashSet::new();
-        let mut solid_crossing: HashSet<usize> = HashSet::new();
+        let mut solid_connector: ByLane<()> = ByLane::default();
+        let mut solid_crossing: ByLane<()> = ByLane::default();
         for &j in &new_parent_lanes {
             // The new lane's *own* color, not a universal merge hue: forcing every
             // merge into one fixed hue would inject an extra color into a small
@@ -598,12 +598,12 @@ impl Fold {
             };
             fan_out.insert(j, (corner, color));
             for k in lo..hi {
-                h_connector.entry(k).or_insert(color);
-                solid_connector.insert(k);
+                h_connector.or_insert(k, color);
+                solid_connector.insert(k, ());
             }
             for k in (lo + 1)..hi {
-                h_crossing.entry(k).or_insert(color);
-                solid_crossing.insert(k);
+                h_crossing.or_insert(k, color);
+                solid_crossing.insert(k, ());
             }
         }
 
@@ -620,7 +620,7 @@ impl Fold {
             .filter(|&j| j != my_lane && lanes[j] == Some(commit.id) && !reserved.contains(&j))
             .collect();
         converging_lanes.sort_by_key(|j| stash_lanes.contains(j));
-        let mut converge: HashMap<usize, (TreePart, ColorRef)> = HashMap::new();
+        let mut converge: ByLane<(TreePart, ColorRef)> = ByLane::default();
         for &j in &converging_lanes {
             let color = lane_colors[j];
             let history = !stash_lanes.contains(&j);
@@ -633,15 +633,15 @@ impl Fold {
             // Inserted second, so a fan-out and a convergence overlapping
             // on one row keep the fan-out's color.
             for k in lo..hi {
-                h_connector.entry(k).or_insert(color);
+                h_connector.or_insert(k, color);
                 if history {
-                    solid_connector.insert(k);
+                    solid_connector.insert(k, ());
                 }
             }
             for k in (lo + 1)..hi {
-                h_crossing.entry(k).or_insert(color);
+                h_crossing.or_insert(k, color);
                 if history {
-                    solid_crossing.insert(k);
+                    solid_crossing.insert(k, ());
                 }
             }
         }
@@ -652,8 +652,14 @@ impl Fold {
         // never passes *over* `my_lane` -- the node is always an endpoint
         // -- so these two flags are exactly "is there a connector cell
         // beside me", which is what the connectivity invariant checks.
-        let arm_left = fan_out.keys().chain(converge.keys()).any(|&j| j < my_lane);
-        let arm_right = fan_out.keys().chain(converge.keys()).any(|&j| j > my_lane);
+        let arm_left = new_parent_lanes
+            .iter()
+            .chain(&converging_lanes)
+            .any(|&j| j < my_lane);
+        let arm_right = new_parent_lanes
+            .iter()
+            .chain(&converging_lanes)
+            .any(|&j| j > my_lane);
 
         let kind = if is_merge {
             NodeKind::Merge
@@ -663,124 +669,151 @@ impl Fold {
             NodeKind::Commit
         };
 
-        let mut cells: Vec<TreeCell> = Vec::with_capacity(lanes.len() * 2);
-        for j in 0..lanes.len() {
-            let glyph_cell = if j == my_lane {
-                let node = TreePart::Node {
-                    kind,
-                    sides: Sides::new(
-                        lane_continues_up,
-                        next_target.is_some(),
-                        arm_left,
-                        arm_right,
-                    ),
-                };
-                // HEAD, reached by the WIP connector: the half of its lane
-                // arriving from above is that connector's last stretch, so
-                // it is dashed too. An arm only a stash's connector uses is
-                // that connector's last stretch as well. The marker and
-                // every other stroke are history and stay solid.
-                let dashed = Sides::new(
-                    *wip_lane == Some(my_lane) && wip_head == Some(commit.id),
-                    false,
-                    arm_left && my_lane > 0 && !solid_connector.contains(&(my_lane - 1)),
-                    arm_right && !solid_connector.contains(&my_lane),
-                );
-                let cell = TreeCell::new(node, my_color).with_dashed(dashed);
-                // The marker's *shape* already says what kind of commit this
-                // is, so bold is reserved for the two kinds worth picking out
-                // of a column at a glance.
-                if matches!(kind, NodeKind::Merge | NodeKind::Ref) {
-                    cell.bold()
-                } else {
-                    cell
-                }
-            } else if let Some((corner, color)) = fan_out.get(&j) {
-                // An elbow inks only the half of its cell its own two arms reach. That
-                // is wrong once another run on the same row passes straight over this
-                // column: the far half is blank and that run comes out cut in two (three
-                // lanes converging on one node put a `╯` in the middle of the outermost
-                // lane's run).
-                let part = if h_crossing.contains_key(&j) {
-                    TreePart::BranchOutCrossed
-                } else {
-                    *corner
-                };
-                TreeCell::new(part, *color).bold()
-            } else if let Some((corner, color)) = converge.get(&j) {
-                let part = if h_crossing.contains_key(&j) {
-                    TreePart::MergeInCrossed
-                } else {
-                    *corner
-                };
-                let cell = TreeCell::new(part, *color).bold();
-                if stash_lanes.contains(&j) {
-                    // A stash's connector landing: its own stroke from
-                    // above is pending, and so is the run to the base
-                    // unless history crosses this column too.
-                    let sides = part.sides();
-                    let run = !solid_crossing.contains(&j);
-                    cell.with_dashed(Sides::new(
-                        true,
-                        false,
-                        sides.left && run,
-                        sides.right && run,
-                    ))
-                } else {
-                    cell
-                }
-            } else if lanes[j].is_some() && !reserved.contains(&j) {
-                // A live lane a run passes over keeps its own vertical --
-                // a readable crossing -- but it has to keep the horizontal
-                // too: a bare `│` punches a hole in the run on either side
-                // of the crossed lane, because `│` inks the full height of
-                // its cell and none of its width.
-                let crossed = h_crossing.contains_key(&j);
-                let part = if crossed {
-                    TreePart::Crossing
-                } else {
-                    TreePart::Vertical
-                };
-                // The WIP connector or a stash's passing a commit on its
-                // way down: only its vertical is pending, a run crossing
-                // it is history -- unless that run is a stash's too.
-                let pending_lane = *wip_lane == Some(j) || stash_lanes.contains(&j);
-                let pending_run = crossed && !solid_crossing.contains(&j);
-                TreeCell::new(part, lane_colors[j]).with_dashed(Sides::new(
-                    pending_lane,
-                    pending_lane,
-                    pending_run,
-                    pending_run,
-                ))
-            } else if let Some(color) = h_crossing.get(&j) {
-                // A *dead* intermediate column has nothing of its own to
-                // draw, so the run continues straight through it instead of
-                // leaving a hole in the middle.
-                let cell = TreeCell::new(TreePart::Horizontal, *color).bold();
-                if solid_crossing.contains(&j) {
-                    cell
-                } else {
-                    cell.with_dashed(Sides::HORIZONTAL)
-                }
-            } else {
-                TreeCell::empty()
+        // The node's own cell: the same whatever lane count the row has.
+        let node_cell = {
+            let node = TreePart::Node {
+                kind,
+                sides: Sides::new(
+                    lane_continues_up,
+                    next_target.is_some(),
+                    arm_left,
+                    arm_right,
+                ),
             };
-            cells.push(glyph_cell);
-
-            // Fill the gap between a transitioning lane and its destination
-            // column, so the transition reads as one thing joining rather
-            // than as disconnected columns.
-            cells.push(match h_connector.get(&j) {
-                Some(color) => {
+            // HEAD, reached by the WIP connector: the half of its lane
+            // arriving from above is that connector's last stretch, so
+            // it is dashed too. An arm only a stash's connector uses is
+            // that connector's last stretch as well. The marker and
+            // every other stroke are history and stay solid.
+            let dashed = Sides::new(
+                *wip_lane == Some(my_lane) && wip_head == Some(commit.id),
+                false,
+                arm_left && my_lane > 0 && !solid_connector.contains_key(&(my_lane - 1)),
+                arm_right && !solid_connector.contains_key(&my_lane),
+            );
+            let cell = TreeCell::new(node, my_color).with_dashed(dashed);
+            // The marker's *shape* already says what kind of commit this
+            // is, so bold is reserved for the two kinds worth picking out
+            // of a column at a glance.
+            if matches!(kind, NodeKind::Merge | NodeKind::Ref) {
+                cell.bold()
+            } else {
+                cell
+            }
+        };
+        let mut cells: Vec<TreeCell> = Vec::with_capacity(lanes.len() * 2);
+        // The common row has no transition on it (no merge fan-out, no
+        // convergence): every other lane is then a plain vertical or
+        // nothing, which needs none of the per-cell map lookups the
+        // general walk below does. Same cells, found faster; a row can have
+        // some hundred lanes on a big repository.
+        if fan_out.is_empty()
+            && converge.is_empty()
+            && h_crossing.is_empty()
+            && h_connector.is_empty()
+            && !general_walk_forced()
+        {
+            cells.resize(lanes.len() * 2, TreeCell::empty());
+            for j in 0..lanes.len() {
+                if j == my_lane {
+                    cells[2 * j] = node_cell;
+                } else if lanes[j].is_some() && !reserved.contains(&j) {
+                    let pending_lane = *wip_lane == Some(j) || stash_lanes.contains(&j);
+                    cells[2 * j] = TreeCell::new(TreePart::Vertical, lane_colors[j])
+                        .with_dashed(Sides::new(pending_lane, pending_lane, false, false));
+                }
+            }
+        } else {
+            for j in 0..lanes.len() {
+                let glyph_cell = if j == my_lane {
+                    node_cell
+                } else if let Some((corner, color)) = fan_out.get(&j) {
+                    // An elbow inks only the half of its cell its own two arms reach. That
+                    // is wrong once another run on the same row passes straight over this
+                    // column: the far half is blank and that run comes out cut in two (three
+                    // lanes converging on one node put a `╯` in the middle of the outermost
+                    // lane's run).
+                    let part = if h_crossing.contains_key(&j) {
+                        TreePart::BranchOutCrossed
+                    } else {
+                        *corner
+                    };
+                    TreeCell::new(part, *color).bold()
+                } else if let Some((corner, color)) = converge.get(&j) {
+                    let part = if h_crossing.contains_key(&j) {
+                        TreePart::MergeInCrossed
+                    } else {
+                        *corner
+                    };
+                    let cell = TreeCell::new(part, *color).bold();
+                    if stash_lanes.contains(&j) {
+                        // A stash's connector landing: its own stroke from
+                        // above is pending, and so is the run to the base
+                        // unless history crosses this column too.
+                        let sides = part.sides();
+                        let run = !solid_crossing.contains_key(&j);
+                        cell.with_dashed(Sides::new(
+                            true,
+                            false,
+                            sides.left && run,
+                            sides.right && run,
+                        ))
+                    } else {
+                        cell
+                    }
+                } else if lanes[j].is_some() && !reserved.contains(&j) {
+                    // A live lane a run passes over keeps its own vertical --
+                    // a readable crossing -- but it has to keep the horizontal
+                    // too: a bare `│` punches a hole in the run on either side
+                    // of the crossed lane, because `│` inks the full height of
+                    // its cell and none of its width.
+                    let crossed = h_crossing.contains_key(&j);
+                    let part = if crossed {
+                        TreePart::Crossing
+                    } else {
+                        TreePart::Vertical
+                    };
+                    // The WIP connector or a stash's passing a commit on its
+                    // way down: only its vertical is pending, a run crossing
+                    // it is history -- unless that run is a stash's too.
+                    let pending_lane = *wip_lane == Some(j) || stash_lanes.contains(&j);
+                    let pending_run = crossed && !solid_crossing.contains_key(&j);
+                    TreeCell::new(part, lane_colors[j]).with_dashed(Sides::new(
+                        pending_lane,
+                        pending_lane,
+                        pending_run,
+                        pending_run,
+                    ))
+                } else if let Some(color) = h_crossing.get(&j) {
+                    // A *dead* intermediate column has nothing of its own to
+                    // draw, so the run continues straight through it instead of
+                    // leaving a hole in the middle.
                     let cell = TreeCell::new(TreePart::Horizontal, *color).bold();
-                    if solid_connector.contains(&j) {
+                    if solid_crossing.contains_key(&j) {
                         cell
                     } else {
                         cell.with_dashed(Sides::HORIZONTAL)
                     }
-                }
-                None => TreeCell::empty(),
-            });
+                } else {
+                    TreeCell::empty()
+                };
+                cells.push(glyph_cell);
+
+                // Fill the gap between a transitioning lane and its destination
+                // column, so the transition reads as one thing joining rather
+                // than as disconnected columns.
+                cells.push(match h_connector.get(&j) {
+                    Some(color) => {
+                        let cell = TreeCell::new(TreePart::Horizontal, *color).bold();
+                        if solid_connector.contains_key(&j) {
+                            cell
+                        } else {
+                            cell.with_dashed(Sides::HORIZONTAL)
+                        }
+                    }
+                    None => TreeCell::empty(),
+                });
+            }
         }
 
         let row = GraphRow {
@@ -816,6 +849,63 @@ impl Fold {
             stash_lanes.remove(&j);
         }
         row
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Set by the test that compares the common-row shortcut with the
+    /// general walk.
+    pub(super) static FORCE_GENERAL_WALK: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn general_walk_forced() -> bool {
+    FORCE_GENERAL_WALK.with(std::cell::Cell::get)
+}
+
+#[cfg(not(test))]
+const fn general_walk_forced() -> bool {
+    false
+}
+
+/// A value per lane index, for the few lanes a row's transitions touch: a
+/// vector indexed by lane, grown when written. These were hash maps, and
+/// asking one of them about every cell of a row of some hundred lanes was
+/// most of the time the walk took on a big repository.
+struct ByLane<T>(Vec<Option<T>>);
+
+impl<T> Default for ByLane<T> {
+    fn default() -> Self {
+        ByLane(Vec::new())
+    }
+}
+
+impl<T> ByLane<T> {
+    fn get(&self, lane: &usize) -> Option<&T> {
+        self.0.get(*lane).and_then(Option::as_ref)
+    }
+
+    fn contains_key(&self, lane: &usize) -> bool {
+        self.get(lane).is_some()
+    }
+
+    fn insert(&mut self, lane: usize, value: T) {
+        if self.0.len() <= lane {
+            self.0.resize_with(lane + 1, || None);
+        }
+        self.0[lane] = Some(value);
+    }
+
+    /// Keeps what is already there (`HashMap::entry(..).or_insert(..)`).
+    fn or_insert(&mut self, lane: usize, value: T) {
+        if !self.contains_key(&lane) {
+            self.insert(lane, value);
+        }
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.iter().all(Option::is_none)
     }
 }
 

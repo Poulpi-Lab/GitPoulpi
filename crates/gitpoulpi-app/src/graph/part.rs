@@ -203,7 +203,7 @@ impl TreePart {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ColorRef {
     None,
-    Lane(usize),
+    Lane(u32),
     Wip,
     Stash,
 }

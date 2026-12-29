@@ -150,11 +150,9 @@ fn every_diff_key_does_what_the_terminal_ui_does(cx: &mut TestAppContext) {
         ("space", {
             let r = r.clone();
             vec![Box::new(move |cx| {
-                cx.run_until_parked();
-                staged(&r)
-                    .contains("notes.txt")
-                    .then_some(())
-                    .ok_or("notes.txt not staged".into())
+                // The daemon stages it: a moment after the key.
+                wait_until(cx, "notes.txt staged", |_| staged(&r).contains("notes.txt"));
+                Ok(())
             })]
         }),
         // Close the diff.

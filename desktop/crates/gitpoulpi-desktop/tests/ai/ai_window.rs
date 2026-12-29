@@ -930,11 +930,14 @@ fn the_plan_review_takes_the_log_column_and_answers_the_terminal_ui_gestures(
     let (window, ws) = open_log(cx, &repo, 3);
     let open_review = |cx: &mut TestAppContext| {
         run(cx, window, "palette.ai_compose_commits");
+        // The window's own review: `ai::compose::current` still names the one just left while this test
+        // holds it, so the second opening would be taken for done before the answer came.
         wait_until(cx, "the plan review", |cx| {
-            cx.update(|cx| ai::compose::current(cx).is_some())
+            ws.read_with(cx, |ws, _| ws.compose_view().is_some())
         });
         settle(cx, window);
-        cx.update(|cx| ai::compose::current(cx)).unwrap()
+        ws.read_with(cx, |ws, _| ws.compose_view().cloned())
+            .unwrap()
     };
     let view = open_review(cx);
     // In the centre, with the files of the selected proposal on the right; no dialog.

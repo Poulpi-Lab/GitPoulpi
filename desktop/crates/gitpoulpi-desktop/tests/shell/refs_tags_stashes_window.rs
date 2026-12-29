@@ -301,7 +301,7 @@ fn stash_push_message_pop_apply_and_drop_each_undo(cx: &mut TestAppContext) {
     wait_until(cx, "stashed and clean", |_| {
         stashes(&repo) == 1 && repo.git(&["status", "--porcelain"]).trim().is_empty()
     });
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "stash undone", |_| stashes(&repo) == 0);
     assert_eq!(
         std::fs::read_to_string(repo.root().join("a.txt")).unwrap(),
@@ -324,13 +324,15 @@ fn stash_push_message_pop_apply_and_drop_each_undo(cx: &mut TestAppContext) {
     // Apply keeps the stash; pop removes it.
     run(cx, window, "palette.stash_apply");
     wait_until(cx, "applied", |_| {
-        std::fs::read_to_string(repo.root().join("a.txt")).unwrap() == "changed\n"
+        // Not there for an instant while git replaces it.
+        std::fs::read_to_string(repo.root().join("a.txt")).is_ok_and(|t| t == "changed\n")
     });
     assert_eq!(stashes(&repo), 1, "apply keeps the stash");
-    repo.git(&["checkout", "--", "a.txt"]);
+    // Written back by hand: git may still hold the index for the apply, and a checkout would fail on it.
+    std::fs::write(repo.root().join("a.txt"), "a\n").unwrap();
     run(cx, window, "git_prefix.stash_pop");
     wait_until(cx, "popped", |_| stashes(&repo) == 0);
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "pop undone", |cx| {
         stashes(&repo) == 1
             && ws.read_with(cx, |ws, cx| {
@@ -346,7 +348,7 @@ fn stash_push_message_pop_apply_and_drop_each_undo(cx: &mut TestAppContext) {
     run(cx, window, "palette.stash_drop");
     answer(cx, window, 0);
     wait_until(cx, "dropped", |_| stashes(&repo) == 0);
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "drop undone", |_| stashes(&repo) == 1);
 }
 

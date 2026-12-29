@@ -45,10 +45,11 @@ fn lanes_repo() -> FixtureRepo {
     repo.git(&["checkout", "-q", &trunk]);
     repo.git(&["merge", "-q", "--no-ff", "feat", "-m", "merge feat"]);
     commit("m2.txt", "main two");
-    repo.git(&["merge", "-q", "--no-ff", "fix", "-m", "merge fix"]);
-    repo.git(&["checkout", "-q", "-b", "open", "HEAD~1"]);
+    // Before the last merge: a commit a second younger than it would take the first row.
+    repo.git(&["checkout", "-q", "-b", "open"]);
     commit("o1.txt", "open one");
     repo.git(&["checkout", "-q", &trunk]);
+    repo.git(&["merge", "-q", "--no-ff", "fix", "-m", "merge fix"]);
     repo.git(&["tag", "v1", "HEAD~2"]);
     // The first row carries four refs: `main` and a `+3` chip.
     repo.git(&["branch", "other"]);

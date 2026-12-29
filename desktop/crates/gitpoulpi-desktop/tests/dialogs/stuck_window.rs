@@ -86,9 +86,10 @@ fn a_pending_auto_stash_is_popped_from_its_strip_row(cx: &mut TestAppContext) {
     );
     run(cx, window, "palette.auto_stash_pop");
     wait_until(cx, "the changes back", |_| {
-        std::fs::read_to_string(repo.root().join("a.txt")).unwrap() == "changed\n"
+        std::fs::read_to_string(repo.root().join("a.txt")).is_ok_and(|t| t == "changed\n")
     });
-    assert_eq!(stashes(&repo), 0);
+    // git puts the changes back, then drops the stash.
+    wait_until(cx, "the stash gone", |_| stashes(&repo) == 0);
     wait_until(cx, "the strip gone", |cx| {
         ws.read_with(cx, |ws, _| ws.pending_auto_stash().is_none())
     });

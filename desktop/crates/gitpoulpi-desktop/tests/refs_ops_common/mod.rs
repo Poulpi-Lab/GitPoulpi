@@ -400,8 +400,12 @@ pub fn dirty(repo: &FixtureRepo) {
     std::fs::write(repo.root().join("a.txt"), "changed\n").unwrap();
 }
 
+/// How many stashes `repo` has. Read from the reflog file: `git stash list` looks at the ref, then at its
+/// log, and fails ("bad revision 'refs/stash'") when the last stash goes between the two.
 pub fn stashes(repo: &FixtureRepo) -> usize {
-    repo.git(&["stash", "list"]).lines().count()
+    std::fs::read_to_string(repo.root().join(".git/logs/refs/stash"))
+        .map(|log| log.lines().count())
+        .unwrap_or(0)
 }
 
 /// The open question menu of the link (the auto-stash or the diverged push): its caption and its rows.

@@ -139,10 +139,17 @@ fn the_git_backend_page_and_the_tuning_rows_write_where_the_terminal_ui_writes(
 
     // ---- The rows, as the shared page places them.
     let main = options_of(&page, MAIN_KEY);
-    assert_eq!(main, ["libgit2", "system-git"], "no git in WSL off Windows");
+    // Git in WSL is a choice on Windows only, last in every list.
+    let with_wsl = |mut names: Vec<&'static str>| {
+        if cfg!(windows) {
+            names.push("wsl");
+        }
+        names
+    };
+    assert_eq!(main, with_wsl(vec!["libgit2", "system-git"]));
     assert_eq!(
         options_of(&page, "git_backend.operations.status"),
-        ["inherit", "libgit2", "system-git"]
+        with_wsl(vec!["inherit", "libgit2", "system-git"])
     );
     let buttons: Vec<Action> = page
         .iter()
@@ -161,7 +168,10 @@ fn the_git_backend_page_and_the_tuning_rows_write_where_the_terminal_ui_writes(
     );
     // A family only a git program does is a dropdown too, without libgit2, its reason under it.
     let nkey = "git_backend.operations.network";
-    assert_eq!(options_of(&page, nkey), ["inherit", "system-git"]);
+    assert_eq!(
+        options_of(&page, nkey),
+        with_wsl(vec!["inherit", "system-git"])
+    );
     let network = page
         .iter()
         .find(|l| l.1.as_deref() == Some(nkey))
@@ -221,9 +231,9 @@ fn the_git_backend_page_and_the_tuning_rows_write_where_the_terminal_ui_writes(
     assert_eq!(said.as_deref(), Some("git_backend.main = libgit2"));
 
     // ---- Git in WSL off Windows: refused with the reason, nothing written.
-    let before = read(&paths.config_file());
-    let refused = cx.update(|cx| settings::git_backend_page::write(MAIN_KEY, "wsl", cx));
     if !cfg!(windows) {
+        let before = read(&paths.config_file());
+        let refused = cx.update(|cx| settings::git_backend_page::write(MAIN_KEY, "wsl", cx));
         assert!(refused.is_err(), "{refused:?}");
         assert_eq!(read(&paths.config_file()), before);
     }

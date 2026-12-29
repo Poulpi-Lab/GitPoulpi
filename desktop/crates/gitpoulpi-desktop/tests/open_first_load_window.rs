@@ -18,6 +18,8 @@ fn the_first_graph_comes_from_the_first_refresh_and_the_refs_wait_for_theirs(
     cx: &mut TestAppContext,
 ) {
     isolate_process_env();
+    // The section titles are read below: not in the machine's language.
+    std::env::set_var("GITPOULPI_LANG", "en");
     let repo = FixtureRepoBuilder::new()
         .unwrap()
         .with_initial()

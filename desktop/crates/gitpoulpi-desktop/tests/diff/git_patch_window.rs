@@ -233,17 +233,11 @@ fn links_to_a_branch_and_a_commit_use_the_hosts_own_paths(cx: &mut TestAppContex
         "origin",
         "ssh://git@nowhere.invalid/x/y.git",
     ]);
-    run(cx, window, "palette.copy_selected_commit_link");
+    // The window learns of the new address a moment later: asked again until it has.
     wait_until(cx, "the refusal", |cx| {
-        notice_text(cx, &ws).contains("not recognized")
+        run(cx, window, "palette.copy_selected_commit_link");
+        said(cx, |t| t.contains("not recognized"))
     });
-}
-
-fn notice_text(
-    cx: &mut TestAppContext,
-    ws: &gpui_kit::Entity<gitpoulpi_desktop::app::Workspace>,
-) -> String {
-    notice(cx, ws)
 }
 
 /// A repository with a linked worktree `merge-wt` on the branch `wtb`, one commit ahead of `main`.

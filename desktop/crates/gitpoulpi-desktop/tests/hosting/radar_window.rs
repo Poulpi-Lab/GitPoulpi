@@ -1546,6 +1546,8 @@ fn no_tooltip_stays_over_the_review_question(cx: &mut TestAppContext) {
         tooltip_after_rest(cx, w, at),
         "the Review button's tooltip shows"
     );
+    // The board may have been read again while the pointer rested: the rows are account rows once more.
+    mark_account_rows(cx, &view);
     g::click_at(cx, w, at, Default::default());
     g::settle(cx, w);
     assert!(g::drawn(cx, w, "radar-ask"), "the question is on screen");

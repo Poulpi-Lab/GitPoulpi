@@ -537,11 +537,10 @@ fn typing_in_the_form_and_clicking_commit_commits_the_staged_files(cx: &mut Test
     let p = centre(cx, window, "composer-commit");
     click_at(cx, window, p, NONE);
     wait_until(cx, "the commit", |_| head_subject(&repo) == "fix: change b");
-    assert_eq!(
-        ws.read_with(cx, |ws, cx| ws.right.read(cx).summary_text(cx)),
-        "",
-        "the form clears once committed"
-    );
+    wait_until(cx, "the form cleared once committed", |cx| {
+        ws.read_with(cx, |ws, cx| ws.right.read(cx).summary_text(cx))
+            .is_empty()
+    });
 }
 
 #[gpui_kit::test]

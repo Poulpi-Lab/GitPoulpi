@@ -411,11 +411,11 @@ fn the_menu_rows_stage_unstage_and_discard_the_clicked_file(cx: &mut TestAppCont
     );
     answer(cx, window, 0);
     wait_until(cx, "discarded", |_| {
-        std::fs::read_to_string(repo.root().join("a.txt")).unwrap() == "a\n"
+        std::fs::read_to_string(repo.root().join("a.txt")).is_ok_and(|x| x == "a\n")
     });
-    undo(cx, window, &ws);
+    undo_latest(cx, window, &ws);
     wait_until(cx, "the discard undone", |_| {
-        std::fs::read_to_string(repo.root().join("a.txt")).unwrap() == "changed\n"
+        std::fs::read_to_string(repo.root().join("a.txt")).is_ok_and(|x| x == "changed\n")
     });
 }
 

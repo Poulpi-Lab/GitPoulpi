@@ -311,7 +311,9 @@ fn copy_open_and_history_rows_do_what_they_say(cx: &mut TestAppContext) {
 
     right_click_row(cx, window, &sel);
     click_menu_row(cx, window, &ws, pm::COPY_FULL_PATH.get());
-    let full = repo.root().join("src/a.txt").to_string_lossy().into_owned();
+    // With the system's own separators, whatever git's paths use.
+    let full = repo.root().join("src").join("a.txt");
+    let full = full.to_string_lossy().into_owned();
     assert_eq!(
         cx.read_from_clipboard().and_then(|c| c.text()).as_deref(),
         Some(full.as_str())

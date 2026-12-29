@@ -11,7 +11,7 @@ by THIRD-PARTY-NOTICES-DESKTOP.md.
 It is generated: edit packaging/notices/*.txt, then run
 `cargo run -p xtask -- licenses`.
 
-Cargo.lock sha256: 0f5f9a3fa1c6b022a63e3a686fc2935b2f97f9acabcc52776ca96965f106d824
+Cargo.lock sha256: ab5434fdf5ae778daee8372ddeb52d4ae83d1f157da86570d0c45b9d3ca8229d
 
 
 

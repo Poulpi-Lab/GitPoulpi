@@ -78,9 +78,14 @@ fn an_outside_change_inside_a_submodule_is_read_at_the_next_poll() {
     let status = |cache: &ReadCache| read(cache, &backend, &repo, OperationKind::Status);
     // What the two reads answer together: the list names the submodule's head,
     // the status what is dirty in it.
-    let state = |cache: &ReadCache| (list(cache, &backend, &repo), status(cache));
-    status(&cache);
-    status(&cache);
+    // Read twice: the second time stores them, so that each change below is
+    // made over stored answers.
+    let state = |cache: &ReadCache| {
+        let answers = (list(cache, &backend, &repo), status(cache));
+        assert_eq!((list(cache, &backend, &repo), status(cache)), answers);
+        answers
+    };
+    state(&cache);
     let clean = state(&cache);
     assert_eq!(state(&cache), clean);
 

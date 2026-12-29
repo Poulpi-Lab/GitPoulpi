@@ -19,7 +19,7 @@
 //! A repo whose git dir cannot be located is never cached.
 
 use std::collections::hash_map::DefaultHasher;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -99,6 +99,9 @@ pub struct ReadCache {
     /// The working-tree directories a status walks, per repository root
     /// (`gitpoulpi_git2_backend::status_dirs`), as of the last status read.
     status_dirs: Mutex<HashMap<PathBuf, Arc<Vec<String>>>>,
+    /// The working-tree reads answered without a stamp: their next run takes
+    /// one (see [`Self::get_or_compute_idle_if_none_match`]).
+    unstamped: Mutex<HashSet<Key>>,
 }
 
 /// Commit stats kept in all (~40 bytes each); the map is cleared past this.
@@ -131,6 +134,7 @@ impl ReadCache {
                 STAMP_REUSE
             },
             status_dirs: Mutex::new(HashMap::new()),
+            unstamped: Mutex::new(HashSet::new()),
         }
     }
 
@@ -202,6 +206,7 @@ impl ReadCache {
         self.stamps.lock().unwrap().remove(root);
         self.tree_stamps.lock().unwrap().remove(root);
         self.status_dirs.lock().unwrap().remove(root);
+        self.unstamped.lock().unwrap().retain(|(r, _)| r != repo);
     }
 
     /// [`idle::state_stamp`], reused for [`STAMP_REUSE`].
@@ -314,6 +319,11 @@ impl ReadCache {
     /// [`Self::get_or_compute_if_none_match`] for an idle read
     /// ([`idle::is_idle_read`]): keyed by its stamp instead of the ref
     /// fingerprint alone.
+    ///
+    /// The stamp of a working tree is a walk of all its folders, and only a
+    /// later poll gains from it. So a read whose answer someone waits for (the
+    /// first one, the one after a mutation, the one that finds a change) runs
+    /// at once and stores nothing; the next poll takes the stamp and stores.
     pub fn get_or_compute_idle_if_none_match<E>(
         &self,
         repo: &RepoId,
@@ -323,17 +333,33 @@ impl ReadCache {
     ) -> Result<Cached, E> {
         let root = Path::new(&repo.0);
         let command = key.0;
-        let held = self.idle_fingerprint(root, command, false);
+        let walks = idle::reads_working_tree(command);
+        let full_key = (repo.clone(), key.clone());
+        let stored = self.entries.lock().unwrap().contains_key(&full_key);
+        let held = if walks && !stored {
+            None
+        } else {
+            self.idle_fingerprint(root, command, false)
+        };
         self.lookup_or_compute(
             repo,
             key,
             if_none_match,
             held,
-            || match command {
-                _ if idle::reads_working_tree(command) => {
-                    self.idle_fingerprint(root, command, true)
+            || {
+                if !walks {
+                    return held;
                 }
-                _ => held,
+                let stamp = if self.unstamped.lock().unwrap().remove(&full_key) {
+                    self.idle_fingerprint(root, command, true)
+                } else {
+                    None
+                };
+                if stamp.is_none() {
+                    self.entries.lock().unwrap().remove(&full_key);
+                    self.unstamped.lock().unwrap().insert(full_key);
+                }
+                stamp
             },
             || {
                 compute().map(|value| {

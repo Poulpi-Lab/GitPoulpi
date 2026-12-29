@@ -145,10 +145,18 @@ fn an_outside_change_to_the_working_tree_is_read_at_the_next_poll() {
     let backend = Git2Backend::new();
     let cache = ReadCache::with_racy_window(Duration::ZERO);
     tick();
-    let status = |cache: &ReadCache| paths(&read(cache, &backend, &repo, OperationKind::Status));
+    // Read twice: the second one stores the answer, so that each change below
+    // is made over a stored one.
+    let stored = |cache: &ReadCache| {
+        let status = read(cache, &backend, &repo, OperationKind::Status);
+        assert_eq!(read(cache, &backend, &repo, OperationKind::Status), status);
+        status
+    };
+    let status = |cache: &ReadCache| paths(&stored(cache));
     assert!(status(&cache).is_empty());
-    assert!(status(&cache).is_empty(), "idle: a hit");
-    assert_eq!(cache.hits(), 1);
+    assert_eq!(cache.hits(), 0);
+    assert!(status(&cache).is_empty(), "idle: hits");
+    assert_eq!(cache.hits(), 2);
 
     let root = fixture.root();
     // Same size, new content.
@@ -188,7 +196,7 @@ fn an_outside_change_to_the_working_tree_is_read_at_the_next_poll() {
     // The index alone changes: no file of the working tree is touched.
     fixture.git(&["add", "a.txt"]);
     tick();
-    let staged = read(&cache, &backend, &repo, OperationKind::Status);
+    let staged = stored(&cache);
     let a = staged["files"]
         .as_array()
         .unwrap()
@@ -308,12 +316,47 @@ fn forget_idle_reads_again() {
     let backend = Git2Backend::new();
     let cache = ReadCache::with_racy_window(Duration::ZERO);
     tick();
-    read(&cache, &backend, &repo, OperationKind::Status);
-    read(&cache, &backend, &repo, OperationKind::Status);
-    assert_eq!((cache.hits(), cache.misses()), (1, 1));
+    for _ in 0..3 {
+        read(&cache, &backend, &repo, OperationKind::Status);
+    }
+    assert_eq!((cache.hits(), cache.misses()), (1, 2));
     cache.forget_idle(&repo.id);
     read(&cache, &backend, &repo, OperationKind::Status);
-    assert_eq!((cache.hits(), cache.misses()), (1, 2));
+    assert_eq!((cache.hits(), cache.misses()), (1, 3));
+}
+
+/// A status someone waits for is not kept behind a walk of the working tree
+/// that only a later poll gains from: none before the first status and the
+/// first one after a mutation, and only the one that finds the change after
+/// an outside edit.
+#[test]
+fn a_status_someone_waits_for_does_not_walk_the_tree_first() {
+    let fixture = fixture();
+    let repo = fixture.repo_ref();
+    let backend = Git2Backend::new();
+    let cache = ReadCache::with_racy_window(Duration::ZERO);
+    tick();
+    let walks = || {
+        let before = cache.tree_walks();
+        read(&cache, &backend, &repo, OperationKind::Status);
+        cache.tree_walks() - before
+    };
+    assert_eq!(walks(), 0, "the first status");
+    assert_eq!(walks(), 1, "the next poll takes the stamp");
+    assert_eq!(walks(), 1, "a poll checks it");
+    assert_eq!(cache.hits(), 1);
+
+    cache.forget_idle(&repo.id);
+    assert_eq!(walks(), 0, "the status after a mutation");
+    assert_eq!(walks(), 1);
+
+    std::fs::write(fixture.root().join("a.txt"), "two\n").unwrap();
+    tick();
+    assert_eq!(walks(), 1, "the walk that finds an outside edit, no second");
+    assert_eq!(walks(), 1);
+    assert_eq!(cache.hits(), 1);
+    walks();
+    assert_eq!(cache.hits(), 2, "idle again");
 }
 
 /// A file changed within the racy window is not trusted: the stamp refuses

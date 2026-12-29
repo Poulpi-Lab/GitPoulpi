@@ -10,8 +10,12 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../desktop"
 
-echo "== cargo fmt --all --check"
-cargo fmt --all --check
+# One crate at a time: `--all` puts every source file, the path crates' included, on one rustfmt command
+# line, which is longer than Windows allows (os error 206). The path crates are checked by their own workspace.
+for manifest in crates/*/Cargo.toml; do
+    echo "== cargo fmt --check ($manifest)"
+    cargo fmt --manifest-path "$manifest" --check
+done
 
 echo "== cargo clippy --workspace --all-targets -- -D warnings"
 cargo clippy --workspace --all-targets -- -D warnings
